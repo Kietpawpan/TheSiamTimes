@@ -212,13 +212,36 @@
   .actions { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
   .actions .end { display: flex; gap: 8px; margin-left: auto; }
 
+  /* Lock screen: the calendar opens only after the secret code is accepted */
+  .lock { display: none; min-height: 100vh; min-height: 100dvh; align-items: center; justify-content: center; padding: 24px 16px; }
+  body.locked .lock { display: flex; }
+  body.locked .app { display: none; }
+  .lock-card { width: min(380px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+               padding: 28px 24px 24px; display: flex; flex-direction: column; gap: 8px; }
+  .lock-icon { font-size: 1.8rem; line-height: 1; }
+  .lock-card h1 { margin: 4px 0 0; font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; }
+  .lock-sub { margin: 0 0 10px; color: var(--muted); font-size: .92rem; }
+  .lock-card .btn { margin-top: 4px; }
+
   @media (max-width: 420px) {
     .hours { grid-template-columns: repeat(6, 1fr); }
     .mins { grid-template-columns: repeat(6, 1fr); }
   }
 </style>
 </head>
-<body>
+<body class="locked">
+<section class="lock" id="lock" aria-labelledby="lockTitle">
+  <form class="lock-card" id="lockForm" novalidate>
+    <div class="lock-icon" aria-hidden="true">🔒</div>
+    <h1 id="lockTitle">Calendar</h1>
+    <p class="lock-sub">Enter the secret code to view the calendar. It is the same code you use to save events.</p>
+    <label for="lockCode">Secret code</label>
+    <input id="lockCode" type="password" autocomplete="off" required>
+    <p class="msg" id="lockMsg" role="status"></p>
+    <button type="submit" class="btn primary" id="lockGo">Open calendar</button>
+  </form>
+</section>
+
 <div class="app">
   <header class="top">
     <div class="title">
@@ -230,6 +253,7 @@
       <button class="btn" id="todayBtn">Today</button>
       <button class="btn icon" id="nextBtn" aria-label="Next month">›</button>
       <button class="btn icon" id="reloadBtn" aria-label="Reload events from the sheet" title="Reload events">↻</button>
+      <button class="btn icon" id="lockBtn" aria-label="Lock the calendar" title="Lock">🔒</button>
       <button class="btn primary grow" id="addBtn">Add event</button>
     </div>
   </header>
@@ -267,7 +291,7 @@
   const state = {
     y: now.getFullYear(), m: now.getMonth(),
     events: [], byDate: {}, loaded: false,
-    code: '',          // secret code, kept in memory only until the page is closed
+    code: '',          // secret code: opens the calendar and saves events; kept only until this tab is closed
     day: null,         // date open in the dialog
     editing: null,     // event being edited, or null when adding
     flash: '',
@@ -325,30 +349,76 @@
 
   /* ---------- API calls to the Apps Script web app ---------- */
 
-  async function api(method, payload) {
+  async function api(payload) {
     if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(API_URL) || API_URL.includes('PASTE_YOUR')) {
-      throw new Error('Set API_URL in index.html to your Apps Script web app URL.');
+      throw new Error('Set API_URL in calendar.html to your Apps Script web app URL.');
     }
     let res;
     try {
-      res = method === 'GET'
-        ? await fetch(API_URL + '?action=events&t=' + Date.now())
-        // text/plain keeps this a simple request, so no CORS preflight is sent
-        : await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+      // POST keeps the code out of the URL; text/plain keeps this a simple request, so no CORS preflight is sent
+      res = await fetch(API_URL, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
     } catch (e) {
       throw new Error('Could not reach the Apps Script web app. Check API_URL and that the deployment’s access is set to Anyone.');
     }
     let data;
     try { data = await res.json(); }
     catch (e) { throw new Error('The web app did not answer with data. Check that the deployment’s access is set to Anyone.'); }
-    if (!data.ok) throw new Error(data.error || 'The request failed.');
+    if (!data.ok) { const err = new Error(data.error || 'The request failed.'); err.server = true; throw err; }
     return data;
   }
 
-  const getEvents = () => api('GET');
-  const saveEvent = (event, code) => api('POST', { action: 'save', event, code });
-  const deleteEvent = (row, original, code) => api('POST', { action: 'delete', row, original, code });
-  const revealPrivate = (row, original, passKey) => api('POST', { action: 'reveal', row, original, passKey });
+  // Reading events needs the same secret code as saving; the Apps Script checks it
+  const getEvents = code => api({ action: 'events', code });
+  const saveEvent = (event, code) => api({ action: 'save', event, code });
+  const deleteEvent = (row, original, code) => api({ action: 'delete', row, original, code });
+  const revealPrivate = (row, original, passKey) => api({ action: 'reveal', row, original, passKey });
+
+  /* ---------- Secret code and lock screen ---------- */
+
+  // Kept in sessionStorage so a reload or a trip back from the front page doesn't ask again; gone when the tab closes
+  const CODE_KEY = 'calendar-code';
+  function rememberCode(code) {
+    state.code = code;
+    try { if (code) sessionStorage.setItem(CODE_KEY, code); else sessionStorage.removeItem(CODE_KEY); } catch (_) {}
+  }
+  function storedCode() {
+    try { return sessionStorage.getItem(CODE_KEY) || ''; } catch (_) { return ''; }
+  }
+
+  function lockMsg(text, isErr) {
+    $('lockMsg').textContent = text || '';
+    $('lockMsg').classList.toggle('err', !!isErr);
+  }
+
+  function showLock(message) {
+    if ($('dlg').open) $('dlg').close();
+    rememberCode('');
+    state.passKey = '';
+    state.events = []; state.byDate = {}; state.priv = {}; state.loaded = false;
+    $('grid').innerHTML = ''; $('agenda').innerHTML = '';
+    showStatus('');
+    document.body.classList.add('locked');
+    document.title = '2570Calendar';
+    $('lockGo').disabled = false;
+    $('lockCode').value = '';
+    lockMsg(message, !!message);
+    $('lockCode').focus();
+  }
+
+  async function unlock(code) {
+    $('lockGo').disabled = true;
+    lockMsg('Checking the code…');
+    try {
+      const res = await getEvents(code);
+      rememberCode(code);
+      setEvents(res);
+      lockMsg('');
+      document.body.classList.remove('locked');
+      render();
+    } catch (e) {
+      showLock(errText(e));
+    }
+  }
 
   /* ---------- Data ---------- */
 
@@ -387,11 +457,13 @@
   }
 
   async function load() {
+    if (!state.code) return showLock('');
     showStatus('Loading events from the sheet…');
     try {
-      setEvents(await getEvents());
+      setEvents(await getEvents(state.code));
       showStatus('');
     } catch (e) {
+      if (e.server) return showLock(errText(e));  // e.g. the code was changed in the Apps Script
       showStatus('Could not load events: ' + errText(e), true);
     }
     render();
@@ -589,7 +661,7 @@
         <div class="field secret">
           <label for="fCode">Secret code</label>
           <input id="fCode" type="password" autocomplete="off" required value="${esc(state.code)}">
-          <span class="hint">Needed to save or delete. Kept only until you close this page.</span>
+          <span class="hint">Needed to save or delete. Kept only until you close this tab.</span>
         </div>
         <p class="msg" id="fMsg" role="status"></p>
         <div class="actions">
@@ -808,7 +880,7 @@
     const text = errText(e);
     formMsg(text, true);
     if (/changed in the sheet/.test(text)) {
-      try { setEvents(await getEvents()); render(); } catch (_) {}
+      try { setEvents(await getEvents(state.code)); render(); } catch (_) {}
     }
   }
 
@@ -837,7 +909,7 @@
     formMsg('Saving to the sheet…');
     try {
       const res = await saveEvent(data, code);
-      state.code = code;
+      rememberCode(code);
       afterWrite(res, data.date, state.editing ? 'Changes saved.' : 'Event added.');
     } catch (e) {
       await handleWriteError(e);
@@ -862,7 +934,7 @@
     formMsg('Deleting…');
     try {
       const res = await deleteEvent(ev.row, original(ev), code);
-      state.code = code;
+      rememberCode(code);
       afterWrite(res, ev.date, 'Event deleted.');
     } catch (e) {
       await handleWriteError(e);
@@ -877,6 +949,13 @@
   $('nextBtn').onclick = () => { state.m++; if (state.m > 11) { state.m = 0; state.y++; } render(); };
   $('todayBtn').onclick = () => { const t = new Date(); state.y = t.getFullYear(); state.m = t.getMonth(); render(); };
   $('reloadBtn').onclick = load;
+  $('lockBtn').onclick = () => showLock('');
+  $('lockForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const code = $('lockCode').value;
+    if (!code) { $('lockCode').focus(); return lockMsg('Enter the secret code.', true); }
+    unlock(code);
+  });
   $('retryBtn').onclick = load;
   $('addBtn').onclick = () => {
     const t = new Date();
@@ -954,8 +1033,9 @@
     if (deleteArmed) { clearTimeout(deleteArmed); deleteArmed = null; }
   });
 
-  render();
-  load();
+  // Open straight away if this tab already has the code; otherwise ask for it
+  const saved = storedCode();
+  if (saved) unlock(saved); else showLock('');
 </script>
 </body>
 </html>
