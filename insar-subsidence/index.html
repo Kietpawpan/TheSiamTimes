@@ -1,0 +1,1579 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ติดตามการทรุดตัวของแผ่นดิน (InSAR)</title>
+<meta name="description" content="เครื่องมือแสดงผลและแจ้งเตือนการทรุดตัวของแผ่นดินจากข้อมูลดาวเทียม InSAR (Sentinel-1 / NISAR) สำหรับเฝ้าระวังพื้นที่รอบเหมืองแร่โพแทชใต้ดิน ข้อมูลทั้งหมดประมวลผลในเบราว์เซอร์เท่านั้น">
+<meta name="theme-color" content="#0b5cad">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<style>
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --surface-2:#eef1f5; --text:#1a1f26; --muted:#56606c; --border:#d5dbe2;
+  --accent:#0b5cad; --accent-ink:#ffffff; --focus:#ff9f1c;
+  --ok:#17733a; --ok-bg:#e3f4e9; --watch:#8a5a00; --watch-bg:#fff2d1; --danger:#b3121d; --danger-bg:#fde4e4;
+  --nodata:#5d6670; --nodata-bg:#e9ecef; --info-bg:#e6f0fb;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 14px rgba(0,0,0,.05);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11151a; --surface:#1a2027; --surface-2:#232b34; --text:#e7ecf1; --muted:#a3adb8; --border:#334050;
+    --accent:#6cb2ff; --accent-ink:#06213d; --ok:#5fd48a; --ok-bg:#15301f; --watch:#ffcc55; --watch-bg:#3a2e10;
+    --danger:#ff7b7b; --danger-bg:#3d1717; --nodata:#b4bcc5; --nodata-bg:#2a3138; --info-bg:#16263a;
+    --shadow:0 1px 3px rgba(0,0,0,.5); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11151a; --surface:#1a2027; --surface-2:#232b34; --text:#e7ecf1; --muted:#a3adb8; --border:#334050;
+  --accent:#6cb2ff; --accent-ink:#06213d; --ok:#5fd48a; --ok-bg:#15301f; --watch:#ffcc55; --watch-bg:#3a2e10;
+  --danger:#ff7b7b; --danger-bg:#3d1717; --nodata:#b4bcc5; --nodata-bg:#2a3138; --info-bg:#16263a;
+  --shadow:0 1px 3px rgba(0,0,0,.5); color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans Thai","Sarabun","Leelawadee UI","Thonburi","Tahoma",system-ui,sans-serif;font-size:16px;line-height:1.6}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.appbar{position:sticky;top:0;z-index:1200;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:var(--shadow)}
+.appbar-row{display:flex;align-items:center;gap:10px;padding:8px 16px;max-width:1400px;margin:0 auto}
+.logo{flex:0 0 auto;width:32px;height:32px}
+.appbar h1{font-size:1.02rem;margin:0;font-weight:700;line-height:1.25;flex:1;min-width:0}
+.appbar h1 small{display:block;font-weight:400;font-size:.78rem;color:var(--muted)}
+.icon-btn{border:1px solid var(--border);background:var(--surface-2);border-radius:10px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0 10px;gap:6px}
+.sim-banner{background:repeating-linear-gradient(-45deg,#ffd400 0 14px,#ffe36b 14px 28px);color:#111;font-weight:700;text-align:center;padding:6px 12px;border-top:2px solid #111;border-bottom:2px solid #111;font-size:.95rem;line-height:1.35}
+.sim-banner span{font-weight:400;font-size:.85rem;display:inline-block}
+@media (max-width:600px){.sim-banner span{display:none}.appbar h1 small{display:none}.appbar h1{font-size:.95rem}#themeLabel{display:none}}
+.tabs{display:flex;overflow-x:auto;gap:2px;padding:0 10px;max-width:1400px;margin:0 auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;min-height:44px;padding:6px 12px;border:0;background:none;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tab svg{width:18px;height:18px}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+main{padding:12px 16px 40px;max-width:1400px;margin:0 auto}
+section[role="tabpanel"][hidden]{display:none}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:1.08rem;margin:0 0 8px}
+.card h3{font-size:1rem;margin:14px 0 6px}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer;font-weight:600;text-decoration:none;color:var(--text)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{border-color:var(--danger);color:var(--danger);background:transparent}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn svg{width:18px;height:18px;flex:0 0 auto}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.notice{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:.92rem;line-height:1.5}
+.notice svg{flex:0 0 auto;width:22px;height:22px;margin-top:1px}
+.notice.info{background:var(--info-bg)}
+.notice.warn{background:var(--watch-bg)}
+.notice.warn svg{color:var(--watch)}
+.notice.error{background:var(--danger-bg)}
+.notice.error svg{color:var(--danger)}
+.notice.ok{background:var(--ok-bg)}
+.notice.ok svg{color:var(--ok)}
+.notice ul{margin:4px 0 0;padding-left:20px}
+.notice p{margin:0}
+/* status badge: icon + text, never color alone */
+.badge{display:inline-flex;align-items:center;gap:5px;font-weight:700;border-radius:999px;padding:2px 10px 2px 6px;font-size:.88rem;line-height:1.5;border:1.5px solid currentColor;white-space:nowrap}
+.badge svg{width:17px;height:17px}
+.st-ok{color:var(--ok);background:var(--ok-bg)}
+.st-watch{color:var(--watch);background:var(--watch-bg)}
+.st-danger{color:var(--danger);background:var(--danger-bg)}
+.st-nodata{color:var(--nodata);background:var(--nodata-bg)}
+.flag{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;border:1px dashed var(--muted);color:var(--muted);border-radius:6px;padding:0 6px;margin:2px 4px 2px 0}
+/* map layout */
+.map-layout{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.map-wrap{position:relative}
+#map{height:60vh;min-height:320px;border-radius:14px;border:1px solid var(--border);background:#dfe5ea;z-index:1}
+.map-wm{position:absolute;z-index:900;top:10px;left:50%;transform:translateX(-50%);background:#ffd400;color:#111;font-weight:700;padding:2px 10px;border:2px solid #111;border-radius:6px;pointer-events:none;font-size:.85rem;white-space:nowrap}
+.map-empty{position:absolute;inset:0;z-index:950;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.25);border-radius:14px}
+.map-empty .card{max-width:420px;margin:0}
+.timebar{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin-top:10px}
+.timebar input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}
+.timebar .date-label{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.92rem}
+.timebar .date-label strong{font-size:1rem}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.ctrl-row label{font-size:.9rem}
+select,input[type=number],input[type=text]{min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:6px 10px;max-width:100%}
+.legend{font-size:.85rem}
+.legend summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.legend-bins{display:grid;grid-template-columns:repeat(9,1fr);gap:0;margin:6px 0 2px;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.legend-bins span{height:16px}
+.legend-scale{display:flex;justify-content:space-between;font-size:.78rem}
+.legend-scale span{flex:1;text-align:center}
+.legend-scale span:first-child{text-align:left}.legend-scale span:last-child{text-align:right}
+.legend-sym{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
+.legend-sym div{display:flex;align-items:center;gap:6px}
+.detail-col .card{margin-bottom:12px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.kv div{background:var(--surface-2);border-radius:10px;padding:8px 10px}
+.kv dt{font-size:.78rem;color:var(--muted);margin:0}
+.kv dd{margin:0;font-weight:700;font-size:1.02rem}
+.kv dd small{font-weight:400;font-size:.78rem;color:var(--muted)}
+.chart-box{position:relative;height:280px;margin-top:6px}
+.reasons{margin:6px 0;padding-left:0;list-style:none}
+.reasons li{display:flex;gap:6px;align-items:flex-start;font-size:.9rem;margin:3px 0}
+.reasons li svg{width:16px;height:16px;flex:0 0 auto;margin-top:4px}
+@media (min-width:1000px){
+  .map-layout{grid-template-columns:minmax(0,1fr) 440px}
+  #map{height:calc(100vh - 300px);min-height:460px}
+  .detail-col{max-height:calc(100vh - 130px);overflow:auto;position:sticky;top:118px}
+}
+/* summary */
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{border-radius:12px;padding:10px 12px;border:1.5px solid currentColor}
+.tile .n{font-size:1.7rem;font-weight:700;line-height:1.2;display:block;color:var(--text)}
+.tile .lbl{display:flex;align-items:center;gap:6px;font-weight:700}
+.tile .lbl svg{width:20px;height:20px}
+.info-grid{display:grid;grid-template-columns:1fr;gap:4px 16px;margin:0}
+@media (min-width:700px){.info-grid{grid-template-columns:1fr 1fr}}
+.info-grid div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--border);padding:5px 0}
+.info-grid dt{color:var(--muted)}
+.info-grid dd{margin:0;font-weight:600;text-align:right}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+th{font-size:.8rem;color:var(--muted);font-weight:600;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.linkish{background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;padding:6px 2px;min-height:36px;font-weight:600}
+/* import */
+.drop{border:2px dashed var(--border);border-radius:12px;padding:14px;text-align:center;margin:8px 0}
+.drop.over{border-color:var(--accent);background:var(--info-bg)}
+.drop input[type=file]{max-width:100%}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86em;background:var(--surface-2);padding:1px 5px;border-radius:5px;word-break:break-word}
+pre{background:var(--surface-2);padding:8px 10px;border-radius:8px;overflow-x:auto;font-size:.8rem;margin:6px 0}
+.grid2{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:900px){.grid2{grid-template-columns:1fr 1fr}}
+/* settings */
+.form-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:700px){.form-grid{grid-template-columns:1fr 1fr}}
+.field label{display:block;font-weight:600;font-size:.92rem;margin-bottom:3px}
+.field .help{font-size:.8rem;color:var(--muted);margin-top:2px}
+.field .err{font-size:.85rem;color:var(--danger);font-weight:600;margin-top:2px}
+.field .inp{display:flex;align-items:center;gap:8px}
+.field .inp input,.field .inp select{flex:1;width:100%}
+.field .unit{font-size:.85rem;color:var(--muted);white-space:nowrap}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.check input{width:22px;height:22px}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3000;background:#1a1f26;color:#fff;padding:10px 16px;border-radius:10px;max-width:calc(100% - 32px);box-shadow:0 4px 16px rgba(0,0,0,.3);font-size:.92rem;display:none}
+#toast.show{display:block}
+.leaflet-popup-content{font-family:inherit;font-size:.9rem;line-height:1.5;margin:10px 12px}
+.leaflet-container{font-family:inherit}
+.pop-title{font-weight:700;font-size:1rem;margin-bottom:4px}
+.pin-icon svg{display:block}
+#libError{display:none}
+#report{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;color:#000}
+  body > *:not(#report){display:none !important}
+  #report{display:block !important;font-size:11pt;color:#000}
+  #report h1{font-size:16pt;margin:0 0 4px}
+  #report h2{font-size:12.5pt;margin:14px 0 6px;border-bottom:1px solid #999;padding-bottom:2px}
+  #report table{font-size:9.5pt;width:100%;border-collapse:collapse}
+  #report th,#report td{border:1px solid #bbb;padding:3px 5px;color:#000}
+  #report th{background:#eee;color:#000}
+  #report img.map{width:100%;border:1px solid #999}
+  #report .sim{border:3px solid #000;background:#ffd400;padding:6px 10px;font-weight:700;font-size:13pt;text-align:center;margin:6px 0}
+  #report .note{border:1px solid #999;padding:6px 8px;margin:8px 0;font-size:9.5pt}
+  #report .badge{border:1px solid #000;color:#000;background:#fff}
+  #report .no-break{break-inside:avoid}
+}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto !important}}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="appbar-row">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0b5cad"/><path d="M4 12h24" stroke="#9cc8ff" stroke-width="2"/><path d="M4 18c5 0 7 7 12 7s7-7 12-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="7" r="2.4" fill="#ffd400"/></svg>
+    <h1>ติดตามการทรุดตัวของแผ่นดิน (InSAR)<small>เฝ้าระวังพื้นที่รอบเหมืองแร่โพแทชใต้ดิน</small></h1>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="สลับโหมดสี"><span id="themeIcon" aria-hidden="true">◐</span><span class="small" id="themeLabel">อัตโนมัติ</span></button>
+  </div>
+  <div id="simBanner" class="sim-banner" role="status" hidden>⚠ ข้อมูลจำลอง ไม่ใช่ข้อมูลจริง <span>— สร้างขึ้นเพื่อทดลองใช้งานเท่านั้น พื้นที่และตัวเลขทั้งหมดเป็นสมมติ</span></div>
+  <nav class="tabs" role="tablist" aria-label="เมนูหลัก">
+    <button class="tab" role="tab" id="t-map" aria-controls="p-map" aria-selected="true" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>แผนที่</button>
+    <button class="tab" role="tab" id="t-summary" aria-controls="p-summary" aria-selected="false" data-tab="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>สรุป</button>
+    <button class="tab" role="tab" id="t-data" aria-controls="p-data" aria-selected="false" data-tab="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>นำเข้าข้อมูล</button>
+    <button class="tab" role="tab" id="t-settings" aria-controls="p-settings" aria-selected="false" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>ตั้งค่าเกณฑ์</button>
+    <button class="tab" role="tab" id="t-about" aria-controls="p-about" aria-selected="false" data-tab="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>วิธีอ่านผล</button>
+  </nav>
+</header>
+
+<main>
+  <div id="libError" class="notice error" role="alert"></div>
+
+  <!-- ===== MAP ===== -->
+  <section id="p-map" role="tabpanel" aria-labelledby="t-map">
+    <div class="map-layout">
+      <div class="map-col">
+        <div class="map-wrap">
+          <div id="map" role="region" aria-label="แผนที่จุดวัด InSAR"></div>
+          <div class="map-wm" id="mapWm" hidden>ข้อมูลจำลอง ไม่ใช่ข้อมูลจริง</div>
+          <div class="map-empty" id="mapEmpty" hidden>
+            <div class="card">
+              <h2>ยังไม่มีข้อมูล</h2>
+              <p class="small">นำเข้าไฟล์ CSV ผลการวัดจาก InSAR หรือทดลองด้วยข้อมูลจำลองก่อนก็ได้</p>
+              <div class="btn-row">
+                <button class="btn primary" type="button" data-action="load-sim">โหลดข้อมูลจำลอง</button>
+                <button class="btn" type="button" data-action="goto-data">นำเข้าไฟล์</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:10px">
+          <div class="timebar">
+            <button class="btn" id="playBtn" type="button" aria-label="เล่นแอนิเมชันตามเวลา"><span id="playIcon" aria-hidden="true">▶</span><span id="playText">เล่น</span></button>
+            <input type="range" id="timeSlider" min="0" max="0" value="0" step="1" aria-label="เลือกวันที่">
+            <div class="date-label"><span>วันที่เลือก: <strong id="dateLabel">–</strong></span><span class="muted" id="dateRange"></span></div>
+          </div>
+          <div class="ctrl-row">
+            <label for="colorMode">ระบายสีจุดตาม</label>
+            <select id="colorMode">
+              <option value="rate">อัตราการทรุด (มม./ปี) ทั้งช่วงข้อมูล</option>
+              <option value="cum">การทรุดสะสม ณ วันที่เลือก (มม.)</option>
+            </select>
+            <label class="check small"><input type="checkbox" id="onlyAlert"> แสดงเฉพาะจุดที่เตือน</label>
+          </div>
+          <details class="legend" id="legend" open>
+            <summary>คำอธิบายสัญลักษณ์</summary>
+            <div id="legendBody"></div>
+          </details>
+        </div>
+      </div>
+      <aside class="detail-col" id="detailCol" aria-live="polite">
+        <div class="card" id="detailCard">
+          <h2>รายละเอียดจุด</h2>
+          <p class="muted small" id="detailEmpty">แตะจุดบนแผนที่เพื่อดูกราฟการทรุดตัวตามเวลา อัตราการทรุด และเปรียบเทียบกับหมุดวัดภาคพื้นดินที่อยู่ใกล้</p>
+          <div id="detailBody" hidden></div>
+          <div class="chart-box" id="chartBox" hidden><canvas id="tsChart" aria-label="กราฟการเคลื่อนตัวตามเวลาของจุดที่เลือก" role="img"></canvas></div>
+          <div id="detailAfter"></div>
+        </div>
+        <div class="notice warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18v.5"/></svg><p><strong>ผล InSAR ต้องยืนยันด้วยการวัดภาคพื้นดิน</strong> เช่น การทำระดับ (leveling) หรือ GNSS ก่อนนำไปใช้ตัดสินใจหรือสรุปว่าเกิดความเสียหาย</p></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== SUMMARY ===== -->
+  <section id="p-summary" role="tabpanel" aria-labelledby="t-summary" hidden>
+    <div id="summaryBody"></div>
+  </section>
+
+  <!-- ===== DATA ===== -->
+  <section id="p-data" role="tabpanel" aria-labelledby="t-data" hidden>
+    <div class="notice info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><p><strong>ข้อมูลของคุณอยู่ในเครื่องนี้เท่านั้น</strong> ไฟล์ที่นำเข้าจะถูกอ่านและคำนวณในเบราว์เซอร์ ไม่มีการส่งไปที่เซิร์ฟเวอร์ใด (แผนที่ฐานจะดาวน์โหลดภาพแผนที่จาก OpenStreetMap / Esri ตามตำแหน่งที่เปิดดูเท่านั้น)</p></div>
+    <div class="grid2">
+      <div class="card">
+        <h2>1. จุดวัด InSAR <span class="muted small">(บังคับ)</span></h2>
+        <p class="small">ไฟล์ CSV ที่ได้จาก MintPy / ASF HyP3 รองรับ 2 แบบ ระบบจะตรวจจับให้อัตโนมัติ</p>
+        <details class="small"><summary>ดูรูปแบบไฟล์</summary>
+          <p><strong>แบบยาว</strong> (1 แถว = 1 จุด 1 วัน)</p>
+          <pre>point_id,lat,lon,date,disp_mm,coherence,source
+P001,14.95,100.30,2025-01-01,0.0,0.91,S1
+P001,14.95,100.30,2025-01-13,-1.8,0.91,S1</pre>
+          <p><strong>แบบกว้าง</strong> (1 แถว = 1 จุด แต่ละวันเป็นคอลัมน์)</p>
+          <pre>point_id,lat,lon,coherence,2025-01-01,2025-01-13
+P001,14.95,100.30,0.91,0.0,-1.8</pre>
+          <p><code>disp_mm</code> = การเคลื่อนตัวสะสมเทียบกับวันแรก (มม.) • <code>coherence</code> และ <code>source</code> (S1/NISAR) ไม่บังคับ • วันที่ใช้รูปแบบ ค.ศ. <code>YYYY-MM-DD</code> • ช่องว่างหรือ NaN = ไม่มีค่าในวันนั้น</p>
+        </details>
+        <div class="drop" data-drop="insar">
+          <label for="fileInsar" class="small">เลือกไฟล์ หรือลากไฟล์มาวางที่นี่</label><br>
+          <input type="file" id="fileInsar" accept=".csv,.txt,text/csv">
+        </div>
+        <div id="resInsar"></div>
+        <div class="btn-row"><button class="btn small" type="button" data-template="long">ดาวน์โหลดแม่แบบ (แบบยาว)</button><button class="btn small" type="button" data-template="wide">ดาวน์โหลดแม่แบบ (แบบกว้าง)</button></div>
+      </div>
+      <div class="card">
+        <h2>2. หมุดวัดภาคพื้นดิน <span class="muted small">(ไม่บังคับ)</span></h2>
+        <p class="small">ผลการทำระดับหรือ GNSS เพื่อเปรียบเทียบกับ InSAR</p>
+        <pre>pin_id,lat,lon,date,disp_mm
+BM01,14.951,100.302,2025-01-05,0.0</pre>
+        <div class="drop" data-drop="pins">
+          <label for="filePins" class="small">เลือกไฟล์ หรือลากไฟล์มาวางที่นี่</label><br>
+          <input type="file" id="filePins" accept=".csv,.txt,text/csv">
+        </div>
+        <div id="resPins"></div>
+        <div class="btn-row"><button class="btn small" type="button" data-template="pins">ดาวน์โหลดแม่แบบหมุด</button></div>
+      </div>
+      <div class="card">
+        <h2>3. ขอบเขตพื้นที่ <span class="muted small">(ไม่บังคับ)</span></h2>
+        <p class="small">ไฟล์ GeoJSON (Polygon / MultiPolygon) เช่น เขตประทานบัตร หรือแนวพื้นที่ทำเหมืองใต้ดิน พิกัดต้องเป็น WGS84 (ลองจิจูด, ละติจูด)</p>
+        <div class="drop" data-drop="boundary">
+          <label for="fileBoundary" class="small">เลือกไฟล์ หรือลากไฟล์มาวางที่นี่</label><br>
+          <input type="file" id="fileBoundary" accept=".geojson,.json,application/geo+json,application/json">
+        </div>
+        <div id="resBoundary"></div>
+      </div>
+      <div class="card">
+        <h2>ทดลองใช้งาน</h2>
+        <p class="small">สร้างข้อมูลจำลองประมาณ 300 จุด ช่วงเวลา 2 ปี วัดทุก 12 วัน มีแอ่งทรุดรูปชามเหนือแผงทำเหมืองสมมติ 2 แผง หมุดภาคพื้นดิน 10 หมุด และขอบเขตสมมติ <strong>ไม่ใช่ข้อมูลหรือตำแหน่งของเหมืองจริง</strong></p>
+        <div class="btn-row"><button class="btn primary" type="button" data-action="load-sim">โหลดข้อมูลจำลอง</button></div>
+        <h3>ข้อมูลที่ใช้อยู่</h3>
+        <div id="loadedInfo" class="small muted">ยังไม่มีข้อมูล</div>
+        <div class="btn-row"><button class="btn danger" type="button" data-action="clear-all">ล้างข้อมูลทั้งหมดจากเครื่องนี้</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SETTINGS ===== -->
+  <section id="p-settings" role="tabpanel" aria-labelledby="t-settings" hidden>
+    <div class="notice warn" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18v.5"/></svg><p><strong>ค่าเริ่มต้นเป็นเพียงค่าตัวอย่าง</strong> ไม่ใช่เกณฑ์ทางกฎหมายหรือทางวิศวกรรม ควรกำหนดค่าจริงตามมาตรการในรายงาน EIA / เงื่อนไขประทานบัตร หรือตามคำแนะนำของผู้เชี่ยวชาญด้านธรณีเทคนิคของพื้นที่</p></div>
+    <form id="settingsForm" novalidate></form>
+    <div class="btn-row"><button class="btn" type="button" data-action="reset-settings">คืนค่าเริ่มต้น</button></div>
+  </section>
+
+  <!-- ===== ABOUT ===== -->
+  <section id="p-about" role="tabpanel" aria-labelledby="t-about" hidden>
+    <div class="card">
+      <h2>InSAR คืออะไร</h2>
+      <p>InSAR (Interferometric Synthetic Aperture Radar) คือการใช้ดาวเทียมเรดาร์ เช่น Sentinel-1 และ NISAR ถ่ายภาพพื้นที่เดิมซ้ำทุก ๆ 6–12 วัน แล้วเปรียบเทียบสัญญาณเรดาร์เพื่อหาว่าพื้นดินเคลื่อนตัวไปกี่มิลลิเมตร วัดได้ทั้งพื้นที่โดยไม่ต้องลงพื้นที่ แต่ <strong>วัดได้เฉพาะจุดที่สัญญาณสะท้อนกลับมาคงที่</strong> เช่น หลังคา ถนน ลานหิน ส่วนนาข้าวหรือป่ามักวัดไม่ได้</p>
+      <h3>วิธีอ่านแผนที่</h3>
+      <ul>
+        <li><strong>สีแดง</strong> = พื้นดินทรุดลง ยิ่งเข้มยิ่งทรุดเร็ว • <strong>สีฟ้า/น้ำเงิน</strong> = พื้นดินยกตัว • <strong>สีขาว/เทาอ่อน</strong> = แทบไม่เปลี่ยนแปลง</li>
+        <li>จุดที่อยู่ในสถานะ <strong>เฝ้าระวัง</strong> มีขอบเส้นประและใหญ่ขึ้น จุด <strong>อันตราย</strong> มีขอบหนาและใหญ่ที่สุด จึงแยกได้แม้ไม่เห็นสี</li>
+        <li>รูปสามเหลี่ยม = หมุดวัดภาคพื้นดิน • เส้นประ = ขอบเขตพื้นที่</li>
+      </ul>
+      <h3>วิธีอ่านกราฟ</h3>
+      <ul>
+        <li>เส้นที่ <strong>ลดลง</strong> หมายถึงพื้นดินทรุดลงตามเวลา ค่าเริ่มต้นที่ 0 ในวันแรกของข้อมูล</li>
+        <li>เส้นประสีเทา = แนวโน้มทั้งช่วงข้อมูล เส้นสีส้ม = แนวโน้ม 6 เดือนล่าสุด ถ้าเส้นสีส้มชันกว่าแสดงว่าการทรุด <strong>เร่งตัว</strong></li>
+        <li>กราฟขึ้น-ลงเป็นคลื่นทุกปีมักเป็นผลจากฤดูกาล (ดินบวม-หดตามความชื้น หรือการสูบน้ำบาดาล) ไม่ใช่การทรุดถาวร</li>
+      </ul>
+      <h3>ระดับการเตือน</h3>
+      <p>ระบบจะเทียบ 3 เกณฑ์ ได้แก่ การทรุดสะสม อัตราการทรุดเฉลี่ยทั้งช่วง และการเร่งตัว (อัตรา 6 เดือนล่าสุด ลบ อัตราช่วงก่อนหน้า) แล้วใช้ระดับที่สูงที่สุด</p>
+      <p><span class="badge st-ok" data-icon="ok">ปกติ</span> <span class="badge st-watch" data-icon="watch">เฝ้าระวัง</span> <span class="badge st-danger" data-icon="danger">อันตราย</span> <span class="badge st-nodata" data-icon="nodata">ประเมินไม่ได้</span></p>
+    </div>
+    <div class="card">
+      <h2>ข้อจำกัดในการตีความผล</h2>
+      <ul>
+        <li>ค่าที่วัดได้เป็นการเคลื่อนตัว <strong>ตามแนวการมองของดาวเทียม (LOS)</strong> ซึ่งเอียงจากแนวดิ่ง การแปลงเป็นแนวดิ่งด้วยการหาร cos(มุมตกกระทบ) สมมติว่าไม่มีการเคลื่อนตัวแนวราบ ซึ่งอาจไม่จริงบริเวณขอบแอ่งทรุด</li>
+        <li>ค่าเป็น <strong>ค่าสัมพัทธ์</strong> เทียบกับจุดอ้างอิงที่เลือกตอนประมวลผล หากจุดอ้างอิงเคลื่อนตัวเอง ทุกจุดจะคลาดเคลื่อนตามไปด้วย</li>
+        <li>บรรยากาศ (ไอน้ำ) ทำให้เกิดคลื่นรบกวนได้หลายมิลลิเมตรต่อภาพ ค่าความแม่นยำของอัตราเฉลี่ยทั่วไปอยู่ราว ±1–3 มม./ปี และแย่ลงเมื่อมีภาพน้อย</li>
+        <li>การทรุดที่เร็วมาก (หลายเซนติเมตรใน 12 วัน) อาจทำให้ InSAR วัดผิดพลาด (phase unwrapping error) จนค่าที่ได้ <strong>ต่ำกว่าความจริง</strong></li>
+        <li>จุดที่ coherence ต่ำ หรือจำนวนการวัดน้อย มีความไม่แน่นอนสูง</li>
+        <li>ผลจากเครื่องมือนี้ใช้เพื่อ <strong>คัดกรองพื้นที่ที่ควรตรวจสอบเพิ่ม</strong> เท่านั้น ไม่ใช่หลักฐานยืนยันความเสียหายหรือสาเหตุ ต้องยืนยันด้วยการวัดภาคพื้นดินและความเห็นของผู้เชี่ยวชาญ</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>ความเป็นส่วนตัว</h2>
+      <p class="small">ไฟล์ทั้งหมดอ่านและประมวลผลในเบราว์เซอร์ของคุณ การตั้งค่าและข้อมูลล่าสุดถูกเก็บไว้ในหน่วยความจำของเบราว์เซอร์ (localStorage) บนเครื่องนี้เพื่อให้เปิดครั้งถัดไปได้ทันที กด “ล้างข้อมูลทั้งหมดจากเครื่องนี้” ในหน้านำเข้าข้อมูลเพื่อลบ</p>
+      <p class="small muted">แผนที่ฐาน: © ผู้ร่วมพัฒนา OpenStreetMap • ภาพถ่ายดาวเทียม: Esri, Maxar, Earthstar Geographics และ GIS User Community</p>
+    </div>
+  </section>
+</main>
+
+<div id="report" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js" integrity="sha384-cVMg8E3QFwTvGCDuK+ET4PD341jF3W8nO1auiXfuZNQkzbUUiBGLsIQUE+b1mxws" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" integrity="sha384-D/t0ZMqQW31H3az8ktEiNb39wyKnS82iFY52QPACM+IjKW3jDUhyIgh2PApRqJZs" crossorigin="anonymous"></script>
+<script>
+'use strict';
+/* =====================================================================
+   ติดตามการทรุดตัวของแผ่นดิน (InSAR) — single-file app
+   Modules: Util • Store • Parse • Analysis • Sim • MapView • ChartView
+            • Summary • Exporter • SettingsUI • App
+   ===================================================================== */
+
+/* ---------------- Util ---------------- */
+const DAY_MS = 86400000;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dayToISO = d => new Date(d * DAY_MS).toISOString().slice(0, 10);
+const fmtDateTH = d => d == null ? '–' : new Date(d * DAY_MS).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+function fmtNum(v, dp = 1) {
+  if (v == null || !isFinite(v)) return '–';
+  let r = Number(v.toFixed(dp)); if (Object.is(r, -0) || r === 0) r = 0;
+  return r.toLocaleString('th-TH', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+}
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371008.8, toR = Math.PI / 180;
+  const dLat = (lat2 - lat1) * toR, dLon = (lon2 - lon1) * toR;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * toR) * Math.cos(lat2 * toR) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function toast(msg, ms = 3500) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms);
+}
+function download(name, text, mime = 'text/csv;charset=utf-8') {
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+
+const ICONS = {
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>',
+  watch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 2.8 1.8 20.5h20.4L12 2.8z" stroke-linejoin="round"/><path d="M12 9.5v5M12 17.4v.4" stroke-linecap="round"/></svg>',
+  danger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M8 2.5h8l5.5 5.5v8L16 21.5H8L2.5 16V8z" stroke-linejoin="round"/><path d="m8.5 8.5 7 7M15.5 8.5l-7 7" stroke-linecap="round"/></svg>',
+  nodata: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-dasharray="3 2.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6M12 17v.4" stroke-linecap="round"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>',
+};
+const STATUS = {
+  '-1': { key: 'nodata', th: 'ประเมินไม่ได้', cls: 'st-nodata' },
+  '0': { key: 'ok', th: 'ปกติ', cls: 'st-ok' },
+  '1': { key: 'watch', th: 'เฝ้าระวัง', cls: 'st-watch' },
+  '2': { key: 'danger', th: 'อันตราย', cls: 'st-danger' },
+};
+const badge = lvl => { const s = STATUS[lvl]; return `<span class="badge ${s.cls}">${ICONS[s.key]}${s.th}</span>`; };
+
+/* ---------------- Store (localStorage, always guarded) ---------------- */
+const Store = {
+  get(k, def) { try { const s = localStorage.getItem(k); return s == null ? def : JSON.parse(s); } catch (e) { return def; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
+};
+const LS = { settings: 'insarSub.settings.v1', data: 'insarSub.data.v1', ui: 'insarSub.ui.v1' };
+
+const DEFAULTS = Object.freeze({
+  cumWatch: 20, cumDanger: 50,        // มม.
+  rateWatch: 10, rateDanger: 25,      // มม./ปี
+  accWatch: 10, accDanger: 20,        // มม./ปี (อัตรา 6 ด. ล่าสุด − อัตราก่อนหน้า)
+  minCoh: 0.7, minN: 20, pinRadius: 100,
+  signInsar: 'neg', signPins: 'neg',  // 'neg' = ค่าลบคือทรุด
+  losToVert: false, incidence: 39,
+  scaleRate: 0, scaleCum: 0,          // 0 = อัตโนมัติ
+});
+
+/* ---------------- Parse ---------------- */
+const Parse = (() => {
+  const norm = h => String(h ?? '').replace(/^﻿/, '').trim().toLowerCase().replace(/\s+/g, '_');
+  const ALIAS = {
+    point_id: ['point_id', 'pointid', 'id', 'pid', 'point'],
+    pin_id: ['pin_id', 'pinid', 'pin', 'id', 'station', 'station_id', 'benchmark'],
+    lat: ['lat', 'latitude', 'y'], lon: ['lon', 'lng', 'long', 'longitude', 'x'],
+    date: ['date'], disp_mm: ['disp_mm', 'disp', 'displacement_mm', 'displacement'],
+    coherence: ['coherence', 'coh', 'temporal_coherence', 'tcoh', 'temporalcoherence'],
+    source: ['source', 'sensor', 'satellite'],
+  };
+  const LABEL = { point_id: 'point_id (รหัสจุด)', pin_id: 'pin_id (รหัสหมุด)', lat: 'lat (ละติจูด)', lon: 'lon (ลองจิจูด)', date: 'date (วันที่)', disp_mm: 'disp_mm (การเคลื่อนตัว มม.)' };
+  function findCols(header, keys) {
+    const ix = {};
+    for (const k of keys) ix[k] = header.findIndex(h => ALIAS[k].includes(h));
+    return ix;
+  }
+  const looksLikeDate = s => /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}$/.test(s) || /^\d{8}$/.test(s);
+  function parseDate(raw, allowCompact = false) {
+    const s = String(raw ?? '').trim();
+    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m && allowCompact) m = s.match(/^(\d{4})(\d{2})(\d{2})$/);
+    if (!m) {
+      if (!s) return { err: 'ไม่มีค่าวันที่' };
+      if (/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}$/.test(s)) return { err: `วันที่ "${s}" เป็นแบบ วัน/เดือน/ปี ต้องเขียนเป็น ปี-เดือน-วัน (YYYY-MM-DD) เช่น 2025-03-15` };
+      return { err: `วันที่ "${s}" ไม่ใช่รูปแบบ YYYY-MM-DD (ตัวอย่างที่ถูกต้อง: 2025-03-15)` };
+    }
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (y > 2400) return { err: `ปี ${y} น่าจะเป็นปี พ.ศ. ต้องใช้ปี ค.ศ. (${y - 543})` };
+    if (y < 1990 || y > 2100) return { err: `ปี ${y} ไม่อยู่ในช่วงที่เป็นไปได้ (1990–2100)` };
+    const ms = Date.UTC(y, mo - 1, d), dt = new Date(ms);
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return { err: `วันที่ "${s}" ไม่มีอยู่จริงในปฏิทิน` };
+    return { day: Math.round(ms / DAY_MS) };
+  }
+  function parseNum(raw) {
+    const s = String(raw ?? '').trim();
+    if (s === '' || /^(nan|na|n\/a|null|none|-)$/i.test(s)) return { empty: true };
+    const v = Number(s);
+    if (!isFinite(v)) return { err: `"${s}" ไม่ใช่ตัวเลข` };
+    return { v };
+  }
+  function checkLatLon(latRaw, lonRaw) {
+    const a = parseNum(latRaw), b = parseNum(lonRaw);
+    if (a.empty || b.empty) return { err: 'ไม่มีค่าพิกัด lat หรือ lon' };
+    if (a.err) return { err: `ละติจูด ${a.err}` };
+    if (b.err) return { err: `ลองจิจูด ${b.err}` };
+    if (Math.abs(a.v) > 90) {
+      const hint = Math.abs(b.v) <= 90 ? ' (อาจสลับคอลัมน์ lat กับ lon)' : '';
+      return { err: `ละติจูดต้องอยู่ระหว่าง -90 ถึง 90 แต่พบ ${a.v}${hint}` };
+    }
+    if (Math.abs(b.v) > 180) return { err: `ลองจิจูดต้องอยู่ระหว่าง -180 ถึง 180 แต่พบ ${b.v}` };
+    if (a.v === 0 && b.v === 0) return { err: 'พิกัดเป็น 0,0 (น่าจะเป็นค่าว่างหรือผิดพลาด)' };
+    return { lat: a.v, lon: b.v };
+  }
+  const isEmptyRow = r => !r || r.every(c => String(c ?? '').trim() === '');
+  const missingMsg = (miss, example) => `ไม่พบคอลัมน์ที่จำเป็น: ${miss.map(k => LABEL[k] || k).join(', ')} — แถวแรกของไฟล์ต้องเป็นหัวตาราง เช่น ${example}`;
+
+  function finish(res) {
+    res.ok = res.fatal.length === 0;
+    return res;
+  }
+
+  /* InSAR points: detect long vs wide */
+  function insarRows(rows) {
+    const res = { fatal: [], issues: [], points: [], kind: null, nRows: 0, skipped: 0 };
+    const issue = (line, msg) => res.issues.push({ row: line, msg });
+    if (!rows || !rows.length || isEmptyRow(rows[0])) { res.fatal.push('ไฟล์ว่าง หรือไม่มีแถวหัวตาราง'); return finish(res); }
+    const header = rows[0].map(norm);
+    if (header.length < 3) { res.fatal.push('อ่านคอลัมน์ได้น้อยกว่า 3 คอลัมน์ — ไฟล์ต้องเป็น CSV ที่คั่นด้วยเครื่องหมายจุลภาค (,)'); return finish(res); }
+    const ix = findCols(header, ['point_id', 'lat', 'lon', 'date', 'disp_mm', 'coherence', 'source']);
+    const dateCols = [];
+    header.forEach((h, i) => { if (looksLikeDate(h)) dateCols.push(i); });
+    let kind;
+    if (ix.date >= 0 || ix.disp_mm >= 0) kind = 'long';
+    else if (dateCols.length >= 2) kind = 'wide';
+    else {
+      res.fatal.push('ไม่สามารถระบุรูปแบบไฟล์ได้ — แบบยาวต้องมีคอลัมน์ date และ disp_mm ส่วนแบบกว้างต้องมีคอลัมน์ที่เป็นวันที่ (YYYY-MM-DD) อย่างน้อย 2 คอลัมน์');
+      return finish(res);
+    }
+    res.kind = kind;
+    const req = kind === 'long' ? ['point_id', 'lat', 'lon', 'date', 'disp_mm'] : ['point_id', 'lat', 'lon'];
+    const miss = req.filter(k => ix[k] < 0);
+    if (miss.length) {
+      res.fatal.push(missingMsg(miss, kind === 'long' ? '<code>point_id,lat,lon,date,disp_mm</code>' : '<code>point_id,lat,lon,2025-01-01,2025-01-13,…</code>'));
+      return finish(res);
+    }
+    const need = Math.max(...req.map(k => ix[k]));
+
+    if (kind === 'long') {
+      const map = new Map();
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i], line = i + 1;
+        if (isEmptyRow(r)) continue;
+        res.nRows++;
+        if (r.length <= need) { issue(line, `คอลัมน์ไม่ครบ (มี ${r.length} คอลัมน์ ต้องมีอย่างน้อย ${need + 1})`); res.skipped++; continue; }
+        const id = String(r[ix.point_id] ?? '').trim();
+        if (!id) { issue(line, 'ไม่มีค่า point_id'); res.skipped++; continue; }
+        const ll = checkLatLon(r[ix.lat], r[ix.lon]);
+        if (ll.err) { issue(line, `จุด ${id}: ${ll.err}`); res.skipped++; continue; }
+        const dt = parseDate(r[ix.date]);
+        if (dt.err) { issue(line, `จุด ${id}: ${dt.err}`); res.skipped++; continue; }
+        const dv = parseNum(r[ix.disp_mm]);
+        if (dv.empty) { issue(line, `จุด ${id}: ไม่มีค่า disp_mm`); res.skipped++; continue; }
+        if (dv.err) { issue(line, `จุด ${id}: disp_mm ${dv.err}`); res.skipped++; continue; }
+        if (Math.abs(dv.v) > 5000) { issue(line, `จุด ${id}: disp_mm = ${dv.v} มม. มากผิดปกติ (หน่วยอาจเป็นเมตรหรือไมโครเมตร?) — ข้ามแถวนี้`); res.skipped++; continue; }
+        let p = map.get(id);
+        if (!p) { p = { id, lat: ll.lat, lon: ll.lon, cohs: [], src: new Set(), rec: new Map() }; map.set(id, p); }
+        else if (Math.abs(p.lat - ll.lat) > 1e-4 || Math.abs(p.lon - ll.lon) > 1e-4) issue(line, `จุด ${id}: พิกัดไม่ตรงกับแถวก่อนหน้าของจุดเดียวกัน (ใช้พิกัดแรก)`);
+        if (ix.coherence >= 0) {
+          const c = parseNum(r[ix.coherence]);
+          if (c.err || (!c.empty && (c.v < 0 || c.v > 1))) issue(line, `จุด ${id}: coherence ต้องเป็นตัวเลข 0–1 (ไม่ใช้ค่านี้)`);
+          else if (!c.empty) p.cohs.push(c.v);
+        }
+        if (ix.source >= 0) { const s = String(r[ix.source] ?? '').trim(); if (s) p.src.add(s.toUpperCase()); }
+        if (p.rec.has(dt.day)) issue(line, `จุด ${id}: วันที่ ${dayToISO(dt.day)} ซ้ำ (ใช้ค่าล่าสุด)`);
+        p.rec.set(dt.day, dv.v);
+      }
+      for (const p of map.values()) {
+        const t = [...p.rec.keys()].sort((a, b) => a - b);
+        res.points.push({ id: p.id, lat: p.lat, lon: p.lon, coh: p.cohs.length ? p.cohs.reduce((a, b) => a + b, 0) / p.cohs.length : null, src: [...p.src].join('/') || null, t, d: t.map(k => p.rec.get(k)) });
+      }
+    } else {
+      const known = new Set([ix.point_id, ix.lat, ix.lon, ix.coherence, ix.source].filter(x => x >= 0));
+      const dcols = [];
+      header.forEach((h, i) => {
+        if (known.has(i)) return;
+        if (looksLikeDate(h)) {
+          const d = parseDate(h, true);
+          if (d.err) issue(1, `หัวคอลัมน์ "${rows[0][i]}": ${d.err} — ข้ามคอลัมน์นี้`);
+          else dcols.push({ i, day: d.day, name: rows[0][i] });
+        } else if (h) issue(1, `ข้ามคอลัมน์ "${rows[0][i]}" (ไม่รู้จัก)`);
+      });
+      const seenDay = new Set();
+      for (const c of dcols.slice()) { if (seenDay.has(c.day)) { issue(1, `วันที่ ${c.name} ซ้ำ — ข้ามคอลัมน์ที่ซ้ำ`); dcols.splice(dcols.indexOf(c), 1); } seenDay.add(c.day); }
+      dcols.sort((a, b) => a.day - b.day);
+      if (dcols.length < 2) { res.fatal.push('มีคอลัมน์วันที่ที่ถูกต้องน้อยกว่า 2 คอลัมน์ จึงคำนวณการเปลี่ยนแปลงไม่ได้'); return finish(res); }
+      const seen = new Set();
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i], line = i + 1;
+        if (isEmptyRow(r)) continue;
+        res.nRows++;
+        if (r.length <= need) { issue(line, `คอลัมน์ไม่ครบ (มี ${r.length} คอลัมน์)`); res.skipped++; continue; }
+        const id = String(r[ix.point_id] ?? '').trim();
+        if (!id) { issue(line, 'ไม่มีค่า point_id'); res.skipped++; continue; }
+        if (seen.has(id)) { issue(line, `point_id "${id}" ซ้ำกับแถวก่อนหน้า — ข้ามแถวนี้`); res.skipped++; continue; }
+        const ll = checkLatLon(r[ix.lat], r[ix.lon]);
+        if (ll.err) { issue(line, `จุด ${id}: ${ll.err}`); res.skipped++; continue; }
+        let coh = null;
+        if (ix.coherence >= 0) {
+          const c = parseNum(r[ix.coherence]);
+          if (c.err || (!c.empty && (c.v < 0 || c.v > 1))) issue(line, `จุด ${id}: coherence ต้องเป็นตัวเลข 0–1 (ไม่ใช้ค่านี้)`);
+          else if (!c.empty) coh = c.v;
+        }
+        const t = [], d = [], bad = [];
+        for (const c of dcols) {
+          const v = parseNum(r[c.i]);
+          if (v.empty) continue;
+          if (v.err || Math.abs(v.v) > 5000) { bad.push(c.name); continue; }
+          t.push(c.day); d.push(v.v);
+        }
+        if (bad.length) issue(line, `จุด ${id}: ค่าไม่ถูกต้องในคอลัมน์ ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ` และอีก ${bad.length - 3} คอลัมน์` : ''} (ไม่ใช้ค่านั้น)`);
+        if (!t.length) { issue(line, `จุด ${id}: ไม่มีค่าการเคลื่อนตัวเลย`); res.skipped++; continue; }
+        seen.add(id);
+        const src = ix.source >= 0 ? (String(r[ix.source] ?? '').trim().toUpperCase() || null) : null;
+        res.points.push({ id, lat: ll.lat, lon: ll.lon, coh, src, t, d });
+      }
+    }
+    if (!res.points.length) res.fatal.push('ไม่มีแถวข้อมูลที่ใช้ได้เลย กรุณาตรวจรายการปัญหาด้านล่าง');
+    return finish(res);
+  }
+
+  function pinRows(rows) {
+    const res = { fatal: [], issues: [], pins: [], nRows: 0, skipped: 0 };
+    const issue = (line, msg) => res.issues.push({ row: line, msg });
+    if (!rows || !rows.length || isEmptyRow(rows[0])) { res.fatal.push('ไฟล์ว่าง หรือไม่มีแถวหัวตาราง'); return finish(res); }
+    const header = rows[0].map(norm);
+    const ix = findCols(header, ['pin_id', 'lat', 'lon', 'date', 'disp_mm']);
+    const req = ['pin_id', 'lat', 'lon', 'date', 'disp_mm'];
+    const miss = req.filter(k => ix[k] < 0);
+    if (miss.length) { res.fatal.push(missingMsg(miss, '<code>pin_id,lat,lon,date,disp_mm</code>')); return finish(res); }
+    const need = Math.max(...req.map(k => ix[k]));
+    const map = new Map();
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i], line = i + 1;
+      if (isEmptyRow(r)) continue;
+      res.nRows++;
+      if (r.length <= need) { issue(line, `คอลัมน์ไม่ครบ (มี ${r.length} คอลัมน์ ต้องมี ${need + 1})`); res.skipped++; continue; }
+      const id = String(r[ix.pin_id] ?? '').trim();
+      if (!id) { issue(line, 'ไม่มีค่า pin_id'); res.skipped++; continue; }
+      const ll = checkLatLon(r[ix.lat], r[ix.lon]);
+      if (ll.err) { issue(line, `หมุด ${id}: ${ll.err}`); res.skipped++; continue; }
+      const dt = parseDate(r[ix.date]);
+      if (dt.err) { issue(line, `หมุด ${id}: ${dt.err}`); res.skipped++; continue; }
+      const dv = parseNum(r[ix.disp_mm]);
+      if (dv.empty || dv.err) { issue(line, `หมุด ${id}: disp_mm ${dv.err || 'ไม่มีค่า'}`); res.skipped++; continue; }
+      let p = map.get(id);
+      if (!p) { p = { id, lat: ll.lat, lon: ll.lon, rec: new Map() }; map.set(id, p); }
+      p.rec.set(dt.day, dv.v);
+    }
+    for (const p of map.values()) { const t = [...p.rec.keys()].sort((a, b) => a - b); res.pins.push({ id: p.id, lat: p.lat, lon: p.lon, t, d: t.map(k => p.rec.get(k)) }); }
+    if (!res.pins.length) res.fatal.push('ไม่มีแถวข้อมูลหมุดที่ใช้ได้เลย');
+    return finish(res);
+  }
+
+  function geojson(text) {
+    const res = { fatal: [], issues: [], fc: null };
+    let gj;
+    try { gj = JSON.parse(text); } catch (e) { res.fatal.push('ไฟล์นี้ไม่ใช่ JSON ที่ถูกต้อง อาจมีวงเล็บหรือเครื่องหมายจุลภาคเกิน/ขาด (' + e.message + ')'); return finish(res); }
+    let feats;
+    if (gj && gj.type === 'FeatureCollection' && Array.isArray(gj.features)) feats = gj.features;
+    else if (gj && gj.type === 'Feature') feats = [gj];
+    else if (gj && gj.type && gj.coordinates) feats = [{ type: 'Feature', properties: {}, geometry: gj }];
+    else { res.fatal.push('ไม่พบข้อมูล GeoJSON ที่รู้จัก (ต้องเป็น FeatureCollection, Feature, Polygon หรือ MultiPolygon)'); return finish(res); }
+    const okPos = p => Array.isArray(p) && p.length >= 2 && isFinite(p[0]) && isFinite(p[1]) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90;
+    const kept = [];
+    feats.forEach((f, i) => {
+      const g = f && f.geometry, n = i + 1;
+      if (!g) { res.issues.push({ row: `Feature ที่ ${n}`, msg: 'ไม่มี geometry — ข้าม' }); return; }
+      let polys;
+      if (g.type === 'Polygon') polys = [g.coordinates];
+      else if (g.type === 'MultiPolygon') polys = g.coordinates;
+      else if (g.type === 'LineString' || g.type === 'MultiLineString') { kept.push(f); return; }
+      else { res.issues.push({ row: `Feature ที่ ${n}`, msg: `ชนิด ${g.type} ไม่รองรับ (ใช้ Polygon/MultiPolygon) — ข้าม` }); return; }
+      for (const poly of polys || []) {
+        for (const ring of poly || []) {
+          if (!Array.isArray(ring) || ring.length < 4) { res.issues.push({ row: `Feature ที่ ${n}`, msg: 'รูปหลายเหลี่ยมต้องมีอย่างน้อย 4 พิกัด (จุดแรกและจุดสุดท้ายซ้ำกัน) — ข้าม' }); return; }
+          const bad = ring.find(p => !okPos(p));
+          if (bad) {
+            const swapped = Array.isArray(bad) && Math.abs(bad[0]) <= 90 && Math.abs(bad[1]) > 90 ? ' — พิกัดอาจสลับลำดับ ต้องเป็น [ลองจิจูด, ละติจูด]' : '';
+            res.issues.push({ row: `Feature ที่ ${n}`, msg: `พิกัดไม่ถูกต้อง ${JSON.stringify(bad)}${swapped} — ข้าม` }); return;
+          }
+        }
+      }
+      kept.push({ type: 'Feature', properties: f.properties || {}, geometry: g });
+    });
+    if (!kept.length) res.fatal.push('ไม่พบรูปหลายเหลี่ยม (Polygon) ที่ใช้ได้ในไฟล์');
+    res.fc = { type: 'FeatureCollection', features: kept };
+    return finish(res);
+  }
+
+  function csvText(text) {
+    return Papa.parse(text, { skipEmptyLines: false }).data;
+  }
+  function csvFile(file) {
+    return new Promise((resolve, reject) => {
+      Papa.parse(file, { skipEmptyLines: false, complete: r => resolve(r.data), error: e => reject(e) });
+    });
+  }
+  return { insarRows, pinRows, geojson, csvText, csvFile, parseDate, parseNum, checkLatLon };
+})();
+
+/* ---------------- Analysis ---------------- */
+const Analysis = (() => {
+  function linreg(xs, ys) {
+    const n = xs.length; if (n < 2) return null;
+    let sx = 0, sy = 0; for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; }
+    const mx = sx / n, my = sy / n; let sxx = 0, sxy = 0;
+    for (let i = 0; i < n; i++) { const dx = xs[i] - mx; sxx += dx * dx; sxy += dx * (ys[i] - my); }
+    if (sxx === 0) return null;
+    const b = sxy / sxx; return { slope: b, intercept: my - b * mx, n };
+  }
+  // multiply raw value by this to get "vertical-up positive" (negative = ground going down)
+  function factor(S) {
+    let f = S.signInsar === 'neg' ? 1 : -1;
+    if (S.losToVert) f /= Math.cos(S.incidence * Math.PI / 180);
+    return f;
+  }
+  const pinFactor = S => (S.signPins === 'neg' ? 1 : -1);
+
+  // Returns metrics; rates are SUBSIDENCE-positive (mm/yr), v series is up-positive relative to first.
+  function analyzePoint(p, S, gLast) {
+    const f = factor(S), n = p.t.length;
+    const v0 = p.d[0] * f;
+    const v = p.d.map(x => x * f - v0);
+    const r = { id: p.id, lat: p.lat, lon: p.lon, coh: p.coh, src: p.src, n, t: p.t, v, first: p.t[0], last: p.t[n - 1],
+      cohOut: p.coh != null && p.coh < S.minCoh, rateAll: null, rate6: null, ratePrev: null, accel: null, cum: null,
+      regAll: null, reg6: null, status: -1, reasons: [], flags: [], score: 0 };
+    if (n < 3 || p.t[n - 1] - p.t[0] < 60) {
+      r.reasons.push({ lvl: -1, txt: 'ข้อมูลไม่พอคำนวณอัตรา (ต้องวัดอย่างน้อย 3 ครั้ง ช่วงห่างรวมอย่างน้อย 60 วัน)' });
+    } else {
+      const t0 = p.t[0];
+      const yrs = p.t.map(d => (d - t0) / 365.25);
+      const ra = linreg(yrs, v);
+      r.regAll = { t0, a: ra.intercept, b: ra.slope };
+      r.rateAll = -ra.slope;
+      r.cum = -v[n - 1];
+      const cut = gLast - 182.5;
+      const sub = (keep) => {
+        const xs = [], ys = [], ts = [];
+        for (let i = 0; i < n; i++) if (keep(p.t[i])) { xs.push(yrs[i]); ys.push(v[i]); ts.push(p.t[i]); }
+        if (xs.length < 4 || ts[ts.length - 1] - ts[0] < 90) return null;
+        const g = linreg(xs, ys); return g ? { t0, a: g.intercept, b: g.slope, from: ts[0], to: ts[ts.length - 1] } : null;
+      };
+      r.reg6 = sub(d => d > cut);
+      const prev = sub(d => d <= cut);
+      if (r.reg6) r.rate6 = -r.reg6.b;
+      if (prev) r.ratePrev = -prev.b;
+      if (r.rate6 != null && r.ratePrev != null) r.accel = r.rate6 - r.ratePrev;
+      // levels
+      const EPS = 1e-6; // avoid floating-point misses exactly at a threshold
+      const lv = (val, w, d) => val == null ? 0 : val >= d - EPS ? 2 : val >= w - EPS ? 1 : 0;
+      const lCum = lv(r.cum, S.cumWatch, S.cumDanger);
+      const lRate = lv(r.rateAll, S.rateWatch, S.rateDanger);
+      const accCounts = r.accel != null && r.rate6 >= S.rateWatch - EPS;
+      const lAcc = accCounts ? lv(r.accel, S.accWatch, S.accDanger) : 0;
+      r.status = Math.max(lCum, lRate, lAcc);
+      const L = ['', 'เกณฑ์เฝ้าระวัง', 'เกณฑ์อันตราย'];
+      if (lCum) r.reasons.push({ lvl: lCum, txt: `ทรุดสะสม ${fmtNum(r.cum)} มม. ถึง${L[lCum]} (${lCum === 2 ? S.cumDanger : S.cumWatch} มม.)` });
+      if (lRate) r.reasons.push({ lvl: lRate, txt: `อัตราการทรุด ${fmtNum(r.rateAll)} มม./ปี ถึง${L[lRate]} (${lRate === 2 ? S.rateDanger : S.rateWatch} มม./ปี)` });
+      if (lAcc) r.reasons.push({ lvl: lAcc, txt: `การทรุดเร่งตัว: อัตรา 6 เดือนล่าสุดสูงกว่าช่วงก่อนหน้า ${fmtNum(r.accel)} มม./ปี ถึง${L[lAcc]} (${lAcc === 2 ? S.accDanger : S.accWatch} มม./ปี)` });
+      if (!r.reasons.length) r.reasons.push({ lvl: 0, txt: 'ยังไม่ถึงเกณฑ์เตือนใด' });
+      r.score = Math.max(r.cum / S.cumDanger, r.rateAll / S.rateDanger, accCounts ? r.accel / S.accDanger : -Infinity);
+    }
+    if (n < S.minN) r.flags.push(`วัดได้เพียง ${n} ครั้ง (น้อยกว่าเกณฑ์ ${S.minN}) ผลอาจไม่น่าเชื่อถือ`);
+    if (p.coh == null) r.flags.push('ไม่มีค่า coherence');
+    if (gLast - p.t[n - 1] > 60) r.flags.push(`ไม่มีข้อมูลใหม่ตั้งแต่ ${fmtDateTH(p.t[n - 1])}`);
+    return r;
+  }
+  function analyzePin(p, S) {
+    const f = pinFactor(S), n = p.t.length, v0 = p.d[0] * f;
+    const v = p.d.map(x => x * f - v0);
+    let rate = null;
+    if (n >= 3 && p.t[n - 1] - p.t[0] >= 60) { const g = linreg(p.t.map(d => (d - p.t[0]) / 365.25), v); if (g) rate = -g.slope; }
+    return { id: p.id, lat: p.lat, lon: p.lon, t: p.t, v, n, rate, cum: -v[n - 1], first: p.t[0], last: p.t[n - 1] };
+  }
+  // value (up-positive, rel. first) at given day via linear interpolation; null before first obs
+  function valueAt(r, day) {
+    const t = r.t; if (!t.length || day < t[0]) return null;
+    if (day >= t[t.length - 1]) return r.v[t.length - 1];
+    let lo = 0, hi = t.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m] <= day) lo = m; else hi = m; }
+    const w = (day - t[lo]) / (t[hi] - t[lo]);
+    return r.v[lo] + w * (r.v[hi] - r.v[lo]);
+  }
+  // point in polygon (ray casting) for GeoJSON polygon rings
+  function inRing(lon, lat, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function insideFeatures(lat, lon, fc) {
+    if (!fc) return [];
+    const hits = [];
+    fc.features.forEach((f, i) => {
+      const g = f.geometry; const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+      for (const poly of polys) {
+        if (inRing(lon, lat, poly[0]) && !poly.slice(1).some(h => inRing(lon, lat, h))) { hits.push(featureName(f, i)); break; }
+      }
+    });
+    return hits;
+  }
+  const featureName = (f, i) => { const p = f.properties || {}; return String(p.name || p.NAME || p.ชื่อ || p.title || `พื้นที่ ${i + 1}`); };
+  return { linreg, factor, analyzePoint, analyzePin, valueAt, insideFeatures, featureName };
+})();
+
+/* ---------------- Simulation (fictitious area) ---------------- */
+const Sim = (() => {
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function simulate(opts = {}) {
+    const N = opts.n || 300, R = mulberry32(opts.seed || 20250101);
+    const G = () => { let u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()); };
+    // Fictitious study area in the central plain — NOT a real mine location.
+    const lat0 = 14.93, lon0 = 100.27;
+    const mLat = 111320, mLon = 111320 * Math.cos(lat0 * Math.PI / 180);
+    const toLL = (x, y) => [+(lat0 + y / mLat).toFixed(6), +(lon0 + x / mLon).toFixed(6)];
+    const start = Parse.parseDate('2024-11-20').day;
+    let epochs = []; for (let k = 0; k <= 61; k++) epochs.push(start + 12 * k);
+    epochs = epochs.filter((_, k) => !(k >= 24 && k <= 26)); // ~5-week acquisition gap
+    const tEnd = epochs[epochs.length - 1];
+    const panels = [
+      { x: -700, y: 300, sx: 650, sy: 420, max: -68, t0: 0, t1: (tEnd - start) / 365.25, p: 1.0 },
+      { x: 950, y: -450, sx: 480, sy: 380, max: -44, t0: 0.95, t1: (tEnd - start) / 365.25, p: 1.9 },
+    ];
+    const defo = (x, y, ty) => {
+      let s = 0;
+      for (const P of panels) {
+        if (ty <= P.t0) continue;
+        const g = Math.exp(-(((x - P.x) / P.sx) ** 2 + ((y - P.y) / P.sy) ** 2));
+        s += P.max * g * Math.pow((ty - P.t0) / (P.t1 - P.t0), P.p);
+      }
+      return s;
+    };
+    const seasonal = (day, amp) => amp * Math.cos(2 * Math.PI * (((day / 365.25) % 1) - 0.70));
+    // ground pins first (some will get an InSAR point nearby)
+    const pinXY = [[-700, 300], [-1100, 150], [-300, 520], [-700, -250], [950, -450], [1300, -300], [700, -800], [-2500, 1800], [2600, -1900], [2400, 1700]];
+    const pins = [], pts = [];
+    pinXY.forEach(([x, y], i) => {
+      const [lat, lon] = toLL(x, y);
+      const t = [], d = []; let base = null;
+      for (let day = start + 3; day <= tEnd; day += 30) {
+        if (R() < 0.08) continue;
+        const ty = (day - start) / 365.25;
+        let val = defo(x, y, ty) - 1.2 * ty + seasonal(day, 1.0) + 0.7 * G();
+        if (base == null) base = val;
+        t.push(day); d.push(+(val - base).toFixed(1));
+      }
+      pins.push({ id: 'BM' + String(i + 1).padStart(2, '0'), lat, lon, t, d });
+      if (i < 8) { const a = R() * 2 * Math.PI, r = 30 + R() * 55; pts.push({ x: x + r * Math.cos(a), y: y + r * Math.sin(a), coh: 0.85 + R() * 0.12 }); }
+    });
+    while (pts.length < N) {
+      let x, y;
+      if (R() < 0.42) { const P = panels[R() < 0.6 ? 0 : 1]; x = P.x + G() * 900; y = P.y + G() * 700; }
+      else { x = (R() * 2 - 1) * 3000; y = (R() * 2 - 1) * 2300; }
+      let coh = 0.64 + R() * 0.34;
+      if (x > 1300 && y > 700) coh -= 0.25; // paddy fields: low coherence
+      pts.push({ x, y, coh: Math.max(0.25, Math.min(0.99, coh)) });
+    }
+    const heavyDrop = new Set(); while (heavyDrop.size < 14) heavyDrop.add(8 + Math.floor(R() * (N - 8)));
+    const points = pts.map((q, i) => {
+      const [lat, lon] = toLL(q.x, q.y);
+      const amp = 1.2 + R() * 1.6, sig = 1.0 + 3.5 * (1 - q.coh), reg = -1.2 + G() * 0.8;
+      const keepP = heavyDrop.has(i) ? 0.22 : 0.96;
+      const t = [], d = []; let base = null;
+      epochs.forEach((day, k) => {
+        if (k > 0 && R() > keepP) return;
+        const ty = (day - start) / 365.25;
+        const val = defo(q.x, q.y, ty) + reg * ty + seasonal(day, amp) + sig * G();
+        if (base == null) base = val;
+        t.push(day); d.push(+(val - base).toFixed(1));
+      });
+      return { id: 'P' + String(i + 1).padStart(4, '0'), lat, lon, coh: +q.coh.toFixed(2), src: 'S1', t, d };
+    });
+    const ring = xy => { const r = xy.map(([x, y]) => { const [la, lo] = toLL(x, y); return [lo, la]; }); r.push(r[0]); return r; };
+    const rect = (cx, cy, hx, hy) => ring([[cx - hx, cy - hy], [cx + hx, cy - hy], [cx + hx, cy + hy], [cx - hx, cy + hy]]);
+    const boundary = { type: 'FeatureCollection', features: [
+      { type: 'Feature', properties: { name: 'เขตประทานบัตร (สมมติ)', kind: 'license' }, geometry: { type: 'Polygon', coordinates: [ring([[-1950, -1350], [1900, -1500], [2100, 400], [900, 1350], [-1800, 1250]])] } },
+      { type: 'Feature', properties: { name: 'แผงทำเหมืองใต้ดิน A (สมมติ)', kind: 'panel' }, geometry: { type: 'Polygon', coordinates: [rect(-700, 300, 520, 240)] } },
+      { type: 'Feature', properties: { name: 'แผงทำเหมืองใต้ดิน B (สมมติ)', kind: 'panel' }, geometry: { type: 'Polygon', coordinates: [rect(950, -450, 380, 200)] } },
+    ] };
+    return { points, pins, boundary };
+  }
+  return { simulate };
+})();
+
+/* ---------------- App state ---------------- */
+const state = {
+  settings: Object.assign({}, DEFAULTS, Store.get(LS.settings, {})),
+  ui: Object.assign({ tab: 'map', colorMode: 'rate', theme: 'auto', basemap: 'osm', onlyAlert: false }, Store.get(LS.ui, {})),
+  data: { points: [], pins: [], boundary: null, meta: {} },
+  res: [], resById: new Map(), pinsRes: [], dates: [], dateIdx: 0, gLast: null,
+  selectedId: null, playing: false, timer: null, scale: { rate: 20, cum: 40 },
+};
+const saveUI = () => Store.set(LS.ui, state.ui);
+
+function saveData() {
+  const ok = Store.set(LS.data, state.data);
+  if (!ok && state.data.points.length) toast('ข้อมูลมีขนาดใหญ่เกินกว่าจะบันทึกในเบราว์เซอร์ เมื่อปิดหน้านี้ต้องนำเข้าใหม่', 6000);
+  return ok;
+}
+
+/* ---------------- Colour scale (diverging, 9 classes) ---------------- */
+// blue = uplift, near-white = stable, red = subsidence (RdBu, colour-blind safe for deutan/protan)
+const PALETTE = ['#2166ac', '#4393c3', '#92c5de', '#d1e5f0', '#f2f2f2', '#fddbc7', '#f4a582', '#d6604d', '#b2182b'];
+function niceMax(v) { const steps = [5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500, 1000]; for (const s of steps) if (v <= s) return s; return Math.ceil(v / 500) * 500; }
+function colorFor(val, M) {
+  if (val == null || !isFinite(val)) return '#9aa3ad';
+  const k = Math.floor((val + M) / (2 * M) * 9);
+  return PALETTE[Math.max(0, Math.min(8, k))];
+}
+function computeScales() {
+  const S = state.settings, vis = state.res.filter(r => !r.cohOut && r.rateAll != null);
+  const p95 = arr => { if (!arr.length) return 0; const s = arr.slice().sort((a, b) => a - b); return s[Math.floor(0.95 * (s.length - 1))]; };
+  state.scale.rate = S.scaleRate > 0 ? S.scaleRate : niceMax(Math.max(5, p95(vis.map(r => Math.abs(r.rateAll)))));
+  state.scale.cum = S.scaleCum > 0 ? S.scaleCum : niceMax(Math.max(5, p95(vis.map(r => Math.abs(r.cum)))));
+}
+
+/* ---------------- Recompute ---------------- */
+function recompute() {
+  const S = state.settings, D = state.data;
+  const all = new Set(); D.points.forEach(p => p.t.forEach(d => all.add(d)));
+  state.dates = [...all].sort((a, b) => a - b);
+  state.gLast = state.dates.length ? state.dates[state.dates.length - 1] : null;
+  state.res = D.points.map(p => Analysis.analyzePoint(p, S, state.gLast));
+  state.res.forEach(r => { r.inside = Analysis.insideFeatures(r.lat, r.lon, D.boundary); });
+  state.resById = new Map(state.res.map(r => [r.id, r]));
+  state.pinsRes = D.pins.map(p => Analysis.analyzePin(p, S));
+  if (state.dateIdx >= state.dates.length || state.dateIdx < 0) state.dateIdx = Math.max(0, state.dates.length - 1);
+  computeScales();
+}
+function visibleRes() { return state.res.filter(r => !r.cohOut); }
+
+/* ---------------- MapView ---------------- */
+const MapView = (() => {
+  let map, renderer, layerPts, layerPins, layerBnd, ctrlLayers, selRing, bases;
+  const markers = new Map();
+  function init() {
+    map = L.map('map', { preferCanvas: true, zoomControl: true, attributionControl: true, zoomSnap: 0.25 }).setView([14.93, 100.27], 6);
+    renderer = L.canvas({ padding: 0.3, tolerance: 8 });
+    bases = {
+      osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; ผู้ร่วมพัฒนา <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
+      sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: 'ภาพ &copy; Esri, Maxar, Earthstar Geographics, GIS User Community' }),
+    };
+    (bases[state.ui.basemap] || bases.osm).addTo(map);
+    layerBnd = L.layerGroup().addTo(map);
+    layerPts = L.layerGroup().addTo(map);
+    layerPins = L.layerGroup().addTo(map);
+    ctrlLayers = L.control.layers({ 'แผนที่ถนน (OSM)': bases.osm, 'ภาพถ่ายดาวเทียม (Esri)': bases.sat },
+      { 'จุด InSAR': layerPts, 'หมุดภาคพื้นดิน': layerPins, 'ขอบเขตพื้นที่': layerBnd }, { collapsed: true }).addTo(map);
+    L.control.scale({ metric: true, imperial: false }).addTo(map);
+    map.on('baselayerchange', e => { state.ui.basemap = e.layer === bases.sat ? 'sat' : 'osm'; saveUI(); restyle(); });
+  }
+  const strokeColor = () => state.ui.basemap === 'sat' ? '#ffffff' : '#111111';
+  function styleFor(r) {
+    const val = state.ui.colorMode === 'rate' ? r.rateAll : (() => { const v = Analysis.valueAt(r, state.dates[state.dateIdx]); return v == null ? null : -v; })();
+    const M = state.ui.colorMode === 'rate' ? state.scale.rate : state.scale.cum;
+    const st = r.status, sc = strokeColor();
+    const base = { renderer, fillColor: colorFor(val, M), fillOpacity: val == null ? 0.25 : 0.92 };
+    if (st === 2) return Object.assign(base, { radius: 9, color: sc, weight: 3.2, dashArray: null, opacity: 1 });
+    if (st === 1) return Object.assign(base, { radius: 7, color: sc, weight: 2.4, dashArray: '4 3', opacity: 1 });
+    if (st === -1) return Object.assign(base, { radius: 4, color: '#666', weight: 1, dashArray: '2 2', opacity: 0.9 });
+    return Object.assign(base, { radius: 5, color: state.ui.basemap === 'sat' ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.55)', weight: 1, dashArray: null, opacity: 1 });
+  }
+  function popupHtml(r) {
+    const day = state.dates[state.dateIdx]; const v = Analysis.valueAt(r, day);
+    return `<div class="pop-title">จุด ${esc(r.id)}</div>${badge(r.status)}
+      <div style="margin-top:6px">อัตราการทรุด: <b>${fmtNum(r.rateAll)}</b> มม./ปี<br>
+      ทรุดสะสม ณ ${fmtDateTH(day)}: <b>${v == null ? 'ยังไม่มีข้อมูล' : fmtNum(-v) + ' มม.'}</b><br>
+      coherence: ${r.coh == null ? '–' : fmtNum(r.coh, 2)} • วัด ${r.n} ครั้ง</div>
+      ${r.flags.length ? `<div class="small" style="margin-top:4px">${ICONS.flag} ${esc(r.flags[0])}</div>` : ''}
+      <button type="button" class="linkish" data-goto-detail="1">ดูกราฟและรายละเอียด ↓</button>`;
+  }
+  function renderPoints() {
+    layerPts.clearLayers(); markers.clear();
+    const only = state.ui.onlyAlert;
+    for (const r of visibleRes()) {
+      if (only && r.status < 1) continue;
+      const m = L.circleMarker([r.lat, r.lon], styleFor(r));
+      m.on('click', () => { App.select(r.id, false); m.bindPopup(popupHtml(r), { maxWidth: 260 }).openPopup(); });
+      m.addTo(layerPts); markers.set(r.id, m);
+    }
+    // draw alerts on top
+    for (const [id, m] of markers) if (state.resById.get(id).status >= 1) m.bringToFront();
+    for (const [id, m] of markers) if (state.resById.get(id).status === 2) m.bringToFront();
+    updateSel();
+  }
+  function restyle() { for (const [id, m] of markers) m.setStyle(styleFor(state.resById.get(id))); }
+  function renderPins() {
+    layerPins.clearLayers();
+    const svg = '<svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M11 1 21 19H1z" fill="#009e73" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M11 1 21 19H1z" fill="none" stroke="#063" stroke-width="1"/></svg>';
+    for (const p of state.pinsRes) {
+      const icon = L.divIcon({ className: 'pin-icon', html: svg, iconSize: [22, 20], iconAnchor: [11, 14] });
+      L.marker([p.lat, p.lon], { icon, keyboard: true, title: 'หมุด ' + p.id })
+        .bindPopup(`<div class="pop-title">หมุดภาคพื้นดิน ${esc(p.id)}</div>วัด ${p.n} ครั้ง (${fmtDateTH(p.first)} – ${fmtDateTH(p.last)})<br>ทรุดสะสม: <b>${fmtNum(p.cum)}</b> มม.<br>อัตรา: <b>${fmtNum(p.rate)}</b> มม./ปี`)
+        .addTo(layerPins);
+    }
+  }
+  function renderBoundary() {
+    layerBnd.clearLayers();
+    const fc = state.data.boundary; if (!fc) return;
+    L.geoJSON(fc, {
+      style: f => (f.properties && f.properties.kind === 'panel')
+        ? { color: '#e66100', weight: 2.5, dashArray: '2 5', fillColor: '#e66100', fillOpacity: 0.06 }
+        : { color: '#5d3a9b', weight: 2.5, dashArray: '8 6', fillOpacity: 0.03 },
+      onEachFeature: (f, l) => l.bindPopup(`<b>${esc(Analysis.featureName(f, 0))}</b>`),
+      interactive: true,
+    }).addTo(layerBnd);
+    layerBnd.eachLayer(l => l.bringToBack && l.bringToBack());
+  }
+  function fit() {
+    const ll = [];
+    visibleRes().forEach(r => ll.push([r.lat, r.lon])); state.pinsRes.forEach(p => ll.push([p.lat, p.lon]));
+    if (state.data.boundary) { try { const b = L.geoJSON(state.data.boundary).getBounds(); if (b.isValid()) { ll.push(b.getNorthEast(), b.getSouthWest()); } } catch (e) { /* ignore */ } }
+    if (ll.length) map.fitBounds(L.latLngBounds(ll).pad(0.08), { maxZoom: 16 });
+  }
+  function updateSel() {
+    if (selRing) { map.removeLayer(selRing); selRing = null; }
+    const r = state.resById.get(state.selectedId); if (!r) return;
+    selRing = L.circleMarker([r.lat, r.lon], { renderer, radius: 15, color: '#ff9f1c', weight: 4, fill: false, interactive: false }).addTo(map);
+  }
+  function focus(id) { const r = state.resById.get(id); if (!r) return; map.setView([r.lat, r.lon], Math.max(map.getZoom(), 15)); const m = markers.get(id); if (m) m.bindPopup(popupHtml(r), { maxWidth: 260 }).openPopup(); }
+  function renderAll(doFit) { renderBoundary(); renderPoints(); renderPins(); if (doFit) fit(); }
+  const invalidate = () => map && map.invalidateSize();
+  return { init, renderAll, restyle, updateSel, focus, invalidate, get map() { return map; } };
+})();
+
+/* ---------------- Legend ---------------- */
+function renderLegend() {
+  const mode = state.ui.colorMode, M = mode === 'rate' ? state.scale.rate : state.scale.cum;
+  const unit = mode === 'rate' ? 'มม./ปี' : 'มม.';
+  const ticks = [-M, -M / 2, 0, M / 2, M].map(v => fmtNum(v, Number.isInteger(v) ? 0 : 1));
+  const ring = (r, w, dash, fill) => `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="${r}" fill="${fill}" stroke="currentColor" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ''}/></svg>`;
+  $('#legendBody').innerHTML = `
+    <div class="small"><strong>${mode === 'rate' ? 'อัตราการทรุด' : 'การทรุดสะสม ณ วันที่เลือก'}</strong> (${unit}) — ค่าบวก = ทรุดลง</div>
+    <div class="legend-bins" aria-hidden="true">${PALETTE.map(c => `<span style="background:${c}"></span>`).join('')}</div>
+    <div class="legend-scale"><span>${ticks[0]}</span><span>${ticks[1]}</span><span>${ticks[2]}</span><span>${ticks[3]}</span><span>${ticks[4]}</span></div>
+    <div class="legend-scale muted"><span>◀ ยกตัว (สีน้ำเงิน)</span><span>คงที่</span><span>ทรุด (สีแดง) ▶</span></div>
+    <div class="legend-sym">
+      <div>${ring(5, 1, '', '#f2f2f2')} ${ICONS.ok.replace('<svg', '<svg width="16" height="16" style="color:var(--ok)"')} ปกติ</div>
+      <div>${ring(7, 2.4, '4 3', '#f2f2f2')} ${ICONS.watch.replace('<svg', '<svg width="16" height="16" style="color:var(--watch)"')} เฝ้าระวัง (ขอบเส้นประ)</div>
+      <div>${ring(9.5, 3.4, '', '#f2f2f2')} ${ICONS.danger.replace('<svg', '<svg width="16" height="16" style="color:var(--danger)"')} อันตราย (ขอบหนา)</div>
+      <div>${ring(4, 1, '2 2', '#ccc')} ประเมินไม่ได้</div>
+      <div><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M11 1 21 19H1z" fill="#009e73"/></svg> หมุดภาคพื้นดิน</div>
+      <div><svg width="30" height="12" aria-hidden="true"><path d="M1 6h28" stroke="#5d3a9b" stroke-width="2.5" stroke-dasharray="8 6"/></svg> เขตประทานบัตร/ขอบเขต</div>
+    </div>
+    ${state.settings.losToVert ? '' : '<p class="small muted" style="margin:6px 0 0">ค่าตามแนวการมองของดาวเทียม (LOS) ยังไม่แปลงเป็นแนวดิ่ง</p>'}`;
+}
+
+/* ---------------- Time bar ---------------- */
+function renderTimebar() {
+  const sl = $('#timeSlider'), n = state.dates.length;
+  sl.max = Math.max(0, n - 1); sl.value = state.dateIdx; sl.disabled = n < 2; $('#playBtn').disabled = n < 2;
+  $('#dateLabel').textContent = n ? fmtDateTH(state.dates[state.dateIdx]) : '–';
+  sl.setAttribute('aria-valuetext', n ? fmtDateTH(state.dates[state.dateIdx]) : 'ไม่มีข้อมูล');
+  $('#dateRange').textContent = n ? `ข้อมูล ${fmtDateTH(state.dates[0])} – ${fmtDateTH(state.dates[n - 1])} (${n} ภาพ)` : '';
+}
+function setDateIdx(i, fromUser) {
+  state.dateIdx = Math.max(0, Math.min(state.dates.length - 1, i));
+  if (fromUser && state.ui.colorMode !== 'cum') { state.ui.colorMode = 'cum'; $('#colorMode').value = 'cum'; saveUI(); renderLegend(); }
+  renderTimebar(); MapView.restyle(); ChartView.drawCursor(); Detail.updateAtDate();
+}
+function togglePlay() {
+  if (state.playing) { stopPlay(); return; }
+  if (state.dates.length < 2) return;
+  if (state.dateIdx >= state.dates.length - 1) state.dateIdx = 0;
+  state.playing = true; $('#playIcon').textContent = '❚❚'; $('#playText').textContent = 'หยุด'; $('#playBtn').setAttribute('aria-label', 'หยุดแอนิเมชัน');
+  setDateIdx(state.dateIdx, true);
+  state.timer = setInterval(() => { if (state.dateIdx >= state.dates.length - 1) { stopPlay(); return; } setDateIdx(state.dateIdx + 1, true); }, 280);
+}
+function stopPlay() {
+  state.playing = false; clearInterval(state.timer);
+  $('#playIcon').textContent = '▶'; $('#playText').textContent = 'เล่น'; $('#playBtn').setAttribute('aria-label', 'เล่นแอนิเมชันตามเวลา');
+}
+
+/* ---------------- ChartView ---------------- */
+const ChartView = (() => {
+  let chart = null;
+  const C = { insar: '#0072b2', trend: '#6b7280', trend6: '#d55e00', pins: ['#009e73', '#cc79a7', '#e69f00', '#56b4e9'] };
+  const cursor = {
+    id: 'dateCursor',
+    afterDatasetsDraw(c) {
+      const day = state.dates[state.dateIdx]; if (day == null) return;
+      const x = c.scales.x.getPixelForValue(day * DAY_MS); const a = c.chartArea;
+      if (x < a.left || x > a.right) return;
+      const ctx = c.ctx; ctx.save(); ctx.strokeStyle = '#ff9f1c'; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke(); ctx.restore();
+    },
+  };
+  function themeColors() { const cs = getComputedStyle(document.documentElement); return { text: cs.getPropertyValue('--text').trim(), muted: cs.getPropertyValue('--muted').trim(), grid: cs.getPropertyValue('--border').trim() }; }
+  function render(r, near) {
+    const box = $('#chartBox'); box.hidden = false;
+    const S = state.settings, tc = themeColors();
+    const pt = d => d * DAY_MS;
+    const ds = [{ label: `InSAR จุด ${r.id}`, data: r.t.map((d, i) => ({ x: pt(d), y: r.v[i] })), showLine: true, borderColor: C.insar, backgroundColor: C.insar, pointRadius: 2.2, borderWidth: 1.4, order: 2 }];
+    const line = (reg, from, to) => [from, to].map(d => ({ x: pt(d), y: reg.a + reg.b * (d - reg.t0) / 365.25 }));
+    if (r.regAll) ds.push({ label: `แนวโน้มทั้งช่วง (ทรุด ${fmtNum(r.rateAll)} มม./ปี)`, data: line(r.regAll, r.first, r.last), showLine: true, borderColor: C.trend, borderDash: [7, 5], borderWidth: 2, pointRadius: 0, order: 1 });
+    if (r.reg6) ds.push({ label: `แนวโน้ม 6 เดือนล่าสุด (ทรุด ${fmtNum(r.rate6)} มม./ปี)`, data: line(r.reg6, r.reg6.from, r.reg6.to), showLine: true, borderColor: C.trend6, borderWidth: 3, pointRadius: 0, order: 0 });
+    near.forEach((n, i) => {
+      // align the pin to the InSAR curve at the pin's first date so the two can be compared
+      const off = Analysis.valueAt(r, n.pin.first) ?? 0;
+      const col = C.pins[i % C.pins.length];
+      ds.push({ label: `หมุด ${n.pin.id} (ห่าง ${Math.round(n.dist)} ม.)`, data: n.pin.t.map((d, k) => ({ x: pt(d), y: n.pin.v[k] + off })), showLine: true, borderColor: col, backgroundColor: col, pointStyle: 'triangle', pointRadius: 5, borderWidth: 1.6, order: 3 });
+    });
+    const yTitle = `${S.losToVert ? 'แนวดิ่ง' : 'แนวการมอง LOS'} (มม.) • ลบ = ทรุด`;
+    const cfg = {
+      type: 'scatter', data: { datasets: ds },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        interaction: { mode: 'nearest', intersect: false },
+        scales: {
+          x: { type: 'time', time: { unit: 'month' }, grid: { color: tc.grid }, ticks: { color: tc.muted, maxRotation: 0, autoSkipPadding: 12, callback: v => new Date(v).toLocaleDateString('th-TH', { month: 'short', year: '2-digit' }) } },
+          y: { title: { display: true, text: yTitle, color: tc.muted, font: { size: 11 } }, grid: { color: tc.grid }, ticks: { color: tc.muted } },
+        },
+        plugins: {
+          legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 10, color: tc.text, font: { size: 11 } } },
+          tooltip: { callbacks: { title: it => it.length ? fmtDateTH(Math.round(it[0].parsed.x / DAY_MS)) : '', label: it => `${it.dataset.label}: ${fmtNum(it.parsed.y)} มม.` } },
+        },
+      },
+      plugins: [cursor],
+    };
+    if (chart) { chart.destroy(); }
+    chart = new Chart($('#tsChart'), cfg);
+  }
+  const drawCursor = () => chart && chart.draw();
+  function clear() { if (chart) { chart.destroy(); chart = null; } $('#chartBox').hidden = true; }
+  return { render, drawCursor, clear };
+})();
+
+/* ---------------- Detail panel ---------------- */
+const Detail = (() => {
+  function nearPins(r) {
+    const R = state.settings.pinRadius;
+    return state.pinsRes.map(pin => ({ pin, dist: haversine(r.lat, r.lon, pin.lat, pin.lon) })).filter(x => x.dist <= R).sort((a, b) => a.dist - b.dist);
+  }
+  function render() {
+    const r = state.resById.get(state.selectedId);
+    if (!r) { $('#detailEmpty').hidden = false; $('#detailBody').hidden = true; $('#detailAfter').innerHTML = ''; ChartView.clear(); return; }
+    const S = state.settings, near = nearPins(r);
+    $('#detailEmpty').hidden = true; $('#detailBody').hidden = false;
+    const accTxt = r.accel == null ? '–' : (r.accel > 0 ? '+' : '') + fmtNum(r.accel);
+    $('#detailBody').innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <strong style="font-size:1.1rem">จุด ${esc(r.id)}</strong>${badge(r.cohOut ? -1 : r.status)}
+      </div>
+      ${r.cohOut ? `<div class="notice warn">${ICONS.watch}<p>จุดนี้มี coherence ${fmtNum(r.coh, 2)} ต่ำกว่าเกณฑ์ ${S.minCoh} จึงถูกกรองออกจากแผนที่และสรุป</p></div>` : ''}
+      <dl class="kv">
+        <div><dt>ทรุดสะสมทั้งช่วง</dt><dd>${fmtNum(r.cum)} <small>มม.</small></dd></div>
+        <div><dt>ทรุดสะสม ณ วันที่เลือก</dt><dd id="cumAt">–</dd></div>
+        <div><dt>อัตราทั้งช่วงข้อมูล</dt><dd>${fmtNum(r.rateAll)} <small>มม./ปี</small></dd></div>
+        <div><dt>อัตรา 6 เดือนล่าสุด</dt><dd>${fmtNum(r.rate6)} <small>มม./ปี</small></dd></div>
+        <div><dt>การเร่งตัว (6 ด. − ก่อนหน้า)</dt><dd>${accTxt} <small>มม./ปี</small></dd></div>
+        <div><dt>จำนวนการวัด / coherence</dt><dd>${r.n} <small>ครั้ง</small> / ${r.coh == null ? '–' : fmtNum(r.coh, 2)}</dd></div>
+      </dl>
+      <ul class="reasons">${r.reasons.map(x => `<li style="color:${x.lvl === 2 ? 'var(--danger)' : x.lvl === 1 ? 'var(--watch)' : 'inherit'}">${ICONS[STATUS[x.lvl].key]}<span>${esc(x.txt)}</span></li>`).join('')}</ul>
+      <div>${r.flags.map(f => `<span class="flag">${ICONS.flag}${esc(f)}</span>`).join('')}</div>
+      <p class="small muted" style="margin:6px 0 0">ช่วงข้อมูล ${fmtDateTH(r.first)} – ${fmtDateTH(r.last)} • พิกัด ${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}${r.src ? ' • ดาวเทียม ' + esc(r.src) : ''}${r.inside.length ? ' • อยู่ใน: ' + esc(r.inside.join(', ')) : (state.data.boundary ? ' • อยู่นอกขอบเขตที่นำเข้า' : '')}</p>`;
+    ChartView.render(r, near);
+    $('#detailAfter').innerHTML = `
+      <p class="small muted" style="margin:8px 0 0">${ICONS.info.replace('<svg', '<svg width="14" height="14" style="vertical-align:-2px"')} เส้นที่ลดลง = พื้นดินทรุดลง • เส้นประสีส้ม = วันที่เลือกบนแถบเวลา</p>
+      ${near.length ? `<p class="small" style="margin:6px 0 0"><strong>หมุดภาคพื้นดินในรัศมี ${S.pinRadius} ม.:</strong> ${near.map(n => `${esc(n.pin.id)} (${Math.round(n.dist)} ม., อัตรา ${fmtNum(n.pin.rate)} มม./ปี)`).join(', ')}<br><span class="muted">เส้นหมุดถูกเลื่อนให้เริ่มที่ค่า InSAR ณ วันแรกของหมุด เพื่อเทียบแนวโน้ม${S.losToVert ? '' : ' — หมุดวัดแนวดิ่ง แต่ InSAR ยังเป็นค่า LOS จึงอาจต่างกันราว 20–30%'}</span></p>`
+        : `<p class="small muted" style="margin:6px 0 0">ไม่มีหมุดภาคพื้นดินในรัศมี ${S.pinRadius} ม. (ปรับรัศมีได้ในหน้าตั้งค่า)</p>`}`;
+    updateAtDate();
+  }
+  function updateAtDate() {
+    const el = $('#cumAt'); const r = state.resById.get(state.selectedId); if (!el || !r) return;
+    const day = state.dates[state.dateIdx]; const v = Analysis.valueAt(r, day);
+    el.innerHTML = v == null ? '<small>ยังไม่มีข้อมูล</small>' : `${fmtNum(-v)} <small>มม. (${fmtDateTH(day)})</small>`;
+  }
+  return { render, updateAtDate, nearPins };
+})();
+
+/* ---------------- Summary ---------------- */
+function concernList() {
+  return visibleRes().filter(r => r.status >= 0).sort((a, b) => (b.status - a.status) || (b.score - a.score));
+}
+function counts() {
+  const c = { '-1': 0, 0: 0, 1: 0, 2: 0 }; visibleRes().forEach(r => c[r.status]++); return c;
+}
+function dataInfo() {
+  const D = state.data, vis = visibleRes();
+  const src = {}; D.points.forEach(p => (p.src || 'ไม่ระบุ').split('/').forEach(s => { src[s] = (src[s] || 0) + 1; }));
+  return {
+    name: D.meta.sim ? 'ข้อมูลจำลอง (สร้างในเบราว์เซอร์)' : (D.meta.insarFile || '–'),
+    format: D.meta.sim ? 'จำลอง' : D.meta.format === 'long' ? 'CSV แบบยาว' : D.meta.format === 'wide' ? 'CSV แบบกว้าง' : '–',
+    first: state.dates[0], last: state.gLast, images: state.dates.length,
+    total: D.points.length, shown: vis.length, cohOut: D.points.length - vis.length,
+    lowN: vis.filter(r => r.n < state.settings.minN).length,
+    pins: D.pins.length, src: Object.entries(src).map(([k, v]) => `${k}: ${v} จุด`).join(', ') || '–',
+    boundary: D.boundary ? D.boundary.features.length + ' รูป' : 'ไม่มี',
+  };
+}
+function renderSummary() {
+  const el = $('#summaryBody');
+  if (!state.data.points.length) {
+    el.innerHTML = `<div class="card"><h2>ยังไม่มีข้อมูล</h2><p>นำเข้าไฟล์จุด InSAR หรือโหลดข้อมูลจำลองเพื่อดูสรุป</p><div class="btn-row"><button class="btn primary" data-action="load-sim" type="button">โหลดข้อมูลจำลอง</button><button class="btn" data-action="goto-data" type="button">นำเข้าไฟล์</button></div></div>`;
+    return;
+  }
+  const c = counts(), info = dataInfo(), S = state.settings, top = concernList().slice(0, 10);
+  const tile = (lvl, n) => `<div class="tile ${STATUS[lvl].cls}"><span class="lbl">${ICONS[STATUS[lvl].key]}${STATUS[lvl].th}</span><span class="n">${n.toLocaleString('th-TH')}</span><span class="small muted">จุด</span></div>`;
+  el.innerHTML = `
+    <div class="card">
+      <h2>สถานะของจุดวัด ณ ข้อมูลล่าสุด ${fmtDateTH(info.last)}</h2>
+      <div class="tiles">${tile(0, c[0])}${tile(1, c[1])}${tile(2, c[2])}${tile(-1, c[-1])}</div>
+      <p class="small muted" style="margin:8px 0 0">นับเฉพาะ ${info.shown.toLocaleString('th-TH')} จุดที่ผ่านเกณฑ์ coherence ≥ ${S.minCoh} (กรองออก ${info.cohOut.toLocaleString('th-TH')} จุด)</p>
+      <div class="btn-row">
+        <button class="btn primary" type="button" data-action="export-csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>ส่งออก CSV จุดที่เข้าเงื่อนไขเตือน</button>
+        <button class="btn" type="button" data-action="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>พิมพ์รายงาน</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>10 จุดที่น่ากังวลที่สุด</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>จุด</th><th>สถานะ</th><th class="num">ทรุดสะสม<br>(มม.)</th><th class="num">อัตรา<br>(มม./ปี)</th><th class="num">6 เดือน<br>(มม./ปี)</th></tr></thead>
+        <tbody>${top.map((r, i) => `<tr><td>${i + 1}</td><td><button class="linkish" type="button" data-show="${esc(r.id)}" aria-label="ดูจุด ${esc(r.id)} บนแผนที่">${esc(r.id)}</button>${r.flags.length ? ` <span title="${esc(r.flags.join(' • '))}" aria-label="มีหมายเหตุคุณภาพข้อมูล">${ICONS.flag}</span>` : ''}</td><td>${badge(r.status)}</td><td class="num">${fmtNum(r.cum)}</td><td class="num">${fmtNum(r.rateAll)}</td><td class="num">${fmtNum(r.rate6)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p class="small muted" style="margin:6px 0 0">เรียงตามระดับสถานะ แล้วตามสัดส่วนของค่าที่วัดได้ต่อเกณฑ์อันตราย ${ICONS.flag} = มีหมายเหตุด้านคุณภาพข้อมูล • แตะรหัสจุดเพื่อดูบนแผนที่</p>
+    </div>
+    <div class="card">
+      <h2>ข้อมูลที่ใช้</h2>
+      <dl class="info-grid">
+        <div><dt>แหล่งข้อมูล</dt><dd>${esc(info.name)}</dd></div>
+        <div><dt>รูปแบบ</dt><dd>${info.format}</dd></div>
+        <div><dt>ช่วงเวลา</dt><dd>${fmtDateTH(info.first)} – ${fmtDateTH(info.last)}</dd></div>
+        <div><dt>วันที่ของข้อมูลล่าสุด</dt><dd>${fmtDateTH(info.last)}</dd></div>
+        <div><dt>จำนวนภาพ (วันที่ถ่าย)</dt><dd>${info.images.toLocaleString('th-TH')} ภาพ</dd></div>
+        <div><dt>ดาวเทียม</dt><dd>${esc(info.src)}</dd></div>
+        <div><dt>จำนวนจุดทั้งหมด</dt><dd>${info.total.toLocaleString('th-TH')} จุด</dd></div>
+        <div><dt>ถูกกรองเพราะ coherence ต่ำ</dt><dd>${info.cohOut.toLocaleString('th-TH')} จุด</dd></div>
+        <div><dt>จำนวนการวัดน้อยกว่า ${S.minN} ครั้ง</dt><dd>${info.lowN.toLocaleString('th-TH')} จุด</dd></div>
+        <div><dt>หมุดภาคพื้นดิน</dt><dd>${info.pins} หมุด</dd></div>
+        <div><dt>ขอบเขตพื้นที่</dt><dd>${esc(info.boundary)}</dd></div>
+        <div><dt>ค่าที่ใช้</dt><dd>${S.losToVert ? `แปลงเป็นแนวดิ่ง (มุม ${S.incidence}°)` : 'ตามแนวการมอง (LOS)'}</dd></div>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>เกณฑ์ที่ใช้</h2>
+      ${thresholdTable()}
+      <div class="notice warn">${ICONS.watch}<p>ค่าเกณฑ์เริ่มต้นเป็นค่าตัวอย่าง ควรกำหนดค่าจริงตาม EIA หรือคำแนะนำของผู้เชี่ยวชาญ <button class="linkish" type="button" data-action="goto-settings">แก้ไขเกณฑ์</button></p></div>
+      <div class="notice warn">${ICONS.watch}<p><strong>ผล InSAR ต้องยืนยันด้วยการวัดภาคพื้นดิน</strong> ใช้เพื่อคัดกรองพื้นที่ที่ควรตรวจสอบเพิ่ม ไม่ใช่หลักฐานยืนยันความเสียหายหรือสาเหตุ</p></div>
+    </div>`;
+}
+function thresholdTable() {
+  const S = state.settings;
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>เกณฑ์</th><th class="num">เฝ้าระวัง</th><th class="num">อันตราย</th></tr></thead>
+    <tbody>
+      <tr><td>การทรุดสะสม (มม.)</td><td class="num">≥ ${S.cumWatch}</td><td class="num">≥ ${S.cumDanger}</td></tr>
+      <tr><td>อัตราการทรุดทั้งช่วง (มม./ปี)</td><td class="num">≥ ${S.rateWatch}</td><td class="num">≥ ${S.rateDanger}</td></tr>
+      <tr><td>การเร่งตัว: อัตรา 6 เดือนล่าสุด − ช่วงก่อนหน้า (มม./ปี)*</td><td class="num">≥ ${S.accWatch}</td><td class="num">≥ ${S.accDanger}</td></tr>
+    </tbody></table></div>
+    <p class="small muted" style="margin:4px 0 0">* นับเมื่ออัตรา 6 เดือนล่าสุดถึงเกณฑ์เฝ้าระวังอัตราการทรุด (${S.rateWatch} มม./ปี) ด้วย • กรอง coherence &lt; ${S.minCoh} • ติดธงจุดที่วัดน้อยกว่า ${S.minN} ครั้ง • ${S.signInsar === 'neg' ? 'ค่าลบ = ทรุด' : 'ค่าบวก = ทรุด'}</p>`;
+}
+
+/* ---------------- Exporter ---------------- */
+const Exporter = (() => {
+  function alertCsv() {
+    const rows = concernList().filter(r => r.status >= 1);
+    if (!rows.length) { toast('ไม่มีจุดที่เข้าเงื่อนไขเตือน'); return; }
+    const head = ['point_id', 'lat', 'lon', 'status', 'status_th', 'cum_subsidence_mm', 'rate_mm_per_yr', 'rate_6m_mm_per_yr', 'accel_mm_per_yr', 'n_obs', 'coherence', 'first_date', 'last_date', 'inside_boundary', 'reasons', 'flags', 'note'];
+    const note = state.data.meta.sim ? 'ข้อมูลจำลอง ไม่ใช่ข้อมูลจริง' : '';
+    const r2 = v => v == null ? '' : v.toFixed(2);
+    const lines = [head.join(',')].concat(rows.map(r => [r.id, r.lat.toFixed(6), r.lon.toFixed(6), STATUS[r.status].key, STATUS[r.status].th, r2(r.cum), r2(r.rateAll), r2(r.rate6), r2(r.accel), r.n, r.coh == null ? '' : r.coh, dayToISO(r.first), dayToISO(r.last), r.inside.join('; '), r.reasons.map(x => x.txt).join('; '), r.flags.join('; '), note].map(csvCell).join(',')));
+    const fn = `${state.data.meta.sim ? 'SIMULATED_' : ''}insar_alerts_${dayToISO(state.gLast)}.csv`;
+    download(fn, '﻿' + lines.join('\r\n'));
+    toast(`ส่งออก ${rows.length} จุดแล้ว (${fn})`);
+  }
+  function mapImage() {
+    const W = 1400, H = 900, pad = 40;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    const vis = visibleRes(); const ll = [];
+    vis.forEach(r => ll.push([r.lon, r.lat])); state.pinsRes.forEach(p => ll.push([p.lon, p.lat]));
+    const fc = state.data.boundary;
+    const polysOf = f => f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+    if (fc) fc.features.forEach(f => polysOf(f).forEach(p => p[0].forEach(c => ll.push(c))));
+    if (!ll.length) return null;
+    let x0 = Math.min(...ll.map(a => a[0])), x1 = Math.max(...ll.map(a => a[0])), y0 = Math.min(...ll.map(a => a[1])), y1 = Math.max(...ll.map(a => a[1]));
+    const k = Math.cos((y0 + y1) / 2 * Math.PI / 180);
+    const sx = (W - 2 * pad) / Math.max(1e-6, (x1 - x0) * k), sy = (H - 2 * pad) / Math.max(1e-6, y1 - y0), s = Math.min(sx, sy);
+    const ox = (W - (x1 - x0) * k * s) / 2, oy = (H - (y1 - y0) * s) / 2;
+    const P = (lon, lat) => [ox + (lon - x0) * k * s, H - oy - (lat - y0) * s];
+    if (fc) fc.features.forEach(f => polysOf(f).forEach(poly => {
+      const panel = f.properties && f.properties.kind === 'panel';
+      g.beginPath(); poly.forEach(ring => ring.forEach((c, i) => { const [x, y] = P(c[0], c[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }));
+      g.fillStyle = panel ? 'rgba(230,97,0,.07)' : 'rgba(93,58,155,.04)'; g.fill('evenodd');
+      g.setLineDash(panel ? [3, 6] : [12, 8]); g.lineWidth = 3; g.strokeStyle = panel ? '#e66100' : '#5d3a9b'; g.stroke(); g.setLineDash([]);
+    }));
+    const M = state.scale.rate;
+    vis.slice().sort((a, b) => a.status - b.status).forEach(r => {
+      const [x, y] = P(r.lon, r.lat), st = r.status;
+      const rad = st === 2 ? 11 : st === 1 ? 9 : st === -1 ? 5 : 6.5;
+      g.beginPath(); g.arc(x, y, rad, 0, 2 * Math.PI); g.fillStyle = colorFor(r.rateAll, M); g.fill();
+      g.setLineDash(st === 1 ? [5, 3] : st === -1 ? [2, 2] : []); g.lineWidth = st === 2 ? 4 : st === 1 ? 3 : 1; g.strokeStyle = st >= 1 ? '#000' : 'rgba(0,0,0,.6)'; g.stroke(); g.setLineDash([]);
+    });
+    state.pinsRes.forEach(p => { const [x, y] = P(p.lon, p.lat); g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + 11, y + 8); g.lineTo(x - 11, y + 8); g.closePath(); g.fillStyle = '#009e73'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#000'; g.font = '16px sans-serif'; g.fillText(p.id, x + 12, y - 6); });
+    // scale bar
+    const mPerPx = 111320 / s; let len = 1000; const opts = [100, 200, 500, 1000, 2000, 5000, 10000, 20000]; for (const o of opts) if (o / mPerPx > 120) { len = o; break; }
+    const px = len / mPerPx; g.fillStyle = '#000'; g.fillRect(pad, H - 30, px, 6); g.font = '18px sans-serif'; g.fillText(len >= 1000 ? (len / 1000) + ' กม.' : len + ' ม.', pad, H - 38);
+    g.beginPath(); g.moveTo(W - 40, 30); g.lineTo(W - 52, 62); g.lineTo(W - 28, 62); g.closePath(); g.fill(); g.font = 'bold 20px sans-serif'; g.fillText('N', W - 47, 85);
+    if (state.data.meta.sim) { g.font = 'bold 30px sans-serif'; g.fillStyle = 'rgba(0,0,0,.35)'; g.fillText('ข้อมูลจำลอง ไม่ใช่ข้อมูลจริง', pad, 50); }
+    g.strokeStyle = '#999'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, W - 1, H - 1);
+    return cv.toDataURL('image/png');
+  }
+  function report() {
+    if (!state.data.points.length) { toast('ยังไม่มีข้อมูลสำหรับทำรายงาน'); return; }
+    const S = state.settings, info = dataInfo(), c = counts(), alerts = concernList().filter(r => r.status >= 1), top = concernList().slice(0, 10);
+    const img = mapImage();
+    const now = new Date().toLocaleString('th-TH', { dateStyle: 'long', timeStyle: 'short' });
+    const M = state.scale.rate;
+    const row = (r, i) => `<tr><td>${i + 1}</td><td>${esc(r.id)}</td><td>${STATUS[r.status].th}</td><td style="text-align:right">${fmtNum(r.cum)}</td><td style="text-align:right">${fmtNum(r.rateAll)}</td><td style="text-align:right">${fmtNum(r.rate6)}</td><td style="text-align:right">${fmtNum(r.accel)}</td><td>${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}</td><td>${esc(r.flags.join('; '))}</td></tr>`;
+    const thead = '<thead><tr><th>#</th><th>จุด</th><th>สถานะ</th><th>ทรุดสะสม (มม.)</th><th>อัตรา (มม./ปี)</th><th>6 เดือน (มม./ปี)</th><th>เร่งตัว (มม./ปี)</th><th>พิกัด</th><th>หมายเหตุ</th></tr></thead>';
+    $('#report').innerHTML = `
+      <h1>รายงานการทรุดตัวของแผ่นดินจากข้อมูล InSAR</h1>
+      <div>จัดทำเมื่อ ${esc(now)} • ข้อมูล ${fmtDateTH(info.first)} – ${fmtDateTH(info.last)} • ${info.images} ภาพ</div>
+      ${state.data.meta.sim ? '<div class="sim">⚠ ข้อมูลจำลอง ไม่ใช่ข้อมูลจริง — พื้นที่และตัวเลขทั้งหมดเป็นสมมติ</div>' : ''}
+      <h2>สรุปสถานะ</h2>
+      <table><thead><tr><th>✓ ปกติ</th><th>▲ เฝ้าระวัง</th><th>⯃ อันตราย</th><th>? ประเมินไม่ได้</th><th>กรอง coherence ออก</th></tr></thead>
+      <tbody><tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td><td>${c[-1]}</td><td>${info.cohOut}</td></tr></tbody></table>
+      <div class="no-break"><h2>แผนที่จุดวัด</h2>
+      ${img ? `<img class="map" src="${img}" alt="แผนที่จุดวัด">` : ''}
+      <div style="font-size:9pt">สีตามอัตราการทรุด (มม./ปี): ${PALETTE.map((col, i) => `<span style="display:inline-block;width:18px;height:10px;background:${col};border:1px solid #999"></span>`).join('')} จาก −${M} (ยกตัว, น้ำเงิน) ถึง +${M} (ทรุด, แดง) • วงกลมขอบเส้นประ = เฝ้าระวัง • ขอบหนา = อันตราย • สามเหลี่ยม = หมุดภาคพื้นดิน • เส้นประ = ขอบเขต</div></div>
+      <h2>10 จุดที่น่ากังวลที่สุด</h2>
+      <table>${thead}<tbody>${top.map(row).join('')}</tbody></table>
+      ${alerts.length > 10 ? `<h2>จุดที่เข้าเงื่อนไขเตือนทั้งหมด (${alerts.length} จุด)</h2><table>${thead}<tbody>${alerts.map(row).join('')}</tbody></table>` : ''}
+      <div class="no-break"><h2>ข้อมูลและเงื่อนไขที่ใช้</h2>
+      <table><tbody>
+        <tr><th>แหล่งข้อมูล</th><td>${esc(info.name)} (${info.format}) • ดาวเทียม ${esc(info.src)}</td></tr>
+        <tr><th>วันที่ของข้อมูลล่าสุด</th><td>${fmtDateTH(info.last)}</td></tr>
+        <tr><th>จำนวนจุด</th><td>ทั้งหมด ${info.total} • ใช้ ${info.shown} • วัดน้อยกว่า ${S.minN} ครั้ง ${info.lowN}</td></tr>
+        <tr><th>การทรุดสะสม</th><td>เฝ้าระวัง ≥ ${S.cumWatch} มม. • อันตราย ≥ ${S.cumDanger} มม.</td></tr>
+        <tr><th>อัตราการทรุด</th><td>เฝ้าระวัง ≥ ${S.rateWatch} มม./ปี • อันตราย ≥ ${S.rateDanger} มม./ปี</td></tr>
+        <tr><th>การเร่งตัว</th><td>เฝ้าระวัง ≥ ${S.accWatch} มม./ปี • อันตราย ≥ ${S.accDanger} มม./ปี (อัตรา 6 เดือนล่าสุด − ช่วงก่อนหน้า เมื่ออัตรา 6 เดือน ≥ ${S.rateWatch})</td></tr>
+        <tr><th>คุณภาพข้อมูล</th><td>coherence ≥ ${S.minCoh} • รัศมีเทียบหมุด ${S.pinRadius} ม.</td></tr>
+        <tr><th>ทิศของค่า / การแปลง</th><td>${S.signInsar === 'neg' ? 'ค่าลบ = ทรุด' : 'ค่าบวก = ทรุด'} • ${S.losToVert ? `แปลง LOS เป็นแนวดิ่งด้วย ÷cos(${S.incidence}°) (สมมติไม่มีการเคลื่อนที่แนวราบ)` : 'ใช้ค่าตามแนวการมอง (LOS) ไม่แปลง'}</td></tr>
+      </tbody></table>
+      <div class="note"><b>ข้อควรทราบ:</b> ค่าเกณฑ์ในรายงานนี้กำหนดโดยผู้ใช้ ${JSON.stringify(pickThr(S)) === JSON.stringify(pickThr(DEFAULTS)) ? '(เป็นค่าตัวอย่างเริ่มต้นของโปรแกรม ยังไม่ได้ปรับตาม EIA)' : ''} ควรกำหนดตาม EIA หรือคำแนะนำของผู้เชี่ยวชาญ • ผล InSAR เป็นค่าสัมพัทธ์ มีความคลาดเคลื่อนจากบรรยากาศและการประมวลผล <b>ต้องยืนยันด้วยการวัดภาคพื้นดิน</b> ก่อนใช้ตัดสินใจ</div></div>`;
+    setTimeout(() => window.print(), 150);
+  }
+  const pickThr = S => [S.cumWatch, S.cumDanger, S.rateWatch, S.rateDanger, S.accWatch, S.accDanger];
+  return { alertCsv, report, mapImage };
+})();
+
+/* ---------------- Settings UI ---------------- */
+const SettingsUI = (() => {
+  const GROUPS = [
+    { title: 'เกณฑ์การเตือน: การทรุดสะสม', items: [
+      { k: 'cumWatch', label: 'เฝ้าระวัง เมื่อทรุดสะสมตั้งแต่', unit: 'มม.', min: 0, step: 1 },
+      { k: 'cumDanger', label: 'อันตราย เมื่อทรุดสะสมตั้งแต่', unit: 'มม.', min: 0, step: 1 } ] },
+    { title: 'เกณฑ์การเตือน: อัตราการทรุด (ทั้งช่วงข้อมูล)', items: [
+      { k: 'rateWatch', label: 'เฝ้าระวัง เมื่ออัตราตั้งแต่', unit: 'มม./ปี', min: 0, step: 0.5 },
+      { k: 'rateDanger', label: 'อันตราย เมื่ออัตราตั้งแต่', unit: 'มม./ปี', min: 0, step: 0.5 } ] },
+    { title: 'เกณฑ์การเตือน: การเร่งตัว', note: 'การเร่งตัว = อัตรา 6 เดือนล่าสุด ลบ อัตราช่วงก่อนหน้า (มม./ปี) นับเมื่ออัตรา 6 เดือนล่าสุดถึงเกณฑ์เฝ้าระวังของอัตราการทรุดด้วย เพื่อไม่ให้สัญญาณตามฤดูกาลทำให้เตือนผิด', items: [
+      { k: 'accWatch', label: 'เฝ้าระวัง เมื่อเร่งขึ้นตั้งแต่', unit: 'มม./ปี', min: 0, step: 0.5 },
+      { k: 'accDanger', label: 'อันตราย เมื่อเร่งขึ้นตั้งแต่', unit: 'มม./ปี', min: 0, step: 0.5 } ] },
+    { title: 'คุณภาพข้อมูล', items: [
+      { k: 'minCoh', label: 'coherence ขั้นต่ำ', unit: '0–1', min: 0, max: 1, step: 0.05, help: 'จุดที่ต่ำกว่านี้จะไม่แสดงและไม่นับในสรุป (ค่าเริ่มต้น 0.7)' },
+      { k: 'minN', label: 'ติดธงเมื่อจำนวนการวัดน้อยกว่า', unit: 'ครั้ง', min: 2, step: 1 },
+      { k: 'pinRadius', label: 'รัศมีค้นหาหมุดภาคพื้นดิน', unit: 'ม.', min: 1, step: 10, help: 'หมุดในรัศมีนี้จะแสดงทับในกราฟของจุดที่เลือก' } ] },
+    { title: 'ทิศของค่าและการแปลงค่า', items: [
+      { k: 'signInsar', label: 'ทิศของค่าในไฟล์ InSAR', type: 'select', options: [['neg', 'ค่าลบ = ทรุด (แบบ MintPy: บวก = เข้าหาดาวเทียม)'], ['pos', 'ค่าบวก = ทรุด']] },
+      { k: 'signPins', label: 'ทิศของค่าในไฟล์หมุดภาคพื้นดิน', type: 'select', options: [['neg', 'ค่าลบ = ทรุด (ระดับลดลง)'], ['pos', 'ค่าบวก = ทรุด']] },
+      { k: 'losToVert', label: 'แปลงค่าตามแนวการมอง (LOS) เป็นแนวดิ่ง', type: 'check', help: 'หารด้วย cos(มุมตกกระทบ) — <strong>วิธีนี้สมมติว่าพื้นดินไม่มีการเคลื่อนที่แนวราบ</strong> บริเวณขอบแอ่งทรุดที่มีการเคลื่อนตัวด้านข้าง ค่าที่ได้อาจคลาดเคลื่อน' },
+      { k: 'incidence', label: 'มุมตกกระทบ (incidence angle)', unit: 'องศา', min: 10, max: 70, step: 0.5, help: 'Sentinel-1 ราว 30–46° / NISAR ราว 33–47° ดูค่าจริงจากไฟล์ geometry ของ MintPy' } ] },
+    { title: 'สเกลสีของแผนที่', items: [
+      { k: 'scaleRate', label: 'ค่าสูงสุดของสเกลอัตรา', unit: 'มม./ปี', min: 0, step: 1, help: '0 = ปรับอัตโนมัติ' },
+      { k: 'scaleCum', label: 'ค่าสูงสุดของสเกลการทรุดสะสม', unit: 'มม.', min: 0, step: 1, help: '0 = ปรับอัตโนมัติ' } ] },
+  ];
+  function render() {
+    const S = state.settings;
+    $('#settingsForm').innerHTML = GROUPS.map(g => `<div class="card"><h2>${g.title}</h2>${g.note ? `<p class="small muted" style="margin-top:0">${g.note}</p>` : ''}<div class="form-grid">${g.items.map(f => {
+      const id = 'set-' + f.k;
+      if (f.type === 'check') return `<div class="field" style="grid-column:1/-1"><label class="check" for="${id}"><input type="checkbox" id="${id}" data-k="${f.k}" ${S[f.k] ? 'checked' : ''}> ${f.label}</label><div class="help">${f.help}</div></div>`;
+      if (f.type === 'select') return `<div class="field"><label for="${id}">${f.label}</label><div class="inp"><select id="${id}" data-k="${f.k}">${f.options.map(([v, t]) => `<option value="${v}" ${S[f.k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>`;
+      return `<div class="field"><label for="${id}">${f.label}</label><div class="inp"><input type="number" inputmode="decimal" id="${id}" data-k="${f.k}" value="${S[f.k]}" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} step="${f.step || 'any'}"><span class="unit">${f.unit || ''}</span></div>${f.help ? `<div class="help">${f.help}</div>` : ''}<div class="err" id="err-${f.k}" role="alert"></div></div>`;
+    }).join('')}</div></div>`).join('');
+  }
+  const PAIRS = [['cumWatch', 'cumDanger', 'มม.'], ['rateWatch', 'rateDanger', 'มม./ปี'], ['accWatch', 'accDanger', 'มม./ปี']];
+  function onChange(e) {
+    const el = e.target; const k = el.dataset.k; if (!k) return;
+    const S = Object.assign({}, state.settings);
+    if (el.type === 'checkbox') S[k] = el.checked;
+    else if (el.tagName === 'SELECT') S[k] = el.value;
+    else {
+      const errEl = $('#err-' + k); errEl.textContent = '';
+      const v = Number(el.value);
+      const f = GROUPS.flatMap(g => g.items).find(x => x.k === k);
+      if (el.value.trim() === '' || !isFinite(v)) { errEl.textContent = 'กรุณากรอกตัวเลข'; return; }
+      if (f.min != null && v < f.min) { errEl.textContent = `ต้องไม่น้อยกว่า ${f.min}`; return; }
+      if (f.max != null && v > f.max) { errEl.textContent = `ต้องไม่เกิน ${f.max}`; return; }
+      S[k] = v;
+      for (const [w, d] of PAIRS) if ((k === w || k === d) && S[w] >= S[d]) { errEl.textContent = 'ค่าเฝ้าระวังต้องน้อยกว่าค่าอันตราย'; return; }
+      PAIRS.forEach(([w, d]) => { const a = $('#err-' + w), b = $('#err-' + d); if (k === w || k === d) { a.textContent = ''; b.textContent = ''; } });
+    }
+    state.settings = S; Store.set(LS.settings, S);
+    App.refresh(false);
+    toast('บันทึกการตั้งค่าแล้ว คำนวณสถานะใหม่เรียบร้อย', 2200);
+  }
+  return { render, onChange };
+})();
+
+/* ---------------- Import UI ---------------- */
+function issuesHtml(res, label) {
+  const n = res.issues.length; if (!n) return '';
+  const shown = res.issues.slice(0, 20).map(x => `<li>${typeof x.row === 'number' ? `แถวที่ ${x.row}: ` : esc(x.row) + ': '}${esc(x.msg)}</li>`).join('');
+  return `<div class="notice ${res.ok ? 'warn' : 'error'}">${res.ok ? ICONS.watch : ICONS.danger}<div><p><strong>${label} ${n.toLocaleString('th-TH')} รายการ</strong> <span class="small">(นับแถวหัวตารางเป็นแถวที่ 1)</span></p><ul class="small">${shown}</ul>${n > 20 ? `<p class="small">…และอีก ${(n - 20).toLocaleString('th-TH')} รายการ</p>` : ''}</div></div>`;
+}
+function showResult(el, res, okMsg) {
+  if (!res.ok) {
+    el.innerHTML = `<div class="notice error" role="alert">${ICONS.danger}<div><p><strong>นำเข้าไม่สำเร็จ</strong></p><ul>${res.fatal.map(f => `<li>${f}</li>`).join('')}</ul></div></div>${issuesHtml(res, 'ปัญหาที่พบ')}`;
+  } else {
+    el.innerHTML = `<div class="notice ok" role="status">${ICONS.ok}<p>${okMsg}</p></div>${issuesHtml(res, 'คำเตือน/แถวที่ถูกข้าม')}`;
+  }
+}
+function leaveSimIfNeeded() {
+  if (state.data.meta.sim) {
+    state.data = { points: [], pins: [], boundary: null, meta: {} };
+    toast('ล้างข้อมูลจำลองออกก่อนนำเข้าข้อมูลจริง', 3500);
+  }
+}
+async function importInsarFile(file) {
+  const el = $('#resInsar');
+  el.innerHTML = `<div class="notice info">${ICONS.info}<p>กำลังอ่านไฟล์ ${esc(file.name)} …</p></div>`;
+  let rows; try { rows = await Parse.csvFile(file); } catch (e) { el.innerHTML = `<div class="notice error">${ICONS.danger}<p>อ่านไฟล์ไม่ได้: ${esc(e.message || e)}</p></div>`; return; }
+  const res = Parse.insarRows(rows);
+  if (res.ok) {
+    leaveSimIfNeeded();
+    state.data.points = res.points; state.data.meta = Object.assign(state.data.meta, { sim: false, insarFile: file.name, format: res.kind, loadedAt: Date.now() });
+    state.selectedId = null; state.dateIdx = 1e9;
+    App.refresh(true); saveData();
+  }
+  showResult(el, res, `นำเข้าไฟล์ <strong>${esc(file.name)}</strong> (${res.kind === 'long' ? 'แบบยาว' : 'แบบกว้าง'}) ได้ ${res.points.length.toLocaleString('th-TH')} จุด จาก ${res.nRows.toLocaleString('th-TH')} แถว${res.skipped ? ` — ข้าม ${res.skipped.toLocaleString('th-TH')} แถวที่ผิด` : ''} <button class="linkish" type="button" data-action="goto-map">ดูแผนที่</button>`);
+}
+async function importPinsFile(file) {
+  const el = $('#resPins');
+  let rows; try { rows = await Parse.csvFile(file); } catch (e) { el.innerHTML = `<div class="notice error">${ICONS.danger}<p>อ่านไฟล์ไม่ได้</p></div>`; return; }
+  const res = Parse.pinRows(rows);
+  if (res.ok) { leaveSimIfNeeded(); state.data.pins = res.pins; state.data.meta.pinsFile = file.name; App.refresh(!state.data.points.length); saveData(); }
+  showResult(el, res, `นำเข้าหมุดภาคพื้นดิน ${res.pins.length} หมุด จากไฟล์ <strong>${esc(file.name)}</strong>${res.skipped ? ` — ข้าม ${res.skipped} แถวที่ผิด` : ''}`);
+}
+async function importBoundaryFile(file) {
+  const el = $('#resBoundary');
+  let text; try { text = await file.text(); } catch (e) { el.innerHTML = `<div class="notice error">${ICONS.danger}<p>อ่านไฟล์ไม่ได้</p></div>`; return; }
+  const res = Parse.geojson(text);
+  if (res.ok) { leaveSimIfNeeded(); state.data.boundary = res.fc; state.data.meta.boundaryFile = file.name; App.refresh(true); saveData(); }
+  showResult(el, res, `นำเข้าขอบเขต ${res.fc ? res.fc.features.length : 0} รูป จากไฟล์ <strong>${esc(file.name)}</strong>`);
+}
+function renderLoadedInfo() {
+  const D = state.data, m = D.meta;
+  if (!D.points.length && !D.pins.length && !D.boundary) { $('#loadedInfo').textContent = 'ยังไม่มีข้อมูล'; return; }
+  $('#loadedInfo').innerHTML = `<ul style="margin:0;padding-left:18px">
+    <li>จุด InSAR: ${m.sim ? '<strong>ข้อมูลจำลอง</strong>' : esc(m.insarFile || '–')} (${D.points.length.toLocaleString('th-TH')} จุด)</li>
+    <li>หมุดภาคพื้นดิน: ${m.sim ? 'ข้อมูลจำลอง' : esc(m.pinsFile || '–')} (${D.pins.length} หมุด)</li>
+    <li>ขอบเขต: ${D.boundary ? (m.sim ? 'ข้อมูลจำลอง' : esc(m.boundaryFile || '')) + ` (${D.boundary.features.length} รูป)` : 'ไม่มี'}</li></ul>`;
+}
+const TEMPLATES = {
+  long: ['insar_template_long.csv', 'point_id,lat,lon,date,disp_mm,coherence,source\nP001,14.9500,100.3000,2025-01-01,0.0,0.91,S1\nP001,14.9500,100.3000,2025-01-13,-1.8,0.91,S1\nP002,14.9520,100.3010,2025-01-01,0.0,0.85,S1\nP002,14.9520,100.3010,2025-01-13,-0.4,0.85,S1\n'],
+  wide: ['insar_template_wide.csv', 'point_id,lat,lon,coherence,2025-01-01,2025-01-13,2025-01-25\nP001,14.9500,100.3000,0.91,0.0,-1.8,-2.9\nP002,14.9520,100.3010,0.85,0.0,-0.4,\n'],
+  pins: ['pins_template.csv', 'pin_id,lat,lon,date,disp_mm\nBM01,14.9505,100.3004,2025-01-05,0.0\nBM01,14.9505,100.3004,2025-02-05,-2.1\n'],
+};
+
+/* ---------------- Theme ---------------- */
+function applyTheme() {
+  const t = state.ui.theme;
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+  $('#themeLabel').textContent = { auto: 'อัตโนมัติ', light: 'สว่าง', dark: 'มืด' }[t];
+  $('#themeIcon').textContent = { auto: '◐', light: '☀', dark: '☾' }[t];
+  const sel = state.resById.get(state.selectedId); if (sel) Detail.render();
+}
+
+/* ---------------- App ---------------- */
+const App = {
+  refresh(doFit) {
+    recompute();
+    const sim = !!state.data.meta.sim;
+    $('#simBanner').hidden = !sim; $('#mapWm').hidden = !sim;
+    $('#mapEmpty').hidden = state.data.points.length > 0 || state.data.pins.length > 0;
+    renderTimebar(); renderLegend(); MapView.renderAll(doFit); renderSummary(); renderLoadedInfo(); Detail.render();
+  },
+  select(id, focus) {
+    state.selectedId = id; MapView.updateSel(); Detail.render();
+    if (focus) { App.tab('map'); setTimeout(() => { MapView.focus(id); }, 60); }
+  },
+  tab(name) {
+    state.ui.tab = name; saveUI();
+    $$('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    $$('section[role=tabpanel]').forEach(s => { s.hidden = s.id !== 'p-' + name; });
+    if (name === 'map') setTimeout(MapView.invalidate, 30);
+    window.scrollTo({ top: 0 });
+  },
+  loadSim() {
+    stopPlay();
+    const s = Sim.simulate();
+    state.data = { points: s.points, pins: s.pins, boundary: s.boundary, meta: { sim: true, insarFile: 'ข้อมูลจำลอง', format: 'sim', loadedAt: Date.now() } };
+    state.selectedId = null; state.dateIdx = 1e9;
+    ['#resInsar', '#resPins', '#resBoundary'].forEach(s => { $(s).innerHTML = ''; });
+    App.refresh(true); saveData(); App.tab('map');
+    toast('โหลดข้อมูลจำลองแล้ว — ข้อมูลนี้ไม่ใช่ข้อมูลจริง', 4000);
+  },
+  clearAll() {
+    if (!confirm('ลบข้อมูลที่นำเข้าและข้อมูลที่บันทึกไว้ในเบราว์เซอร์นี้ทั้งหมด? (การตั้งค่าเกณฑ์ยังคงอยู่)')) return;
+    stopPlay(); Store.del(LS.data);
+    state.data = { points: [], pins: [], boundary: null, meta: {} }; state.selectedId = null;
+    ['#resInsar', '#resPins', '#resBoundary'].forEach(s => { $(s).innerHTML = ''; });
+    App.refresh(false); toast('ล้างข้อมูลแล้ว');
+  },
+};
+
+function bindEvents() {
+  $$('.tab').forEach(b => b.addEventListener('click', () => App.tab(b.dataset.tab)));
+  $('.tabs').addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const tabs = $$('.tab'), i = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');
+    const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); App.tab(n.dataset.tab);
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-action]');
+    if (a) {
+      const act = a.dataset.action;
+      if (act === 'load-sim') App.loadSim();
+      else if (act === 'goto-data') App.tab('data');
+      else if (act === 'goto-map') App.tab('map');
+      else if (act === 'goto-settings') App.tab('settings');
+      else if (act === 'clear-all') App.clearAll();
+      else if (act === 'export-csv') Exporter.alertCsv();
+      else if (act === 'print') Exporter.report();
+      else if (act === 'reset-settings') { state.settings = Object.assign({}, DEFAULTS); Store.set(LS.settings, state.settings); SettingsUI.render(); App.refresh(false); toast('คืนค่าเริ่มต้นแล้ว'); }
+      return;
+    }
+    const s = e.target.closest('[data-show]'); if (s) { App.select(s.dataset.show, true); return; }
+    const t = e.target.closest('[data-template]'); if (t) { const [fn, txt] = TEMPLATES[t.dataset.template]; download(fn, txt); return; }
+    if (e.target.closest('[data-goto-detail]')) { $('#detailCol').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
+  $('#fileInsar').addEventListener('change', e => { const f = e.target.files[0]; if (f) importInsarFile(f); e.target.value = ''; });
+  $('#filePins').addEventListener('change', e => { const f = e.target.files[0]; if (f) importPinsFile(f); e.target.value = ''; });
+  $('#fileBoundary').addEventListener('change', e => { const f = e.target.files[0]; if (f) importBoundaryFile(f); e.target.value = ''; });
+  $$('[data-drop]').forEach(z => {
+    z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
+    z.addEventListener('dragleave', () => z.classList.remove('over'));
+    z.addEventListener('drop', e => {
+      e.preventDefault(); z.classList.remove('over'); const f = e.dataTransfer.files[0]; if (!f) return;
+      ({ insar: importInsarFile, pins: importPinsFile, boundary: importBoundaryFile })[z.dataset.drop](f);
+    });
+  });
+  $('#timeSlider').addEventListener('input', e => { stopPlay(); setDateIdx(+e.target.value, true); });
+  $('#playBtn').addEventListener('click', togglePlay);
+  $('#colorMode').addEventListener('change', e => { state.ui.colorMode = e.target.value; saveUI(); renderLegend(); MapView.restyle(); });
+  $('#onlyAlert').addEventListener('change', e => { state.ui.onlyAlert = e.target.checked; saveUI(); MapView.renderAll(false); });
+  $('#settingsForm').addEventListener('change', SettingsUI.onChange);
+  $('#settingsForm').addEventListener('submit', e => e.preventDefault());
+  $('#themeBtn').addEventListener('click', () => { const order = ['auto', 'light', 'dark']; state.ui.theme = order[(order.indexOf(state.ui.theme) + 1) % 3]; saveUI(); applyTheme(); });
+  if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme()); } catch (e) { /* old Safari */ } }
+}
+
+function boot() {
+  const missing = [['L', 'Leaflet'], ['Chart', 'Chart.js'], ['Papa', 'PapaParse']].filter(([g]) => !window[g]).map(x => x[1]);
+  if (missing.length) {
+    const el = $('#libError'); el.style.display = 'flex';
+    el.innerHTML = `${ICONS.danger}<p><strong>โหลดไลบรารีไม่สำเร็จ (${missing.join(', ')})</strong> เครื่องมือนี้ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อโหลดไลบรารีแผนที่และกราฟในครั้งแรก กรุณาตรวจการเชื่อมต่อแล้วโหลดหน้าใหม่</p>`;
+    return;
+  }
+  // guard against tampered / old stored data
+  const saved = Store.get(LS.data, null);
+  if (saved && Array.isArray(saved.points) && Array.isArray(saved.pins)) state.data = Object.assign({ boundary: null, meta: {} }, saved);
+  for (const k of Object.keys(DEFAULTS)) if (typeof state.settings[k] !== typeof DEFAULTS[k]) state.settings[k] = DEFAULTS[k];
+  $('#colorMode').value = state.ui.colorMode; $('#onlyAlert').checked = !!state.ui.onlyAlert;
+  applyTheme(); MapView.init(); SettingsUI.render(); bindEvents();
+  state.dateIdx = 1e9;
+  App.refresh(true);
+  App.tab(['map', 'summary', 'data', 'settings', 'about'].includes(state.ui.tab) ? state.ui.tab : 'map');
+  $$('[data-icon]').forEach(b => { b.insertAdjacentHTML('afterbegin', ICONS[b.dataset.icon]); });
+}
+
+// test hooks (no network use)
+window.InSAR = { state, Parse, Analysis, Sim, App, Exporter, recompute, DEFAULTS };
+boot();
+</script>
+</body>
+</html>
