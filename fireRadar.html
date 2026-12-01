@@ -480,10 +480,10 @@
                         <input type="radio" name="timeFilter" value="24-all" class="time-radio" style="margin-right: 5px; width: 16px; height: 16px; accent-color: #4a148c;"> 24 ชม.
                     </label>
                     <label style="display: flex; align-items: center; cursor: pointer;">
-                        <input type="radio" name="timeFilter" value="12-morning" class="time-radio" style="margin-right: 5px; width: 16px; height: 16px; accent-color: #4a148c;"> 12 ชม. รอบเช้า (00:00 - 11:59 น.)
+                        <input type="radio" name="timeFilter" value="round-morning" class="time-radio" style="margin-right: 5px; width: 16px; height: 16px; accent-color: #4a148c;"> รอบเช้า (00:00 - 11:59 น.)
                     </label>
                     <label style="display: flex; align-items: center; cursor: pointer;">
-                        <input type="radio" name="timeFilter" value="12-afternoon" class="time-radio" style="margin-right: 5px; width: 16px; height: 16px; accent-color: #4a148c;"> 12 ชม. รอบบ่าย (12:00 - 23:59 น.)
+                        <input type="radio" name="timeFilter" value="round-afternoon" class="time-radio" style="margin-right: 5px; width: 16px; height: 16px; accent-color: #4a148c;"> รอบบ่าย (12:00 - 23:59 น.)
                     </label>
                 </div>
                 <!-- เลือกดาวเทียม: รวมทั้ง 2 ดวง หรือแยกทีละดวง (ตัวเลขในวงเล็บ = จำนวนจุดในพื้นที่และช่วงเวลาที่เลือก) -->
@@ -1110,9 +1110,11 @@
         let currentRisks = [];       // บ่อขยะที่พบจุดความร้อนในรัศมีเฝ้าระวัง (ใช้ในรายงาน PDF)
         let landfillCounts = { size1: 0, size2: 0, size3: 0, size4: 0, size5: 0, risk: 0, closed: 0 };
 
-        // ค่าเริ่มต้นเมื่อเปิดหน้า: 12 ชม. รอบเช้าหรือรอบบ่ายตามเวลาไทยขณะเปิด (ตั้งใน initTimeFilter) และดาวเทียม NOAA-20
-        let currentTimeframe = 12;
-        let currentTimeOfDay = 'all';
+        // ค่าเริ่มต้นเมื่อเปิดหน้า: รอบเช้าหรือรอบบ่ายตามเวลาไทยขณะเปิด (ตั้งใน selectRoundForNow) และดาวเทียม NOAA-20
+        let currentTimeframe = 12;      // ชม. ใช้กับตัวเลือก "12 ชม. ล่าสุด" / "24 ชม."
+        let currentTimeOfDay = 'all';   // 'all' = นับย้อนหลัง currentTimeframe ชม., 'morning' / 'afternoon' = รอบเช้า / รอบบ่าย
+        let timeFilterAuto = true;      // ยังไม่ได้เลือกช่วงเวลาเอง: เปลี่ยนรอบตามนาฬิกาเมื่อผ่านเที่ยงวัน/เที่ยงคืน
+        let shownRound = null;          // รอบที่แสดงอยู่ { start (ms), waiting } — waiting = รอบที่ต้องการยังไม่มีข้อมูล จึงแสดงรอบก่อนหน้า
         const DEFAULT_SATELLITE = 'N20';
         let currentSatellite = DEFAULT_SATELLITE;  // 'all' = รวมทุกดวง, 'N20' = NOAA-20, 'N21' = NOAA-21 (เปิดด้วย ?sat=all / N21 ได้)
         let satelliteCounts = {};      // จำนวนจุดต่อดวงในพื้นที่และช่วงเวลาที่เลือก (ก่อนกรองดาวเทียม) เช่น { 'NOAA-21': 102 }
@@ -1864,7 +1866,7 @@ if (primarySource && primarySource.features) {
                 if (currentFilteredHotspots.length === 0) {
                     html += `<div style="color:#d84315; font-weight:bold; margin-bottom:10px;">ไม่พบจุดความร้อนในช่วงเวลาที่กำหนด${currentSatellite === 'all' ? '' : 'จากดาวเทียม ' + satelliteName(currentSatellite)}</div>`;
                 } else {
-                    html += `<div>รวมพบ: <b>${currentFilteredHotspots.length}</b> จุด (รอบ ${currentTimeframe} ชม.${satTxt})</div>`;
+                    html += `<div>รวมพบ: <b>${currentFilteredHotspots.length}</b> จุด (${timeWindowShort()}${satTxt})</div>`;
                     if (currentSatellite === 'all') {
                         const parts = Object.entries(satelliteCounts).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${escHtml(n)} <b>${c}</b>`);
                         if (parts.length) html += `<div style="font-size:13px; color:#475569;">🛰️ ${parts.join(' · ')}</div>`;
@@ -2090,9 +2092,10 @@ if (primarySource && primarySource.features) {
         // อัปเดตข้อความ "x นาทีที่แล้ว" ทุก 1 นาที
         setInterval(renderLastSync, 60000);
 
-        function fetchNasaData() {
+        // quiet = โหลดซ้ำเบื้องหลังระหว่างรอข้อมูลรอบใหม่: ไม่เปลี่ยนข้อความสถานะ ไม่แจ้งเตือน และถ้าล้มเหลวคงข้อมูลเดิมไว้
+        function fetchNasaData(quiet) {
             let statusEl = document.getElementById('lastUpdateDisplay');
-            if (statusEl) statusEl.innerHTML = `<span style="color:#0284c7;">กำลังดึงข้อมูลและตรวจสอบพิกัดเชิงพื้นที่...</span>`;
+            if (statusEl && !quiet) statusEl.innerHTML = `<span style="color:#0284c7;">กำลังดึงข้อมูลและตรวจสอบพิกัดเชิงพื้นที่...</span>`;
             
             let overlayStatus = document.getElementById('loadingStatusText');
             if (overlayStatus) overlayStatus.innerText = `FETCHING HOTSPOTS FROM DATABASE...`;
@@ -2113,10 +2116,11 @@ if (primarySource && primarySource.features) {
                     }
 
                     processRegionalData();
-                    showToast("ประมวลผลข้อมูลสำเร็จ", "success");
+                    if (!quiet) showToast("ประมวลผลข้อมูลสำเร็จ", "success");
                 })
                 .catch(error => {
                     console.error('เกิดข้อผิดพลาดในการดึงข้อมูลจาก GAS', error);
+                    if (quiet) return;
                     document.getElementById('lastUpdateDisplay').innerText = "เกิดข้อผิดพลาดในการเชื่อมต่อข้อมูลส่วนกลาง";
                     let loadingOverlay = document.getElementById('loadingOverlay');
                     if (loadingOverlay) loadingOverlay.style.display = 'none';
@@ -2174,36 +2178,82 @@ if (primarySource && primarySource.features) {
             processRegionalData();
         }
 
+        // ===================== รอบเช้า / รอบบ่าย =====================
+        // รอบเช้า 00:00–11:59 น. · รอบบ่าย 12:00–23:59 น. (เวลาไทย แบบเดียวกับ hotspotRadar.html)
+        // ดาวเทียม VIIRS ผ่านประเทศไทยวันละ 2 ช่วง ราวตี 1–3 (อยู่ในรอบเช้า) และราวบ่าย 1–3 โมง (อยู่ในรอบบ่าย)
+        const TH_OFFSET_MS = 7 * 3600 * 1000;      // เวลาไทย UTC+7 (ไม่มีเวลาออมแสง)
+        const HALF_DAY_MS = 12 * 3600 * 1000;
+        const ROUND_THAI_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+        const ROUND_RELOAD_MS = 10 * 60 * 1000;    // ระหว่างรอข้อมูลรอบใหม่ โหลดจุดความร้อนซ้ำทุก 10 นาที
+
+        function roundStartOf(ms) { // เวลาเริ่มของรอบที่ ms อยู่ (00:00 หรือ 12:00 น. เวลาไทย)
+            return Math.floor((ms + TH_OFFSET_MS) / HALF_DAY_MS) * HALF_DAY_MS - TH_OFFSET_MS;
+        }
+        function roundKind(start) { return new Date(start + TH_OFFSET_MS).getUTCHours() < 12 ? 'morning' : 'afternoon'; }
+        // "รอบบ่าย 1 ธ.ค." (withYear: "รอบบ่าย 1 ธ.ค. 2569")
+        function roundName(start, withYear) {
+            const th = new Date(start + TH_OFFSET_MS);
+            return (th.getUTCHours() < 12 ? 'รอบเช้า' : 'รอบบ่าย') + ' ' + th.getUTCDate() + ' ' + ROUND_THAI_MONTHS[th.getUTCMonth()] +
+                (withYear ? ' ' + (th.getUTCFullYear() + 543) : '');
+        }
+        function roundHours(start) { return roundKind(start) === 'morning' ? '00:00–11:59 น.' : '12:00–23:59 น.'; }
+        // ช่วงเวลาที่แสดงอยู่ แบบสั้น เช่น "รอบบ่าย 1 ธ.ค." หรือ "รอบ 12 ชม."
+        function timeWindowShort() { return shownRound ? roundName(shownRound.start) : `รอบ ${currentTimeframe} ชม.`; }
+        // ข้อความบอกว่ารอบที่ต้องการยังไม่มีข้อมูล เช่น "ยังไม่มีข้อมูลรอบบ่าย 1 ธ.ค."
+        function roundWaitingText() {
+            return shownRound && shownRound.waiting ? 'ยังไม่มีข้อมูล' + roundName(shownRound.start + HALF_DAY_MS) : '';
+        }
+        // เวลาของจุดล่าสุดในข้อมูลทั้งประเทศ (ไม่ใช่เฉพาะเขตที่เลือก) ใช้ตัดสินว่าข้อมูลดาวเทียมรอบใหม่มาถึงหรือยัง
+        // เขตที่ไม่มีจุดความร้อนในรอบนี้จึงไม่ถูกนับว่า "ยังไม่มีข้อมูล"
+        function newestRawHotspotMs() {
+            let newest = 0;
+            rawHotspotPoints.forEach(pt => {
+                const d = String(pt.date || '').split('-');
+                if (d.length !== 3) return;
+                const ts = String(pt.time == null ? '' : pt.time).padStart(4, '0');
+                const t = Date.UTC(+d[0], +d[1] - 1, +d[2], parseInt(ts.slice(0, 2), 10) || 0, parseInt(ts.slice(2, 4), 10) || 0);
+                if (t > newest) newest = t;
+            });
+            return newest;
+        }
+
+        // รอบที่ควรแสดงตอนนี้ { start, waiting } (null = ตัวเลือกแบบนับย้อนหลังเป็นชั่วโมง)
+        function pickRound() {
+            if (currentTimeOfDay !== 'morning' && currentTimeOfDay !== 'afternoon') return null;
+            // รอบล่าสุดของชนิดที่เลือกที่เริ่มแล้ว: เลือกรอบเช้าตอนบ่าย = รอบเช้าวันนี้, เลือกรอบบ่ายตอนเช้า = รอบบ่ายเมื่อวาน
+            let start = roundStartOf(Date.now());
+            if (roundKind(start) !== currentTimeOfDay) start -= HALF_DAY_MS;
+            // ข้อมูลดาวเทียมรอบนี้ยังมาไม่ถึง (เช่น เพิ่งเที่ยงแต่ดาวเทียมยังไม่ผ่าน): แสดงรอบก่อนหน้าซึ่งเป็นข้อมูลล่าสุดที่มี
+            // แทนการแสดงจุดเก่าของเมื่อวานบางส่วน และโหลดซ้ำทุก 10 นาทีจนกว่าข้อมูลรอบใหม่จะมา
+            const newest = newestRawHotspotMs();
+            const waiting = newest > 0 && newest < start;
+            return { start: waiting ? start - HALF_DAY_MS : start, waiting };
+        }
+
         function applyTimeFilter() {
             let filteredFeatures = [];
 
-            let now = new Date();
-            if (globalCoreFeatures.length > 0) {
-                let maxTime = 0;
-                globalCoreFeatures.forEach(f => {
-                    let t = f.properties.parsed_datetime.getTime();
-                    if (t > maxTime) maxTime = t;
+            shownRound = pickRound();
+            if (shownRound) {
+                const start = shownRound.start, end = start + HALF_DAY_MS;
+                filteredFeatures = globalCoreFeatures.filter(f => {
+                    const t = f.properties.parsed_datetime.getTime();
+                    return t >= start && t < end;
                 });
-                now = new Date(maxTime);
-            }
-            let cutoffTime = new Date(now.getTime() - (currentTimeframe * 60 * 60 * 1000));
-
-            globalCoreFeatures.forEach(feature => {
-                if (feature.properties.parsed_datetime >= cutoffTime) {
-                    let dt = feature.properties.parsed_datetime;
-                    let localHour = (dt.getUTCHours() + 7) % 24;
-                    let isMorning = localHour >= 0 && localHour < 12;
-                    let isAfternoon = localHour >= 12 && localHour < 24;
-
-                    let matchTimeOfDay = true;
-                    if (currentTimeOfDay === 'morning' && !isMorning) matchTimeOfDay = false;
-                    if (currentTimeOfDay === 'afternoon' && !isAfternoon) matchTimeOfDay = false;
-
-                    if (matchTimeOfDay) {
-                        filteredFeatures.push(feature);
-                    }
+            } else {
+                // นับย้อนหลังจากจุดล่าสุดในพื้นที่
+                let now = new Date();
+                if (globalCoreFeatures.length > 0) {
+                    let maxTime = 0;
+                    globalCoreFeatures.forEach(f => {
+                        let t = f.properties.parsed_datetime.getTime();
+                        if (t > maxTime) maxTime = t;
+                    });
+                    now = new Date(maxTime);
                 }
-            });
+                let cutoffTime = new Date(now.getTime() - (currentTimeframe * 60 * 60 * 1000));
+                filteredFeatures = globalCoreFeatures.filter(f => f.properties.parsed_datetime >= cutoffTime);
+            }
 
             // นับจำนวนจุดต่อดวง (แสดงข้างตัวเลือก) แล้วกรองตามดาวเทียมที่เลือก
             satelliteCounts = {};
@@ -2218,19 +2268,18 @@ if (primarySource && primarySource.features) {
             });
             filteredFeatures = filteredFeatures.filter(satelliteMatches);
 
+            let displayTxt;
             if (filteredFeatures.length === 0 && globalCoreFeatures.length === 0) {
-                document.getElementById('lastUpdateDisplay').innerText = isNational()
-                    ? `ไม่พบจุดความร้อนทั่วประเทศไทย (รอบ ${currentTimeframe} ชม.)`
-                    : `ไม่พบจุดความร้อนในเขต สคพ. ${currentEpoId} (รอบ ${currentTimeframe} ชม.)`;
+                displayTxt = isNational()
+                    ? `ไม่พบจุดความร้อนทั่วประเทศไทย (${timeWindowShort()})`
+                    : `ไม่พบจุดความร้อนในเขต สคพ. ${currentEpoId} (${timeWindowShort()})`;
             } else {
-                let displayTxt = `${regionLabel()}: วิเคราะห์จุดความร้อน ${filteredFeatures.length} จุด (รอบ ${currentTimeframe} ชม.`;
-                if (currentTimeframe === 12) {
-                    if (currentTimeOfDay === 'morning') displayTxt += " เฉพาะรอบเช้า";
-                    else if (currentTimeOfDay === 'afternoon') displayTxt += " เฉพาะรอบบ่าย";
-                }
+                displayTxt = `${regionLabel()}: วิเคราะห์จุดความร้อน ${filteredFeatures.length} จุด (${timeWindowShort()}`;
                 if (currentSatellite !== 'all') displayTxt += ` · ${satelliteName(currentSatellite)}`;
-                document.getElementById('lastUpdateDisplay').innerText = displayTxt + ")";
+                displayTxt += ")";
             }
+            if (shownRound && shownRound.waiting) displayTxt += ` · ${roundWaitingText()} จึงแสดงรอบล่าสุดที่มี (ระบบจะโหลดซ้ำทุก 10 นาที)`;
+            document.getElementById('lastUpdateDisplay').innerText = displayTxt;
 
             currentFilteredHotspots = filteredFeatures;
             
@@ -2244,29 +2293,43 @@ if (primarySource && primarySource.features) {
             if (map.hasLayer(pm25Layer)) renderPm25();
         }
 
+        // ค่าของตัวเลือก: "12-all" / "24-all" = นับย้อนหลังกี่ชั่วโมง, "round-morning" / "round-afternoon" = รอบเช้า / รอบบ่าย
         function readTimeRadio(radio) {
             const parts = radio.value.split('-');
-            currentTimeframe = parseInt(parts[0], 10);
+            if (parts[0] !== 'round') currentTimeframe = parseInt(parts[0], 10);
             currentTimeOfDay = parts[1];
         }
         document.querySelectorAll('.time-radio').forEach(radio => {
             radio.addEventListener('change', function() {
                 if (this.checked) {
+                    timeFilterAuto = false; // เลือกเองแล้ว: ไม่เปลี่ยนรอบตามนาฬิกาจนกว่าจะเปิดหน้าใหม่
                     readTimeRadio(this);
                     applyTimeFilter();
                 }
             });
         });
-        // ค่าเริ่มต้นเมื่อเปิดหน้า: เปิดช่วงเช้า (00:00–11:59 น. เวลาไทย) เลือก "12 ชม. รอบเช้า" เปิดช่วงบ่าย (12:00–23:59 น.) เลือก "12 ชม. รอบบ่าย"
-        // ตั้งค่าทุกครั้งที่เปิด (บางเบราว์เซอร์ เช่น Firefox จำตัวเลือกเดิมไว้เมื่อรีเฟรช) ให้ค่าที่ใช้กรองตรงกับที่แสดงบนจอเสมอ
-        (function initTimeFilter() {
-            const thaiHour = (new Date().getUTCHours() + 7) % 24;   // ใช้เวลาไทยแบบเดียวกับตัวกรองรอบเช้า/บ่ายใน applyTimeFilter
-            const value = thaiHour < 12 ? '12-morning' : '12-afternoon';
+        // ค่าเริ่มต้นตามเวลาไทยขณะนั้น: ช่วงเช้า (00:00–11:59 น.) = "รอบเช้า" ช่วงบ่าย (12:00–23:59 น.) = "รอบบ่าย"
+        function selectRoundForNow() {
+            const value = 'round-' + roundKind(roundStartOf(Date.now()));
             const radio = document.querySelector(`.time-radio[value="${value}"]`);
             if (!radio) return;
             radio.checked = true;
             readTimeRadio(radio);
-        })();
+        }
+        // ตั้งค่าทุกครั้งที่เปิด (บางเบราว์เซอร์ เช่น Firefox จำตัวเลือกเดิมไว้เมื่อรีเฟรช) ให้ค่าที่ใช้กรองตรงกับที่แสดงบนจอเสมอ
+        selectRoundForNow();
+
+        // ทุกนาที: ถ้ายังไม่ได้เลือกช่วงเวลาเอง ให้เปลี่ยนเป็นรอบใหม่เมื่อผ่านเที่ยงวัน/เที่ยงคืน
+        // แล้วคำนวณรอบที่แสดงใหม่ (วาดแผนที่ใหม่เฉพาะเมื่อรอบที่แสดงเปลี่ยน)
+        setInterval(() => {
+            if (!rawHotspotPoints.length) return;
+            if (timeFilterAuto) selectRoundForNow();
+            if (JSON.stringify(pickRound()) !== JSON.stringify(shownRound)) applyTimeFilter();
+        }, 60000);
+        // ระหว่างรอข้อมูลรอบใหม่ โหลดจุดความร้อนซ้ำแบบเงียบ (ไม่แจ้งเตือน) พอข้อมูลมาถึงจะเปลี่ยนเป็นรอบใหม่เอง
+        setInterval(() => {
+            if (shownRound && shownRound.waiting && !document.hidden) fetchNasaData(true);
+        }, ROUND_RELOAD_MS);
 
         // ตัวเลือกดาวเทียม: ค่าเริ่มต้น NOAA-20 เปลี่ยนได้ด้วย ?sat=all (รวมทั้ง 2 ดวง) หรือ ?sat=N21
         document.querySelectorAll('.sat-radio').forEach(radio => {
@@ -2993,7 +3056,7 @@ if (primarySource && primarySource.features) {
             const summaryEl = document.getElementById('pm25Summary');
             const missingEl = document.getElementById('pm25Missing');
             document.getElementById('pm25Scope').innerText = isNational() ? '(ทั่วประเทศ)' : `(${EPO_REGIONS[currentEpoId].name})`;
-            document.getElementById('pm25HotspotHeader').innerText = `🔥 จุดความร้อน (${currentTimeframe} ชม.)`;
+            document.getElementById('pm25HotspotHeader').innerText = `🔥 จุดความร้อน (${shownRound ? roundName(shownRound.start) : currentTimeframe + ' ชม.'})`;
 
             // จำสถานีที่เปิดป้ายข้อมูลค้างไว้ เพื่อเปิดใหม่หลังวาดหมุดใหม่ (เช่น เมื่อซูมข้ามระดับแสดงตัวเลข)
             let reopenStationId = null;
@@ -4190,7 +4253,7 @@ if (primarySource && primarySource.features) {
             const n = waterNearestHotspot(st);
             if (!n) return `<span style="color:#64748b;">ไม่พบจุดความร้อนในพื้นที่และช่วงเวลาที่เลือก</span>`;
             const km = n.km < 10 ? n.km.toFixed(1) : fmtInt(n.km);
-            return `<b style="color:${n.km <= 5 ? '#b91c1c' : '#0f172a'};">${km} กม.</b> <span style="color:#64748b;">(รอบ ${currentTimeframe} ชม.)</span>`;
+            return `<b style="color:${n.km <= 5 ? '#b91c1c' : '#0f172a'};">${km} กม.</b> <span style="color:#64748b;">(${timeWindowShort()})</span>`;
         }
 
         function waterPopupHtml(st) {
@@ -4359,13 +4422,14 @@ if (primarySource && primarySource.features) {
         }
 
         function pdfTimeWindowText() {
-            if (currentTimeframe === 12 && currentTimeOfDay === 'morning') return '12 ชม. ล่าสุด เฉพาะรอบเช้า (00:00–11:59 น.)';
-            if (currentTimeframe === 12 && currentTimeOfDay === 'afternoon') return '12 ชม. ล่าสุด เฉพาะรอบบ่าย (12:00–23:59 น.)';
+            if (shownRound) return `${roundName(shownRound.start, true)} (${roundHours(shownRound.start)})` +
+                (shownRound.waiting ? ` · ${roundWaitingText()} จึงแสดงรอบล่าสุดที่มี` : '');
             return `${currentTimeframe} ชม. ล่าสุด`;
         }
 
-        // ช่วงเวลาจริงที่ใช้กรอง (นับย้อนจากจุดล่าสุดในชุดข้อมูล เหมือน applyTimeFilter)
+        // ช่วงเวลาจริงที่ใช้กรอง (รอบเช้า/บ่าย = ทั้งรอบ, แบบชั่วโมง = นับย้อนจากจุดล่าสุดในชุดข้อมูล เหมือน applyTimeFilter)
         function pdfTimeRangeText() {
+            if (shownRound) return `${pdfShortTime(new Date(shownRound.start))} ถึง ${pdfShortTime(new Date(shownRound.start + HALF_DAY_MS - 60000))}`;
             let newest = 0;
             globalCoreFeatures.forEach(f => {
                 const t = f.properties.parsed_datetime ? f.properties.parsed_datetime.getTime() : 0;
@@ -4629,7 +4693,7 @@ if (primarySource && primarySource.features) {
                 } else {
                     const wrows = waterShown.map(st => ({ st, near: waterNearestHotspot(st) }))
                         .sort((a, b) => (a.near ? a.near.km : Infinity) - (b.near ? b.near.km : Infinity) || a.st.code.localeCompare(b.st.code));
-                    h += `<div class="pdf-note">ที่มา: ${pdfEsc(waterData.source)} · เรียงตามระยะห่างจากจุดความร้อนที่ใกล้ที่สุดในพื้นที่ (รอบ ${currentTimeframe} ชม.)</div>`;
+                    h += `<div class="pdf-note">ที่มา: ${pdfEsc(waterData.source)} · เรียงตามระยะห่างจากจุดความร้อนที่ใกล้ที่สุดในพื้นที่ (${pdfEsc(timeWindowShort())})</div>`;
                     h += pdfTable(['#', 'รหัส', 'แหล่งน้ำ', 'บริเวณ', 'จังหวัด', 'จุดความร้อนใกล้สุด (กม.)', 'พิกัด', ''],
                         wrows.map((r, i) => [i + 1, pdfEsc(r.st.code),
                             `${pdfEsc(r.st.waterBody)}<br><span style="color:#64748b">${pdfEsc(r.st.type)}</span>`,
