@@ -542,7 +542,10 @@
         <div class="toolbar">
             <button class="btn" id="muteBtn" type="button" aria-pressed="false">🔊 เสียง: เปิด</button>
             <button class="btn" id="compassBtn" type="button" aria-pressed="false" title="หมุนจอเรดาร์ตามทิศที่ด้านบนของมือถือชี้ไป เหมือนระบบนำทาง">🧭 หมุนตามทิศ: ปิด</button>
+            <!-- ค่าเริ่มต้นตั้งตามเวลาไทยขณะเปิดแอป (เปิดช่วงเช้า = รอบเช้า, เปิดช่วงบ่าย = รอบบ่าย) -->
             <select class="btn" id="timeSelect" aria-label="ช่วงเวลาของจุดความร้อน">
+                <option value="morning">🌅 รอบเช้า (00:00–11:59 น.)</option>
+                <option value="afternoon">☀️ รอบบ่าย (12:00–23:59 น.)</option>
                 <option value="12">🕒 ย้อนหลัง 12 ชม.</option>
                 <option value="24">🕒 ย้อนหลัง 24 ชม.</option>
             </select>
@@ -645,6 +648,11 @@
         const DATA_REFRESH_MS = 10 * 60 * 1000;           // โหลดข้อมูลใหม่ทุก 10 นาที
         const SYNC_STALE_MINUTES = 120;
 
+        // รอบข้อมูล (เวลาไทย แบบเดียวกับ fireRadar.html): รอบเช้า 00:00–11:59 น. · รอบบ่าย 12:00–23:59 น.
+        // ดาวเทียม VIIRS ผ่านประเทศไทยวันละ 2 ช่วง ราวตี 1–3 (อยู่ในรอบเช้า) และราวบ่าย 1–3 โมง (อยู่ในรอบบ่าย)
+        const TH_OFFSET_MS = 7 * 3600 * 1000;      // เวลาไทย UTC+7 (ไม่มีเวลาออมแสง)
+        const HALF_DAY_MS = 12 * 3600 * 1000;
+
         // จังหวะเสียง/ไฟกะพริบ
         const BEAT_IDLE_MS = 1600;   // ไม่พบจุดในรัศมี: จังหวะช้า
         const BEAT_FAR_MS = 1300;    // พบจุดแต่อยู่ไกล (≥ BEAT_FAR_KM)
@@ -666,8 +674,9 @@
             started: false,
             rangeIdx: DEFAULT_RANGE_IDX,
             muted: false,
-            timeWindowH: 12,            // ค่าเริ่มต้น: ย้อนหลัง 12 ชม.
-            timeWindowUserSet: false,   // true เมื่อผู้ใช้เลือกช่วงเวลาเองจากเมนู
+            timeMode: roundKind(roundStartOf(Date.now())), // 'morning' | 'afternoon' | '12' | '24' (ชม.) เริ่มที่รอบตามเวลาที่เปิดแอป
+            timeAuto: true,     // ยังไม่ได้เลือกช่วงเวลาเอง: เปลี่ยนรอบตามนาฬิกาเมื่อผ่านเที่ยงวัน/เที่ยงคืน
+            shown: null,        // รอบที่แสดงอยู่ { start (ms), waiting } — waiting = รอบที่ต้องการยังไม่มีข้อมูล จึงแสดงรอบก่อนหน้า
             allPoints: [],      // จุดทั้งหมดจาก GAS
             points: [],         // จุดหลังกรองช่วงเวลา
             updated: null,
@@ -706,16 +715,12 @@
                 if (Number.isInteger(saved.rangeIdx) && saved.rangeIdx >= 0 && saved.rangeIdx < RANGES_KM.length) state.rangeIdx = saved.rangeIdx;
                 if (typeof saved.muted === 'boolean') state.muted = saved.muted;
                 if (saved.headingUp === true) state.headingUp = true; // จะขอใช้เข็มทิศอีกครั้งตอนกด "เริ่มสแกน"
-                // ใช้ช่วงเวลาที่บันทึกไว้เฉพาะเมื่อผู้ใช้เคยเลือกเอง (ค่าเก่าที่บันทึกอัตโนมัติจะได้ค่าเริ่มต้นใหม่)
-                if (saved.timeWindowUserSet === true && (saved.timeWindowH === 12 || saved.timeWindowH === 24)) {
-                    state.timeWindowH = saved.timeWindowH;
-                    state.timeWindowUserSet = true;
-                }
+                // ช่วงเวลาไม่จำข้ามการเปิดแอป: ทุกครั้งที่เปิดจะเริ่มที่รอบเช้า/รอบบ่ายตามเวลาขณะนั้น
             } catch (e) { /* ไม่มี localStorage ก็ใช้ค่าเริ่มต้น */ }
         }
         function savePrefs() {
             try {
-                localStorage.setItem(STORE_KEY, JSON.stringify({ rangeIdx: state.rangeIdx, muted: state.muted, timeWindowH: state.timeWindowH, timeWindowUserSet: state.timeWindowUserSet, headingUp: state.headingUp }));
+                localStorage.setItem(STORE_KEY, JSON.stringify({ rangeIdx: state.rangeIdx, muted: state.muted, headingUp: state.headingUp }));
             } catch (e) { /* ข้าม */ }
         }
 
@@ -801,13 +806,65 @@
             return { lat, lon, time, conf: confLevel(pt.confidence), prov: String(pt.prov || '').trim(), sat: satelliteName(pt.satellite) };
         }
 
+        // ===================== รอบเช้า / รอบบ่าย =====================
+        function roundStartOf(ms) { // เวลาเริ่มของรอบที่ ms อยู่ (00:00 หรือ 12:00 น. เวลาไทย)
+            return Math.floor((ms + TH_OFFSET_MS) / HALF_DAY_MS) * HALF_DAY_MS - TH_OFFSET_MS;
+        }
+        function roundKind(start) { return new Date(start + TH_OFFSET_MS).getUTCHours() < 12 ? 'morning' : 'afternoon'; }
+        function isRoundMode(mode) { return mode === 'morning' || mode === 'afternoon'; }
+        // "รอบบ่าย 1 ธ.ค." (withYear: "รอบบ่าย 1 ธ.ค. 2569")
+        function roundName(start, withYear) {
+            const th = new Date(start + TH_OFFSET_MS);
+            return (th.getUTCHours() < 12 ? 'รอบเช้า' : 'รอบบ่าย') + ' ' + th.getUTCDate() + ' ' + THAI_MONTHS[th.getUTCMonth()] +
+                (withYear ? ' ' + (th.getUTCFullYear() + 543) : '');
+        }
+        function roundHours(start) { return roundKind(start) === 'morning' ? '00:00–11:59 น.' : '12:00–23:59 น.'; }
+        // ช่วงเวลาที่แสดงอยู่ แบบสั้น เช่น "รอบบ่าย 1 ธ.ค." หรือ "ย้อนหลัง 12 ชม."
+        function windowLabel() {
+            return state.shown ? roundName(state.shown.start) : 'ย้อนหลัง ' + parseInt(state.timeMode, 10) + ' ชม.';
+        }
+        // ข้อความบอกว่ารอบที่ต้องการยังไม่มีข้อมูล เช่น "ยังไม่มีข้อมูลรอบบ่าย 1 ธ.ค."
+        function waitingText() {
+            return state.shown && state.shown.waiting ? 'ยังไม่มีข้อมูล' + roundName(state.shown.start + HALF_DAY_MS) : '';
+        }
+        // รหัสสั้นบนแว่นสแกน: AM / PM / 12H / 24H
+        function windowCode() {
+            return state.shown ? (roundKind(state.shown.start) === 'morning' ? 'AM' : 'PM') : parseInt(state.timeMode, 10) + 'H';
+        }
+
         function applyTimeWindow() {
             const pts = state.allPoints;
             let newest = 0;
             pts.forEach(p => { if (p.time && p.time.getTime() > newest) newest = p.time.getTime(); });
-            // อ้างอิงเวลาจากจุดล่าสุดในชุดข้อมูล (เหมือน fireRadar)
-            const cutoff = newest ? newest - state.timeWindowH * 3600 * 1000 : -Infinity;
-            state.points = pts.filter(p => !p.time || p.time.getTime() >= cutoff);
+            if (isRoundMode(state.timeMode)) {
+                // รอบล่าสุดของชนิดที่เลือกที่เริ่มแล้ว: เลือกรอบเช้าตอนบ่าย = รอบเช้าวันนี้, เลือกรอบบ่ายตอนเช้า = รอบบ่ายเมื่อวาน
+                let start = roundStartOf(Date.now());
+                if (roundKind(start) !== state.timeMode) start -= HALF_DAY_MS;
+                // ข้อมูลดาวเทียมรอบนี้ยังมาไม่ถึง (ไม่มีจุดใดใหม่กว่าเวลาเริ่มรอบ เช่น เพิ่งเที่ยงแต่ดาวเทียมยังไม่ผ่าน)
+                // แสดงรอบก่อนหน้าซึ่งเป็นข้อมูลล่าสุดที่มี แทนการแสดงเรดาร์ว่าง พอโหลดข้อมูลรอบใหม่ได้จะเปลี่ยนเอง
+                const waiting = newest > 0 && newest < start;
+                if (waiting) start -= HALF_DAY_MS;
+                const end = start + HALF_DAY_MS;
+                state.shown = { start, waiting };
+                state.points = pts.filter(p => p.time && p.time.getTime() >= start && p.time.getTime() < end);
+            } else {
+                // อ้างอิงเวลาจากจุดล่าสุดในชุดข้อมูล (เหมือน fireRadar)
+                state.shown = null;
+                const cutoff = newest ? newest - parseInt(state.timeMode, 10) * 3600 * 1000 : -Infinity;
+                state.points = pts.filter(p => !p.time || p.time.getTime() >= cutoff);
+            }
+        }
+
+        // เรียกทุกนาที: ถ้ายังไม่ได้เลือกช่วงเวลาเอง ให้เปลี่ยนเป็นรอบใหม่เมื่อผ่านเที่ยงวัน/เที่ยงคืน
+        // และคำนวณรอบที่แสดงใหม่ (รอบที่ "ล่าสุด" ขยับตามนาฬิกาแม้ไม่ได้โหลดข้อมูลใหม่)
+        function followClock() {
+            if (state.timeAuto) {
+                const k = roundKind(roundStartOf(Date.now()));
+                if (k !== state.timeMode) { state.timeMode = k; $('timeSelect').value = k; }
+            }
+            const before = JSON.stringify(state.shown);
+            applyTimeWindow();
+            if (JSON.stringify(state.shown) !== before) recompute();
         }
 
         let loading = false;
@@ -1600,6 +1657,18 @@
                 drawText(hd, c, topY, 11 * u, 'rgba(12, 52, 12, 0.95)');
                 topY += 22 * u;
             }
+            // ป้ายรอบข้อมูลที่แสดงอยู่ เช่น "รอบบ่าย 1 ธ.ค." (รอบที่ต้องการยังไม่มีข้อมูล: บอกว่ากำลังรอรอบใหม่)
+            if (state.dataStatus === 'ok') {
+                const waiting = state.shown && state.shown.waiting;
+                const rl = windowLabel() + (waiting ? ' · รอข้อมูล' + (roundKind(state.shown.start) === 'morning' ? 'รอบบ่าย' : 'รอบเช้า') : '');
+                ctx.font = '700 ' + (10.5 * u) + 'px system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", Tahoma, sans-serif';
+                const rw = ctx.measureText(rl).width + 14 * u;
+                ctx.fillStyle = 'rgba(214, 246, 196, 0.7)';
+                roundRect(c - rw / 2, topY - 9 * u, rw, 18 * u, 9 * u);
+                ctx.fill();
+                drawText(rl, c, topY, 10.5 * u, waiting ? 'rgba(120, 40, 0, 0.95)' : 'rgba(12, 52, 12, 0.9)');
+                topY += 21 * u;
+            }
             if (state.demo) drawText('โหมดจำลอง', c, topY, 11 * u, 'rgba(120, 40, 0, 0.85)');
 
             // ผู้ใช้: สามเหลี่ยมกะพริบกลางจอเสมอ
@@ -1714,10 +1783,12 @@
             else if (state.dataStatus === 'error') { sd.textContent = 'โหลดไม่สำเร็จ (' + state.dataError + ')'; sd.className = 'v warn'; }
             else {
                 const stale = state.updated && (Date.now() - state.updated.getTime()) / 60000 > SYNC_STALE_MINUTES;
-                sd.textContent = state.points.length.toLocaleString('th-TH') + ' จุด (' + state.timeWindowH + ' ชม.)' +
+                const waiting = waitingText();
+                sd.textContent = state.points.length.toLocaleString('th-TH') + ' จุด (' + windowLabel() + ')' +
+                    (waiting ? ' · ' + waiting + ' จึงแสดงรอบล่าสุดที่มี' : '') +
                     (state.updated ? ' · อัปเดต ' + fmtThai(state.updated) + ' (' + fmtAgo(state.updated) + ')' : '') +
                     (state.dataError ? ' · ' + state.dataError : '');
-                sd.className = 'v ' + (stale || state.dataError ? 'warn' : '');
+                sd.className = 'v ' + (stale || state.dataError || waiting ? 'warn' : '');
             }
 
             const wv = windView(state.nearest || state.nearestAny);
@@ -1854,11 +1925,11 @@
             updateMuteUI();
         });
 
-        $('timeSelect').value = String(state.timeWindowH);
+        $('timeSelect').value = state.timeMode;
         $('timeSelect').addEventListener('change', e => {
-            state.timeWindowH = parseInt(e.target.value, 10) === 24 ? 24 : 12;
-            state.timeWindowUserSet = true;
-            savePrefs();
+            const v = e.target.value;
+            state.timeMode = isRoundMode(v) || v === '24' ? v : '12';
+            state.timeAuto = false; // เลือกเองแล้ว: ไม่เปลี่ยนรอบตามนาฬิกาจนกว่าจะเปิดแอปใหม่
             applyTimeWindow();
             recompute();
         });
@@ -1930,14 +2001,17 @@
 
             let h = '<div class="pdf-kicker">The Siam Times · Hotspot Radar</div>';
             h += '<h1>รายงานจุดความร้อนรอบตำแหน่ง</h1>';
-            h += '<div class="pdf-sub">รัศมีสแกน ' + esc(fmtRange(range)) + ' · ย้อนหลัง ' + state.timeWindowH + ' ชม.</div>';
+            h += '<div class="pdf-sub">รัศมีสแกน ' + esc(fmtRange(range)) + ' · ' + esc(windowLabel()) + '</div>';
             h += '<table class="pdf-table meta"><tbody>' +
                 row('ตำแหน่ง', pos
                     ? esc(pos.lat.toFixed(5) + ', ' + pos.lon.toFixed(5)) + (pos.acc ? ' (±' + Math.round(pos.acc) + ' ม.)' : '') +
                       (state.demo ? ' · <b>ตำแหน่งจำลอง (โหมดทดลอง)</b>' : '')
                     : 'ยังไม่มีตำแหน่ง') +
                 row('รัศมีสแกน', esc(fmtRange(range)) + ' (ช่องละ ' + esc(fmtRange(range / GRID_CELLS_PER_RADIUS)) + ')') +
-                row('ช่วงเวลา', 'ย้อนหลัง ' + state.timeWindowH + ' ชม. นับจากจุดล่าสุดในชุดข้อมูล') +
+                row('ช่วงเวลา', state.shown
+                    ? esc(roundName(state.shown.start, true) + ' (' + roundHours(state.shown.start) + ' เวลาไทย)') +
+                      (state.shown.waiting ? ' · ' + esc(waitingText()) + ' จึงแสดงรอบล่าสุดที่มี' : '')
+                    : 'ย้อนหลัง ' + parseInt(state.timeMode, 10) + ' ชม. นับจากจุดล่าสุดในชุดข้อมูล') +
                 row('ข้อมูลดาวเทียม', dataOk
                     ? fmtNum(state.points.length) + ' จุดทั่วประเทศในช่วงเวลานี้' + (satText ? ' (' + satText + ')' : '') +
                       (state.updated ? ' · อัปเดต ' + esc(fmtThaiFull(state.updated)) : '')
@@ -1954,7 +2028,7 @@
                     '<div class="pdf-tile"><div class="k">จุดความร้อนในรัศมี</div><div class="v" style="color:' + (hits.length ? '#b91c1c' : '#15803d') + '">' + fmtNum(hits.length) + '</div><div class="n">ภายใน ' + esc(fmtRange(range)) + '</div></div>' +
                     '<div class="pdf-tile"><div class="k">ใกล้ที่สุด</div><div class="v">' + (near ? esc(fmtDist(near.d)) : '-') + '</div><div class="n">' + (near ? 'ทิศ' + esc(dirName(near.brg)) + ' (' + Math.round(near.brg) + '°)' + (state.nearest ? '' : ' · นอกรัศมี') : '') + '</div></div>' +
                     '<div class="pdf-tile"><div class="k">ความเชื่อมั่นสูง (ในรัศมี)</div><div class="v">' + fmtNum(highIn) + '</div><div class="n">จุด</div></div>' +
-                    '<div class="pdf-tile"><div class="k">จุดความร้อนทั่วประเทศ</div><div class="v">' + fmtNum(state.points.length) + '</div><div class="n">ย้อนหลัง ' + state.timeWindowH + ' ชม.</div></div>' +
+                    '<div class="pdf-tile"><div class="k">จุดความร้อนทั่วประเทศ</div><div class="v">' + fmtNum(state.points.length) + '</div><div class="n">' + esc(windowLabel()) + '</div></div>' +
                     '</div>';
                 h += radarSvg();
                 h += '<div class="pdf-legend">' +
@@ -1995,7 +2069,7 @@
                     r[p.conf]++;
                 });
                 const rows = Array.from(byProv.values()).sort((a, b) => b.total - a.total || a.prov.localeCompare(b.prov, 'th'));
-                h += '<h2>สรุปจุดความร้อนรายจังหวัด (ทั่วประเทศ ย้อนหลัง ' + state.timeWindowH + ' ชม.)</h2>';
+                h += '<h2>สรุปจุดความร้อนรายจังหวัด (ทั่วประเทศ ' + esc(windowLabel()) + ')</h2>';
                 h += rows.length
                     ? '<table class="pdf-table"><thead><tr><th class="num">อันดับ</th><th>จังหวัด</th><th class="num">รวม</th><th class="num">สูง</th><th class="num">ปกติ</th><th class="num">ต่ำ</th></tr></thead><tbody>' +
                       rows.map((r, i) => '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(r.prov) + '</td><td class="num">' + fmtNum(r.total) +
@@ -2250,7 +2324,7 @@
             const pos = state.pos;
             return 'SCAN ' + hex(4) + '-' + hex(4) + '-' + hex(2) + '\n' +
                 'GPS  ' + (pos ? pos.lat.toFixed(4) + ' ' + pos.lon.toFixed(4) : '--.---- ---.----') + '\n' +
-                'DATA ' + (state.dataStatus === 'ok' ? state.points.length + ' PTS · ' + state.timeWindowH + 'H' : '----');
+                'DATA ' + (state.dataStatus === 'ok' ? state.points.length + ' PTS · ' + windowCode() : '----');
         }
 
         function visorMeter(k, hot) {
@@ -2270,7 +2344,7 @@
                 return { mode: 'NO DATA', target: null, html: '<span class="warn">ยังไม่มีข้อมูลจุดความร้อน</span><br>' + (state.dataStatus === 'loading' ? 'กำลังโหลดข้อมูลดาวเทียม…' : 'กด "โหลดข้อมูล" แล้วสแกนใหม่') };
             }
             if (!tg) {
-                return { mode: 'CLEAR', target: null, html: '<span class="lbl">ผลการสแกน</span><span class="big">0</span>ไม่พบจุดความร้อนในประเทศไทย<br>ช่วง ' + state.timeWindowH + ' ชม. ล่าสุด' };
+                return { mode: 'CLEAR', target: null, html: '<span class="lbl">ผลการสแกน</span><span class="big">0</span>ไม่พบจุดความร้อนในประเทศไทย<br>' + esc(windowLabel()) + (state.shown && state.shown.waiting ? '<br>' + esc(waitingText()) : '') };
             }
             const p = tg.pt, inRange = !!state.nearest;
             const addr = visorAddrNow(p), near = visorNearNow(p);
@@ -2383,7 +2457,7 @@
             } else {
                 sweepTone(520, 180, 0.4, 0.06, 'sawtooth');
             }
-            $('visorData').textContent = 'SRC  NASA FIRMS VIIRS\n' + 'RNG  ' + fmtRange(rangeKm()) + ' · ' + state.timeWindowH + 'H\n' +
+            $('visorData').textContent = 'SRC  NASA FIRMS VIIRS\n' + 'RNG  ' + fmtRange(rangeKm()) + ' · ' + windowCode() + '\n' +
                 'PTS  ' + (state.dataStatus === 'ok' ? state.points.length : '-');
             renderVisor();
         }
@@ -2494,6 +2568,7 @@
         loadHotspots();
         setInterval(loadHotspots, DATA_REFRESH_MS);
         setInterval(renderInfo, 30000); // อัปเดตข้อความ "x นาทีที่แล้ว"
+        setInterval(followClock, 60000); // เปลี่ยนรอบเช้า/บ่ายเมื่อผ่านเที่ยงวัน/เที่ยงคืน
         requestAnimationFrame(frame);
     })();
     </script>
