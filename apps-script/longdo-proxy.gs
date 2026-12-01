@@ -14,6 +14,8 @@
  *        LONGDO_KEY  = the new key
  *        DAILY_LIMIT = most Longdo calls allowed per day (optional, default 3000;
  *                      set it below your free allowance)
+ *        HOURLY_LIMIT = most Longdo calls allowed per hour (optional, default 400), so one burst
+ *                       of requests cannot use up the whole day's allowance in minutes
  *   4. Deploy > New deployment > type "Web app"
  *        Execute as: Me      Who has access: Anyone
  *      Copy the Web app URL (ends in /exec) and put it in LONGDO_PROXY_URL in the three pages.
@@ -32,6 +34,7 @@ var ADDRESS_URL = 'https://api.longdo.com/map/services/address';
 var SEARCH_URL = 'https://search.longdo.com/mapsearch/json/search';
 var CACHE_SECONDS = 21600;        // 6 hours, the longest Apps Script can cache
 var DEFAULT_DAILY_LIMIT = 3000;
+var DEFAULT_HOURLY_LIMIT = 400;
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
@@ -79,19 +82,23 @@ function cachedFetch_(cacheKey, url) {
   return text_(body);
 }
 
-// Counts calls that reach Longdo per day (Bangkok time) and refuses once DAILY_LIMIT is reached.
+// Counts calls that reach Longdo per day and per hour (Bangkok time) and refuses once
+// DAILY_LIMIT or HOURLY_LIMIT is reached. Cached answers don't count.
 // Kept in script properties, not the cache, because cache entries expire after 6 hours.
 function takeQuota_(props) {
   var limit = Number(props.getProperty('DAILY_LIMIT')) || DEFAULT_DAILY_LIMIT;
+  var hourLimit = Number(props.getProperty('HOURLY_LIMIT')) || DEFAULT_HOURLY_LIMIT;
   var day = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
+  var hour = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH');
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return false;
   try {
     var q = {};
     try { q = JSON.parse(props.getProperty('QUOTA') || '{}'); } catch (err) { q = {}; }
     var used = q.day === day ? Number(q.used) || 0 : 0;
-    if (used >= limit) return false;
-    props.setProperty('QUOTA', JSON.stringify({ day: day, used: used + 1 }));
+    var usedHour = q.hour === hour ? Number(q.usedHour) || 0 : 0;
+    if (used >= limit || usedHour >= hourLimit) return false;
+    props.setProperty('QUOTA', JSON.stringify({ day: day, used: used + 1, hour: hour, usedHour: usedHour + 1 }));
     return true;
   } finally {
     lock.releaseLock();

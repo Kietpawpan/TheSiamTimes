@@ -224,7 +224,7 @@ function renderDashboard(data) {
         const pmToday = isNaN(pmTodayNum) ? "N/A" : pmTodayNum;
 
         // ดึงค่าจุดความร้อนจากชีตมาก่อน (ระหว่างรอโหลด API สดทับ)
-        const hotspotFromSheet = row[3] || 0; 
+        const hotspotFromSheet = parseInt(row[3], 10) || 0; // ค่าจากชีต: แปลงเป็นตัวเลขก่อนใส่ในหน้าเว็บ
         globalNasaHotspots[province] = hotspotFromSheet; 
         
         const dayMinus1Num = parseFloat(row[4]);
@@ -383,7 +383,7 @@ function renderDashboard(data) {
                 <div class="text-3xl font-black mt-2">${pmToday}</div>
                 <div class="text-xs">มคก./ลบ.ม.</div>
                 <div class="mt-2 text-sm bg-white bg-opacity-30 rounded px-2 py-1 w-full">
-                    จุดความร้อน (NASA 24 ชม.): <span id="hotspot-val-${province}" class="font-bold text-red-700">${hotspotFromSheet} จุด</span>                        
+                    จุดความร้อน (NASA 24 ชม.): <span id="hotspot-val-${province}" class="font-bold text-red-700">${escapeHtml(hotspotFromSheet)} จุด</span>                        
                 </div>
                 ${quotaHtml}
                 <div class="mt-2 text-xs p-2 bg-white bg-opacity-60 rounded-lg text-black w-full text-left">

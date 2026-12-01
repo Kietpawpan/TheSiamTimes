@@ -37,12 +37,18 @@
  *      รอบแรกจะแจ้งจุดที่พบใน 24 ชม. ที่ผ่านมาทั้งหมด จากนั้นแจ้งเฉพาะจุดใหม่
  *
  * ค. หารหัสกลุ่ม (เฉพาะกรณีส่งเข้ากลุ่มหรือส่งถึงบางคน)
- *  11. Deploy > New deployment > Web app · Execute as: Me · Who has access: Anyone > คัดลอก URL ที่ลงท้าย /exec
- *  12. LINE Developers console > แท็บ Messaging API > Webhook URL ใส่ URL จากข้อ 11 > เปิด Use webhook
+ *  11. Run makeWebhookKey ครั้งเดียว: สร้างรหัสลับ WEBHOOK_KEY แล้วแสดงใน log (ไม่มีรหัสนี้ webhook จะไม่ตอบใคร)
+ *      Deploy > New deployment > Web app · Execute as: Me · Who has access: Anyone > คัดลอก URL ที่ลงท้าย /exec
+ *  12. LINE Developers console > แท็บ Messaging API > Webhook URL ใส่ URL จากข้อ 11 ต่อท้ายด้วย ?key=รหัสจาก log
+ *      (เช่น https://script.google.com/macros/s/.../exec?key=...) > เปิด Use webhook
  *      (ปุ่ม Verify อาจขึ้น error เพราะ Apps Script ตอบกลับแบบ redirect ไม่เป็นไร ข้อความยังมาถึงสคริปต์)
  *      แนะนำปิด Auto-response ใน LINE OA Manager > Settings > Response settings ไม่ให้บอทตอบอัตโนมัติในกลุ่ม
  *  13. เชิญบัญชี LINE OA เข้ากลุ่ม บอทจะตอบรหัสกลุ่มในแชท (หรือพิมพ์ "รหัสกลุ่ม" ในกลุ่มภายหลัง
  *      ส่วนแชทส่วนตัวกับบอท พิมพ์ "รหัส" จะได้รหัสบุคคล) นำรหัสไปใส่ LINE_TO การตอบนี้ไม่ใช้โควตา
+ *  14. ได้รหัสครบแล้ว ปิด webhook: LINE Developers console ปิด Use webhook และลบค่า WEBHOOK_KEY ใน Script properties
+ *      (หรือ Deploy > Manage deployments > Archive) การแจ้งเตือนทุก 30 นาทีไม่ต้องใช้ webhook
+ *      URL ของ webhook เปิดให้ทุกคนเรียกได้ ถ้าไม่มีรหัสลับ ใครก็ส่งคำขอปลอมรัว ๆ จนโควตา Apps Script รายวันหมด
+ *      และการแจ้งเตือนจริงหยุดทั้งวัน
  *
  * โควตา: LINE นับ 1 ข้อความต่อผู้รับ 1 คน เช่น ส่งเข้ากลุ่มที่มีสมาชิก 10 คน = 10 ข้อความ
  *   สคริปต์รวมทุกแห่งที่พบในรอบเดียวเป็นการส่งครั้งเดียว (ยาวได้ถึง 5 กล่องข้อความโดยนับโควตาเท่าเดิม)
@@ -465,16 +471,40 @@ function reply_(token, replyToken, text) {
 }
 
 // Webhook จาก LINE (ส่วน ค. ในวิธีติดตั้ง): บอกรหัสกลุ่ม/บุคคลสำหรับใส่ LINE_TO เท่านั้น
-// Apps Script อ่าน header X-Line-Signature ไม่ได้ จึงไม่เปลี่ยนการตั้งค่าใด ๆ จากคำขอนี้ แค่ตอบกลับด้วย replyToken
+// Apps Script อ่าน header X-Line-Signature ไม่ได้ จึงตรวจรหัสลับ ?key= ใน URL แทน คำขอที่ไม่มีรหัสถูกต้อง
+// ถูกทิ้งทันทีโดยไม่เรียก LINE และถ้ายังไม่ได้ตั้ง WEBHOOK_KEY (หรือลบทิ้งแล้ว) webhook จะไม่ตอบใครเลย
+var WEBHOOK_MAX_EVENTS = 5;       // LINE ส่งมาครั้งละไม่กี่ event คำขอที่มีมากกว่านี้ตอบแค่ 5 รายการแรก
+
 function doPost(e) {
   try {
+    var expected = String(props_().getProperty('WEBHOOK_KEY') || '');
+    var given = String((e && e.parameter && e.parameter.key) || '');
+    if (!expected || !safeEqual_(given, expected)) return ContentService.createTextOutput('OK');
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var token = settings_().token;
-    if (token) (body.events || []).forEach(function (ev) { handleLineEvent_(token, ev); });
+    var events = Array.isArray(body.events) ? body.events.slice(0, WEBHOOK_MAX_EVENTS) : [];
+    if (token) events.forEach(function (ev) { handleLineEvent_(token, ev); });
   } catch (err) {
     console.error('doPost: ' + err);
   }
   return ContentService.createTextOutput('OK');
+}
+
+// เทียบรหัสโดยใช้เวลาเท่ากันทุกกรณี
+function safeEqual_(a, b) {
+  var diff = a.length ^ b.length;
+  var n = Math.max(a.length, b.length);
+  for (var i = 0; i < n; i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+// Run ครั้งเดียวก่อนตั้ง webhook (ข้อ 11): สร้างรหัสลับสุ่ม เก็บใน WEBHOOK_KEY และแสดงใน log
+function makeWebhookKey() {
+  var key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  props_().setProperty('WEBHOOK_KEY', key);
+  console.log('ตั้ง WEBHOOK_KEY แล้ว ใส่ Webhook URL ใน LINE Developers console เป็น\n' +
+    '<URL ของ Web app ที่ลงท้าย /exec>?key=' + key + '\n' +
+    'ได้รหัสกลุ่มครบแล้ว ให้ปิด Use webhook และลบ WEBHOOK_KEY ทิ้ง');
 }
 
 function handleLineEvent_(token, ev) {
@@ -568,6 +598,10 @@ function checkSetup() {
       cfg.to.forEach(function (id) { describeRecipient_(cfg.token, id, ok, bad); });
     }
   }
+
+  ok('Webhook', props_().getProperty('WEBHOOK_KEY')
+    ? 'เปิดอยู่ (มี WEBHOOK_KEY) ได้รหัสกลุ่มครบแล้วควรปิด Use webhook และลบ WEBHOOK_KEY'
+    : 'ปิด (ไม่มี WEBHOOK_KEY) ไม่มีผลต่อการแจ้งเตือน');
 
   try {
     var found = findNewRisks_(cfg, loadSent_());

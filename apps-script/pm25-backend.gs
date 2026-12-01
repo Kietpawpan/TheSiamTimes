@@ -2,7 +2,7 @@
  * Backend ศูนย์ควบคุมสถานการณ์ PM2.5 สคพ.11 (PM2570.html) — ฉบับสมบูรณ์ ใช้ Claude API แทน Gemini
  *
  * สคริปต์เดียวทำทุกอย่างที่หน้าเว็บต้องการ:
- *   GET  (ไม่มี action)          ข้อมูลรายวันจากชีต "ข้อมูลรายวัน"
+ *   GET  (ไม่มี action)          ข้อมูลรายวันจากชีต "ข้อมูลรายวัน" เฉพาะแถว 4 จังหวัด คอลัมน์ A–L (DAILY_COLUMNS)
  *   GET  ?action=live_pm25       ค่า PM2.5 รายชั่วโมงล่าสุดจาก Air4Thai
  *   GET  ?action=hotspots        จุดความร้อน 24 ชม. (จำนวน 4 จังหวัด + พิกัดทุกจุดในกรอบ + สถานะการซิงก์)
  *   GET  ?action=force_sync_nasa ดึงจุดความร้อนจาก NASA ทันที (เว้นอย่างน้อย 5 นาทีต่อครั้ง)
@@ -32,6 +32,8 @@
  *        SPREADSHEET_ID          เฉพาะกรณีสคริปต์ไม่ได้สร้างจากในชีต
  *        DAILY_LIMIT             จำนวนครั้งที่เรียก Claude ได้ต่อวัน (ค่าเริ่มต้น 60)
  *        CLAUDE_MODEL            ค่าเริ่มต้น claude-opus-5-5
+ *        AI_MAX_FAILS            ใส่รหัสผ่านผิดได้กี่ครั้งต่อชั่วโมงก่อนปิดปุ่ม AI ชั่วคราว (ค่าเริ่มต้น 10)
+ *      AI_PASSWORD ควรเป็นรหัสสุ่มยาว 20 ตัวอักษรขึ้นไป เพราะ URL ของสคริปต์อยู่ในโค้ดหน้าเว็บ ใครก็ลองเดาได้
  *   4. เลือกฟังก์ชัน checkSetup > Run > อนุญาตสิทธิ์ > ดู Execution log ว่าทุกข้อขึ้น OK (ไม่เสียค่า Claude)
  *   5. Run ฟังก์ชัน syncNasaNow ครั้งหนึ่ง ให้ชีต Hotspot_Map มีข้อมูลจาก NOAA-20
  *   6. Run ฟังก์ชัน testClaude (เรียก Claude 1 ครั้ง) ถ้าเห็นข้อความภาษาไทยแปลว่าใช้งานได้
@@ -73,6 +75,7 @@ var PROVINCE_ALIASES = {
 var FIRMS_SOURCE = 'VIIRS_NOAA20_NRT';
 var HOTSPOT_BBOX = '100.0,13.0,105.0,17.5';   // สคพ.11 จังหวัดข้างเคียง และแนวชายแดนกัมพูชา
 var FORCE_SYNC_MIN_GAP_MS = 5 * 60 * 1000;
+var DAILY_COLUMNS = 12;   // หน้าเว็บใช้คอลัมน์ A–L (row[0]–row[11]) ส่งเฉพาะเท่านี้ คอลัมน์ที่เพิ่มภายหลังจะไม่หลุดออกไป
 
 var NO_CACHE_FETCH = {
   headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache', 'Expires': '0' },
@@ -385,12 +388,19 @@ function doGet(e) {
     if (action === 'pig_farms') return getPigFarmsJson();
     if (action === 'force_sync_nasa') return forceSyncNasa_();
 
-    var sheet = getSpreadsheet_().getSheetByName(SHEET_NAME);
-    return json_(sheet.getDataRange().getValues());
+    return json_(dailyRows_());
   } catch (err) {
     console.error('doGet ' + action + ': ' + err);
     return json_({ error: String(err.message || err) });
   }
+}
+
+// ส่งเฉพาะแถวของ 4 จังหวัด และเฉพาะคอลัมน์ที่หน้าเว็บใช้ (ไม่ส่งทั้งชีต)
+function dailyRows_() {
+  var sheet = getSpreadsheet_().getSheetByName(SHEET_NAME);
+  return sheet.getDataRange().getValues()
+    .filter(function (row) { return TARGET_PROVINCES.indexOf(String(row[1]).trim()) !== -1; })
+    .map(function (row) { return row.slice(0, DAILY_COLUMNS); });
 }
 
 function forceSyncNasa_() {
@@ -398,6 +408,12 @@ function forceSyncNasa_() {
   if (s.lastSuccessAt && new Date().getTime() - new Date(s.lastSuccessAt).getTime() < FORCE_SYNC_MIN_GAP_MS) {
     return json_({ success: true, message: 'เพิ่งซิงก์ไปเมื่อไม่ถึง 5 นาทีก่อน ใช้ข้อมูลชุดนั้น', sync: s });
   }
+  // เว้น 5 นาทีต่อการลองหนึ่งครั้งด้วย แม้ครั้งก่อนล้มเหลว กันคนเรียกรัวจนโควตา NASA/Apps Script หมด
+  var cache = CacheService.getScriptCache();
+  if (cache.get('force_sync_attempt')) {
+    return json_({ error: 'เพิ่งมีการสั่งซิงก์ไปเมื่อไม่ถึง 5 นาทีก่อน โปรดรอสักครู่', sync: s });
+  }
+  cache.put('force_sync_attempt', '1', FORCE_SYNC_MIN_GAP_MS / 1000);
   try {
     var n = fetchAndCacheNasaHotspots();
     return json_({ success: true, message: 'อัปเดตข้อมูล NASA สำเร็จ (' + n + ' จุดในกรอบค้นหา)', sync: readSyncStatus_() });
@@ -425,6 +441,7 @@ var DEFAULT_CLAUDE_MODEL = 'claude-opus-5-5';
 var DEFAULT_DAILY_LIMIT = 60;
 var AI_CACHE_SECONDS = 600;          // กดซ้ำด้วยข้อมูลชุดเดิมภายใน 10 นาที ได้คำตอบเดิม ไม่เสียเงินซ้ำ
 var MAX_CONTEXT_CHARS = 30000;
+var DEFAULT_AI_MAX_FAILS = 10;       // ใส่รหัสผิดเกินนี้ในชั่วโมงเดียว ปุ่ม AI ปิดจนจบชั่วโมงนั้น (แม้รหัสถูก)
 
 // effort = ความลึกในการคิดของ Claude ยิ่งสูงยิ่งละเอียดแต่ช้าและแพงขึ้น
 // UrlFetchApp รอคำตอบได้ประมาณ 60 วินาที ถ้าหมดเวลา สคริปต์จะลองใหม่ด้วย effort "low" ให้อัตโนมัติ
@@ -540,7 +557,13 @@ function handleAi_(req) {
   var apiKey = p.getProperty('ANTHROPIC_API_KEY');
   if (!password || !apiKey) return { error: 'ยังไม่ได้ตั้งค่า AI_PASSWORD หรือ ANTHROPIC_API_KEY ใน Script properties' };
 
+  // Apps Script ไม่รู้ IP ผู้เรียก จึงนับรหัสผิดรวมทุกคน: เกินกำหนดในชั่วโมงเดียวจะปิดชั่วคราวจนจบชั่วโมง
+  // ผู้ไม่หวังดีทำให้ปุ่ม AI ใช้ไม่ได้ชั่วคราวได้ แต่เดารหัสผ่านไม่ได้ (ไม่เกิน AI_MAX_FAILS ครั้งต่อชั่วโมง)
+  if (aiLockedOut_(p)) {
+    return { error: 'มีการใส่รหัสผ่านผิดหลายครั้ง ปุ่ม AI ปิดชั่วคราว โปรดลองใหม่ในชั่วโมงถัดไป' };
+  }
   if (!safeEqual_(String(req.password || ''), password)) {
+    recordAiFail_();
     Utilities.sleep(1000); // ชะลอการเดารหัสผ่าน
     return { error: 'Unauthorized' };
   }
@@ -659,6 +682,28 @@ function takeAiQuota_(p) {
     if (used >= limit) return false;
     p.setProperty('AI_QUOTA', JSON.stringify({ day: day, used: used + 1 }));
     return true;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ตัวนับรหัสผ่านผิดของชั่วโมงปัจจุบัน (เก็บใน cache หมดอายุเอง)
+function aiFailKey_() {
+  return 'ai_fail:' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyyMMddHH');
+}
+
+function aiLockedOut_(p) {
+  var limit = Number(p.getProperty('AI_MAX_FAILS')) || DEFAULT_AI_MAX_FAILS;
+  return (Number(CacheService.getScriptCache().get(aiFailKey_())) || 0) >= limit;
+}
+
+function recordAiFail_() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try {
+    var cache = CacheService.getScriptCache();
+    var key = aiFailKey_();
+    cache.put(key, String((Number(cache.get(key)) || 0) + 1), 3600);
   } finally {
     lock.releaseLock();
   }
