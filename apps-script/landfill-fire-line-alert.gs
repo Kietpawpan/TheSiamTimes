@@ -1,12 +1,14 @@
 /**
  * แจ้งเตือนทาง LINE เมื่อพบจุดความร้อนในรัศมี 500 เมตรรอบสถานที่กำจัดขยะ (ใช้คู่กับ fireRadar.html)
  *
- * สคริปต์ทำงานเองทุก 30 นาทีบนเซิร์ฟเวอร์ Google ไม่ต้องมีใครเปิดหน้าเว็บ:
+ * สคริปต์ทำงานเองทุก 10 นาทีบนเซิร์ฟเวอร์ Google ไม่ต้องมีใครเปิดหน้าเว็บ:
  *   1. ดึงจุดความร้อนจากระบบส่วนกลางชุดเดียวกับ fireRadar.html (NASA FIRMS, VIIRS: NOAA-20 และ NOAA-21)
  *   2. ดึงรายชื่อสถานที่กำจัดขยะ สคพ. 1–16 (ไฟล์ JSON บนเว็บ + Google Sheet ชุดเดียวกับหน้าเว็บ)
  *   3. หาจุดความร้อนที่ห่างจากสถานที่กำจัดขยะไม่เกิน 500 ม. (เกณฑ์เดียวกับหน้าเว็บ)
  *   4. ส่งข้อความผ่าน LINE Messaging API (LINE Notify ปิดบริการแล้วตั้งแต่ 31 มี.ค. 2568)
  *      รวมทุกแห่งที่พบในรอบเดียวเป็นการส่งครั้งเดียว และไม่แจ้งจุดความร้อนเดิมซ้ำ
+ *   ระบบส่วนกลางซิงก์ NASA ลงชีตทุกชั่วโมง หน้าเว็บเห็นข้อมูลใหม่ทันทีที่เปิด ส่วนสคริปต์นี้เห็นในรอบตรวจถัดไป
+ *   จึงตรวจทุก 10 นาที ให้ LINE ช้ากว่าหน้าเว็บไม่เกินราว 10 นาที รอบที่ข้อมูลยังเป็นชุดเดิมจะข้ามทันที (ใช้เวลาไม่กี่วินาที)
  *
  * บทความอธิบายระบบ วิธีติดตั้ง และวิธีแก้ปัญหาที่พบบ่อย:
  *   https://thesiamtimes.com/691127lineAlertTH.html (ภาษาไทย) · https://thesiamtimes.com/691127lineAlert.html (English)
@@ -33,7 +35,8 @@
  *   7. เลือกฟังก์ชัน checkSetup > Run > อนุญาตสิทธิ์ > ดู Execution log (ไม่ส่งข้อความ ไม่ใช้โควตา)
  *   8. Run previewAlert: แสดงข้อความที่จะส่งจากข้อมูลขณะนี้ใน log (ไม่ส่ง LINE และไม่บันทึกว่าแจ้งแล้ว)
  *   9. Run sendTestMessage: ส่งข้อความทดสอบ 1 ครั้ง (ใช้โควตา 1 ข้อความต่อผู้รับ 1 คน)
- *  10. Run installTriggers ครั้งเดียว ให้ตรวจเองทุก 30 นาที (เลิกใช้: Run removeTriggers)
+ *  10. Run installTriggers ครั้งเดียว ให้ตรวจเองทุก 10 นาที (เลิกใช้: Run removeTriggers)
+ *      เคยตั้งไว้ทุก 30 นาทีด้วยโค้ดรุ่นก่อน: Run installTriggers ซ้ำ ระบบจะลบของเดิมแล้วตั้งใหม่
  *      รอบแรกจะแจ้งจุดที่พบใน 24 ชม. ที่ผ่านมาทั้งหมด จากนั้นแจ้งเฉพาะจุดใหม่
  *
  * ค. หารหัสกลุ่ม (เฉพาะกรณีส่งเข้ากลุ่มหรือส่งถึงบางคน)
@@ -50,6 +53,14 @@
  *   ฤดูเผา (ม.ค.–เม.ย.) อาจไม่พอ ดูยอดคงเหลือได้จาก checkSetup ถ้าโควตาหมด LINE จะปฏิเสธ
  *   สคริปต์จะไม่ถือว่าแจ้งแล้ว และลองใหม่รอบถัดไป (จุดที่เก่ากว่า ALERT_MAX_AGE_HOURS จะไม่แจ้ง)
  *
+ * ข้อมูลจุดความร้อนส่วนกลางค้าง: ปกติระบบส่วนกลางซิงก์ NASA เองทุกชั่วโมง ถ้าข้อมูลเก่ากว่า FEED_STALE_MINUTES
+ *   สคริปต์จะสั่งซิงก์เอง (แบบเดียวกับปุ่ม "อัปเดตดาวเทียมเดี๋ยวนี้" บน fireRadar) และถ้าโหลดไม่สำเร็จจะลองใหม่
+ *   จึงไม่ต้องรอให้มีคนเปิดหน้าแผนที่ ถ้าใน log ขึ้น "ข้อมูลส่วนกลางค้าง" บ่อย ให้ตรวจทริกเกอร์ซิงก์ของระบบส่วนกลาง
+ *
+ * ไม่ได้รับแจ้งเตือนทั้งที่เห็นจุดความร้อนใกล้สถานที่กำจัดขยะบนแผนที่: Run diagnoseNoAlert แล้วดู Execution log
+ *   จะบอกทีละจุด (ในระยะ 2 กม.) ว่าแจ้งแล้วเมื่อไร หรือไม่แจ้งเพราะอะไร (ไม่ส่ง LINE ไม่ใช้โควตา)
+ *   และดูหน้า Executions ว่า checkLandfillFireRisk ทำงานทุก 10 นาทีและไม่ขึ้น Failed
+ *
  * แก้โค้ดภายหลัง: วางโค้ดใหม่ > Save ทริกเกอร์ใช้โค้ดใหม่ทันที
  *   ถ้าใช้ webhook (ส่วน ค.) ต้อง Deploy > Manage deployments > แก้ (รูปดินสอ) > Version: New version ด้วย (URL คงเดิม)
  */
@@ -59,6 +70,13 @@
 // ============================================================
 // แหล่งข้อมูลชุดเดียวกับ fireRadar.html (gasWebappUrl, landfillStaticFile, landfillGasUrl)
 var HOTSPOT_FEED_URL = 'https://script.google.com/macros/s/AKfycbyJfWRJFtBwsIZecPHZYJda69wXoWdmp1fINaU8-qagZdI7sc8TvB5FzKpGqosbxaUf/exec?action=hotspots';
+// ปุ่ม "อัปเดตดาวเทียมเดี๋ยวนี้" บน fireRadar.html เรียก URL นี้
+var HOTSPOT_SYNC_URL = HOTSPOT_FEED_URL.replace('action=hotspots', 'action=force_sync_nasa');
+var FEED_STALE_MINUTES = 90;      // ระบบส่วนกลางซิงก์ทุกชั่วโมง (เวลาทริกเกอร์คลาดได้หลายนาที) เก่ากว่านี้ = พลาดอย่างน้อย 1 รอบ สคริปต์สั่งซิงก์เอง
+var FEED_TRIES = 3;               // โหลดจุดความร้อนไม่สำเร็จ (เช่น รอนานเกินระหว่างระบบส่วนกลางซิงก์) ลองใหม่ได้อีก 2 ครั้ง
+var FEED_RETRY_WAIT_MS = 20000;
+var CHECK_EVERY_MINUTES = 10;     // ถี่กว่ารอบซิงก์ของระบบส่วนกลาง (ทุกชั่วโมง) LINE จึงช้ากว่าหน้าเว็บไม่เกินราว 10 นาที
+var LAST_CHECK_PROP = 'LAST_CHECKED_FEED'; // ชุดข้อมูลที่ตรวจครบแล้ว (เวลาซิงก์ + จำนวนจุด + ขอบเขตการแจ้ง)
 var LANDFILL_JSON_URLS = [
   'https://thesiamtimes.com/landfill_sites_epo1-16.json',
   'https://raw.githubusercontent.com/Kietpawpan/hotspot/refs/heads/main/landfill_sites_epo1-16.json'
@@ -68,7 +86,9 @@ var FIRE_RADAR_URL = 'https://thesiamtimes.com/fireRadar.html';
 
 var RISK_RADIUS_M = 500;          // เท่ากับ RISK_RADIUS_KM ใน fireRadar.html
 var EARTH_RADIUS_M = 6371008.8;   // ค่าเดียวกับ turf.distance ที่หน้าเว็บใช้
-var GRID_DEG = 0.01;              // ช่องละ ~1.1 กม. (> 500 ม.) ตรวจเฉพาะช่องรอบ ๆ แทนการเทียบทุกคู่
+var GRID_DEG = 0.01;              // ช่องละ ~1.1 กม. ตรวจเฉพาะช่องรอบ ๆ แทนการเทียบทุกคู่
+var M_PER_DEG = 111195;           // ระยะ 1 องศาละติจูด (เมตร)
+var SAME_SITE_M = 100;            // แถวที่ site ID หรือชื่อเดียวกันและห่างกันไม่เกินนี้ รวมเป็นสถานที่เดียวในข้อความ
 var DEFAULT_MAX_AGE_HOURS = 24;
 var SENT_EXTRA_KEEP_HOURS = 24;   // จำจุดที่แจ้งแล้วนานกว่าช่วงที่ตรวจอีก 1 วัน กันแจ้งซ้ำ
 var SENT_PREFIX = 'SENT_HOTSPOTS_';
@@ -102,7 +122,7 @@ function settings_() {
 }
 
 // ============================================================
-// 1. ตรวจและแจ้งเตือน (ทริกเกอร์เรียกทุก 30 นาที)
+// 1. ตรวจและแจ้งเตือน (ทริกเกอร์เรียกทุก CHECK_EVERY_MINUTES นาที)
 // ============================================================
 function checkLandfillFireRisk() {
   var lock = LockService.getScriptLock();
@@ -114,11 +134,21 @@ function checkLandfillFireRisk() {
     var cfg = settings_();
     if (!cfg.token) throw new Error('ยังไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN ใน Script properties');
 
+    var feed = loadHotspots_();
+    // ระบบส่วนกลางยังไม่ซิงก์รอบใหม่ (ซิงก์ทุกชั่วโมง แต่สคริปต์ตรวจทุก 10 นาที) และรอบก่อนตรวจชุดนี้ครบแล้ว
+    // ไม่ต้องโหลดรายชื่อสถานที่กำจัดขยะซ้ำ ถ้ารอบก่อนส่ง LINE ไม่สำเร็จ จะยังไม่ถูกบันทึก รอบนี้จึงลองใหม่
+    var checkKey = checkKey_(feed, cfg);
+    if (checkKey && props_().getProperty(LAST_CHECK_PROP) === checkKey) {
+      console.log('ข้อมูลยังเป็นชุดเดิมที่ตรวจแล้ว (' + feedSyncText_(feed) + ') รอระบบส่วนกลางซิงก์รอบใหม่');
+      return;
+    }
+
     var sent = loadSent_();
-    var found = findNewRisks_(cfg, sent);
+    var found = findNewRisks_(cfg, sent, feed);
     console.log(runSummary_(found));
     if (!found.sites.length) {
       saveSent_(sent, cfg.maxAgeHours); // ล้างรายการเก่าที่หมดอายุ
+      markChecked_(checkKey);
       return;
     }
 
@@ -129,24 +159,31 @@ function checkLandfillFireRisk() {
     var nowH = hoursNow_();
     found.newKeys.forEach(function (k) { sent[k] = nowH; });
     saveSent_(sent, cfg.maxAgeHours);
+    markChecked_(checkKey);
     console.log('ส่งแจ้งเตือนแล้ว ' + found.sites.length + ' แห่ง ถึงผู้รับ ' + result.okCount + ' ราย');
   } finally {
     lock.releaseLock();
   }
 }
 
+// รหัสของชุดข้อมูลที่ตรวจ: เปลี่ยนเมื่อระบบส่วนกลางซิงก์ใหม่ หรือแก้ขอบเขตการแจ้งใน Script properties
+function checkKey_(feed, cfg) {
+  if (!feed.updated) return null; // ไม่รู้เวลาซิงก์ ตรวจทุกรอบ
+  return [feed.updated, feed.points.length, cfg.epos.join(','), cfg.sats.join(','), cfg.maxAgeHours, cfg.to.join(',')].join('|');
+}
+
+function markChecked_(checkKey) {
+  if (checkKey) props_().setProperty(LAST_CHECK_PROP, checkKey);
+}
+
 // หาจุดความร้อนที่ยังไม่เคยแจ้ง ซึ่งอยู่ในรัศมี 500 ม. จากสถานที่กำจัดขยะ แล้วจัดกลุ่มตามสถานที่
-function findNewRisks_(cfg, sent) {
-  var feed = loadHotspots_();
+function findNewRisks_(cfg, sent, feed) {
+  feed = feed || loadHotspots_();
   var sites = loadLandfills_().filter(function (s) {
     return !cfg.epos.length || cfg.epos.indexOf(s.epo) >= 0;
   });
 
-  var grid = {};
-  sites.forEach(function (s) {
-    var k = cellKey_(Math.floor(s.lat / GRID_DEG), Math.floor(s.lon / GRID_DEG));
-    (grid[k] = grid[k] || []).push(s);
-  });
+  var grid = siteGrid_(sites);
 
   var cutoff = Date.now() - cfg.maxAgeHours * 3600 * 1000;
   var bySite = {};
@@ -163,7 +200,7 @@ function findNewRisks_(cfg, sent) {
     var t = acqTime_(pt.date, pt.time);
     if (!t || t < cutoff) return;
 
-    var near = nearbySites_(grid, lat, lon);
+    var near = nearbySites_(grid, lat, lon, RISK_RADIUS_M);
     if (!near.length) return;
 
     var key = hotspotKey_(pt, lat, lon);
@@ -172,8 +209,15 @@ function findNewRisks_(cfg, sent) {
     if (sent[key]) { alreadySent++; return; }
     newKeys.push(key);
 
+    // แถวของสถานที่เดียวกัน (group เดียวกัน) นับจุดนี้ครั้งเดียวด้วยระยะที่ใกล้ที่สุด
+    var byGroup = {};
     near.forEach(function (n) {
-      var e = bySite[n.site.key] || (bySite[n.site.key] = { site: n.site, hotspots: [] });
+      var g = n.site.group;
+      if (!byGroup[g] || n.dist < byGroup[g].dist) byGroup[g] = n;
+    });
+    Object.keys(byGroup).forEach(function (g) {
+      var n = byGroup[g];
+      var e = bySite[g] || (bySite[g] = { site: n.site, hotspots: [] });
       e.hotspots.push({ lat: lat, lon: lon, dist: n.dist, time: t, sat: sat });
     });
   });
@@ -195,20 +239,38 @@ function findNewRisks_(cfg, sent) {
     newKeys: newKeys,
     alreadySent: alreadySent,
     hotspotCount: feed.points.length,
-    feedUpdated: feed.updated,
-    siteCount: sites.length
+    feed: feed,
+    siteCount: siteCount_(sites)
   };
 }
 
-function nearbySites_(grid, lat, lon) {
+function siteCount_(sites) {
+  var groups = {};
+  sites.forEach(function (s) { groups[s.group] = true; });
+  return Object.keys(groups).length;
+}
+
+function siteGrid_(sites) {
+  var grid = {};
+  sites.forEach(function (s) {
+    var k = cellKey_(Math.floor(s.lat / GRID_DEG), Math.floor(s.lon / GRID_DEG));
+    (grid[k] = grid[k] || []).push(s);
+  });
+  return grid;
+}
+
+// สถานที่ที่ห่างจากพิกัดนี้ไม่เกิน radiusM (ตรวจช่องรอบ ๆ ให้พอกับรัศมี: 500 ม. = 1 ช่อง, 2 กม. = 2 ช่อง)
+function nearbySites_(grid, lat, lon, radiusM) {
   var ci = Math.floor(lat / GRID_DEG);
   var cj = Math.floor(lon / GRID_DEG);
+  var reachI = Math.ceil(radiusM / (GRID_DEG * M_PER_DEG));
+  var reachJ = Math.ceil(radiusM / (GRID_DEG * M_PER_DEG * Math.cos(lat * Math.PI / 180)));
   var out = [];
-  for (var di = -1; di <= 1; di++) {
-    for (var dj = -1; dj <= 1; dj++) {
+  for (var di = -reachI; di <= reachI; di++) {
+    for (var dj = -reachJ; dj <= reachJ; dj++) {
       (grid[cellKey_(ci + di, cj + dj)] || []).forEach(function (s) {
         var d = distanceM_(lat, lon, s.lat, s.lon);
-        if (d <= RISK_RADIUS_M) out.push({ site: s, dist: d });
+        if (d <= radiusM) out.push({ site: s, dist: d });
       });
     }
   }
@@ -252,7 +314,7 @@ function epoOf_(v) {
 }
 
 function runSummary_(found) {
-  return 'จุดความร้อนในระบบ ' + found.hotspotCount + ' จุด (ซิงก์ ' + (found.feedUpdated || '-') + ')' +
+  return 'จุดความร้อนในระบบ ' + found.hotspotCount + ' จุด (' + feedSyncText_(found.feed) + ')' +
     ' · สถานที่กำจัดขยะที่เฝ้าระวัง ' + found.siteCount + ' แห่ง' +
     ' · พบใหม่ใกล้ ' + found.sites.length + ' แห่ง (' + found.newKeys.length + ' จุด)' +
     ' · แจ้งไปแล้วก่อนหน้า ' + found.alreadySent + ' จุด';
@@ -264,13 +326,70 @@ function runSummary_(found) {
 function fetchJson_(url) {
   var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'Cache-Control': 'no-cache' } });
   if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode() + ' จาก ' + url.split('?')[0]);
-  return JSON.parse(res.getContentText());
+  var text = res.getContentText();
+  if (/^\s*</.test(text)) throw new Error('ได้หน้าเว็บ (HTML) แทนข้อมูล JSON จาก ' + url.split('?')[0]);
+  return JSON.parse(text);
 }
 
+// จุดความร้อนจากระบบส่วนกลาง ถ้าข้อมูลค้างเกิน FEED_STALE_MINUTES ให้สั่งซิงก์ NASA แล้วโหลดใหม่
+// ไม่ต้องพึ่งให้มีคนเปิด fireRadar หรือกดปุ่มอัปเดตดาวเทียม
 function loadHotspots_() {
-  var data = fetchJson_(HOTSPOT_FEED_URL);
-  if (data && data.error) throw new Error('ระบบจุดความร้อนส่วนกลางแจ้งข้อผิดพลาด: ' + data.error);
-  return { points: Array.isArray(data.points) ? data.points : [], updated: data.updated || null };
+  var feed = readFeed_();
+  var age = feedAgeMinutes_(feed);
+  if (age === null || age <= FEED_STALE_MINUTES) return feed;
+
+  console.warn('ข้อมูลส่วนกลางค้าง: ' + feedSyncText_(feed) + ' (เกิน ' + FEED_STALE_MINUTES + ' นาที) ' +
+    'สั่งซิงก์ NASA แบบเดียวกับปุ่ม "อัปเดตดาวเทียมเดี๋ยวนี้"');
+  try {
+    var r = fetchJson_(HOTSPOT_SYNC_URL);
+    if (r && r.error) console.warn('ระบบส่วนกลางตอบ: ' + r.error);
+  } catch (err) {
+    console.warn('สั่งซิงก์แล้วไม่ได้คำตอบ (' + err + ') ระบบส่วนกลางอาจยังซิงก์อยู่ จะโหลดข้อมูลใหม่');
+  }
+  try {
+    var fresh = readFeed_();
+    fresh.staleMinutes = age;
+    console.log('หลังสั่งซิงก์: ' + feedSyncText_(fresh));
+    return fresh;
+  } catch (err) {
+    console.warn('โหลดข้อมูลหลังสั่งซิงก์ไม่สำเร็จ ใช้ข้อมูลเดิม: ' + err);
+    feed.staleMinutes = age;
+    return feed;
+  }
+}
+
+function readFeed_() {
+  var lastErr = null;
+  for (var i = 0; i < FEED_TRIES; i++) {
+    if (i) Utilities.sleep(FEED_RETRY_WAIT_MS);
+    try {
+      var data = fetchJson_(HOTSPOT_FEED_URL);
+      if (data && data.error) throw new Error('ระบบจุดความร้อนส่วนกลางแจ้งข้อผิดพลาด: ' + data.error);
+      return { points: Array.isArray(data.points) ? data.points : [], updated: data.updated || null };
+    } catch (err) {
+      lastErr = err;
+      console.warn('โหลดจุดความร้อนครั้งที่ ' + (i + 1) + '/' + FEED_TRIES + ' ไม่สำเร็จ: ' + err);
+    }
+  }
+  throw new Error('โหลดจุดความร้อนจากระบบส่วนกลางไม่สำเร็จ ' + FEED_TRIES + ' ครั้ง: ' + (lastErr && lastErr.message || lastErr));
+}
+
+function staleFeedText_(feed) {
+  return 'ก่อนรอบนี้ข้อมูลจุดความร้อนส่วนกลางไม่ได้ซิงก์มา ' + feed.staleMinutes + ' นาที (ปกติทุกชั่วโมง) ' +
+    'สคริปต์นี้สั่งซิงก์เองแล้ว แต่ควรตรวจทริกเกอร์ซิงก์ NASA ของโปรเจกต์ระบบส่วนกลาง (หน้าเว็บก็แสดงข้อมูลเก่าจนกว่าจะมีคนกดอัปเดต)';
+}
+
+function feedAgeMinutes_(feed) {
+  var t = Date.parse(feed && feed.updated);
+  return isNaN(t) ? null : Math.max(0, Math.round((Date.now() - t) / 60000));
+}
+
+// "ซิงก์ 2 ธ.ค. 15:30 น. (12 นาทีก่อน)" และบอกถ้าก่อนหน้านี้ข้อมูลค้างจนสคริปต์ต้องสั่งซิงก์เอง
+function feedSyncText_(feed) {
+  var age = feedAgeMinutes_(feed);
+  var txt = age === null ? 'ไม่ทราบเวลาซิงก์' : 'ซิงก์ ' + thaiTime_(Date.parse(feed.updated)) + ' (' + age + ' นาทีก่อน)';
+  if (feed && feed.staleMinutes) txt += ' · ก่อนหน้านี้ข้อมูลค้าง ' + feed.staleMinutes + ' นาที สคริปต์สั่งซิงก์เอง';
+  return txt;
 }
 
 // ไฟล์ JSON มี 2 รูปแบบ: อาร์เรย์ของแถว หรือ { columns, rows }
@@ -288,6 +407,9 @@ function tableRows_(data) {
 
 // รวมไฟล์ JSON (ทั้ง 16 สคพ.) กับ Google Sheet ทีละสถานที่: แถวใน Sheet แทนแถวในไฟล์ที่เป็นสถานที่เดียวกัน
 // (จังหวัด + site ID หรือชื่อสถานที่ถ้าไม่มี ID) สถานที่ที่มีเฉพาะในไฟล์ยังเฝ้าระวังต่อ
+// แถวที่ site ID ซ้ำกันภายในแหล่งเดียวกัน (เช่น site ID 678 จ.อุตรดิตถ์ ใช้กับทั้ง อบต.บ้านหม้อ และ ทต.บ้านโคก)
+// เฝ้าระวังทุกพิกัดเหมือนหน้าเว็บ ไม่ให้แถวหลังทับแถวแรก ส่วนแถวที่ site ID หรือชื่อเดียวกันและห่างกันไม่เกิน
+// SAME_SITE_M เป็นสถานที่เดียวกัน (group เดียวกัน) ข้อความจึงไม่แสดงซ้ำ แถวที่พิกัดตรงกันทุกตำแหน่งตัดทิ้ง
 function loadLandfills_() {
   var staticRows = [];
   for (var i = 0; i < LANDFILL_JSON_URLS.length && !staticRows.length; i++) {
@@ -315,11 +437,24 @@ function loadLandfills_() {
 
   var byKey = {};
   var order = [];
-  staticRows.concat(sheetRows).forEach(function (r) {
-    var s = toSite_(r, provinceEpo);
-    if (!s) return;
-    if (!byKey[s.key]) order.push(s.key);
-    byKey[s.key] = s;
+  [staticRows, sheetRows].forEach(function (rows) {
+    var here = {}; // key หรือ จังหวัด|ชื่อ → สถานที่ที่รับจากแหล่งนี้แล้ว
+    rows.forEach(function (r) {
+      var s = toSite_(r, provinceEpo);
+      if (!s) return;
+      var base = s.key;
+      var nameKey = s.province + '|name:' + s.name;
+      var kin = (here[base] || []).concat(here[nameKey] || []);
+      if (kin.some(function (o) { return o.lat === s.lat && o.lon === s.lon; })) return;
+      var twin = kin.filter(function (o) { return distanceM_(o.lat, o.lon, s.lat, s.lon) <= SAME_SITE_M; })[0];
+      var same = here[base] || (here[base] = []);
+      if (same.length) s.key = base + '#' + (same.length + 1);
+      s.group = twin ? twin.group : s.key;
+      same.push(s);
+      if (nameKey !== base) (here[nameKey] = here[nameKey] || []).push(s);
+      if (!byKey[s.key]) order.push(s.key);
+      byKey[s.key] = s;
+    });
   });
   return order.map(function (k) { return byKey[k]; });
 }
@@ -572,6 +707,7 @@ function checkSetup() {
   try {
     var found = findNewRisks_(cfg, loadSent_());
     ok('ข้อมูล', runSummary_(found));
+    if (found.feed.staleMinutes) bad('ข้อมูลส่วนกลาง', staleFeedText_(found.feed));
   } catch (err) {
     bad('ข้อมูล', String(err.message || err));
   }
@@ -579,7 +715,9 @@ function checkSetup() {
     ' · ดาวเทียม ' + (cfg.sats.length ? cfg.sats.join(', ') : 'ทุกดวง') + ' · จุดที่ตรวจพบภายใน ' + cfg.maxAgeHours + ' ชม.');
 
   var hasTrigger = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'checkLandfillFireRisk'; });
-  (hasTrigger ? ok : bad)('ทริกเกอร์', hasTrigger ? 'ตรวจเองทุก 30 นาที' : 'ยังไม่ได้ตั้ง (Run installTriggers)');
+  (hasTrigger ? ok : bad)('ทริกเกอร์', hasTrigger
+    ? 'ตั้งแล้ว (installTriggers ตั้งให้ตรวจทุก ' + CHECK_EVERY_MINUTES + ' นาที ถ้าเคยตั้งด้วยโค้ดรุ่นเก่าซึ่งตรวจทุก 30 นาที ให้ Run installTriggers ซ้ำ)'
+    : 'ยังไม่ได้ตั้ง (Run installTriggers)');
   console.log(out.join('\n'));
 }
 
@@ -629,11 +767,11 @@ function sendTestMessage() {
   if (result.errors.length) console.error(result.errors.join('\n'));
 }
 
-// ตั้งให้ตรวจเองทุก 30 นาที (Run ครั้งเดียว รันซ้ำได้ ไม่สร้างซ้อน)
+// ตั้งให้ตรวจเองทุก CHECK_EVERY_MINUTES นาที (Run ครั้งเดียว รันซ้ำได้ ไม่สร้างซ้อน)
 function installTriggers() {
   removeTriggers();
-  ScriptApp.newTrigger('checkLandfillFireRisk').timeBased().everyMinutes(30).create();
-  console.log('ตั้งทริกเกอร์แล้ว: ตรวจทุก 30 นาที');
+  ScriptApp.newTrigger('checkLandfillFireRisk').timeBased().everyMinutes(CHECK_EVERY_MINUTES).create();
+  console.log('ตั้งทริกเกอร์แล้ว: ตรวจทุก ' + CHECK_EVERY_MINUTES + ' นาที');
 }
 
 function removeTriggers() {
@@ -642,11 +780,101 @@ function removeTriggers() {
   });
 }
 
+// หาสาเหตุที่ไม่ได้รับแจ้งเตือน: ไล่ทุกจุดความร้อนในระบบที่ห่างสถานที่กำจัดขยะไม่เกิน 2 กม. (ทุก สคพ.)
+// แล้วบอกทีละจุดว่าแจ้งแล้ว รอแจ้งรอบถัดไป หรือไม่แจ้งเพราะอะไร
+// (ไม่ส่ง LINE ไม่ใช้โควตา และไม่บันทึกว่าแจ้งแล้ว) จุดที่ไม่อยู่ในรายการ = ห่างเกิน 2 กม. หรือหลุดจากระบบส่วนกลางแล้ว
+var DIAG_RADIUS_M = 2000;
+var DIAG_MAX_LINES = 80;
+
+function diagnoseNoAlert() {
+  var cfg = settings_();
+  var sent = loadSent_();
+  var feed = loadHotspots_();
+  var sites = loadLandfills_();
+  var grid = siteGrid_(sites);
+  var cutoff = Date.now() - cfg.maxAgeHours * 3600 * 1000;
+
+  var reasons = [
+    'รอแจ้งรอบถัดไป',
+    'ห่างเกิน 500 ม. (หน้าเว็บก็ไม่นับ)',
+    'สถานที่อยู่นอก ALERT_EPOS',
+    'ดาวเทียมไม่อยู่ใน ALERT_SATELLITES',
+    'ตรวจพบนานกว่า ' + cfg.maxAgeHours + ' ชม. (ALERT_MAX_AGE_HOURS)',
+    'แจ้งแล้ว'
+  ];
+  var counts = reasons.map(function () { return 0; });
+  var rows = [];
+  var seen = {};
+
+  feed.points.forEach(function (pt) {
+    var lat = parseFloat(pt.lat);
+    var lon = parseFloat(pt.lon);
+    if (!isFinite(lat) || !isFinite(lon)) return;
+    var near = nearbySites_(grid, lat, lon, DIAG_RADIUS_M);
+    if (!near.length) return;
+    var key = hotspotKey_(pt, lat, lon);
+    if (seen[key]) return;
+    seen[key] = true;
+
+    var sat = satelliteName_(pt.satellite);
+    var t = acqTime_(pt.date, pt.time);
+    var nearest = function (list) { return list.reduce(function (a, b) { return b.dist < a.dist ? b : a; }); };
+    var within = near.filter(function (x) { return x.dist <= RISK_RADIUS_M; });
+    var inScope = within.filter(function (x) { return !cfg.epos.length || cfg.epos.indexOf(x.site.epo) >= 0; });
+    var n = nearest(inScope.length ? inScope : within.length ? within : near);
+
+    var r;
+    if (!within.length) r = 1;
+    else if (sent[key]) r = 5;
+    else if (!inScope.length) r = 2;
+    else if (cfg.sats.length && cfg.sats.indexOf(sat) < 0) r = 3;
+    else if (!t || t < cutoff) r = 4;
+    else r = 0;
+    counts[r]++;
+
+    // บันทึกเป็นรายชั่วโมง: "แจ้งแล้ว 2 ธ.ค. 14:00–14:59 น."
+    var label = r === 5 ? 'แจ้งแล้ว ' + thaiTime_(sent[key] * 3600000).replace(/(\d\d):00 น\.$/, '$1:00–$1:59 น.') : reasons[r];
+    rows.push({
+      dist: n.dist,
+      text: '[' + label + '] ' + Math.round(n.dist) + ' ม. · ' + n.site.name +
+        (n.site.province ? ' จ.' + n.site.province : '') + ' (สคพ.' + (n.site.epo || '?') + ')' +
+        ' · ' + (sat || '-') + ' ' + (t ? thaiTime_(t) : String(pt.date) + ' ' + String(pt.time)) +
+        ' · จุดความร้อน ' + lat.toFixed(5) + ',' + lon.toFixed(5)
+    });
+  });
+
+  // จุดที่ควรแจ้ง (ในรัศมี 500 ม.) ขึ้นก่อน เรียงตามระยะ
+  rows.sort(function (a, b) { return (a.dist > RISK_RADIUS_M) - (b.dist > RISK_RADIUS_M) || a.dist - b.dist; });
+
+  var hasTrigger = ScriptApp.getProjectTriggers().some(function (tr) { return tr.getHandlerFunction() === 'checkLandfillFireRisk'; });
+  var out = [
+    'จุดความร้อนในระบบ ' + feed.points.length + ' จุด (' + feedSyncText_(feed) + ') · สถานที่กำจัดขยะ ' + siteCount_(sites) + ' แห่ง',
+    'ขอบเขตการแจ้ง: สคพ. ' + (cfg.epos.length ? cfg.epos.join(', ') : 'ทั้งหมด') +
+      ' · ดาวเทียม ' + (cfg.sats.length ? cfg.sats.join(', ') : 'ทุกดวง') + ' · ภายใน ' + cfg.maxAgeHours + ' ชม.' +
+      ' · ผู้รับ ' + (cfg.to.length ? cfg.to.join(', ') : 'broadcast (ทุกคนที่เป็นเพื่อนกับบัญชี)'),
+    'ทริกเกอร์: ' + (hasTrigger ? 'ตั้งแล้ว (ดูหน้า Executions ว่า checkLandfillFireRisk ทำงานทุก ' + CHECK_EVERY_MINUTES + ' นาทีและไม่ Failed)'
+      : 'ยังไม่ได้ตั้งในบัญชีนี้ ระบบจะไม่ตรวจเอง (Run installTriggers)'),
+    'จุดความร้อนที่ห่างสถานที่กำจัดขยะไม่เกิน ' + (DIAG_RADIUS_M / 1000) + ' กม.: ' + rows.length + ' จุด · ' +
+      reasons.map(function (x, i) { return x.replace(/ \(.*\)$/, '') + ' ' + counts[i]; }).join(' · ')
+  ];
+  if (feed.staleMinutes) out.push('⚠️ ' + staleFeedText_(feed));
+  if (counts[0]) {
+    out.push('⚠️ มีจุดที่ควรแจ้งแต่ยังไม่ได้แจ้ง ' + counts[0] + ' จุด: ถ้าข้อมูลซิงก์มานานกว่า ' + CHECK_EVERY_MINUTES + ' นาทีแล้ว แปลว่ารอบตรวจไม่ได้ทำงาน' +
+      'หรือส่ง LINE ไม่สำเร็จ ดูข้อความ error ในหน้า Executions และ Run checkSetup');
+  }
+  out.push('-----');
+  rows.slice(0, DIAG_MAX_LINES).forEach(function (x) { out.push(x.text); });
+  if (rows.length > DIAG_MAX_LINES) out.push('…และอีก ' + (rows.length - DIAG_MAX_LINES) + ' จุดที่ไกลกว่านี้');
+  if (!rows.length) out.push('ไม่มีจุดความร้อนในระบบที่ห่างสถานที่กำจัดขยะไม่เกิน ' + (DIAG_RADIUS_M / 1000) + ' กม.');
+  console.log(out.join('\n'));
+}
+
 // ล้างรายการจุดที่แจ้งแล้ว (รอบถัดไปจะแจ้งจุดใน ALERT_MAX_AGE_HOURS ที่ผ่านมาอีกครั้ง)
 function resetSentHistory() {
   var p = props_();
   Object.keys(p.getProperties()).forEach(function (k) {
     if (k.indexOf(SENT_PREFIX) === 0) p.deleteProperty(k);
   });
+  p.deleteProperty(LAST_CHECK_PROP);
   console.log('ล้างรายการจุดที่แจ้งแล้ว');
 }
