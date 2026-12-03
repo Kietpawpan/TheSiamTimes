@@ -646,6 +646,8 @@
         const GRID_CELLS_PER_RADIUS = 4;                  // จำนวนช่องตารางจากกลางจอถึงขอบเขตสแกน
         const PLOT_RATIO = 0.88;                          // ขอบเขตสแกนอยู่ที่ 88% ของรัศมีจอ
         const DATA_REFRESH_MS = 10 * 60 * 1000;           // โหลดข้อมูลใหม่ทุก 10 นาที
+        const RESUME_RELOAD_MS = 60 * 1000;               // กลับมาที่แอป/แท็บหลังโหลดครั้งล่าสุดนานกว่านี้: โหลดใหม่ทันที
+        const FETCH_TIMEOUT_MS = 30 * 1000;               // คำขอที่ค้าง (เช่น ระบบพักแอปไว้ระหว่างโหลด) ยกเลิกแล้วโหลดใหม่ได้
         const SYNC_STALE_MINUTES = 120;
 
         // รอบข้อมูล (เวลาไทย แบบเดียวกับ fireRadar.html): รอบเช้า 00:00–11:59 น. · รอบบ่าย 12:00–23:59 น.
@@ -833,6 +835,11 @@
         }
 
         function applyTimeWindow() {
+            // ยังไม่ได้เลือกช่วงเวลาเอง: ใช้รอบตามนาฬิกาขณะนี้เสมอ (เช่น โหลดข้อมูลใหม่หลังเที่ยงวัน ให้แสดงรอบบ่ายทันที)
+            if (state.timeAuto) {
+                const k = roundKind(roundStartOf(Date.now()));
+                if (k !== state.timeMode) { state.timeMode = k; $('timeSelect').value = k; }
+            }
             const pts = state.allPoints;
             let newest = 0;
             pts.forEach(p => { if (p.time && p.time.getTime() > newest) newest = p.time.getTime(); });
@@ -858,24 +865,24 @@
         // เรียกทุกนาที: ถ้ายังไม่ได้เลือกช่วงเวลาเอง ให้เปลี่ยนเป็นรอบใหม่เมื่อผ่านเที่ยงวัน/เที่ยงคืน
         // และคำนวณรอบที่แสดงใหม่ (รอบที่ "ล่าสุด" ขยับตามนาฬิกาแม้ไม่ได้โหลดข้อมูลใหม่)
         function followClock() {
-            if (state.timeAuto) {
-                const k = roundKind(roundStartOf(Date.now()));
-                if (k !== state.timeMode) { state.timeMode = k; $('timeSelect').value = k; }
-            }
             const before = JSON.stringify(state.shown);
             applyTimeWindow();
             if (JSON.stringify(state.shown) !== before) recompute();
         }
 
         let loading = false;
+        let lastLoadAt = 0; // เวลานาฬิกาจริง (ms) ที่เริ่มโหลดครั้งล่าสุด
         async function loadHotspots() {
             if (loading) return;
             loading = true;
+            lastLoadAt = Date.now();
             state.dataStatus = state.allPoints.length ? state.dataStatus : 'loading';
             $('reloadBtn').disabled = true;
             $('statData').textContent = 'กำลังโหลด…';
+            const ctrl = 'AbortController' in window ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : 0;
             try {
-                const res = await fetch(GAS_URL + '?action=hotspots', { cache: 'no-store' });
+                const res = await fetch(GAS_URL + '?action=hotspots', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 if (data && data.error) throw new Error(data.error);
@@ -888,15 +895,26 @@
                 applyTimeWindow();
             } catch (err) {
                 console.error('โหลดข้อมูลจุดความร้อนไม่สำเร็จ', err);
-                state.dataError = err && err.message ? err.message : String(err);
+                state.dataError = err && err.name === 'AbortError' ? 'หมดเวลารอข้อมูล' : err && err.message ? err.message : String(err);
                 state.dataStatus = state.allPoints.length ? 'ok' : 'error';
                 if (state.allPoints.length) state.dataError = 'โหลดรอบล่าสุดไม่สำเร็จ ใช้ข้อมูลเดิม';
             } finally {
+                clearTimeout(timer);
                 loading = false;
                 $('reloadBtn').disabled = false;
                 recompute();
             }
         }
+
+        // โหลดใหม่เมื่อข้อมูลเก่ากว่า maxAgeMs โดยวัดด้วยนาฬิกาจริง (Date.now)
+        // ในแอป iPhone/iPad ระบบพักหน้าเว็บไว้เมื่อสลับไปแอปอื่นหรือล็อกจอ ตัวจับเวลาไม่เดินระหว่างนั้น
+        // setInterval ทุก 10 นาทีจึงอาจไม่ทำงานเป็นชั่วโมงหลังกลับมาเปิดแอป ทำให้เห็นข้อมูลรอบเก่าค้างอยู่
+        function reloadIfOlderThan(maxAgeMs) {
+            if (!document.hidden && Date.now() - lastLoadAt >= maxAgeMs) loadHotspots();
+        }
+        // กลับมาที่แอป/แท็บ (รวมถึงหน้าที่เบราว์เซอร์เก็บไว้ในแคชย้อนกลับ): โหลดข้อมูลล่าสุดทันที
+        document.addEventListener('visibilitychange', () => reloadIfOlderThan(RESUME_RELOAD_MS));
+        window.addEventListener('pageshow', e => { if (e.persisted) reloadIfOlderThan(RESUME_RELOAD_MS); });
 
         // ===================== คำนวณระยะ / จังหวะ =====================
         function rangeKm() { return RANGES_KM[state.rangeIdx]; }
@@ -2566,7 +2584,7 @@
         updateCompassUI();
         renderInfo();
         loadHotspots();
-        setInterval(loadHotspots, DATA_REFRESH_MS);
+        setInterval(() => reloadIfOlderThan(DATA_REFRESH_MS), 60000); // ตรวจทุกนาที โหลดใหม่เมื่อครบ 10 นาทีตามนาฬิกาจริง
         setInterval(renderInfo, 30000); // อัปเดตข้อความ "x นาทีที่แล้ว"
         setInterval(followClock, 60000); // เปลี่ยนรอบเช้า/บ่ายเมื่อผ่านเที่ยงวัน/เที่ยงคืน
         requestAnimationFrame(frame);
