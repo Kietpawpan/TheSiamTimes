@@ -25,6 +25,8 @@
     --on-accent: #FFFFFF;
     --today: #E39B2D;
     --on-today: #241500;
+    --past: #E2E4E8;
+    --past-hover: #D9DCE1;
     --danger: #B3261E;
     --c-green: #1E7A3C;
     --c-blue: #1F57C3;
@@ -47,6 +49,8 @@
       --on-accent: #0B1A22;
       --today: #F0B04A;
       --on-today: #241500;
+      --past: #24282E;
+      --past-hover: #2C3138;
       --danger: #F2857C;
       --c-green: #6CCB8A;
       --c-blue: #8DB2F7;
@@ -95,6 +99,9 @@
          display: flex; flex-direction: column; align-items: stretch; gap: 3px; cursor: pointer; }
   .day:hover { background: var(--hover); }
   .day.out { background: var(--bg-alt); color: var(--muted); }
+  /* Days that have already gone by are shaded grey */
+  .day.past { background: var(--past); }
+  .day.past:hover { background: var(--past-hover); }
   .num { font-size: .9rem; font-weight: 500; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
   .day.today .num { background: var(--today); color: var(--on-today); font-weight: 600; }
 
@@ -523,6 +530,7 @@
         const cls = ['day'];
         if (parseKey(key).getMonth() !== state.m) cls.push('out');
         if (key === today) cls.push('today');
+        else if (key < today) cls.push('past');
         const label = longDate(key) + (list.length ? ', ' + plural(list.length, 'event') : '');
 
         html += `<div class="${cls.join(' ')}" role="button" tabindex="0" data-date="${key}" aria-label="${esc(label)}">
