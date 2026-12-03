@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คัดกรองผลงานรางวัลเลิศรัฐ</title>
+<meta name="description" content="คัดกรองเบื้องต้นว่าผลงานผ่านคุณสมบัติ เข้าประเภทรางวัลใด และมีโอกาสได้รางวัลเลิศรัฐระดับดีหรือดีเด่นเพียงใด พร้อมรายการหลักฐานที่ควรเสริมก่อนส่งใบสมัคร">
+<link rel="icon" type="image/png" href="/Fav48.png?v=1">
+<link rel="apple-touch-icon" href="/Fav48.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  Public Sector Excellence Award (รางวัลเลิศรัฐ) screening tool (December 2026).
+  Criteria: หลักเกณฑ์และแนวทางการพิจารณารางวัลเลิศรัฐ ประจำปี 2569 ของสำนักงาน ก.พ.ร.,
+  as presented in the briefing for the 2570 award cycle (1 ธ.ค. 2569).
+  Covers the categories whose scoring rubric was published in that briefing:
+    รางวัลบริการภาครัฐ: นวัตกรรมการบริการ, ขยายผลมาตรฐานการบริการ, บูรณาการข้อมูลในรูปแบบดิจิทัล, ขับเคลื่อนเห็นผล
+    รางวัลการบริหารราชการแบบมีส่วนร่วม: สัมฤทธิผลประชาชนมีส่วนร่วม, เลื่องลือขยายผล (2 กรณี)
+  Award levels: ดี 80–89, ดีเด่น 90 ขึ้นไป.
+  The score is a self-assessment: each rubric item is rated on a 4-level evidence scale
+  (0, 0.4, 0.7, 1.0 of the item's share of its dimension weight). It is a screening aid, not the
+  committee's score. Everything runs in the browser; a draft is kept in localStorage only.
+-->
+<style>
+:root{
+  --bg:#f6f5f1; --surface:#ffffff; --surface-2:#f0eee8; --ink:#1c2220; --ink-2:#3f4845; --muted:#68716d;
+  --line:#e0ddd4; --line-2:#cfcbc0; --accent:#1d6a4e; --accent-hover:#175a41; --accent-ink:#ffffff; --accent-soft:#e2f0e9;
+  --bad:#b42318; --bad-soft:#fdeceb; --warn:#a8520a; --warn-soft:#fdf1e1; --ok:#0b7044; --ok-soft:#e4f3ea;
+  --pend:#6440bf; --pend-soft:#efeafb; --inc:#5b6763; --inc-soft:#ebefed; --crit:#7d1237; --crit-ink:#ffffff;
+  --shadow:0 1px 2px rgba(20,30,25,.06),0 4px 16px rgba(20,30,25,.05);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111513; --surface:#191e1c; --surface-2:#212725; --ink:#e7ebe9; --ink-2:#c4ccc8; --muted:#97a19c;
+    --line:#2c3431; --line-2:#3a4440; --accent:#5ec29b; --accent-hover:#79d0ad; --accent-ink:#0a1510; --accent-soft:#183129;
+    --bad:#ff8f80; --bad-soft:#3a1c19; --warn:#f3b360; --warn-soft:#372914; --ok:#6bd5a2; --ok-soft:#13301f;
+    --pend:#b9a0f6; --pend-soft:#2a2240; --inc:#aab4b0; --inc-soft:#242a28; --crit:#ff9cbc; --crit-ink:#2a0712;
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111513; --surface:#191e1c; --surface-2:#212725; --ink:#e7ebe9; --ink-2:#c4ccc8; --muted:#97a19c;
+  --line:#2c3431; --line-2:#3a4440; --accent:#5ec29b; --accent-hover:#79d0ad; --accent-ink:#0a1510; --accent-soft:#183129;
+  --bad:#ff8f80; --bad-soft:#3a1c19; --warn:#f3b360; --warn-soft:#372914; --ok:#6bd5a2; --ok-soft:#13301f;
+  --pend:#b9a0f6; --pend-soft:#2a2240; --inc:#aab4b0; --inc-soft:#242a28; --crit:#ff9cbc; --crit-ink:#2a0712;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun',system-ui,sans-serif;font-size:16px;line-height:1.6}
+a{color:var(--accent)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+
+/* header */
+header.top{padding:28px 0 8px}
+.home{font-size:14px;color:var(--muted);text-decoration:none}
+.home:hover{color:var(--accent)}
+h1{font-size:clamp(26px,4.2vw,36px);line-height:1.25;margin:6px 0 6px;font-weight:700;letter-spacing:-.01em}
+.lede{margin:0;color:var(--ink-2);max-width:78ch}
+.src{margin:8px 0 0;font-size:14px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap;vertical-align:1px}
+.tag.alt{background:var(--surface-2);color:var(--muted)}
+
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:20px 0 22px;overflow-x:auto}
+nav.tabs button{background:none;border:0;padding:10px 14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs button:hover{color:var(--ink)}
+
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+@media (min-width:1000px){.grid{grid-template-columns:minmax(0,1fr) 400px}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.card + .card{margin-top:16px}
+.step{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:19px;font-weight:700}
+.step .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:15px}
+.hint{font-size:14px;color:var(--muted);margin:-6px 0 14px}
+.q{margin:0 0 18px}
+.q:last-child{margin-bottom:0}
+.ql{font-weight:600;margin:0 0 8px;display:block}
+.txt{width:100%;padding:9px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface)}
+.txt:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);outline:none}
+select{padding:9px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface);max-width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.help{font-size:13.5px;color:var(--muted);margin:6px 0 0;line-height:1.55}
+.echo{font-size:14px;padding:8px 12px;border-radius:10px;background:var(--surface-2);color:var(--ink-2);margin-top:8px}
+.echo b{color:var(--ink)}
+.two{display:grid;gap:14px}
+@media (min-width:640px){.two{grid-template-columns:1fr 1fr}}
+
+/* radio/check rows */
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--surface);transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--line-2)}
+.opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.opt input{margin:4px 0 0;flex:none;accent-color:var(--accent);width:17px;height:17px}
+.opt span{flex:1;min-width:0}
+.opt small{display:block;color:var(--muted);font-size:13.5px;line-height:1.5}
+.grp{margin:0 0 14px}
+.grp:last-of-type{margin-bottom:0}
+.grp h3{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 8px;letter-spacing:.02em}
+.ph-empty{color:var(--muted);font-size:15px;padding:18px;border:1px dashed var(--line-2);border-radius:12px;text-align:center}
+.gsel{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.gsel .gt{font-size:15px;margin:0 0 8px}
+.gsel select{width:100%}
+.gsel .gs{margin-top:6px;font-size:13.5px}
+.gs.pass{color:var(--ok)} .gs.fail{color:var(--bad)} .gs.pend{color:var(--muted)}
+
+/* rubric */
+.legend{display:grid;gap:6px;margin:0 0 16px;font-size:13.5px;color:var(--ink-2)}
+@media (min-width:640px){.legend{grid-template-columns:1fr 1fr}}
+.legend div{display:flex;gap:8px;align-items:flex-start}
+.legend i{flex:none;width:10px;height:10px;border-radius:3px;margin-top:6px}
+.dim{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.dim + .dim{margin-top:14px}
+.dh{display:flex;gap:10px;align-items:baseline;justify-content:space-between;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.dh b{font-size:15.5px}
+.dh .w{flex:none;font-size:13.5px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.it{padding:12px 14px}
+.it + .it{border-top:1px solid var(--line)}
+.itq{font-size:15px;line-height:1.5;display:flex;gap:8px}
+.itq .no{flex:none;font-size:12px;font-weight:700;color:var(--muted);background:var(--surface-2);border-radius:6px;padding:1px 6px;height:fit-content;margin-top:2px}
+.itq small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.lv.na{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:620px){.lv,.lv.na{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lv label{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:40px;padding:6px 8px;border:1px solid var(--line-2);border-radius:9px;font-size:13.5px;line-height:1.3;cursor:pointer;background:var(--surface)}
+.lv label:hover{border-color:var(--ink-2)}
+.lv input{position:absolute;opacity:0;pointer-events:none}
+.lv label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.lv label[data-l="0"]:has(input:checked){background:var(--bad-soft);border-color:var(--bad);color:var(--bad);font-weight:700}
+.lv label[data-l="1"]:has(input:checked){background:var(--warn-soft);border-color:var(--warn);color:var(--warn);font-weight:700}
+.lv label[data-l="2"]:has(input:checked){background:var(--pend-soft);border-color:var(--pend);color:var(--pend);font-weight:700}
+.lv label[data-l="3"]:has(input:checked){background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:700}
+.lv label[data-l="na"]:has(input:checked){background:var(--inc-soft);border-color:var(--inc);color:var(--inc);font-weight:700}
+.lg0{background:var(--bad)} .lg1{background:var(--warn)} .lg2{background:var(--pend)} .lg3{background:var(--ok)}
+.qtag{font-size:11.5px;font-weight:600;color:var(--muted);background:var(--surface-2);border-radius:6px;padding:0 6px;margin-left:6px;white-space:nowrap}
+
+/* pills / verdicts */
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap;flex:none}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.p-pass{background:var(--ok-soft);color:var(--ok)}
+.p-fail{background:var(--bad-soft);color:var(--bad)}
+.p-pend{background:var(--inc-soft);color:var(--inc)}
+.p-top{background:var(--accent);color:var(--accent-ink)}
+.p-good{background:var(--ok-soft);color:var(--ok)}
+.p-near{background:var(--warn-soft);color:var(--warn)}
+.p-low{background:var(--bad-soft);color:var(--bad)}
+.p-crit{background:var(--crit);color:var(--crit-ink)}
+.p-gate{background:var(--pend-soft);color:var(--pend)}
+.p-inc{background:var(--inc-soft);color:var(--inc)}
+
+aside#result{position:relative}
+@media (min-width:1000px){aside#result{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+.verdict{border-radius:12px;padding:16px;margin:-4px -4px 16px;border:1px solid transparent}
+.verdict .k{font-size:13px;font-weight:600;opacity:.85}
+.verdict .v{font-size:23px;font-weight:700;line-height:1.3;margin:2px 0 4px}
+.verdict p{margin:0;font-size:14.5px;line-height:1.55;color:var(--ink-2)}
+.verdict p + p{margin-top:6px}
+.v-top{background:var(--accent);color:var(--accent-ink)}
+.v-top p{color:var(--accent-ink);opacity:.92}
+.v-good{background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 25%,transparent)}
+.v-near{background:var(--warn-soft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 25%,transparent)}
+.v-low{background:var(--bad-soft);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 25%,transparent)}
+.v-crit{background:var(--crit);color:var(--crit-ink)}
+.v-crit p{color:var(--crit-ink);opacity:.92}
+.v-gate{background:var(--pend-soft);color:var(--pend);border-color:color-mix(in srgb,var(--pend) 25%,transparent)}
+.v-inc,.v-idle{background:var(--inc-soft);color:var(--inc)}
+
+.sc{border:1px solid var(--line);border-radius:12px;padding:14px}
+.scn{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.scn .l{font-size:13.5px;font-weight:600;color:var(--muted)}
+.scn b{font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.scn b small{font-size:14px;font-weight:600;color:var(--muted)}
+.meter{position:relative;height:10px;border-radius:999px;background:var(--surface-2);margin:12px 0 2px}
+.meter i{display:block;height:100%;border-radius:999px;background:var(--accent);min-width:2px}
+.meter.near i{background:var(--warn)} .meter.low i{background:var(--bad)} .meter.good i{background:var(--ok)}
+.meter .mk{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink-2);opacity:.45}
+.mlab{position:relative;height:18px;font-size:12px;color:var(--muted)}
+.mlab span{position:absolute;white-space:nowrap}
+.mlab .a{transform:translateX(-100%);padding-right:5px}
+.mlab .b{padding-left:5px}
+.dl{display:grid;gap:9px;margin-top:12px}
+.dr{font-size:13.5px}
+.dr .tp{display:flex;justify-content:space-between;gap:8px;color:var(--ink-2)}
+.dr .tp span:last-child{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);white-space:nowrap}
+.dr .bar{height:6px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin-top:3px}
+.dr .bar i{display:block;height:100%;background:var(--accent)}
+.prog{font-size:13px;color:var(--muted);margin-top:10px}
+h3.rh{font-size:15.5px;margin:20px 0 8px}
+ul.gl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.gl li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5}
+ul.gl li .pill{margin-top:1px}
+ul.gl li small{display:block;color:var(--muted);font-size:13px}
+ol.gp{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:g}
+ol.gp li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+ol.gp .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+ol.gp .hd b{font-size:14px;line-height:1.45}
+ol.gp .plus{flex:none;font-size:12.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 9px;white-space:nowrap}
+ol.gp .dm{font-size:12.5px;color:var(--muted);margin-top:2px}
+ol.gp .tp{margin:6px 0 0;color:var(--ink-2);padding-left:10px;border-left:3px solid var(--line-2);font-size:13.5px}
+ul.ql2{margin:0;padding-left:18px;font-size:14px;color:var(--ink-2)}
+ul.ql2 li{margin:4px 0}
+ul.ql2 small{display:block;color:var(--muted);font-size:13px}
+details.box{border:1px solid var(--line);border-radius:12px;margin-top:12px}
+details.box summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.box summary::-webkit-details-marker{display:none}
+details.box summary::after{content:"+";font-size:20px;color:var(--muted);line-height:1}
+details.box[open] summary::after{content:"−"}
+details.box .in{padding:0 14px 12px;font-size:14px;color:var(--ink-2)}
+details.box ol,details.box ul{margin:0;padding-left:20px}
+details.box li{margin:4px 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{border:1px solid var(--line-2);background:var(--surface);border-radius:10px;padding:8px 14px;font-weight:600;font-size:14.5px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{background:var(--accent-hover);color:var(--accent-ink)}
+.disc{font-size:13px;color:var(--muted);margin:14px 0 0;line-height:1.55}
+
+/* reference */
+.annex{margin:0 0 28px}
+.annex h2{font-size:20px;margin:0 0 4px}
+.annex > p{margin:0 0 10px;color:var(--ink-2);font-size:14.5px;max-width:90ch}
+.annex .cond{font-size:14.5px;margin:0 0 12px}
+.annex .cond ul{margin:4px 0 0;padding-left:20px}
+.annex .cond li{margin:2px 0}
+.annex .nt{font-size:13.5px;color:var(--muted);margin:0 0 12px;padding-left:10px;border-left:3px solid var(--line-2)}
+table.ref{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14.5px}
+table.ref th,table.ref td{border-bottom:1px solid var(--line);padding:9px 12px;vertical-align:top;text-align:left}
+table.ref th{background:var(--surface-2);font-size:13.5px;color:var(--ink-2)}
+table.ref td.no{width:56px;font-weight:700;color:var(--muted)}
+table.ref td.w{width:80px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+table.ref tr.dr2 td{background:var(--accent-soft);font-weight:700}
+h2.sec{font-size:20px;margin:28px 0 12px}
+h2.sec:first-child{margin-top:0}
+.cols{display:grid;gap:16px}
+@media (min-width:760px){.cols{grid-template-columns:1fr 1fr}}
+.cols ol,.cols ul{margin:0;padding-left:22px;font-size:14.5px;color:var(--ink-2)}
+.cols li{margin:4px 0}
+.cols h3{margin:0 0 10px;font-size:16px}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:120px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.tl li:last-child{border-bottom:0}
+.tl b{color:var(--accent)}
+.lvls{width:100%;border-collapse:collapse;font-size:14.5px}
+.lvls td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.lvls td:first-child{white-space:nowrap;font-weight:700}
+
+/* mobile result bar */
+.mbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;box-shadow:0 -4px 16px rgba(0,0,0,.06);transform:translateY(0);transition:transform .2s}
+.mbar.off{transform:translateY(110%)}
+.mbar .lb{flex:1;min-width:0;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbar a{flex:none;font-weight:700;text-decoration:none;padding:7px 14px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:14px}
+@media (min-width:1000px){.mbar{display:none}}
+@media (max-width:999px){body{padding-bottom:72px}}
+
+footer{margin:40px 0 0;padding:20px 0 32px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+footer p{margin:4px 0}
+
+@media print{
+  nav.tabs,.acts,.mbar,header .home,#helper{display:none!important}
+  body{background:#fff;padding:0}
+  .card{box-shadow:none;break-inside:auto}
+  .grid{grid-template-columns:1fr}
+  aside#result{position:static;max-height:none;overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="home" href="index.html">← The Siam Times</a>
+    <h1>คัดกรองผลงานก่อนสมัครรางวัลเลิศรัฐ</h1>
+    <p class="lede">ประเมินเบื้องต้นว่าผลงานผ่านคุณสมบัติของประเภทรางวัลที่จะสมัครหรือไม่ และหลักฐานที่มีอยู่น่าจะได้คะแนนถึงระดับดี (80 คะแนน) หรือดีเด่น (90 คะแนน) เพียงใด พร้อมรายการสิ่งที่ควรเสริมก่อนส่งใบสมัคร ครอบคลุมรางวัลบริการภาครัฐและรางวัลการบริหารราชการแบบมีส่วนร่วม</p>
+    <p class="src"><b>เกณฑ์:</b> หลักเกณฑ์และแนวทางการพิจารณารางวัลเลิศรัฐ ประจำปี 2569 ของสำนักงาน ก.พ.ร. ตามที่ใช้ชี้แจงการสมัครรางวัลเลิศรัฐ ประจำปี 2570 <span class="tag">เกณฑ์ปี 2570 อาจปรับเมื่อสำนักงาน ก.พ.ร. ประกาศ</span></p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="ส่วนของหน้า">
+    <button role="tab" id="tab-check" aria-controls="view-check" aria-selected="true">คัดกรองผลงาน</button>
+    <button role="tab" id="tab-ref" aria-controls="view-ref" aria-selected="false">เกณฑ์แต่ละประเภท</button>
+    <button role="tab" id="tab-tips" aria-controls="view-tips" aria-selected="false">ข้อสังเกตและกำหนดการ</button>
+  </nav>
+
+  <!-- ===================== CHECK ===================== -->
+  <section id="view-check" role="tabpanel" aria-labelledby="tab-check">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2 class="step"><span class="n">1</span>ข้อมูลผลงาน</h2>
+          <div class="two">
+            <div class="q">
+              <label class="ql" for="f-name">ชื่อผลงาน</label>
+              <input class="txt" id="f-name" type="text" autocomplete="off" placeholder="เช่น ระบบจัดลำดับความเสี่ยงสถานที่กำจัดขยะ">
+            </div>
+            <div class="q">
+              <label class="ql" for="f-org">หน่วยงาน <span style="font-weight:400;color:var(--muted)">(ไม่บังคับ)</span></label>
+              <input class="txt" id="f-org" type="text" autocomplete="off">
+            </div>
+          </div>
+          <div class="q">
+            <label class="ql" for="f-cycle">รอบการสมัคร</label>
+            <select id="f-cycle"></select>
+            <p class="help">ใช้สิ้นเดือนกุมภาพันธ์ของปีที่สมัคร (ช่วงยื่นผลงานผ่านระบบของสำนักงาน ก.พ.ร.) เป็นวันอ้างอิงในการนับระยะเวลาดำเนินงาน</p>
+          </div>
+          <div class="q">
+            <span class="ql" id="l-start">เริ่มนำผลงานไปใช้จริงเมื่อ</span>
+            <div class="row" role="group" aria-labelledby="l-start">
+              <label class="sr" for="f-sm" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">เดือน</label>
+              <select id="f-sm"></select>
+              <label for="f-sy" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">ปี พ.ศ.</label>
+              <select id="f-sy"></select>
+            </div>
+            <p class="help">กรณีเลื่องลือขยายผล ให้ใส่เดือนและปีที่เริ่มขยายผลหรือพัฒนาต่อยอด ไม่ใช่ปีที่เริ่มผลงานต้นแบบ</p>
+            <div class="echo" id="dur" hidden></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="step"><span class="n">2</span>ประเภทรางวัลที่จะสมัคร</h2>
+          <p class="hint">ผลงานหนึ่งเลือกสมัครได้เพียง 1 ประเภท แต่หน่วยงานส่งได้หลายผลงาน</p>
+          <div id="cats"></div>
+          <details class="box" id="helper">
+            <summary>ไม่แน่ใจว่าควรสมัครประเภทไหน</summary>
+            <div class="in">
+              <ol>
+                <li>นำผลงานที่<b>เคยได้รางวัลบริการภาครัฐ</b>ไปขยายผลหรือต่อยอด → <b>ขยายผลมาตรฐานการบริการ</b></li>
+                <li>นำผลงานที่<b>เคยได้รางวัลการบริหารราชการแบบมีส่วนร่วม</b>ไปขยายผลหรือต่อยอด → <b>เลื่องลือขยายผล</b></li>
+                <li>หัวใจของผลงานคือประชาชนหรือภาคีร่วมออกแบบและร่วมลงมือในภารกิจหลัก จนถึงระดับความร่วมมือ (Collaborate) → <b>สัมฤทธิผลประชาชนมีส่วนร่วม</b> เหมาะกับงานที่เริ่มจากความขัดแย้งกับชุมชน เช่น หลุมฝังกลบ มลพิษจากโรงงาน</li>
+                <li>หัวใจของผลงานคือการเชื่อมหรือแลกเปลี่ยนข้อมูลระหว่าง 2 หน่วยงานขึ้นไป จนประชาชนไม่ต้องขอเอกสารเอง หรือให้บริการแทนกันได้ → <b>บูรณาการข้อมูลในรูปแบบดิจิทัล</b></li>
+                <li>ผลงานตอบ agenda สำคัญของประเทศ (เช่น แก้ปัญหาสิ่งแวดล้อมและพลังงานสะอาด) ใช้ข้อมูลวิเคราะห์ และมีผลกระทบวงกว้าง → <b>ขับเคลื่อนเห็นผล</b></li>
+                <li>วิธีการ กระบวนการ หรือบริการใหม่ที่ดีกว่าเดิมอย่างเห็นได้ชัด → <b>นวัตกรรมการบริการ</b></li>
+              </ol>
+            </div>
+          </details>
+        </div>
+
+        <div class="card">
+          <h2 class="step"><span class="n">3</span>คุณสมบัติเบื้องต้น</h2>
+          <p class="hint">ติ๊กเฉพาะข้อที่ผลงานเข้าเงื่อนไขจริงและมีหลักฐานยืนยัน ถ้าไม่เข้าข้อใดข้อหนึ่ง ผลงานจะไม่ผ่านการพิจารณาไม่ว่าเนื้อหาดีเพียงใด</p>
+          <div id="gates"><div class="ph-empty">เลือกประเภทรางวัลในขั้นที่ 2 ก่อน</div></div>
+        </div>
+
+        <div class="card">
+          <h2 class="step"><span class="n">4</span>ประเมินหลักฐานตามเกณฑ์การให้คะแนน</h2>
+          <p class="hint">สำหรับแต่ละข้อคำถาม เลือกระดับหลักฐานที่มีอยู่จริงในวันนี้ ไม่ใช่สิ่งที่ตั้งใจจะทำ</p>
+          <div class="legend">
+            <div><i class="lg0"></i><span><b>ยังไม่มี</b> · ตอบข้อนี้ไม่ได้ หรือยังไม่มีข้อมูล</span></div>
+            <div><i class="lg1"></i><span><b>มีแต่คำบรรยาย</b> · อธิบายได้ แต่ไม่มีตัวเลขหรือหลักฐาน</span></div>
+            <div><i class="lg2"></i><span><b>มีหลักฐานบางส่วน</b> · มีตัวเลขหรือเอกสารบางส่วน ยังเทียบก่อน–หลังไม่ครบ</span></div>
+            <div><i class="lg3"></i><span><b>หลักฐานครบ</b> · มีตัวเลขเทียบก่อน–หลัง มีที่มา และมีเอกสารแนบ</span></div>
+          </div>
+          <div id="rubric"><div class="ph-empty">เลือกประเภทรางวัลในขั้นที่ 2 เพื่อแสดงเกณฑ์ของประเภทนั้น</div></div>
+        </div>
+
+        <div class="card">
+          <h2 class="step"><span class="n">5</span>ตรวจคุณภาพการเขียนใบสมัคร</h2>
+          <p class="hint">ติ๊กข้อที่ใบสมัครทำได้แล้ว ข้อที่ยังไม่ได้ติ๊กจะแสดงเป็นจุดที่ควรแก้ก่อนส่ง</p>
+          <div class="opts" id="qual"></div>
+        </div>
+      </div>
+
+      <aside id="result" class="card" aria-live="polite" aria-label="ผลการคัดกรอง">
+        <div id="res"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== REFERENCE ===================== -->
+  <section id="view-ref" role="tabpanel" aria-labelledby="tab-ref" hidden>
+    <div id="reftables"></div>
+    <div class="annex">
+      <h2>ประเภทที่ยังไม่มีในเครื่องมือนี้</h2>
+      <p>เอกสารชี้แจงที่ใช้อ้างอิงไม่ได้ให้ตารางเกณฑ์การให้คะแนนของประเภทต่อไปนี้ จึงยังไม่ได้ใส่ไว้ในการคัดกรอง ให้ตรวจคู่มือการสมัครของสำนักงาน ก.พ.ร. โดยตรง</p>
+      <div class="cols">
+        <div class="card"><h3>ยกระดับบริการตอบโจทย์ตรงใจ <span class="tag alt">บริการภาครัฐ</span></h3><p style="margin:0;font-size:14.5px;color:var(--ink-2)">การแก้ปัญหาจาก Pain point ของภาคธุรกิจและภาคประชาชน รวมถึงการดำเนินการตามพระราชบัญญัติการอำนวยความสะดวกในการพิจารณาอนุญาตของทางราชการ</p></div>
+        <div class="card"><h3>เปิดใจใกล้ชิดประชาชน (Open Governance) <span class="tag alt">บริหารแบบมีส่วนร่วม</span></h3><p style="margin:0;font-size:14.5px;color:var(--ink-2)">มอบให้หน่วยงานที่ส่งเสริมและสร้างแรงจูงใจในการพัฒนาระบบราชการระบบเปิด ให้ประชาชนมีส่วนร่วม 2 ระดับ คือ ระดับให้ข้อมูลข่าวสาร (Inform) และระดับปรึกษาหารือ (Consult) สำหรับหน่วยงานที่มีแผนงานหรือโครงการภาพรวมองค์กรสอดคล้องกับภารกิจ</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TIPS ===================== -->
+  <section id="view-tips" role="tabpanel" aria-labelledby="tab-tips" hidden>
+    <h2 class="sec">ระดับรางวัล</h2>
+    <div class="cols">
+      <div class="card"><h3>ระดับดีเด่น (Excellent) · 90 คะแนนขึ้นไป</h3><p style="margin:0;font-size:14.5px;color:var(--ink-2)">ผลการดำเนินการเป็นที่ประจักษ์ชัดเจน ผลสำเร็จโดดเด่นและเป็นที่ยอมรับ และเป็นตัวอย่างหรือแนวปฏิบัติที่ดีให้หน่วยงานอื่นได้</p></div>
+      <div class="card"><h3>ระดับดี (Good) · 80–89 คะแนน</h3><p style="margin:0;font-size:14.5px;color:var(--ink-2)">ใช้ทั้งรางวัลบริการภาครัฐและรางวัลการบริหารราชการแบบมีส่วนร่วม</p></div>
+    </div>
+
+    <h2 class="sec">ระดับการมีส่วนร่วมของประชาชน (IAP2)</h2>
+    <div class="card">
+      <table class="lvls">
+        <tr><td>1. ให้ข้อมูล (Inform)</td><td>แจ้งให้ประชาชนทราบ เช่น ประชุมสาธารณะ ช่องทางสอบถาม</td></tr>
+        <tr><td>2. ปรึกษาหารือ (Consult)</td><td>รับฟังความเห็นของประชาชน เช่น คณะที่ปรึกษา การรับฟังความคิดเห็น</td></tr>
+        <tr><td>3. เข้ามามีบทบาท (Involve)</td><td>ทำงานร่วมกันและนำความเห็นของประชาชนมาพิจารณาในการออกแบบ</td></tr>
+        <tr><td>4. ความร่วมมือ (Collaborate)</td><td>ความเห็นของประชาชนใช้ในการตัดสินใจ ประชาชนร่วมคิด ร่วมสร้าง ร่วมรับผิดชอบ · <b>ขั้นต่ำของประเภทสัมฤทธิผลประชาชนมีส่วนร่วมและเลื่องลือขยายผล</b></td></tr>
+        <tr><td>5. เสริมอำนาจ (Empower)</td><td>หน่วยงานทำตามที่ประชาชนตัดสินใจ</td></tr>
+      </table>
+    </div>
+
+    <h2 class="sec">ข้อสังเกตของผลงานที่ไม่ผ่านการประเมิน</h2>
+    <div class="cols">
+      <div class="card"><h3>รางวัลบริการภาครัฐ</h3><ol>
+        <li>ไม่สามารถแสดงผลผลิต ผลลัพธ์ หรือผลกระทบที่เป็นรูปธรรม ขาดสถิติประกอบที่ทำให้น่าเชื่อถือ</li>
+        <li>นำเสนอเป็นขั้นตอนการศึกษาวิจัย หรือนำเนื้อหาจากงานวิจัยมาโดยไม่ปรับการเขียนให้เหมาะกับการสมัครรางวัล</li>
+        <li>ประเภทนวัตกรรมการบริการ ยังไม่แสดงความเป็นนวัตกรรมเด่นชัด เป็นเพียงการปรับปรุงงานบริการ หรือการนำแอปพลิเคชันพื้นฐาน เช่น LINE หรือ Google Form มาใช้</li>
+        <li>เป็นโครงการนำร่อง หรือดำเนินการไม่ถึง 1 ปี ผลลัพธ์และผลกระทบจึงยังไม่ชัดเจน</li>
+        <li>สิ่งที่อธิบายในใบสมัครรวมถึงผลลัพธ์ ไม่แสดงความเชื่อมโยงว่าส่งผลต่อการแก้ปัญหาที่ระบุไว้ตอนต้นอย่างไร</li>
+      </ol></div>
+      <div class="card"><h3>รางวัลการบริหารราชการแบบมีส่วนร่วม</h3><ol>
+        <li><b>เน้นกิจกรรม</b> นำเสนอเป็นลำดับกิจกรรมมากกว่าอธิบายกระบวนการมีส่วนร่วม</li>
+        <li><b>กระบวนการเดิม</b> ใช้วิธีแก้ปัญหาแบบเดิม ไม่ดึงความโดดเด่นของผลงานออกมา</li>
+        <li><b>กระบวนการไม่ชัดเจน</b> ขาดรายละเอียดของกระบวนการหลักและกระบวนการย่อย</li>
+        <li><b>ผลสำเร็จไม่สอดคล้อง</b> ผลสำเร็จไม่ตอบปัญหาที่ตั้งไว้</li>
+        <li><b>ผลลัพธ์ไม่ชัด</b> ไม่มีผลสำเร็จเชิงสถิติเปรียบเทียบก่อน–หลัง</li>
+        <li><b>ขาดหลักฐาน</b> ไม่มีหลักฐานรองรับความน่าเชื่อถือ</li>
+        <li><b>ขาดความยั่งยืน</b> ไม่แสดงความยั่งยืนของกลุ่มหรือเครือข่าย</li>
+      </ol></div>
+    </div>
+
+    <h2 class="sec">ปัจจัยแห่งความสำเร็จของหน่วยงานที่ได้รับรางวัล</h2>
+    <div class="card"><ol style="margin:0;padding-left:22px;font-size:14.5px;color:var(--ink-2)">
+      <li><b>มุ่งมั่นพัฒนา</b> ผู้บริหารมีนโยบายและแผนชัดเจน และพัฒนาความสามารถของบุคลากร</li>
+      <li><b>โดดเด่น ทันสมัย</b> แสดงให้เห็นว่าผลงานโดดเด่นกว่าการดำเนินงานตามปกติ</li>
+      <li><b>ใส่ใจเทคโนโลยี</b> นำนวัตกรรมและเทคโนโลยีดิจิทัลมาปรับปรุงกระบวนการทำงานหรืองานบริการ</li>
+      <li><b>ผสานความร่วมมือ</b> ทำงานเป็นเครือข่ายกับภาครัฐ เอกชน ประชาสังคม และผู้มีส่วนได้ส่วนเสีย</li>
+      <li><b>มีผลผลิตผลลัพธ์เชิงประจักษ์</b> มีข้อมูลสถิติสนับสนุน</li>
+      <li><b>มี Big Impacts</b> สร้างผลกระทบเชิงบวกที่ตอบปัญหาที่ระบุไว้</li>
+      <li><b>ต้นแบบขยายผล</b> นำไปประยุกต์ใช้หรือเป็นต้นแบบให้หน่วยงานหรือพื้นที่อื่นได้</li>
+    </ol></div>
+
+    <h2 class="sec">กำหนดการโดยประมาณ รอบปี 2570</h2>
+    <div class="card">
+      <ol class="tl">
+        <li><b>ม.ค. 2570</b><span>หน่วยงานภายในส่งข้อเสนอผลงานให้ผู้รับผิดชอบของส่วนราชการ (กำหนดส่งภายในแต่ละหน่วยงานอาจต่างกัน)</span></li>
+        <li><b>ก.พ. 2570</b><span>นำเสนอผู้ทรงคุณวุฒิ และหน่วยงานลงข้อมูลในระบบของสำนักงาน ก.พ.ร.</span></li>
+        <li><b>มิ.ย. 2570</b><span>สำนักงาน ก.พ.ร. ประกาศผลรอบแรก (ประมาณ)</span></li>
+        <li><b>ก.ค. 2570</b><span>ตรวจประเมินในพื้นที่ (Site Visit)</span></li>
+        <li><b>ส.ค. 2570</b><span>ประกาศผลรางวัล</span></li>
+        <li><b>ก.ย. 2570</b><span>มอบรางวัลเลิศรัฐ</span></li>
+      </ol>
+      <p class="disc">ตามเอกสารชี้แจงการสมัครรางวัลเลิศรัฐ ประจำปี 2570 ควรตรวจกำหนดการที่สำนักงาน ก.พ.ร. ประกาศอีกครั้ง</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>ที่มา: หลักเกณฑ์และแนวทางการพิจารณารางวัลเลิศรัฐ ประจำปี 2569 ของสำนักงานคณะกรรมการพัฒนาระบบราชการ (สำนักงาน ก.พ.ร.) ตามเอกสารชี้แจงแนวทางการพัฒนานวัตกรรมและการสมัครรางวัลเลิศรัฐ ประจำปี 2570 (1 ธันวาคม 2569) ตารางเกณฑ์ประเภทนวัตกรรมการบริการในเอกสารดังกล่าวระบุว่าเป็นเกณฑ์ปี 2568</p>
+    <p>คะแนนในเครื่องมือนี้เป็นการประเมินตนเองเพื่อคัดกรองเบื้องต้น ไม่ใช่คะแนนของคณะอนุกรรมการ ข้อมูลที่กรอกเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ถูกส่งออกไปที่ใด · © 2026 The Siam Times</p>
+  </footer>
+</div>
+<div class="mbar" id="mbar"><span class="lb" id="mbar-l">เลือกประเภทรางวัลเพื่อดูผล</span><a href="#result">ดูผล</a></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = x => { const r = Math.round(x * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+
+const MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const CYCLES = [2570, 2571, 2572];
+const FIRST_YEAR = 2555;
+
+/* Evidence levels: f = share of the item's points */
+const LV = [
+  {v:0, t:'ยังไม่มี', f:0},
+  {v:1, t:'มีแต่คำบรรยาย', f:0.4},
+  {v:2, t:'มีหลักฐานบางส่วน', f:0.7},
+  {v:3, t:'หลักฐานครบ', f:1}
+];
+const IAP2 = [
+  {id:'inform', t:'ให้ข้อมูล (Inform)'},
+  {id:'consult', t:'ปรึกษาหารือ (Consult)'},
+  {id:'involve', t:'เข้ามามีบทบาท (Involve)'},
+  {id:'collaborate', t:'ความร่วมมือ (Collaborate)'},
+  {id:'empower', t:'เสริมอำนาจ (Empower)'}
+];
+const AGENDA = [
+  'การใช้ AI/Big Data เพื่อขับเคลื่อนผลลัพธ์ที่มีประสิทธิภาพ (ด้านเศรษฐกิจ)',
+  'การยกระดับระบบสาธารณสุขที่มีประสิทธิภาพ ครอบคลุม และทั่วถึง (ด้านสังคม)',
+  'การแก้ปัญหาความยากจน และเกษตรอัจฉริยะอย่างยั่งยืน (ด้านสังคม)',
+  'การแก้ปัญหาสิ่งแวดล้อมและการส่งเสริมพลังงานสะอาด (ด้านสิ่งแวดล้อม)',
+  'การแก้ปัญหาด้านความมั่นคงและความปลอดภัยของสังคมหรือประเทศ (ด้านความมั่นคง)'
+];
+const GROUPS = {S:'รางวัลบริการภาครัฐ', P:'รางวัลการบริหารราชการแบบมีส่วนร่วม'};
+
+/* ------------------------------------------------------------------ */
+/* Eligibility conditions                                              */
+/* ------------------------------------------------------------------ */
+const GATE = {
+  used:    {type:'check', t:'นำไปใช้จริงแล้ว ไม่ใช่โครงการนำร่องหรือต้นแบบที่ยังอยู่ระหว่างทดลอง'},
+  year:    {type:'year',  t:c => c.grp === 'S' ? 'นำไปใช้จริงและมีผลสำเร็จเป็นรูปธรรมไม่น้อยกว่า 1 ปี'
+                             : c.id === 'effect' ? 'ดำเนินการมาแล้วไม่น้อยกว่า 1 ปี และมีผลสำเร็จเป็นรูปธรรม'
+                             : 'ดำเนินการขยายผลหรือต่อยอดมาแล้วไม่น้อยกว่า 1 ปี ต่อเนื่องจนถึงปัจจุบัน'},
+  neverS:  {type:'check', t:'ผลงานนี้ไม่เคยได้รับรางวัลบริการภาครัฐมาก่อน'},
+  one:     {type:'check', t:'ผลงานนี้สมัครเพียงประเภทรางวัลเดียวในรอบนี้'},
+  protoS:  {type:'award', base:'cycle', max:5, label:'ปีที่ผลงานต้นแบบได้รับรางวัล',
+            t:'ผลงานต้นแบบ (ของหน่วยงานเองหรือหน่วยงานอื่น) เคยได้รับรางวัลบริการภาครัฐระดับดีหรือดีเด่น ย้อนหลังไม่เกิน 5 ปี'},
+  scope80: {type:'check', t:'ขยายผลในหน่วยบริการสาขาหรือพื้นที่ภายใต้สังกัดไม่น้อยกว่าร้อยละ 80 หรือพัฒนาต่อยอดเชิงคุณภาพเพื่อเพิ่มประสิทธิภาพการให้บริการ'},
+  monitor: {type:'check', t:'มีกระบวนการติดตามและประเมินผลเพื่อควบคุมคุณภาพและมาตรฐานการให้บริการ'},
+  agency2: {type:'check', t:'เชื่อมโยงหรือแลกเปลี่ยนข้อมูลผ่านระบบดิจิทัล หรือบูรณาการวิธีการทำงานจนอนุมัติ อนุญาต หรือให้บริการแทนกันได้ ตั้งแต่ 2 หน่วยงานขึ้นไป'},
+  inter:   {type:'check', t:'เป็นการแลกเปลี่ยนระหว่างหน่วยงาน ไม่ใช่การแลกเปลี่ยนภายในองค์กรเดียวกัน'},
+  consent: {type:'check', t:'ไม่มีการเชื่อมโยงข้อมูลส่วนบุคคล หรือมีแต่ได้รับความยินยอม (consent) หรือการร้องขอ (request) จากเจ้าของข้อมูลแล้ว'},
+  sat:     {type:'check', t:'มีการวัดความพึงพอใจของผู้รับบริการ'},
+  agenda:  {type:'agenda', label:'ประเด็นที่ผลงานขับเคลื่อน', t:'เกี่ยวข้องกับการขับเคลื่อนนโยบายรัฐบาลหรือ agenda สำคัญของประเทศ 5 ประเด็น'},
+  notSame: {type:'check', t:'ไม่เป็นรูปแบบเดียวกับผลงานที่หน่วยงานเคยได้รับรางวัลมาแล้ว'},
+  wide:    {type:'check', t:'มีผลสำเร็จที่ส่งผลกระทบต่อกลุ่มเป้าหมายหรือผู้รับบริการในวงกว้าง'},
+  core:    {type:'check', t:'เป็นการดำเนินงานตามบทบาทภารกิจหลัก หรือแผนงาน/โครงการขนาดใหญ่ของหน่วยงาน'},
+  iap2:    {type:'iap2', label:'ระดับการมีส่วนร่วมสูงสุดที่เกิดขึ้นจริง', t:'ระดับการมีส่วนร่วมถึงระดับความร่วมมือ (Collaborate) หรือมากกว่า'},
+  neverP:  {type:'check', t:'ผลงานนี้ไม่เคยได้รับรางวัลสาขาการบริหารราชการแบบมีส่วนร่วมมาก่อน'},
+  protoP:  {type:'award', base:'start', max:3, label:'ปีที่ผลงานต้นแบบได้รับรางวัล',
+            t:'ต้นแบบเคยได้รับรางวัลการบริหารราชการแบบมีส่วนร่วม (สัมฤทธิผลประชาชนมีส่วนร่วม) ระดับดีหรือดีเด่น และเริ่มขยายผลไม่เกิน 3 ปีหลังได้รับรางวัล'},
+  protoP2: {type:'award', base:'start', max:3, label:'ปีที่ผลงานเดิมได้รับรางวัล',
+            t:'ผลงานเดิมเคยได้รับรางวัลประเภทเปิดใจใกล้ชิดประชาชนหรือสัมฤทธิผลประชาชนมีส่วนร่วม ระดับดีหรือดีเด่น และเริ่มพัฒนาต่อยอดไม่เกิน 3 ปีหลังได้รับรางวัล'},
+  areas2:  {type:'check', t:'ขยายผลไม่น้อยกว่า 2 พื้นที่ หรือตามความเหมาะสมเมื่อเทียบกับเป้าหมายและศักยภาพของหน่วยงาน'},
+  orgImpact:{type:'check', t:'สร้างผลกระทบต่อการดำเนินงานตามพันธกิจในระดับองค์กรหรือกรม'}
+};
+
+/* ------------------------------------------------------------------ */
+/* Categories and scoring rubrics                                      */
+/* ------------------------------------------------------------------ */
+const CATS = [
+{id:'innov', grp:'S', name:'นวัตกรรมการบริการ',
+ fit:'วิธีการ กระบวนการ หรือบริการใหม่ที่ดีกว่าเดิมอย่างเห็นได้ชัด ไม่จำเป็นต้องเป็นสิ่งประดิษฐ์',
+ def:'การนำแนวคิด องค์ความรู้ ทักษะ ประสบการณ์ และเทคโนโลยีดิจิทัล มาประยุกต์เพื่อพัฒนาผลงานและการให้บริการของภาครัฐ ให้เกิดรูปแบบ กระบวนการ หรือระบบบริการใหม่ที่ดีกว่าเดิมอย่างเห็นได้ชัด',
+ note:'ผลงานที่เป็นนวัตกรรมไม่จำเป็นต้องเป็นนวัตกรรมผลิตภัณฑ์ (Product Innovation) แต่ต้องทำให้การทำงานหรือการบริการดีขึ้นกว่าเดิมอย่างก้าวกระโดด',
+ gates:['used','year','neverS','one'],
+ dims:[
+  {n:'การวิเคราะห์ปัญหา', w:10, items:[
+   {id:'1', t:'สภาพปัญหา ที่มา และสาเหตุของปัญหา', tip:'ระบุปัญหาด้วยตัวเลข เช่น ระยะเวลารอ จำนวนเรื่องร้องเรียน หรือต้นทุน และสาเหตุที่วิเคราะห์จากข้อมูล'},
+   {id:'2', t:'ขอบเขตและผลกระทบของปัญหาต่อผู้รับบริการ สังคม หรือประเทศ (ระดับพื้นที่ ภูมิภาค หรือประเทศ)', tip:'บอกจำนวนผู้ได้รับผลกระทบและระดับของปัญหา เพื่อให้เห็นว่าปัญหาสำคัญพอ'}]},
+  {n:'แนวทางการแก้ไขปัญหาและการนำไปปฏิบัติ', w:30, items:[
+   {id:'3', t:'หลักการและแนวคิดที่ใช้ออกแบบผลงาน และมีแนวคิด แนวทาง หรือวิธีใหม่ที่ไม่เคยดำเนินการมาก่อน', tip:'ชี้ให้ชัดว่า "ใหม่" ตรงไหน เทียบกับวิธีเดิมหรือของหน่วยงานอื่น และทำไมจึงแก้สาเหตุของปัญหาได้'},
+   {id:'4', t:'การนำผลงานไปสู่การปฏิบัติ: รูปแบบ ความโดดเด่น และการเปรียบเทียบวิธีการบริการก่อนและหลังพัฒนา', tip:'ทำตารางหรือแผนภาพเทียบขั้นตอนบริการก่อน–หลัง (จำนวนขั้นตอน เวลา เอกสาร ค่าใช้จ่าย)'},
+   {id:'5', t:'ยึดประชาชนหรือผู้รับบริการเป็นศูนย์กลาง (Customer Journey ศึกษาความต้องการ ทดสอบก่อนใช้จริง และรับฟังความเห็นมาปรับปรุง)', tip:'แนบหลักฐานการศึกษาความต้องการ ผลทดสอบก่อนใช้จริง และสิ่งที่ปรับตามความเห็นผู้ใช้'},
+   {id:'6', opt:'ไม่ใช่สิ่งประดิษฐ์', t:'กรณีเป็นสิ่งประดิษฐ์ มีการจดสิทธิบัตรหรืออนุสิทธิบัตรหรือไม่', tip:'แนบเลขคำขอหรือเลขสิทธิบัตร/อนุสิทธิบัตร'}]},
+  {n:'ผลผลิตและผลลัพธ์เชิงประจักษ์', w:50, items:[
+   {id:'7', t:'ประเมินผลผลิตและผลลัพธ์ที่สะท้อนความสำเร็จต่อผู้รับบริการ', tip:'ใช้ตัวชี้วัดเดียวกับที่บรรยายปัญหา วัดก่อนและหลังอย่างน้อย 1 ปี พร้อมแหล่งข้อมูล'},
+   {id:'8', t:'ผลกระทบเชิงบวกหรือประโยชน์ต่อสังคมหรือประเทศ ที่แสดงการเปลี่ยนแปลงที่ดีขึ้น', tip:'แปลงผลเป็นประโยชน์ที่จับต้องได้ เช่น เวลาหรือค่าใช้จ่ายที่ประชาชนประหยัดได้ต่อปี พร้อมวิธีคำนวณ'}]},
+  {n:'ความยั่งยืนของโครงการ', w:10, items:[
+   {id:'9', t:'ถ่ายทอดบทเรียนให้หน่วยงานนำไปประยุกต์ใช้ และวางแผนการขยายผล', tip:'ระบุหน่วยงานที่นำไปใช้แล้ว หรือแผนขยายผลที่ระบุว่าใคร ที่ไหน เมื่อไร'},
+   {id:'10', t:'ความสอดคล้องกับเป้าหมายการพัฒนาที่ยั่งยืน (SDGs)', tip:'ระบุเป้าหมายย่อย (target) ของ SDGs ที่เกี่ยวข้องจริง และตัวเลขที่ส่งผลต่อเป้าหมายนั้น'}]}
+ ]},
+{id:'expand', grp:'S', name:'ขยายผลมาตรฐานการบริการ',
+ fit:'นำผลงานที่เคยได้รางวัลบริการภาครัฐ (ระดับดีหรือดีเด่น ภายใน 5 ปี) ไปขยายผลไม่น้อยกว่าร้อยละ 80 ของหน่วยบริการ หรือต่อยอดเชิงคุณภาพ',
+ def:'การนำระบบ แนวทางการปฏิบัติงาน หรือมาตรฐานการปฏิบัติงานในผลงานที่ได้รับรางวัลบริการภาครัฐระดับดีหรือดีเด่น ไปขยายผลในหน่วยบริการสาขาหรือพื้นที่ภายใต้ความรับผิดชอบไม่น้อยกว่าร้อยละ 80 หรือนำไปต่อยอดขยายผลการดำเนินงานในเชิงคุณภาพ',
+ note:'กรณีขยายผลเชิงคุณภาพ ต้องแสดงความแตกต่างที่โดดเด่นอย่างชัดเจน และผลลัพธ์ที่เกิดจากการขยายผลนั้น · หน่วยงานผู้สมัครไม่จำเป็นต้องเป็นหน่วยงานเดียวกับผู้สมัครในปีที่เคยได้รับรางวัล',
+ gates:['used','year','protoS','scope80','monitor','one'],
+ dims:[
+  {n:'กระบวนการจัดการ', w:40, items:[
+   {id:'1', t:'เหตุผล ความจำเป็น ความท้าทาย และความพร้อมในการนำผลงานต้นแบบไปขยายผล', tip:'บอกว่าต้นแบบคืออะไร ได้รางวัลปีไหน และพื้นที่ใหม่ขาดอะไรก่อนขยายผล'},
+   {id:'2', t:'รูปแบบและกระบวนการนำผลงานต้นแบบไปขยายผลในหน่วยบริการสาขาหรือพื้นที่ หรือต่อยอดเชิงคุณภาพ', tip:'แสดงจำนวนหน่วยบริการที่ขยายผลได้เทียบกับทั้งหมด และสิ่งที่ปรับให้เข้ากับแต่ละพื้นที่'},
+   {id:'3', t:'วิธีการ ขั้นตอน และกลไกการติดตามประเมินผล เพื่อควบคุมคุณภาพและมาตรฐานการให้บริการ', tip:'แนบตัวชี้วัดมาตรฐาน รอบการติดตาม และผลตรวจของแต่ละหน่วยบริการ'}]},
+  {n:'ผลผลิตและผลลัพธ์เชิงประจักษ์', w:60, items:[
+   {id:'4', t:'ประเมินผลผลิตที่สะท้อนประโยชน์จากการขยายผลมาตรฐานการบริการ', tip:'วัดผลผลิตของทุกหน่วยบริการที่ขยายผล และเทียบกับต้นแบบ'},
+   {id:'5', t:'ผลลัพธ์ที่สะท้อนประโยชน์ที่ผู้รับบริการได้รับจากการขยายผล', tip:'เทียบผู้รับบริการก่อน–หลังขยายผล เช่น เวลา การเข้าถึง ความพึงพอใจ'},
+   {id:'6', t:'การสร้างความยั่งยืนของการขยายผลมาตรฐานการบริการ', tip:'แสดงว่ามาตรฐานฝังอยู่ในระบบงานปกติแล้ว เช่น คำสั่ง คู่มือ งบประมาณประจำ'}]}
+ ]},
+{id:'digital', grp:'S', name:'บูรณาการข้อมูลในรูปแบบดิจิทัล',
+ fit:'เชื่อมโยงหรือแลกเปลี่ยนข้อมูลผ่านระบบดิจิทัลระหว่าง 2 หน่วยงานขึ้นไป หรือบูรณาการวิธีทำงานจนให้บริการแทนกันได้',
+ def:'การเพิ่มประสิทธิภาพหรือเปลี่ยนแปลงการให้บริการที่เป็นผลจากการทำงานร่วมกัน (Interoperability) ตั้งแต่ 2 หน่วยงานขึ้นไป ในการเชื่อมโยงและแลกเปลี่ยนข้อมูลผ่านระบบดิจิทัล จนผู้รับบริการไม่ต้องไปขอข้อมูลจากหน่วยงานที่เกี่ยวข้องเอง หรือการบูรณาการวิธีการทำงานร่วมกันผ่านระบบดิจิทัล เพื่อให้อนุมัติ อนุญาต หรือให้บริการแทนกันได้',
+ note:'ต้องเป็นการแลกเปลี่ยนระหว่างหน่วยงาน มิใช่ภายในองค์กร · การเชื่อมโยงข้อมูลส่วนบุคคลต้องได้รับความยินยอมหรือการร้องขอจากเจ้าของข้อมูลก่อน',
+ gates:['used','year','neverS','agency2','inter','consent','sat','one'],
+ dims:[
+  {n:'กระบวนการจัดการ', w:40, items:[
+   {id:'1', t:'ความคิดริเริ่มของการบูรณาการข้อมูลเพื่อการบริการ (วิเคราะห์ปัญหาร่วมกับหน่วยงานที่เกี่ยวข้อง)', tip:'แสดงว่าปัญหาที่ประชาชนต้องติดต่อหลายหน่วยงานถูกวิเคราะห์ร่วมกัน มีบันทึกการประชุมหรือบันทึกข้อตกลง'},
+   {id:'2', t:'วิธีการ เทคนิค และลักษณะการเชื่อมโยงข้อมูลระหว่างหน่วยงาน ที่มุ่งผลลัพธ์ต่อประชาชน (สะดวก รวดเร็ว ใช้ง่าย ลดเอกสาร และรักษาความปลอดภัยของข้อมูล)', tip:'แสดงแผนภาพการไหลของข้อมูล จำนวนเอกสารที่ประชาชนไม่ต้องยื่นอีก และมาตรการรักษาความปลอดภัย'},
+   {id:'3', t:'ระบบควบคุม ติดตาม และประเมินผลการบูรณาการเพื่อการบริการ', tip:'แสดงตัวชี้วัดของระบบ เช่น จำนวนธุรกรรม ความพร้อมใช้งาน และรอบการทบทวนร่วมกัน'}]},
+  {n:'ผลผลิตและผลลัพธ์เชิงประจักษ์', w:60, items:[
+   {id:'4', t:'ประเมินผลผลิตที่สะท้อนประโยชน์จากผลงาน', tip:'นับจำนวนธุรกรรมหรือผู้ใช้ผ่านระบบเชื่อมโยงต่อปี เทียบกับก่อนเชื่อมโยง'},
+   {id:'5', t:'ประเมินผลลัพธ์ที่สะท้อนประโยชน์จากผลงาน', tip:'แสดงเวลาและค่าใช้จ่ายที่ประชาชนประหยัดได้ และผลวัดความพึงพอใจ'},
+   {id:'6', t:'การสร้างความยั่งยืนของผลงาน', tip:'แสดงข้อตกลงการใช้ข้อมูลระยะยาว เจ้าภาพดูแลระบบ และงบประมาณบำรุงรักษา'}]}
+ ]},
+{id:'agenda', grp:'S', name:'ขับเคลื่อนเห็นผล',
+ fit:'ตอบ agenda สำคัญของประเทศ 5 ประเด็น ใช้ข้อมูลวิเคราะห์กำหนดนโยบาย และมีผลกระทบวงกว้าง',
+ def:'รางวัลที่มุ่งเน้นการขับเคลื่อนการดำเนินงานให้สอดคล้องกับบริบทของโลก ตอบโจทย์นโยบายรัฐบาลหรือ agenda สำคัญของประเทศ เน้นผลลัพธ์ที่มี Impact และการนำข้อมูลมาวิเคราะห์ (Data Analytics) เพื่อกำหนดนโยบาย',
+ note:'ประเด็นที่ 4 การแก้ปัญหาสิ่งแวดล้อมและการส่งเสริมพลังงานสะอาด ตรงกับภารกิจของหน่วยงานด้านสิ่งแวดล้อมโดยตรง · ใช้น้ำหนักคะแนนตามตารางเกณฑ์ (10/30/50/10)',
+ gates:['used','year','neverS','agenda','notSame','wide','one'],
+ dims:[
+  {n:'การวิเคราะห์ปัญหา', w:10, items:[
+   {id:'1', t:'สภาพปัญหาและที่มา สอดคล้องกับนโยบายรัฐบาล ยุทธศาสตร์ชาติ หรือแผนการปฏิรูปประเทศ (ปัญหาระดับประเทศหรือนานาชาติ)', tip:'อ้างนโยบายหรือแผนระดับชาติที่ปัญหานี้อยู่ พร้อมตัวเลขขนาดของปัญหา'},
+   {id:'2', t:'ขอบเขตหรือผลกระทบของปัญหาต่อผู้รับบริการ สังคม หรือประเทศ', tip:'ระบุจำนวนคน พื้นที่ หรือมูลค่าความเสียหาย พร้อมแหล่งข้อมูล'}]},
+  {n:'แนวทางการแก้ไขปัญหาและการนำไปปฏิบัติ', w:30, items:[
+   {id:'3', t:'การดำเนินงานเพื่อขับเคลื่อนนโยบายรัฐบาลหรือ agenda สำคัญของประเทศ', tip:'อธิบายกลไกขับเคลื่อนและการใช้ข้อมูลวิเคราะห์ในการตัดสินใจ ไม่ใช่รายการกิจกรรม'},
+   {id:'4', t:'ภาคส่วนอื่นเข้ามามีส่วนร่วมในการพัฒนาผลงาน', tip:'ระบุบทบาทของรัฐ ท้องถิ่น เอกชน และประชาชน และสิ่งที่แต่ละฝ่ายลงทุน'}]},
+  {n:'ผลผลิตและผลลัพธ์เชิงประจักษ์', w:50, items:[
+   {id:'5', t:'ประเมินผลผลิตและผลลัพธ์ที่สะท้อนความสำเร็จต่อผู้รับบริการ', tip:'แสดงผลเทียบก่อน–หลัง และอธิบายสัดส่วนของผลลัพธ์เมื่อเทียบกับขนาดปัญหาที่ยกมาตอนต้น'},
+   {id:'6', t:'ผลกระทบเชิงบวกต่อสังคมหรือประเทศ และ Impact ในด้านที่เกี่ยวข้อง', tip:'ระบุวิธีคำนวณ Impact เช่น มูลค่าความเสียหายที่ลดลง หรือก๊าซเรือนกระจกที่ลดได้ และแยกส่วนที่เกิดจากผลงานนี้ออกจากปัจจัยอื่น'}]},
+  {n:'ความยั่งยืนของโครงการ', w:10, items:[
+   {id:'7', t:'ถ่ายทอดบทเรียนให้หน่วยงานนำไปประยุกต์ใช้ และวางแผนการขยายผล', tip:'ระบุหน่วยงานหรือพื้นที่ที่นำไปใช้ต่อ และแผนขยายผลที่มีงบประมาณรองรับ'},
+   {id:'8', t:'ความสอดคล้องกับเป้าหมายการพัฒนาที่ยั่งยืน (SDGs)', tip:'ระบุ SDG target ที่เกี่ยวข้องและตัวเลขที่ส่งผลต่อเป้าหมายนั้น'}]}
+ ]},
+{id:'effect', grp:'P', name:'สัมฤทธิผลประชาชนมีส่วนร่วม',
+ fit:'ประชาชนและภาคีร่วมคิด ร่วมทำ จนถึงระดับความร่วมมือ (Collaborate) ในภารกิจหลัก และเกิดผลกระทบสูงต่อชีวิตความเป็นอยู่',
+ def:'มอบให้หน่วยงานของรัฐที่ส่งเสริมและสนับสนุนให้ประชาชนและเครือข่ายที่เกี่ยวข้องเข้ามามีส่วนร่วมในการบริหารราชการในระดับความร่วมมือ (Collaborate) ซึ่งก่อให้เกิดผลกระทบสูง (High Impact) กับชีวิตความเป็นอยู่ของประชาชน',
+ note:'ส่งได้มากกว่า 1 ผลงาน · แนวคิดที่ใช้อธิบาย: Collaborative Governance และ Co-production (Co-communication, Co-design, Co-assess, Co-advisor)',
+ gates:['used','year','core','iap2','neverP'],
+ dims:[
+  {n:'ความสำคัญของปัญหาและความสามารถองค์กร', w:5, items:[
+   {id:'1', t:'วิเคราะห์ปัญหาและที่มา และวัตถุประสงค์หรือเป้าหมายในการดำเนินงาน', tip:'ระบุความสำคัญของปัญหาและเป้าหมายที่วัดได้'},
+   {id:'2', t:'ขอบเขตของปัญหากับประชาชนหรือกลุ่มในพื้นที่ และระบุผู้มีส่วนได้ส่วนเสียที่ได้รับผลกระทบอย่างชัดเจน', tip:'ทำแผนผังผู้มีส่วนได้ส่วนเสียให้ครบทุกกลุ่ม รวมถึงฝ่ายที่เคยคัดค้าน'},
+   {id:'3', t:'กำหนดแผนงานหรือนโยบายและถ่ายทอดสู่ผู้ปฏิบัติ รวมถึงนโยบายส่งเสริมการรวมกลุ่มหรือเครือข่ายในวิสัยทัศน์ พันธกิจ ยุทธศาสตร์ หรือค่านิยมองค์กร', tip:'อ้างเอกสารนโยบาย แผนปฏิบัติราชการ หรือค่านิยมที่รองรับการมีส่วนร่วม'}]},
+  {n:'กระบวนการมีส่วนร่วม', w:35, items:[
+   {id:'4.1', t:'รูปแบบกระบวนการสร้างการมีส่วนร่วม ตั้งแต่ Inform, Consult, Involve จนถึง Collaborate', tip:'แสดงหลักฐานแต่ละระดับ โดยเฉพาะสิ่งที่ประชาชนร่วมตัดสินใจหรือร่วมออกแบบจริง เช่น บันทึกการประชุม ระเบียบกลุ่มที่ร่างเอง'},
+   {id:'4.2', t:'บทบาทของภาคส่วนอื่นในการขับเคลื่อนการดำเนินการ', tip:'ทำตารางบทบาทรัฐ ท้องถิ่น เอกชน และประชาชน และสิ่งที่แต่ละฝ่ายสมทบ (เงิน แรงงาน ทรัพยากร)'},
+   {id:'4.3', t:'วิธีการหรือกลไกสำคัญในการสร้างความร่วมมือเชิงบูรณาการของทุกภาคส่วน', tip:'อธิบายกลไกที่ทำให้ร่วมมือต่อเนื่อง เช่น คณะกรรมการกลุ่ม กองทุน กติกาการใช้ร่วมกัน'},
+   {id:'4.4', t:'นำนวัตกรรมหรือเทคโนโลยีมาใช้ในผลงานและการสร้างการมีส่วนร่วม', tip:'ระบุเทคโนโลยีที่ใช้และบทบาทต่อการมีส่วนร่วม เช่น ระบบติดตามข้อมูลที่ชุมชนเข้าถึงได้'}]},
+  {n:'ผลผลิต ผลลัพธ์ และผลกระทบ', w:50, items:[
+   {id:'5.1', t:'ผลผลิตจากการสร้างการมีส่วนร่วม ชัดเจนเชิงสถิติ สอดคล้องกับปัญหา เปรียบเทียบก่อน–หลังได้', tip:'นับผลผลิตเป็นตัวเลข เช่น จำนวนครัวเรือน กลุ่ม เครือข่าย และเทียบก่อน–หลัง'},
+   {id:'5.2', t:'ผลลัพธ์นำไปสู่การเปลี่ยนแปลงอย่างมีนัยสำคัญในระดับองค์กร กรม จังหวัด หรือประเทศ เปรียบเทียบก่อน–หลังได้', tip:'แสดงตัวเลขผลลัพธ์ที่ตอบปัญหาเดิมพร้อมค่าก่อนดำเนินการ เช่น เรื่องร้องเรียนลดจากกี่เรื่องเหลือกี่เรื่อง'},
+   {id:'5.3', t:'ผลกระทบจากการสร้างการมีส่วนร่วม ชัดเจนเชิงสถิติ เปรียบเทียบก่อน–หลังได้', tip:'แสดงผลกระทบด้านเศรษฐกิจ สังคม หรือสิ่งแวดล้อมที่วัดได้ พร้อมวิธีคำนวณ'}]},
+  {n:'ความยั่งยืน', w:10, items:[
+   {id:'6', t:'ได้รับการสนับสนุนหรือระดมทรัพยากรจากภาคส่วนอื่น จนดำเนินโครงการต่อได้ด้วยตนเอง', tip:'แสดงแหล่งทุนต่อเนื่อง เช่น กองทุน แผนพัฒนาท้องถิ่น และแผนรองรับเมื่อทรัพยากรหลักลดลง'},
+   {id:'7', t:'ถ่ายทอดบทเรียนและผลการดำเนินการให้หน่วยงานอื่นนำไปเป็นต้นแบบหรือขยายผล', tip:'ระบุหน่วยงานหรือพื้นที่ที่มาศึกษาดูงานหรือนำไปใช้ พร้อมหลักฐาน'}]}
+ ]},
+{id:'spreadArea', grp:'P', name:'เลื่องลือขยายผล · ขยายผลเชิงพื้นที่',
+ fit:'นำต้นแบบที่เคยได้รางวัลสัมฤทธิผลประชาชนมีส่วนร่วมไปขยายผลอย่างน้อย 2 พื้นที่',
+ def:'มอบให้หน่วยงานของรัฐที่นำต้นแบบ (Best Practice) จากผลงานที่เคยได้รับรางวัลสัมฤทธิผลประชาชนมีส่วนร่วม ไปขยายผลไม่น้อยกว่า 2 พื้นที่ หรือตามความเหมาะสมเทียบกับเป้าหมายและศักยภาพของหน่วยงาน และเกิดความสำเร็จเทียบเคียงต้นแบบหรือมากกว่า',
+ note:'หน่วยงานที่เคยได้รับรางวัลประเภทประสิทธิผลเครือข่าย สามารถส่งสมัครได้ · เครื่องมือที่ใช้ได้: เวทีเรียนรู้ข้ามพื้นที่ Coaching ถ่ายทอดองค์ความรู้ Toolkit และ Learning Platform',
+ gates:['used','year','protoP','areas2','iap2','orgImpact'],
+ dims:[
+  {n:'ความสำคัญในการขยายผลและความสามารถองค์กร', w:10, items:[
+   {id:'1', t:'ความสำคัญ ที่มา เหตุผล และประโยชน์ของการนำต้นแบบที่เคยได้รับรางวัลมาขยายผลเชิงพื้นที่', tip:'อธิบายว่าพื้นที่เป้าหมายมีปัญหาแบบเดียวกับต้นแบบอย่างไร'},
+   {id:'2', t:'ต้นแบบและความสำเร็จของผลงานที่เคยได้รับรางวัล (ที่มา วัตถุประสงค์ ขั้นตอนการมีส่วนร่วม Model ผลผลิต ผลลัพธ์ และปัจจัยความสำเร็จ)', tip:'สรุปต้นแบบให้กระชับ และระบุปัจจัยความสำเร็จที่ต้องคงไว้เมื่อขยายผล'}]},
+  {n:'กระบวนการขยายผลโดยใช้กระบวนการมีส่วนร่วม', w:40, items:[
+   {id:'3', t:'กลไกหรือวิธีการสร้างการมีส่วนร่วมในแต่ละพื้นที่ บทบาทภาคส่วนต่าง ๆ และการนำนวัตกรรมหรือเทคโนโลยีมาใช้ (เทียบความเหมือนและความต่างจากต้นแบบ)', tip:'ทำตารางเทียบแต่ละพื้นที่กับต้นแบบ: บริบท สิ่งที่ปรับ และระดับการมีส่วนร่วม'},
+   {id:'4', t:'ปัญหา อุปสรรค และการแก้ไขในการขยายผล (อธิบายแยกแต่ละพื้นที่)', tip:'เขียนอุปสรรคจริงของแต่ละพื้นที่และวิธีแก้'}]},
+  {n:'ผลผลิต ผลลัพธ์ และผลกระทบ', w:40, items:[
+   {id:'5.1', t:'ผลผลิตสำคัญจากการขยายผลเชิงพื้นที่ มีข้อมูลเชิงสถิติ เปรียบเทียบก่อน–หลัง (ทุกพื้นที่)', tip:'แสดงตัวเลขผลผลิตแยกรายพื้นที่ให้ครบทุกพื้นที่'},
+   {id:'5.2', t:'ผลลัพธ์จากการขยายผลเชิงพื้นที่ เปรียบเทียบก่อน–หลัง (ทุกพื้นที่)', tip:'แสดงผลลัพธ์แยกรายพื้นที่ และเทียบกับผลของต้นแบบ'},
+   {id:'5.3', t:'ผลกระทบที่ก่อให้เกิดการเปลี่ยนแปลงอย่างมีนัยสำคัญในระดับกรม จังหวัด หรือประเทศ', tip:'รวมผลกระทบทุกพื้นที่เป็นภาพระดับกรมหรือจังหวัด พร้อมตัวเลขสนับสนุน'}]},
+  {n:'ความยั่งยืน', w:10, items:[
+   {id:'6', t:'แนวทางพัฒนาให้เกิดการขยายผลมากขึ้น รวมถึงนโยบาย การบูรณาการ ข้อตกลง หรือคำมั่นของหน่วยงานภายในและภายนอก', tip:'แนบนโยบายหรือบันทึกข้อตกลงที่รองรับการขยายผลรอบต่อไป'},
+   {id:'7', t:'ถ่ายทอดบทเรียนเป็นต้นแบบให้หน่วยงานภายในหรือภายนอก และระบุหน่วยงานที่นำต้นแบบไปใช้', tip:'ระบุชื่อหน่วยงานที่นำไปใช้จริง'}]}
+ ]},
+{id:'spreadDev', grp:'P', name:'เลื่องลือขยายผล · พัฒนาต่อยอดอย่างยั่งยืน',
+ fit:'พัฒนาต่อยอดผลงานที่เคยได้รางวัลเปิดใจใกล้ชิดประชาชนหรือสัมฤทธิผลประชาชนมีส่วนร่วม',
+ def:'มอบให้หน่วยงานของรัฐที่พัฒนาต่อยอดจากผลงานที่เคยได้รับรางวัลประเภทเปิดใจใกล้ชิดประชาชน หรือประเภทสัมฤทธิผลประชาชนมีส่วนร่วม แล้วเกิดการเปลี่ยนแปลงหรือการพัฒนาที่มีนัยสำคัญ มีผลกระทบสูง (High Impacts)',
+ note:'หน่วยงานที่เคยได้รับรางวัลประเภทประสิทธิผลเครือข่าย สามารถส่งสมัครได้',
+ gates:['used','year','protoP2','iap2','orgImpact'],
+ dims:[
+  {n:'ความสำคัญในการขยายผลและความสามารถองค์กร', w:10, items:[
+   {id:'1', t:'ความเป็นมาหรือความสำคัญของปัญหาที่ทำให้ต้องพัฒนาต่อยอด ตามพันธกิจหลักหรือภารกิจสำคัญ', tip:'อธิบายช่องว่างที่ผลงานเดิมยังแก้ไม่ได้ และเหตุที่ต้องต่อยอด'},
+   {id:'2', t:'กลุ่มเป้าหมาย ขอบเขต และผลกระทบที่เกิดจากการพัฒนาต่อยอด (ระบุกลุ่มเป้าหมายและจำนวน)', tip:'ระบุจำนวนกลุ่มเป้าหมายเดิมและที่เพิ่มขึ้นจากการต่อยอด'},
+   {id:'3', t:'กำหนดนโยบาย แผนปฏิบัติการ (Roadmap) และวิธีสร้างแรงจูงใจในการบูรณาการความร่วมมือเพื่อพัฒนาต่อยอด', tip:'แนบ Roadmap และกลไกจูงใจ เช่น การยกย่อง งบสมทบ'}]},
+  {n:'กระบวนการพัฒนาต่อยอดอย่างยั่งยืน', w:40, items:[
+   {id:'4', t:'กระบวนการหรือวิธีการต่อยอดที่แสดงการพัฒนา หรือนำบทเรียนจากผลงานที่เคยได้รับรางวัลมาปรับให้ดีขึ้น', tip:'เทียบกับผลงานเดิม: ทำอะไรเพิ่ม ปรับอะไร เพราะบทเรียนข้อใด'},
+   {id:'5', t:'ปัญหา อุปสรรคในการดำเนินการ และแนวทางแก้ไขในการพัฒนาต่อยอด', tip:'ระบุอุปสรรคจริงและวิธีแก้'}]},
+  {n:'ผลผลิต ผลลัพธ์ และผลกระทบ', w:40, items:[
+   {id:'6.1', t:'ผลผลิตสำคัญจากการพัฒนาต่อยอดและตัวชี้วัดความสำเร็จ เปรียบเทียบก่อน–หลัง', tip:'เทียบผลผลิตของผลงานใหม่กับผลงานเดิมที่เคยได้รางวัล'},
+   {id:'6.2', t:'ผลลัพธ์จากการพัฒนาต่อยอดที่นำไปสู่การเปลี่ยนแปลงอย่างมีนัยสำคัญในแต่ละพื้นที่', tip:'แสดงตัวเลขผลลัพธ์รายพื้นที่พร้อมตัวอย่าง'},
+   {id:'6.3', t:'ผลกระทบต่อการดำเนินงานตามพันธกิจขององค์กร กรม หรือจังหวัด', tip:'เชื่อมผลลัพธ์กับตัวชี้วัดตามพันธกิจของหน่วยงาน'}]},
+  {n:'ความยั่งยืน', w:10, items:[
+   {id:'7', t:'ถ่ายทอดบทเรียนและผลการดำเนินการ เป็นต้นแบบให้หน่วยงานภายในหรือภายนอก', tip:'ระบุหน่วยงานที่นำไปใช้'},
+   {id:'8', t:'แนวทางส่งเสริมและพัฒนาต่อยอดเพื่อให้เกิดความยั่งยืน', tip:'แสดงแผนระยะต่อไปและแหล่งทรัพยากรที่ยั่งยืน'}]}
+ ]}
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+
+/* ------------------------------------------------------------------ */
+/* Writing-quality checks. src: kpr = observation published by OPDC,   */
+/* extra = additional advice of this tool                              */
+/* ------------------------------------------------------------------ */
+const QUAL = [
+  {id:'chain', src:'kpr', t:'เล่าเป็นเรื่องเดียวกันตลอดเล่ม ผลลัพธ์ที่รายงานตอบปัญหาที่ระบุไว้ตอนต้นโดยตรง', why:'ผลงานที่ไม่ผ่านมักไม่แสดงว่าผลลัพธ์ช่วยแก้ปัญหาที่ระบุตอนต้นอย่างไร'},
+  {id:'process', src:'kpr', t:'อธิบายกระบวนการและกลไก ไม่ได้เขียนเป็นลำดับกิจกรรม', why:'การนำเสนอเป็นลำดับกิจกรรมเป็นข้อสังเกตที่พบบ่อยของผลงานที่ไม่ผ่าน'},
+  {id:'rewrite', src:'kpr', t:'เขียนใหม่ให้เหมาะกับใบสมัคร ไม่ได้ยกเนื้อหาจากรายงานวิจัยหรือรายงานประจำปีมาทั้งก้อน', why:'การนำขั้นตอนการศึกษาวิจัยมาโดยไม่ปรับการเขียนเป็นเหตุให้ไม่ผ่าน'},
+  {id:'baseline', src:'kpr', t:'มีค่าก่อนดำเนินการ (baseline) ของตัวชี้วัดหลัก จึงเทียบก่อน–หลังได้', why:'มิติผลผลิตและผลลัพธ์มีน้ำหนัก 40–60 คะแนน และเกณฑ์ให้เปรียบเทียบก่อน–หลัง'},
+  {id:'beyond', src:'kpr', t:'ชี้ให้เห็นว่าโดดเด่นกว่าการดำเนินงานตามปกติหรือวิธีเดิม', why:'การใช้กระบวนการแบบเดิมโดยไม่ดึงความโดดเด่นออกมาเป็นเหตุให้ไม่ผ่าน'},
+  {id:'evidence', src:'kpr', t:'มีหลักฐานแนบ เช่น ภาพ บันทึกการประชุม ข้อมูลจากระบบ ผลสำรวจ', why:'การขาดหลักฐานรองรับทำให้ผลงานขาดความน่าเชื่อถือ'},
+  {id:'basicApp', src:'kpr', only:['innov','digital'], t:'ความใหม่ของผลงานไม่ได้มาจากการใช้แอปพลิเคชันพื้นฐาน (เช่น LINE หรือ Google Form) เพียงอย่างเดียว', why:'ผลงานที่เป็นเพียงการปรับปรุงงานบริการหรือใช้แอปพื้นฐานมักถูกมองว่ายังไม่ใช่นวัตกรรม'},
+  {id:'stake', src:'kpr', grp:'P', t:'วิเคราะห์ผู้มีส่วนได้ส่วนเสียครบทุกกลุ่ม รวมถึงฝ่ายที่เคยคัดค้าน', why:'เป็นข้อแนะนำของสำนักงาน ก.พ.ร. สำหรับรางวัลการบริหารราชการแบบมีส่วนร่วม'},
+  {id:'selfrun', src:'kpr', grp:'P', t:'แสดงว่ากลุ่มหรือเครือข่ายดำเนินการต่อได้เองเมื่อหน่วยงานของรัฐถอยออก', why:'การไม่แสดงความยั่งยืนของกลุ่มหรือเครือข่ายเป็นข้อสังเกตของผลงานที่ไม่ผ่าน'},
+  {id:'source', src:'extra', t:'ตัวเลขทุกตัวมีที่มาหรือวิธีคำนวณ และตรงกันทุกหน้า ทั้งในเนื้อหา ตาราง และแผนภูมิ', why:'ตัวเลขที่ขัดกันเองทำให้กรรมการสงสัยความน่าเชื่อถือของทั้งเล่ม'},
+  {id:'attrib', src:'extra', t:'อธิบายได้ว่าผลที่เกิดขึ้นมาจากผลงานนี้ ไม่ใช่จากปัจจัยอื่นหรือการดำเนินงานของหน่วยงานอื่น', why:'ตัวเลขระดับประเทศที่ไม่แยกส่วนของผลงานออกมามักถูกตั้งคำถาม'},
+  {id:'scale', src:'extra', t:'อธิบายสัดส่วนของผลลัพธ์เมื่อเทียบกับขนาดปัญหาที่ยกมาตอนต้น', why:'เปิดด้วยปัญหาขนาดใหญ่แต่ผลลัพธ์แก้ได้ส่วนน้อยโดยไม่อธิบาย จะดูเหมือนอ้างเกินจริง'},
+  {id:'risk', src:'extra', t:'ระบุความเสี่ยงต่อความยั่งยืนและแผนรองรับ เช่น ทรัพยากรหลักลดลง งบประมาณหมด หรือผู้สนับสนุนถอนตัว', why:'มิติความยั่งยืนมักถูกถามว่าผลงานยังอยู่ได้หรือไม่เมื่อเงื่อนไขเปลี่ยน'}
+];
+const qualFor = cat => QUAL.filter(q => (!q.only || (cat && q.only.includes(cat))) && (!q.grp || (cat && CAT[cat].grp === q.grp)));
+
+/* ------------------------------------------------------------------ */
+/* State (draft kept in this browser only)                             */
+/* ------------------------------------------------------------------ */
+const KEY = 'lertrathCheck.v1';
+const blank = () => ({name:'', org:'', cycle:CYCLES[0], sm:0, sy:0, cat:'', gates:{}, ans:{}, qual:{}});
+let S = blank();
+try {
+  const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (d && typeof d === 'object'){
+    S = Object.assign(blank(), d);
+    ['gates','ans','qual'].forEach(k => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; });
+    if (!CYCLES.includes(+S.cycle)) S.cycle = CYCLES[0];
+    if (S.cat && !CAT[S.cat]) S.cat = '';
+  }
+} catch (e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const gs = () => (S.gates[S.cat] = S.gates[S.cat] || {});
+const as = () => (S.ans[S.cat] = S.ans[S.cat] || {});
+
+/* ------------------------------------------------------------------ */
+/* Step 1 inputs                                                       */
+/* ------------------------------------------------------------------ */
+function buildStep1(){
+  $('#f-name').value = S.name; $('#f-org').value = S.org;
+  $('#f-cycle').innerHTML = CYCLES.map(y => `<option value="${y}"${y === +S.cycle ? ' selected' : ''}>ปี ${y} · ยื่นผ่านระบบภายในเดือนกุมภาพันธ์ ${y}</option>`).join('');
+  $('#f-sm').innerHTML = `<option value="0">เดือน</option>` + MONTHS.map((m, i) => `<option value="${i + 1}"${i + 1 === +S.sm ? ' selected' : ''}>${m}</option>`).join('');
+  buildYears();
+}
+function buildYears(){
+  let h = `<option value="0">ปี พ.ศ.</option>`;
+  for (let y = +S.cycle; y >= FIRST_YEAR; y--) h += `<option value="${y}"${y === +S.sy ? ' selected' : ''}>${y}</option>`;
+  $('#f-sy').innerHTML = h;
+  if (+S.sy > +S.cycle) S.sy = 0;
+}
+function months(){
+  if (!+S.sm || !+S.sy) return null;
+  return (+S.cycle * 12 + 2) - (+S.sy * 12 + (+S.sm - 1)); /* start of month → end of February */
+}
+const dur = m => { const y = Math.floor(m / 12), r = m % 12; return [y ? y + ' ปี' : '', r ? r + ' เดือน' : ''].filter(Boolean).join(' ') || '0 เดือน'; };
+function renderDur(){
+  const m = months(), el = $('#dur');
+  if (m === null){ el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = m <= 0 ? `ณ สิ้นเดือนกุมภาพันธ์ ${S.cycle} ผลงานยังไม่เริ่มใช้จริง`
+    : `ณ สิ้นเดือนกุมภาพันธ์ ${S.cycle} ใช้งานจริงมาแล้วประมาณ <b>${dur(m)}</b>` + (m < 12 ? ' · ยังไม่ครบ 1 ปี' : m < 14 ? ' · เฉียดเกณฑ์ ควรตรวจกำหนดส่งภายในของหน่วยงานด้วย' : '');
+}
+
+/* ------------------------------------------------------------------ */
+/* Step 2–5 rendering                                                  */
+/* ------------------------------------------------------------------ */
+function buildCats(){
+  $('#cats').innerHTML = Object.entries(GROUPS).map(([g, gname]) =>
+    `<div class="grp"><h3>${gname}</h3><div class="opts">` +
+    CATS.filter(c => c.grp === g).map(c =>
+      `<label class="opt"><input type="radio" name="cat" value="${c.id}"${S.cat === c.id ? ' checked' : ''}><span>${c.name}<small>${c.fit}</small></span></label>`).join('') +
+    `</div></div>`).join('');
+}
+function gateText(c, id){ const t = GATE[id].t; return typeof t === 'function' ? t(c) : t; }
+function renderGates(){
+  const c = CAT[S.cat], box = $('#gates');
+  if (!c){ box.innerHTML = `<div class="ph-empty">เลือกประเภทรางวัลในขั้นที่ 2 ก่อน</div>`; return; }
+  const st = gs();
+  box.innerHTML = `<div class="opts">` + c.gates.map(id => {
+    const g = GATE[id], t = gateText(c, id);
+    if (g.type === 'check')
+      return `<label class="opt"><input type="checkbox" data-gate="${id}"${st[id] ? ' checked' : ''}><span>${t}</span></label>`;
+    if (g.type === 'year')
+      return `<div class="gsel"><p class="gt">${t}</p><div class="gs" data-gs="${id}"></div></div>`;
+    let opts = '';
+    if (g.type === 'award'){
+      opts = `<option value="">— ${g.label} —</option>`;
+      for (let y = +S.cycle - 1; y >= +S.cycle - 10; y--) opts += `<option value="${y}"${+st[id] === y ? ' selected' : ''}>${y}</option>`;
+    } else if (g.type === 'iap2'){
+      opts = `<option value="">— ${g.label} —</option>` + IAP2.map((x, i) => `<option value="${x.id}"${st[id] === x.id ? ' selected' : ''}>${i + 1}. ${x.t}</option>`).join('');
+    } else if (g.type === 'agenda'){
+      opts = `<option value="">— ${g.label} —</option>` + AGENDA.map((a, i) => `<option value="${i + 1}"${+st[id] === i + 1 ? ' selected' : ''}>${i + 1}) ${a}</option>`).join('')
+        + `<option value="none"${st[id] === 'none' ? ' selected' : ''}>ไม่ตรงกับประเด็นใด</option>`;
+    }
+    return `<div class="gsel"><p class="gt">${t}</p><select data-gate="${id}" aria-label="${esc(g.label)}">${opts}</select><div class="gs" data-gs="${id}"></div></div>`;
+  }).join('') + `</div>` + (c.note ? `<p class="help" style="margin-top:12px">${c.note}</p>` : '');
+}
+function renderGateStatus(gl){
+  gl.forEach(g => {
+    const el = document.querySelector(`[data-gs="${g.id}"]`);
+    if (el){ el.className = 'gs ' + g.status; el.textContent = g.note || ''; }
+  });
+}
+function renderRubric(){
+  const c = CAT[S.cat], box = $('#rubric');
+  if (!c){ box.innerHTML = `<div class="ph-empty">เลือกประเภทรางวัลในขั้นที่ 2 เพื่อแสดงเกณฑ์ของประเภทนั้น</div>`; return; }
+  const a = as();
+  box.innerHTML = c.dims.map((d, di) =>
+    `<div class="dim"><div class="dh"><b>มิติที่ ${di + 1} · ${d.n}</b><span class="w">${d.w} คะแนน</span></div>` +
+    d.items.map(it => {
+      const nm = `lv-${c.id}-${it.id}`;
+      const cur = a[it.id];
+      const btns = LV.map(l => `<label data-l="${l.v}"><input type="radio" name="${nm}" value="${l.v}" data-item="${it.id}"${cur === l.v ? ' checked' : ''}><span>${l.t}</span></label>`).join('')
+        + (it.opt ? `<label data-l="na"><input type="radio" name="${nm}" value="na" data-item="${it.id}"${cur === 'na' ? ' checked' : ''}><span>${it.opt}</span></label>` : '');
+      return `<div class="it" id="it-${c.id}-${it.id.replace('.', '_')}"><div class="itq"><span class="no">${it.id}</span><span>${it.t}<small>หลักฐานที่ช่วยได้: ${it.tip}</small></span></div>`
+        + `<div class="lv${it.opt ? ' na' : ''}" role="radiogroup" aria-label="ระดับหลักฐาน ข้อ ${it.id}">${btns}</div></div>`;
+    }).join('') + `</div>`).join('');
+}
+function renderQual(){
+  $('#qual').innerHTML = qualFor(S.cat).map(q =>
+    `<label class="opt"><input type="checkbox" data-qual="${q.id}"${S.qual[q.id] ? ' checked' : ''}><span>${q.t}<span class="qtag">${q.src === 'kpr' ? 'ข้อสังเกต ก.พ.ร.' : 'ข้อแนะนำเพิ่มเติม'}</span><small>${q.why}</small></span></label>`).join('');
+}
+
+/* ------------------------------------------------------------------ */
+/* Evaluation                                                          */
+/* ------------------------------------------------------------------ */
+function evalGate(c, id){
+  const g = GATE[id], st = gs(), out = {id, t:gateText(c, id), status:'pend', note:''};
+  if (g.type === 'check'){ out.status = st[id] ? 'pass' : 'pend'; if (!st[id]) out.note = 'ยังไม่ได้ยืนยัน'; }
+  else if (g.type === 'year'){
+    const m = months();
+    if (m === null){ out.note = 'ระบุเดือนและปีที่เริ่มใช้จริงในขั้นที่ 1'; }
+    else if (m <= 0){ out.status = 'fail'; out.note = `ยังไม่เริ่มใช้จริง ณ สิ้นเดือนกุมภาพันธ์ ${S.cycle}`; }
+    else if (m < 12){ out.status = 'fail'; out.note = `ใช้งานจริงประมาณ ${dur(m)} ณ สิ้นเดือนกุมภาพันธ์ ${S.cycle} ยังไม่ครบ 1 ปี`; }
+    else { out.status = 'pass'; out.note = `ใช้งานจริงประมาณ ${dur(m)} ณ สิ้นเดือนกุมภาพันธ์ ${S.cycle}` + (m < 14 ? ' · เฉียดเกณฑ์' : ''); }
+  }
+  else if (g.type === 'award'){
+    const y = +st[id] || 0;
+    if (!y) out.note = 'เลือก' + g.label;
+    else if (g.base === 'cycle'){
+      const d = +S.cycle - y;
+      if (d > g.max){ out.status = 'fail'; out.note = `ได้รับรางวัลปี ${y} ย้อนหลัง ${d} ปี เกิน ${g.max} ปี`; }
+      else { out.status = 'pass'; out.note = `ได้รับรางวัลปี ${y} ย้อนหลัง ${d} ปี`; }
+    } else {
+      if (!+S.sy) out.note = 'ระบุปีที่เริ่มขยายผลหรือต่อยอดในขั้นที่ 1';
+      else {
+        const d = +S.sy - y;
+        if (d < 0){ out.status = 'fail'; out.note = `ปีที่เริ่มขยายผล (${S.sy}) อยู่ก่อนปีที่ได้รับรางวัล (${y}) ตรวจปีอีกครั้ง`; }
+        else if (d > g.max){ out.status = 'fail'; out.note = `เริ่มขยายผลปี ${S.sy} หลังได้รับรางวัล ${d} ปี เกิน ${g.max} ปี`; }
+        else { out.status = 'pass'; out.note = d === 0 ? `ได้รับรางวัลปี ${y} และเริ่มขยายผลในปีเดียวกัน` : `ได้รับรางวัลปี ${y} และเริ่มขยายผลหลังจากนั้น ${d} ปี`; }
+      }
+    }
+  }
+  else if (g.type === 'iap2'){
+    const i = IAP2.findIndex(x => x.id === st[id]);
+    if (i < 0) out.note = 'เลือก' + g.label;
+    else if (i < 3){ out.status = 'fail'; out.note = `ระดับสูงสุดคือ${IAP2[i].t} ยังไม่ถึงระดับความร่วมมือ (Collaborate)`; }
+    else { out.status = 'pass'; out.note = 'ระดับ' + IAP2[i].t; }
+  }
+  else if (g.type === 'agenda'){
+    const v = st[id];
+    if (!v) out.note = 'เลือก' + g.label;
+    else if (v === 'none'){ out.status = 'fail'; out.note = 'ไม่ตรงกับ agenda ใด พิจารณาประเภทนวัตกรรมการบริการแทน'; }
+    else { out.status = 'pass'; out.note = 'ประเด็นที่ ' + v + ' ' + AGENDA[+v - 1]; }
+  }
+  return out;
+}
+function scoreOf(c){
+  const a = as(), dims = [], gaps = [];
+  let total = 0, answered = 0, count = 0;
+  c.dims.forEach((d, di) => {
+    const app = d.items.filter(it => a[it.id] !== 'na');
+    const per = app.length ? d.w / app.length : 0;
+    let s = 0;
+    d.items.forEach(it => {
+      count++;
+      const v = a[it.id];
+      if (v === 'na'){ answered++; return; }
+      if (v === undefined || v === null || v === ''){ gaps.push({it, di, d, gain:per, v:null}); return; }
+      answered++;
+      const f = LV[v].f;
+      s += per * f;
+      if (f < 1) gaps.push({it, di, d, gain:per * (1 - f), v});
+    });
+    dims.push({n:d.n, w:d.w, s});
+    total += s;
+  });
+  gaps.sort((x, y) => y.gain - x.gain);
+  return {total, dims, gaps, answered, count};
+}
+const BAND = {
+  crit:{cls:'crit', pill:'ไม่ผ่านคุณสมบัติ', title:'ยังไม่ผ่านคุณสมบัติเบื้องต้น'},
+  gate:{cls:'gate', pill:'รอยืนยันคุณสมบัติ', title:'ยังยืนยันคุณสมบัติไม่ครบ'},
+  inc: {cls:'inc', pill:'ประเมินไม่ครบ', title:'ประเมินหลักฐานยังไม่ครบ'},
+  top: {cls:'top', pill:'มีลุ้นดีเด่น', title:'มีโอกาสลุ้นระดับดีเด่น'},
+  good:{cls:'good', pill:'มีลุ้นระดับดี', title:'มีโอกาสลุ้นระดับดี'},
+  near:{cls:'near', pill:'ใกล้เกณฑ์', title:'ใกล้เกณฑ์ ต้องเสริมหลักฐานก่อนส่ง'},
+  low: {cls:'low', pill:'ยังไม่พร้อม', title:'ยังไม่พร้อมส่งในรอบนี้'}
+};
+const bandOf = s => s >= 90 ? 'top' : s >= 80 ? 'good' : s >= 65 ? 'near' : 'low';
+function evaluate(){
+  const c = CAT[S.cat];
+  if (!c) return null;
+  const gl = c.gates.map(id => evalGate(c, id));
+  const sc = scoreOf(c);
+  const qs = qualFor(S.cat), qMiss = qs.filter(q => !S.qual[q.id]);
+  const fails = gl.filter(g => g.status === 'fail'), pends = gl.filter(g => g.status === 'pend');
+  const complete = sc.answered === sc.count;
+  const sb = bandOf(sc.total);
+  const key = fails.length ? 'crit' : pends.length ? 'gate' : !complete ? 'inc' : sb;
+  return {c, gl, sc, qs, qMiss, fails, pends, complete, sb, key};
+}
+
+/* ------------------------------------------------------------------ */
+/* Result                                                              */
+/* ------------------------------------------------------------------ */
+const resEl = $('#res');
+function renderResult(){
+  const r = evaluate(), mbar = $('#mbar-l');
+  if (!r){
+    resEl.innerHTML = `<div class="verdict v-idle"><div class="k">ผลการคัดกรองเบื้องต้น</div><div class="v">รอเลือกประเภทรางวัล</div><p>เลือกประเภทรางวัลในขั้นที่ 2 แล้วยืนยันคุณสมบัติและประเมินหลักฐานตามเกณฑ์ ผลจะแสดงทันที</p></div>`
+      + `<details class="box" open><summary>วิธีใช้</summary><div class="in"><ol>`
+      + `<li>ขั้นที่ 3 ตรวจว่าผลงานเข้าเงื่อนไขของประเภทนั้นหรือไม่ ไม่ผ่านข้อใดข้อหนึ่งก็ไม่ได้รางวัล</li>`
+      + `<li>ขั้นที่ 4 ให้ระดับหลักฐานของแต่ละข้อคำถาม ระบบคำนวณคะแนนตามน้ำหนักของมิติ แล้วเทียบกับเกณฑ์ระดับดี (80) และดีเด่น (90)</li>`
+      + `<li>ผลจะจัดลำดับข้อที่ได้คะแนนเพิ่มมากที่สุดเมื่อเสริมหลักฐาน เพื่อใช้วางแผนก่อนส่ง</li>`
+      + `<li>ข้อมูลถูกบันทึกเป็นแบบร่างในเบราว์เซอร์นี้ เปิดหน้านี้อีกครั้งก็ยังอยู่</li></ol></div></details>`;
+    mbar.textContent = 'เลือกประเภทรางวัลเพื่อดูผล';
+    return;
+  }
+  const {c, gl, sc, qs, qMiss, fails, pends, complete, sb, key} = r;
+  const m = BAND[key], s = sc.total;
+  let desc = '';
+  if (key === 'crit') desc = `ผลงานไม่เข้าเงื่อนไข ${fails.length} ข้อของประเภท${c.name} ควรพิจารณาประเภทอื่นหรือรอรอบถัดไป`;
+  else if (key === 'gate') desc = `ยังไม่ได้ยืนยันเงื่อนไข ${pends.length} ข้อในขั้นที่ 3 ถ้าไม่เข้าเงื่อนไขข้อใดข้อหนึ่ง ผลงานจะไม่ผ่านการพิจารณา`;
+  else if (key === 'inc') desc = `ประเมินแล้ว ${sc.answered} จาก ${sc.count} ข้อ คะแนนจากข้อที่ประเมินแล้ว ${fmt(s)} (ข้อที่ยังไม่ประเมินนับเป็น 0)`;
+  else if (key === 'top') desc = 'คะแนนประเมินตนเองตั้งแต่ 90 ขึ้นไป หลักฐานส่วนใหญ่ครบ ควรให้ผู้ที่ไม่ได้ร่วมทำผลงานช่วยประเมินซ้ำก่อนส่ง';
+  else if (key === 'good') desc = `คะแนนประเมินตนเองอยู่ในช่วงระดับดี (80–89) ขาดอีก ${fmt(90 - s)} คะแนนถึงระดับดีเด่น`;
+  else if (key === 'near') desc = `ขาดอีก ${fmt(80 - s)} คะแนนถึงระดับดี ข้อที่ได้คะแนนเพิ่มมากที่สุดอยู่ในรายการด้านล่าง`;
+  else desc = 'คะแนนประเมินตนเองต่ำกว่า 65 ควรเก็บข้อมูลผลลัพธ์เพิ่มอีกระยะ หรือพิจารณาประเภทอื่น แล้วส่งในรอบถัดไป';
+  let h = `<div class="verdict v-${m.cls}"><div class="k">ผลการคัดกรอง · ${c.name}</div><div class="v">${m.title}</div><p>${desc}</p>`;
+  if (['top','good','near'].includes(key) && qMiss.length)
+    h += `<p>ยังมีจุดที่ควรแก้ด้านการเขียน ${qMiss.length} ข้อ ซึ่งมักทำให้คะแนนจริงต่ำกว่าที่ประเมินไว้</p>`;
+  h += `</div>`;
+
+  /* score card */
+  const mcls = complete ? sb : 'low';
+  h += `<div class="sc"><div class="scn"><span class="l">คะแนนประเมินตนเอง${complete ? '' : ' (ยังไม่ครบ)'}</span><b>${fmt(s)}<small> / 100</small></b></div>`
+    + `<div class="meter ${mcls}"><i style="width:${Math.max(0, Math.min(100, s))}%"></i><span class="mk" style="left:80%"></span><span class="mk" style="left:90%"></span></div>`
+    + `<div class="mlab"><span class="a" style="left:80%">ดี 80</span><span class="b" style="left:90%">ดีเด่น 90</span></div>`
+    + `<div class="dl">` + sc.dims.map((d, i) => `<div class="dr"><div class="tp"><span>มิติที่ ${i + 1} · ${d.n}</span><span>${fmt(d.s)} / ${d.w}</span></div><div class="bar"><i style="width:${d.w ? d.s / d.w * 100 : 0}%"></i></div></div>`).join('') + `</div>`
+    + `<div class="prog">ประเมินแล้ว ${sc.answered} จาก ${sc.count} ข้อ · ตรวจการเขียนผ่าน ${qs.length - qMiss.length} จาก ${qs.length} ข้อ</div></div>`;
+
+  /* eligibility */
+  const pl = {pass:['p-pass','ผ่าน'], fail:['p-fail','ไม่ผ่าน'], pend:['p-pend','รอยืนยัน']};
+  h += `<h3 class="rh">คุณสมบัติเบื้องต้น</h3><ul class="gl">` + gl.map(g =>
+    `<li><span class="pill ${pl[g.status][0]}">${pl[g.status][1]}</span><span>${g.t}${g.note && g.status !== 'pend' || (g.status === 'pend' && GATE[g.id].type !== 'check') ? `<small>${esc(g.note)}</small>` : ''}</span></li>`).join('') + `</ul>`;
+
+  /* gaps */
+  const top = sc.gaps.filter(g => g.gain > 0.05).slice(0, 5);
+  if (top.length){
+    h += `<h3 class="rh">สิ่งที่ควรเสริมก่อนส่ง</h3><ol class="gp">` + top.map(g =>
+      `<li><div class="hd"><b>ข้อ ${g.it.id} ${g.it.t}</b><span class="plus">+${fmt(g.gain)}</span></div>`
+      + `<div class="dm">มิติที่ ${g.di + 1} · ${g.d.n} · ${g.v === null ? 'ยังไม่ได้ประเมิน' : 'ตอนนี้: ' + LV[g.v].t}</div>`
+      + `<p class="tp">${g.it.tip}</p></li>`).join('') + `</ol>`
+      + `<p class="disc" style="margin-top:8px">ตัวเลข + คือคะแนนที่จะเพิ่มขึ้นหากยกระดับข้อนั้นเป็น "หลักฐานครบ"</p>`;
+  }
+
+  /* writing */
+  if (qMiss.length){
+    const ql = `<ul class="ql2">` + qMiss.map(q => `<li>${q.t}<small>${q.why}</small></li>`).join('') + `</ul>`;
+    h += qMiss.length <= 3 ? `<h3 class="rh">การเขียนที่ควรแก้</h3>` + ql
+      : `<details class="box"><summary>การเขียนที่ควรแก้ ${qMiss.length} ข้อ</summary><div class="in">${ql}</div></details>`;
+  }
+
+  h += `<div class="acts"><button type="button" class="btn pri" id="copy">คัดลอกผล</button><button type="button" class="btn" id="print">พิมพ์</button><button type="button" class="btn" id="reset">เริ่มใหม่</button></div>`;
+  h += `<p class="disc">ผลนี้เป็นการประเมินตนเองเพื่อคัดกรองเบื้องต้น คะแนนจริงขึ้นกับการพิจารณาของคณะอนุกรรมการ และผลงานที่แข่งขันในปีเดียวกัน การประเมินตนเองมักสูงกว่าคะแนนจริง ควรให้ผู้ที่ไม่ได้ร่วมทำผลงานช่วยประเมินซ้ำ</p>`;
+  resEl.innerHTML = h;
+  $('#copy').addEventListener('click', () => copySummary(r));
+  $('#print').addEventListener('click', () => window.print());
+  $('#reset').addEventListener('click', reset);
+  mbar.innerHTML = `<span class="pill p-${m.cls}">${m.pill}</span> ${complete && !fails.length ? fmt(s) + ' คะแนน · ' : ''}${esc(c.name)}`;
+}
+
+function copySummary(r){
+  const {c, gl, sc, qMiss, key} = r;
+  const L = [];
+  L.push('ผลคัดกรองผลงานก่อนสมัครรางวัลเลิศรัฐ');
+  if (S.name) L.push('ผลงาน: ' + S.name);
+  if (S.org) L.push('หน่วยงาน: ' + S.org);
+  L.push(`ประเภท: ${GROUPS[c.grp]} · ${c.name}`, `รอบการสมัคร: ปี ${S.cycle}`);
+  L.push('ผล: ' + BAND[key].title);
+  L.push(`คะแนนประเมินตนเอง: ${fmt(sc.total)} / 100 (ประเมินแล้ว ${sc.answered} จาก ${sc.count} ข้อ)`);
+  sc.dims.forEach((d, i) => L.push(`  มิติที่ ${i + 1} ${d.n}: ${fmt(d.s)} / ${d.w}`));
+  L.push('', 'คุณสมบัติเบื้องต้น:');
+  gl.forEach(g => L.push(`  [${g.status === 'pass' ? 'ผ่าน' : g.status === 'fail' ? 'ไม่ผ่าน' : 'รอยืนยัน'}] ${g.t}${g.note ? ' — ' + g.note : ''}`));
+  const top = sc.gaps.filter(g => g.gain > 0.05).slice(0, 5);
+  if (top.length){
+    L.push('', 'สิ่งที่ควรเสริมก่อนส่ง:');
+    top.forEach(g => L.push(`  • ข้อ ${g.it.id} (+${fmt(g.gain)}) ${g.it.tip}`));
+  }
+  if (qMiss.length){
+    L.push('', 'การเขียนที่ควรแก้:');
+    qMiss.forEach(q => L.push('  • ' + q.t));
+  }
+  L.push('', 'อ้างอิง: หลักเกณฑ์และแนวทางการพิจารณารางวัลเลิศรัฐ ประจำปี 2569 ของสำนักงาน ก.พ.ร.');
+  L.push('ประเมินเมื่อ ' + new Date().toLocaleString('th-TH') + ' — เป็นการประเมินตนเอง ไม่ใช่คะแนนของคณะอนุกรรมการ');
+  const text = L.join('\n'), btn = $('#copy');
+  const done = ok => { btn.textContent = ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่สำเร็จ'; setTimeout(() => { if (btn.isConnected) btn.textContent = 'คัดลอกผล'; }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => done(true), () => done(fallbackCopy(text)));
+  else done(fallbackCopy(text));
+}
+function fallbackCopy(text){
+  const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); return ok;
+}
+function reset(){
+  if (!confirm('ล้างข้อมูลที่กรอกทั้งหมดของผลงานนี้?')) return;
+  S = blank();
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  buildStep1(); buildCats(); renderCatDeps(); update();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ------------------------------------------------------------------ */
+/* Wiring                                                              */
+/* ------------------------------------------------------------------ */
+function renderCatDeps(){ renderGates(); renderRubric(); renderQual(); }
+function update(){
+  renderDur();
+  const r = evaluate();
+  if (r) renderGateStatus(r.gl);
+  renderResult();
+  save();
+}
+$('#f-name').addEventListener('input', e => { S.name = e.target.value; update(); });
+$('#f-org').addEventListener('input', e => { S.org = e.target.value; update(); });
+$('#f-cycle').addEventListener('change', e => { S.cycle = +e.target.value; buildYears(); renderGates(); update(); });
+$('#f-sm').addEventListener('change', e => { S.sm = +e.target.value; update(); });
+$('#f-sy').addEventListener('change', e => { S.sy = +e.target.value; update(); });
+$('#view-check').addEventListener('change', e => {
+  const t = e.target;
+  if (t.name === 'cat'){ S.cat = t.value; renderCatDeps(); update(); return; }
+  if (t.dataset.gate){ gs()[t.dataset.gate] = t.type === 'checkbox' ? t.checked : t.value; update(); return; }
+  if (t.dataset.item){ as()[t.dataset.item] = t.value === 'na' ? 'na' : +t.value; update(); return; }
+  if (t.dataset.qual){ S.qual[t.dataset.qual] = t.checked; update(); }
+});
+
+/* Tabs */
+const tabs = [...document.querySelectorAll('nav.tabs button')];
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); $('#' + x.getAttribute('aria-controls')).hidden = !on; });
+  $('#mbar').classList.toggle('off', t.id !== 'tab-check');
+}));
+
+/* Reference tab */
+function buildRef(){
+  $('#reftables').innerHTML = CATS.map(c =>
+    `<div class="annex"><h2>${c.name} <span class="tag">${GROUPS[c.grp]}</span></h2><p>${c.def}</p>`
+    + `<div class="cond"><b>เงื่อนไข</b><ul>${c.gates.map(id => `<li>${gateText(c, id)}</li>`).join('')}</ul></div>`
+    + (c.note ? `<p class="nt">${c.note}</p>` : '')
+    + `<table class="ref"><thead><tr><th>ข้อ</th><th>ข้อคำถาม</th><th style="text-align:right">คะแนน</th></tr></thead><tbody>`
+    + c.dims.map((d, i) => `<tr class="dr2"><td colspan="2">มิติที่ ${i + 1} ${d.n}</td><td class="w">${d.w}</td></tr>`
+      + d.items.map(it => `<tr><td class="no">${it.id}</td><td colspan="2">${it.t}</td></tr>`).join('')).join('')
+    + `<tr class="dr2"><td colspan="2">คะแนนเต็ม</td><td class="w">100</td></tr></tbody></table></div>`).join('');
+}
+
+/* Hide the mobile bar while the result card is on screen */
+if ('IntersectionObserver' in window){
+  const mb = $('#mbar');
+  new IntersectionObserver(es => es.forEach(e => mb.classList.toggle('off', e.isIntersecting || $('#view-check').hidden)), {threshold:0.15}).observe($('#result'));
+}
+
+buildStep1();
+buildCats();
+renderCatDeps();
+buildRef();
+update();
+})();
+</script>
+</body>
+</html>
