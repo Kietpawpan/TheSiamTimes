@@ -25,8 +25,8 @@
     --on-accent: #FFFFFF;
     --today: #E39B2D;
     --on-today: #241500;
-    --past: #E2E4E8;
-    --past-hover: #D9DCE1;
+    --grey: #E2E4E8;
+    --grey-hover: #D9DCE1;
     --danger: #B3261E;
     --c-green: #1E7A3C;
     --c-blue: #1F57C3;
@@ -73,9 +73,9 @@
          display: flex; flex-direction: column; align-items: stretch; gap: 3px; cursor: pointer; }
   .day:hover { background: var(--hover); }
   .day.out { background: var(--bg-alt); color: var(--muted); }
-  /* Days that have already gone by are shaded grey */
-  .day.past { background: var(--past); }
-  .day.past:hover { background: var(--past-hover); }
+  /* Grey days: already gone by, Saturday/Sunday, or a day with an event named "วันหยุด" (holiday) */
+  .day.past, .day.off { background: var(--grey); }
+  .day.past:hover, .day.off:hover { background: var(--grey-hover); }
   .num { font-size: .9rem; font-weight: 500; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
   .day.today .num { background: var(--today); color: var(--on-today); font-weight: 600; }
 
@@ -296,6 +296,7 @@
   const COLOR_OK = new Set(COLORS.map(c => c[0]));
   const colorClass = e => 'c-' + (e && COLOR_OK.has(e.color) ? e.color : 'black');
   const nameOf = e => (e.emoji ? e.emoji + ' ' : '') + e.event;
+  const isHoliday = e => String(e.event || '').includes('วันหยุด'); // events with this word grey out their days
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
   function rangeLabel(a, b) {
@@ -505,6 +506,8 @@
         if (parseKey(key).getMonth() !== state.m) cls.push('out');
         if (key === today) cls.push('today');
         else if (key < today) cls.push('past');
+        const dow = parseKey(key).getDay();
+        if (dow === 0 || dow === 6 || list.some(isHoliday)) cls.push('off');
         const label = longDate(key) + (list.length ? ', ' + plural(list.length, 'event') : '');
 
         html += `<div class="${cls.join(' ')}" role="button" tabindex="0" data-date="${key}" aria-label="${esc(label)}">
