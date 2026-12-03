@@ -256,6 +256,9 @@ figcaption { font-size: 14px; color: var(--ink-2); margin-top: 6px; }
 .members li.head { grid-column: 1 / -1; }
 .members .n { font-weight: 600; font-size: 15px; display: block; }
 .members .p { font-size: 13px; color: var(--ink-2); }
+.es .es-h { font-size: 19px; margin: 0 0 10px; }
+.es .es-item h4 { font-size: 16px; margin: 0 0 4px; color: var(--brand-2); }
+.es .es-item p { margin: 0 0 10px; }
 
 /* Operations */
 .ops-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0 8px; }
@@ -872,6 +875,10 @@ footer.site .row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: 
     var dmBody = dm ? (dm.body || dm.paragraphs || []) : [];
     var hasDM = dmBody.length > 0;
     if (hasDM) sections.splice(1, 0, { id: 'message', label: 'สารผู้อำนวยการ' });
+    var ES = data.executiveSummary;
+    if (ES) sections.splice(hasDM ? 2 : 1, 0, { id: 'summary', label: 'บทสรุปผู้บริหาร' });
+    var CR = data.credits || [];
+    if (CR.length) sections.push({ id: 'credits', label: 'คณะผู้จัดทำ' });
     var toc = document.getElementById('toc');
     toc.innerHTML = '';
     sections.forEach(function (s) { toc.appendChild(h('a', { href: '#' + s.id, 'data-sec': s.id }, s.label)); });
@@ -890,6 +897,7 @@ footer.site .row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: 
         h('h1', null, M.title),
         h('div', { class: 'org' }, M.organization),
         h('div', { class: 'sub' }, 'พื้นที่รับผิดชอบ “' + M.region + '” · ' + M.provinces.join(' · ')),
+        M.period ? h('div', { class: 'sub' }, 'ปีงบประมาณ พ.ศ. ' + M.fiscalYear + ' (' + M.period + ')') : null,
         h('div', { class: 'hero-stats' }, hl.map(function (x) {
           return h('div', { class: 'hero-stat' }, h('div', null, h('span', { class: 'v' }, x.v), x.u ? h('span', { class: 'u' }, x.u) : null), h('div', { class: 'l' }, x.l));
         })))));
@@ -926,6 +934,27 @@ footer.site .row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: 
             h('div', { class: 'n' }, '(' + dm.name + ')'),
             h('div', null, dm.position),
             dm.date ? h('div', null, dm.date) : null))));
+    }
+
+    // ----- executive summary -----
+    if (ES) {
+      var es = section('summary', null, 'บทสรุปผู้บริหาร');
+      var esCard = h('div', { class: 'card stack es' }, h('p', null, ES.intro));
+      if (ES.figures && ES.figures.length) esCard.appendChild(renderStats(ES.figures));
+      (ES.sections || []).forEach(function (sec) {
+        esCard.appendChild(h('div', null, h('h3', { class: 'es-h' }, sec.title),
+          (sec.items || []).map(function (it) {
+            return h('div', { class: 'es-item' }, it.heading ? h('h4', null, it.heading) : null, h('p', null, it.text));
+          })));
+      });
+      if (ES.challenges && ES.challenges.length) {
+        esCard.appendChild(h('div', null, h('h3', { class: 'es-h' }, ES.challengesTitle || 'ประเด็นท้าทายและทิศทางการดำเนินงาน'),
+          h('ul', { class: 'dm-list arrow' }, ES.challenges.map(function (it) {
+            return h('li', null, h('span', { class: 'ic', 'aria-hidden': 'true' }, '→'), h('span', null, it));
+          })),
+          ES.outlook ? h('p', null, ES.outlook) : null));
+      }
+      es.appendChild(esCard);
     }
 
     // ----- profile -----
@@ -1165,6 +1194,17 @@ footer.site .row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: 
         countEl.textContent = q ? 'พบ ' + shown + ' จาก ' + nProjects + ' โครงการ/กิจกรรม' : nProjects + ' โครงการ/กิจกรรม';
       }, 120);
     });
+
+    // ----- credits -----
+    if (CR.length) {
+      var cr = section('credits', null, 'คณะผู้จัดทำ');
+      cr.appendChild(h('div', { class: 'card stack' }, CR.map(function (g) {
+        return h('div', null, h('h4', null, g.role),
+          h('ul', { class: 'members' }, g.people.map(function (m) {
+            return h('li', null, h('span', { class: 'n' }, m.name), h('span', { class: 'p' }, m.position));
+          })));
+      })));
+    }
 
     // ----- footer -----
     app.appendChild(h('footer', { class: 'site' }, h('div', { class: 'wrap' },
