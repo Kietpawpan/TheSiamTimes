@@ -596,6 +596,12 @@
                         <option value="max" selected>สถานีที่ค่าสูงสุด</option>
                         <option value="mean">ค่าเฉลี่ยทุกสถานี</option>
                     </select>
+                    <label for="pm25ScaleSelect">เกณฑ์สี:</label>
+                    <select id="pm25ScaleSelect" title="เลือกเกณฑ์ที่ใช้แบ่งระดับและระบายสีค่า PM2.5 (ข้อมูลยังเป็นของสถานี คพ. เหมือนเดิม)">
+                        <option value="pcd" selected>คพ. (ประเทศไทย)</option>
+                        <option value="epa">U.S. EPA (AQI ฉบับปี 2024)</option>
+                        <option value="who">WHO 2021 (ค่าแนวทาง 24 ชม.)</option>
+                    </select>
                     <button type="button" id="pm25RefreshBtn">🔄 รีเฟรช</button>
                     <label id="pm25BkkLabel" style="display: flex; align-items: center; gap: 5px; cursor: pointer; flex-basis: 100%; font-size: 13px; color: #475569;">
                         <input type="checkbox" id="pm25IncludeBkk" style="width: 16px; height: 16px; accent-color: #4a148c; margin: 0;">
@@ -612,7 +618,7 @@
                             <th class="rank">อันดับ</th>
                             <th>จังหวัด</th>
                             <th class="num">PM2.5<span class="pm25-sub" style="color:#e9d5ff;">มคก./ลบ.ม. (เฉลี่ย 24 ชม.)</span></th>
-                            <th>ระดับคุณภาพอากาศ</th>
+                            <th id="pm25LevelHeader">ระดับคุณภาพอากาศ</th>
                             <th class="num">สถานี</th>
                             <th class="num" id="pm25HotspotHeader">🔥 จุดความร้อน</th>
                         </tr>
@@ -621,10 +627,7 @@
                 </table>
             </div>
             <div class="pm25-note" id="pm25Missing"></div>
-            <div class="pm25-note">
-                ที่มา: สถานีตรวจวัดคุณภาพอากาศ กรมควบคุมมลพิษ (Air4Thai) · เกณฑ์สีตามดัชนีคุณภาพอากาศของ คพ. ·
-                มาตรฐาน PM2.5 เฉลี่ย 24 ชม. ไม่เกิน 37.5 มคก./ลบ.ม. · คลิกแถวเพื่อซูมไปที่จังหวัด
-            </div>
+            <div class="pm25-note" id="pm25SourceNote"></div>
         </div>
 
         <!-- อัตราการระบายอากาศและสภาพอากาศรายจังหวัด (แสดงเมื่อเปิดตัวเลือก) -->
@@ -859,15 +862,74 @@
         // ============================================================================
         // PM2.5 จากสถานีตรวจวัดคุณภาพอากาศ กรมควบคุมมลพิษ (Air4Thai)
         // ============================================================================
-        // เกณฑ์สีตามดัชนีคุณภาพอากาศของ คพ. (มคก./ลบ.ม.)
-        const PM25_LEVELS = [
-            { max: 15.0,     color: '#3BCCFF', text: '#0f172a', range: '0 - 15.0',    label: 'ดีมาก' },
-            { max: 25.0,     color: '#92D050', text: '#0f172a', range: '15.1 - 25.0', label: 'ดี' },
-            { max: 37.5,     color: '#FFFF00', text: '#0f172a', range: '25.1 - 37.5', label: 'ปานกลาง' },
-            { max: 75.0,     color: '#FFA200', text: '#0f172a', range: '37.6 - 75.0', label: 'เริ่มมีผลกระทบต่อสุขภาพ' },
-            { max: Infinity, color: '#F04646', text: '#ffffff', range: '75.1 ขึ้นไป',  label: 'มีผลกระทบต่อสุขภาพ' }
-        ];
-        const PM25_STANDARD = 37.5;          // มาตรฐานเฉลี่ย 24 ชม.
+        // เกณฑ์แบ่งระดับ/สีค่า PM2.5 (มคก./ลบ.ม. เฉลี่ย 24 ชม.) เลือกได้ 3 แบบ ข้อมูลยังเป็นของสถานี คพ. เหมือนกันทุกแบบ
+        // - คพ.: เกณฑ์ทางการของไทย (ค่าเริ่มต้น)
+        // - U.S. EPA: จุดแบ่งระดับ AQI สำหรับ PM2.5 ฉบับปรับปรุงปี 2024 (40 CFR Part 58 Appendix G) สีตามที่ EPA กำหนด
+        //   EPA ตัดทศนิยมเหลือ 1 ตำแหน่งก่อนแบ่งระดับ (truncate) ไม่ใช่ปัดเศษ
+        // - WHO: ค่าแนวทางคุณภาพอากาศปี 2021 ค่าเฉลี่ย 24 ชม. (AQG 15) และเป้าหมายระหว่างกาล IT-4 ถึง IT-1
+        //   WHO ไม่ได้กำหนดสีหรือคำเตือนสุขภาพ สีชุดนี้กำหนดขึ้นเองเพื่อการแสดงผล
+        // alertFrom = ระดับแรก (index) ที่นับว่า "เกิน" ในบรรทัดสรุปและคำอธิบายสัญลักษณ์
+        const PM25_SCALES = {
+            pcd: {
+                name: 'คพ.',
+                full: 'ดัชนีคุณภาพอากาศของกรมควบคุมมลพิษ',
+                header: 'ระดับคุณภาพอากาศ (คพ.)',
+                levels: [
+                    { max: 15.0,     color: '#3BCCFF', text: '#0f172a', range: '0 - 15.0',    label: 'ดีมาก' },
+                    { max: 25.0,     color: '#92D050', text: '#0f172a', range: '15.1 - 25.0', label: 'ดี' },
+                    { max: 37.5,     color: '#FFFF00', text: '#0f172a', range: '25.1 - 37.5', label: 'ปานกลาง' },
+                    { max: 75.0,     color: '#FFA200', text: '#0f172a', range: '37.6 - 75.0', label: 'เริ่มมีผลกระทบต่อสุขภาพ' },
+                    { max: Infinity, color: '#F04646', text: '#ffffff', range: '75.1 ขึ้นไป',  label: 'มีผลกระทบต่อสุขภาพ' }
+                ],
+                alertFrom: 3,
+                alertText: 'เกินมาตรฐาน (> 37.5)',
+                alertShort: 'เกินมาตรฐาน',
+                note: 'เกณฑ์สีตามดัชนีคุณภาพอากาศของ คพ. · มาตรฐาน PM2.5 เฉลี่ย 24 ชม. ของไทยไม่เกิน 37.5 มคก./ลบ.ม.'
+            },
+            epa: {
+                name: 'U.S. EPA',
+                full: 'จุดแบ่งระดับ AQI สำหรับ PM2.5 ของ U.S. EPA ฉบับปรับปรุงปี 2024',
+                header: 'ระดับ AQI (U.S. EPA)',
+                truncate: true,
+                levels: [
+                    { max: 9.0,      color: '#00E400', text: '#0f172a', range: '0 - 9.0',       label: 'ดี (Good)' },
+                    { max: 35.4,     color: '#FFFF00', text: '#0f172a', range: '9.1 - 35.4',    label: 'ปานกลาง (Moderate)' },
+                    { max: 55.4,     color: '#FF7E00', text: '#0f172a', range: '35.5 - 55.4',   label: 'มีผลต่อกลุ่มเสี่ยง (Unhealthy for Sensitive Groups)' },
+                    { max: 125.4,    color: '#FF0000', text: '#ffffff', range: '55.5 - 125.4',  label: 'มีผลต่อสุขภาพ (Unhealthy)' },
+                    { max: 225.4,    color: '#8F3F97', text: '#ffffff', range: '125.5 - 225.4', label: 'มีผลต่อสุขภาพมาก (Very Unhealthy)' },
+                    { max: Infinity, color: '#7E0023', text: '#ffffff', range: '225.5 ขึ้นไป',   label: 'อันตราย (Hazardous)' }
+                ],
+                alertFrom: 2,
+                alertText: 'ระดับมีผลต่อกลุ่มเสี่ยงขึ้นไป (≥ 35.5)',
+                alertShort: 'ระดับมีผลต่อกลุ่มเสี่ยงขึ้นไป',
+                note: 'เกณฑ์สีตามจุดแบ่งระดับ AQI สำหรับ PM2.5 ของ U.S. EPA ฉบับปรับปรุงปี 2024 (40 CFR Part 58 Appendix G) ' +
+                    'นำมาใช้กับค่าเฉลี่ย 24 ชม. ล่าสุดของ คพ. ซึ่งต่างจาก EPA ที่รายงานรายวันจากค่าเฉลี่ยเที่ยงคืนถึงเที่ยงคืน · ' +
+                    'ตัดทศนิยมเหลือ 1 ตำแหน่งก่อนแบ่งระดับตามวิธีของ EPA · ใช้เพื่อเปรียบเทียบ ไม่ใช่การประเมินตามมาตรฐานของไทย'
+            },
+            who: {
+                name: 'WHO',
+                full: 'ค่าแนวทางคุณภาพอากาศของ WHO ปี 2021 (ค่าเฉลี่ย 24 ชม.)',
+                header: 'เทียบค่าแนวทาง WHO 2021',
+                levels: [
+                    { max: 15.0,     color: '#7FCDBB', text: '#0f172a', range: '0 - 15',     label: 'ไม่เกินค่าแนวทาง (AQG)' },
+                    { max: 25.0,     color: '#FFFFB2', text: '#0f172a', range: '15.1 - 25',  label: 'เกิน AQG (ไม่เกิน IT-4)' },
+                    { max: 37.5,     color: '#FECC5C', text: '#0f172a', range: '25.1 - 37.5', label: 'เกิน IT-4 (ไม่เกิน IT-3)' },
+                    { max: 50.0,     color: '#FD8D3C', text: '#0f172a', range: '37.6 - 50',  label: 'เกิน IT-3 (ไม่เกิน IT-2)' },
+                    { max: 75.0,     color: '#F03B20', text: '#0f172a', range: '50.1 - 75',  label: 'เกิน IT-2 (ไม่เกิน IT-1)' },
+                    { max: Infinity, color: '#BD0026', text: '#ffffff', range: '75.1 ขึ้นไป', label: 'เกิน IT-1' }
+                ],
+                alertFrom: 1,
+                alertText: 'เกินค่าแนวทาง WHO (> 15)',
+                alertShort: 'เกินค่าแนวทาง WHO',
+                note: 'เทียบกับค่าแนวทางคุณภาพอากาศของ WHO ปี 2021 สำหรับค่าเฉลี่ย 24 ชม. (AQG 15) และเป้าหมายระหว่างกาล IT-1 ถึง IT-4 (75, 50, 37.5 และ 25) · ' +
+                    'WHO ไม่ได้กำหนดสีหรือระดับผลกระทบต่อสุขภาพ สีในหน้านี้กำหนดขึ้นเพื่อการแสดงผลเท่านั้น · ' +
+                    'ค่าแนวทาง 24 ชม. นิยามจากเปอร์เซ็นไทล์ที่ 99 ของค่ารายวันตลอดปี (เกินได้ราว 3–4 วันต่อปี) ค่าที่เกินในวันเดียวจึงยังไม่ใช่การไม่ผ่านเกณฑ์ของ WHO'
+            }
+        };
+        const PM25_SCALE_PARAM = String(new URLSearchParams(window.location.search).get('pm25scale') || '').toLowerCase();
+        let pm25ScaleId = Object.prototype.hasOwnProperty.call(PM25_SCALES, PM25_SCALE_PARAM) ? PM25_SCALE_PARAM : 'pcd';
+        const pm25Scale = () => PM25_SCALES[pm25ScaleId];
+        const PM25_STANDARD = 37.5;          // มาตรฐานเฉลี่ย 24 ชม. ของไทย
         const PM25_REFRESH_MINUTES = 15;     // รีเฟรชอัตโนมัติขณะเปิดตัวเลือก
         const PM25_LABEL_ZOOM = 8;           // ซูมตั้งแต่ระดับนี้แสดงตัวเลขบนหมุดสถานี (ต่ำกว่านี้แสดงเป็นจุดสี)
         const PM25_STALE_HOURS = 3;          // ข้อมูลเก่ากว่าเวลาล่าสุดของทั้งชุดตั้งแต่กี่ชั่วโมง ถือว่าล่าช้า (ยังนับ แต่ติดป้าย)
@@ -1883,13 +1945,14 @@ if (primarySource && primarySource.features) {
             }
 
             if (activeLayers.has(PM25_LAYER_NAME)) {
-                html += `<div class="legend-title">🌫️ PM2.5 รายจังหวัด (${regionLabel()})</div>`;
+                const pmScale = pm25Scale();
+                html += `<div class="legend-title">🌫️ PM2.5 รายจังหวัด (${regionLabel()}) · เกณฑ์ ${pmScale.name}</div>`;
                 html += '<div style="font-size:12px; color:#475569; margin-bottom:2px;">◆ สถานี คพ. · สีพื้น = ค่าจังหวัด · ซูมเข้าเพื่อดูตัวเลข</div>';
-                PM25_LEVELS.forEach(lv => {
+                pmScale.levels.forEach(lv => {
                     html += `<div><span class="pm-swatch" style="background:${lv.color};"></span>${lv.range} ${lv.label}</div>`;
                 });
                 if (pm25LegendSummary) {
-                    html += `<div style="margin-top:4px; font-size:13px;">มีข้อมูล <b>${pm25LegendSummary.provinces}</b> จังหวัด · เกินมาตรฐาน <b style="color:#b91c1c;">${pm25LegendSummary.overStd}</b> จังหวัด</div>`;
+                    html += `<div style="margin-top:4px; font-size:13px;">มีข้อมูล <b>${pm25LegendSummary.provinces}</b> จังหวัด · ${pmScale.alertShort} <b style="color:#b91c1c;">${pm25LegendSummary.overStd}</b> จังหวัด</div>`;
                 } else if (pm25LoadError) {
                     html += '<div style="margin-top:4px; font-size:13px; color:#b91c1c;">โหลดข้อมูล PM2.5 ไม่สำเร็จ</div>';
                 } else {
@@ -2817,9 +2880,18 @@ if (primarySource && primarySource.features) {
                 .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
+        // แบ่งระดับจากค่าทศนิยม 1 ตำแหน่ง: EPA ตัดทิ้ง (truncate) ตามวิธีของ EPA เกณฑ์อื่นปัดเศษให้ตรงกับตัวเลขที่แสดง
         function getPm25Level(v) {
             if (v === null || v === undefined || isNaN(v)) return null;
-            return PM25_LEVELS.find(lv => v <= lv.max);
+            const sc = pm25Scale();
+            const x = sc.truncate ? Math.floor(v * 10 + 1e-9) / 10 : Math.round(v * 10) / 10;
+            return sc.levels.find(lv => x <= lv.max);
+        }
+
+        function pm25IsAlert(v) {
+            const sc = pm25Scale();
+            const lv = getPm25Level(v);
+            return !!lv && sc.levels.indexOf(lv) >= sc.alertFrom;
         }
 
         function fmtPm(v) {
@@ -3159,7 +3231,7 @@ if (primarySource && primarySource.features) {
                     <b>ที่ตั้ง:</b> ${escHtml(st.area || '-')}<br>
                     <b>จังหวัด:</b> <span style="color:#0284c7; font-weight:bold;">${escHtml(st.prov)}</span> (${epoTxt})<br>
                     <b>เครือข่ายสถานี:</b> ${escHtml(stationNetworkLabel(st.type))}<br>
-                    <b>PM2.5 (เฉลี่ย 24 ชม.):</b> <span style="font-size:16px; font-weight:bold;">${fmtPm(st.pm25)}</span> มคก./ลบ.ม. ${lv ? '— ' + lv.label : (st.pm25 === null ? '(ไม่มีข้อมูล)' : '')}<br>
+                    <b>PM2.5 (เฉลี่ย 24 ชม.):</b> <span style="font-size:16px; font-weight:bold;">${fmtPm(st.pm25)}</span> มคก./ลบ.ม. ${lv ? '— ' + lv.label + ` <span style="color:#64748b;">(เกณฑ์ ${pm25Scale().name})</span>` : (st.pm25 === null ? '(ไม่มีข้อมูล)' : '')}<br>
                     ${st.aqi !== null ? `<b>AQI (ภาพรวมทุกสาร):</b> ${st.aqi}<br>` : ''}
                     <b>เวลาตรวจวัด:</b> ${escHtml(formatAir4ThaiTime(st.date, st.time))}${staleNote}<br>
                     <a href="https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lon}" target="_blank" style="display:block; text-align:center; background-color:#16a34a; color:white; padding:8px 0; border-radius:6px; text-decoration:none; font-weight:bold; margin-top:8px;">📍 เปิดนำทางด้วย Google Maps</a>
@@ -3190,9 +3262,9 @@ if (primarySource && primarySource.features) {
                 (expiredCount ? ` · ข้อมูลเก่าเกิน ${PM25_EXPIRE_HOURS} ชม. ${expiredCount} สถานี (ไม่นำมาจัดอันดับ)` : '') + ' · ' +
                 (mode === 'mean' ? 'ค่าจังหวัด = ค่าเฉลี่ยทุกสถานีในจังหวัด' : 'ค่าจังหวัด = สถานีที่ค่าสูงสุดในจังหวัด');
 
-            const overStd = ranked.filter(r => r.value > PM25_STANDARD).length;
+            const overStd = ranked.filter(r => pm25IsAlert(r.value)).length;
             summaryEl.innerHTML = `จังหวัดที่มีข้อมูล <b>${ranked.length}</b> จังหวัด · ` +
-                `เกินมาตรฐาน (> ${PM25_STANDARD}) <b style="color:#b91c1c;">${overStd}</b> จังหวัด` +
+                `${pm25Scale().alertText} <b style="color:#b91c1c;">${overStd}</b> จังหวัด` +
                 (ranked.length ? ` · สูงสุด <b>${escHtml(ranked[0].prov)}</b> ${fmtPm(ranked[0].value)} มคก./ลบ.ม.` : '');
             pm25LegendSummary = { provinces: ranked.length, overStd: overStd };
 
@@ -3311,8 +3383,28 @@ if (primarySource && primarySource.features) {
         });
         document.getElementById('pm25RefreshBtn').addEventListener('click', () => refreshPm25(true));
 
-        document.getElementById('pm25Scale').innerHTML = PM25_LEVELS.map(lv =>
-            `<span class="pm25-chip" style="background:${lv.color}; color:${lv.text};">${lv.range} ${lv.label}</span>`).join('');
+        // แถบสี หัวคอลัมน์ และหมายเหตุที่มา เปลี่ยนตามเกณฑ์ที่เลือก
+        function renderPm25ScaleInfo() {
+            const sc = pm25Scale();
+            document.getElementById('pm25Scale').innerHTML = sc.levels.map(lv =>
+                `<span class="pm25-chip" style="background:${lv.color}; color:${lv.text};">${lv.range} ${lv.label}</span>`).join('');
+            document.getElementById('pm25LevelHeader').innerText = sc.header;
+            document.getElementById('pm25SourceNote').innerHTML =
+                'ที่มา: สถานีตรวจวัดคุณภาพอากาศ กรมควบคุมมลพิษ (Air4Thai) · ' + sc.note +
+                ' · ข้อมูลเรียลไทม์เป็นข้อมูลเบื้องต้นที่ยังไม่ผ่านการตรวจสอบคุณภาพ · ค่าจังหวัดคำนวณโดยหน้านี้ ไม่ใช่ค่าทางการ' +
+                ' · คลิกแถวเพื่อซูมไปที่จังหวัด';
+        }
+
+        // เลือกเกณฑ์สี (จำไว้ในลิงก์ด้วย ?pm25scale=epa / who เพื่อแชร์มุมมองเดียวกันได้)
+        const pm25ScaleSelect = document.getElementById('pm25ScaleSelect');
+        pm25ScaleSelect.value = pm25ScaleId;
+        pm25ScaleSelect.addEventListener('change', function () {
+            pm25ScaleId = Object.prototype.hasOwnProperty.call(PM25_SCALES, this.value) ? this.value : 'pcd';
+            setUrlParam('pm25scale', pm25ScaleId === 'pcd' ? null : pm25ScaleId);
+            renderPm25ScaleInfo();
+            if (map.hasLayer(pm25Layer)) renderPm25();
+        });
+        renderPm25ScaleInfo();
 
         // รีเฟรชอัตโนมัติขณะเปิดตัวเลือก PM2.5 (Air4Thai อัปเดตรายชั่วโมง)
         setInterval(() => {
@@ -4627,8 +4719,10 @@ if (primarySource && primarySource.features) {
                 const pmRows = aggregatePm25ByProvince(pm25ActiveStations(), mode)
                     .filter(r => pm25InScope(r.prov))
                     .sort((a, b) => (b.value === null ? -1 : b.value) - (a.value === null ? -1 : a.value));
-                h += `<div class="pdf-note">ค่าจังหวัดจาก${mode === 'mean' ? 'ค่าเฉลี่ยทุกสถานี' : 'สถานีที่ค่าสูงสุด'} (มคก./ลบ.ม. เฉลี่ย 24 ชม.) · โหลดข้อมูลเมื่อ ${pdfEsc(formatThaiDateTime(new Date(pm25LoadedAt)))} · มาตรฐานไม่เกิน ${PM25_STANDARD}</div>`;
-                h += pdfTable(['อันดับ', 'จังหวัด', 'PM2.5', 'ระดับคุณภาพอากาศ', 'สถานีที่มีข้อมูล', 'จุดความร้อน'],
+                const pmScale = pm25Scale();
+                h += `<div class="pdf-note">ค่าจังหวัดจาก${mode === 'mean' ? 'ค่าเฉลี่ยทุกสถานี' : 'สถานีที่ค่าสูงสุด'} (มคก./ลบ.ม. เฉลี่ย 24 ชม.) · โหลดข้อมูลเมื่อ ${pdfEsc(formatThaiDateTime(new Date(pm25LoadedAt)))} · มาตรฐานของไทยไม่เกิน ${PM25_STANDARD}</div>`;
+                h += `<div class="pdf-note">${pdfEsc(pmScale.note)}</div>`;
+                h += pdfTable(['อันดับ', 'จังหวัด', 'PM2.5', pmScale.header, 'สถานีที่มีข้อมูล', 'จุดความร้อน'],
                     pmRows.map((r, i) => {
                         const lv = getPm25Level(r.value);
                         const badge = lv ? `<span class="pdf-badge" style="background:${lv.color};color:${lv.text}">${pdfEsc(fmtPm(r.value))}</span>` : '-';
