@@ -117,6 +117,10 @@
                         <i data-lucide="file-text" class="w-4 h-4 text-emerald-300"></i>
                         <span>สร้างรายงานส่ง LINE</span>
                     </button>
+                    <button onclick="toggleLineAlertModal(true)" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition" title="ตั้งค่าการส่งรายงานและแจ้งเตือนข่าวเร่งด่วนเข้า LINE">
+                        <i data-lucide="bell-ring" class="w-4 h-4 text-emerald-300"></i>
+                        <span id="lineAlertStatusText">ตั้งค่าแจ้งเตือน LINE</span>
+                    </button>
                     <button onclick="toggleApiKeyModal()" class="px-3 py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-950 text-emerald-200 border border-emerald-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition" title="ตั้งค่า Gemini API Key">
                         <i data-lucide="key-round" class="w-4 h-4 text-emerald-400"></i>
                         <span id="apiKeyStatusText">ตั้งค่า Gemini AI</span>
@@ -844,16 +848,20 @@
                 <p class="text-xs text-slate-500">ข้อความด้านล่างถูกจัดรูปแบบพร้อมส่งเข้ากลุ่ม LINE หรือแนบรายงานประจำวัน/สัปดาห์/เดือน สามารถแก้ไขเพิ่มเติมก่อนกดคัดลอกได้ทันที</p>
                 <textarea id="lineReportTextarea" rows="16" class="w-full p-4 rounded-xl bg-slate-50 border border-slate-300 font-sans text-xs sm:text-sm leading-relaxed text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
             </div>
-            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 flex-wrap">
                 <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
                     <i data-lucide="printer" class="w-4 h-4"></i>
                     <span>พิมพ์รายงาน / PDF</span>
                 </button>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap justify-end">
                     <button type="button" onclick="closeReportModal()" class="px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-200 text-xs sm:text-sm font-medium">ปิดหน้าต่าง</button>
-                    <button type="button" onclick="copyLineReport()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow">
+                    <button type="button" onclick="copyLineReport()" class="px-4 py-2.5 rounded-xl bg-white border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-bold flex items-center gap-1.5">
                         <i data-lucide="copy" class="w-4 h-4"></i>
                         <span>คัดลอกข้อความรายงาน</span>
+                    </button>
+                    <button type="button" id="sendReportToLineBtn" onclick="sendReportToLine()" class="px-5 py-2.5 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow disabled:opacity-60" title="ส่งข้อความในช่องด้านบนเข้า LINE ผ่านบัญชี LINE OA ของหน่วยงาน">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>ส่งเข้า LINE</span>
                     </button>
                 </div>
             </div>
@@ -887,6 +895,57 @@
             <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
                 <button type="button" onclick="toggleApiKeyModal(false)" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-200">ปิด</button>
                 <button type="button" onclick="saveUserApiKey()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">บันทึกการตั้งค่า</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: LINE Alert Settings -->
+    <div id="lineAlertModal" role="dialog" aria-modal="true" aria-labelledby="lineAlertModalTitle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-[#06C755] text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="bell-ring" class="w-5 h-5"></i>
+                    <h3 id="lineAlertModalTitle" class="font-bold text-base">ตั้งค่าแจ้งเตือนทาง LINE</h3>
+                </div>
+                <button type="button" onclick="toggleLineAlertModal(false)" class="text-white/80 hover:text-white" aria-label="ปิด">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 overflow-y-auto">
+                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed">
+                    ส่งผ่านบัญชี LINE Official Account ของหน่วยงาน โดยมี Google Apps Script เป็นตัวกลาง (LINE Notify ปิดบริการแล้ว)
+                    ผู้ดูแลติดตั้งสคริปต์ครั้งเดียวตามวิธีในไฟล์
+                    <a href="https://github.com/Kietpawpan/TheSiamTimes/blob/main/apps-script/social-listening-line-alert.gs" target="_blank" rel="noopener noreferrer" class="font-semibold underline">social-listening-line-alert.gs</a>
+                    แล้วนำ URL และรหัสเชื่อมต่อมาใส่ด้านล่าง
+                </div>
+                <div>
+                    <label for="lineRelayUrlInput" class="block text-xs font-bold text-slate-700 mb-1.5">URL ของ Web app (ลงท้ายด้วย /exec):</label>
+                    <input type="url" id="lineRelayUrlInput" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div>
+                    <label for="lineRelayKeyInput" class="block text-xs font-bold text-slate-700 mb-1.5">รหัสเชื่อมต่อ (PAGE_KEY ที่ตั้งไว้ในสคริปต์):</label>
+                    <input type="password" id="lineRelayKeyInput" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    <p class="mt-1.5 text-[11px] text-slate-500 leading-relaxed">บันทึกไว้ในเบราว์เซอร์เครื่องนี้ ไม่ควรตั้งค่าบนเครื่องสาธารณะ ผู้ที่ได้รหัสนี้จะส่งข้อความเข้ากลุ่ม LINE ได้</p>
+                </div>
+                <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                    <input type="checkbox" id="lineAutoAlertInput" class="mt-0.5 w-4 h-4 accent-emerald-600">
+                    <span class="text-xs text-slate-700 leading-relaxed">
+                        <strong class="text-slate-900">แจ้งเตือนข่าว "เร่งด่วนมาก" อัตโนมัติ</strong><br>
+                        เมื่อค้นข่าวหรือวางข่าวแล้วพบข่าวเร่งด่วนมากที่เผยแพร่ภายใน 48 ชม. และยังไม่เคยแจ้ง ระบบจะส่งเข้า LINE ให้ทันที
+                        (ไม่แจ้งข่าวตัวอย่าง และไม่แจ้งข่าวเดิมซ้ำแม้หลายเครื่องเปิดพร้อมกัน)
+                    </span>
+                </label>
+                <div id="lineAlertTestResult" class="hidden p-3 rounded-xl text-xs leading-relaxed" role="status"></div>
+            </div>
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-between gap-2">
+                <div class="flex gap-2 flex-wrap">
+                    <button type="button" id="lineCheckBtn" onclick="checkLineRelay()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 disabled:opacity-60">ทดสอบการเชื่อมต่อ</button>
+                    <button type="button" id="lineTestBtn" onclick="sendLineTestMessage()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 disabled:opacity-60">ส่งข้อความทดสอบ</button>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="toggleLineAlertModal(false)" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-200">ปิด</button>
+                    <button type="button" onclick="saveLineAlertSettings()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">บันทึกการตั้งค่า</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1278,6 +1337,7 @@
                 if (e.key === 'Escape') {
                     if (!document.getElementById('reportModal').classList.contains('hidden')) closeReportModal();
                     else if (!document.getElementById('apiKeyModal').classList.contains('hidden')) toggleApiKeyModal(false);
+                    else if (!document.getElementById('lineAlertModal').classList.contains('hidden')) toggleLineAlertModal(false);
                     return;
                 }
                 const el = e.target;
@@ -1288,6 +1348,9 @@
             });
             document.getElementById('reportModal').addEventListener('click', (e) => { if (e.target.id === 'reportModal') closeReportModal(); });
             document.getElementById('apiKeyModal').addEventListener('click', (e) => { if (e.target.id === 'apiKeyModal') toggleApiKeyModal(false); });
+            document.getElementById('lineAlertModal').addEventListener('click', (e) => { if (e.target.id === 'lineAlertModal') toggleLineAlertModal(false); });
+            loadLineAlertConfig();
+            updateLineAlertStatus();
 
             restorePrefs();
             document.getElementById('queryCapacityModeSelect').value = currentState.queryCapacityMode;
@@ -2638,6 +2701,7 @@
             renderExecutiveSummary(stats);
             applyNewsListFilters();
             saveSession();
+            scheduleUrgentLineAlert();
         }
 
         /** ภาพรวมทั่วประเทศ: แยกภาค และจังหวัดที่พบข่าวมากที่สุด */
@@ -3350,6 +3414,249 @@ ${newsListText}
         function copyLineReport() {
             const text = document.getElementById('lineReportTextarea').value;
             copyTextToClipboard(text, 'คัดลอกรายงานสำหรับส่ง LINE เรียบร้อยแล้ว!');
+        }
+
+        // ==========================================
+        // 9.1 LINE: ส่งรายงานและแจ้งเตือนข่าวเร่งด่วนผ่าน Google Apps Script
+        //     (apps-script/social-listening-line-alert.gs ถือ token ของ LINE ไว้ หน้าเว็บส่งแค่ข้อความ)
+        // ==========================================
+        const LINE_ALERT_KEY = 'sl4_line_alert_v1';
+        const LINE_SENT_KEY = 'sl4_line_sent_v1';
+        const LINE_RELAY_URL_RE = /^https:\/\/script\.google\.com\/(?:a\/macros\/[^/\s]+|macros)\/s\/[\w-]+\/exec$/;
+        const LINE_ALERT_MAX_AGE_MS = 48 * 3600 * 1000;   // แจ้งเฉพาะข่าวที่เผยแพร่ภายใน 48 ชม.
+        const LINE_ALERT_MAX_ITEMS = 30;
+        const LINE_ALERT_DELAY_MS = 8000;                 // รอให้การค้นข่าวแสดงผลครบก่อนส่ง
+        const LINE_ALERT_RETRY_MS = 10 * 60 * 1000;       // ส่งไม่สำเร็จ: เว้น 10 นาทีก่อนลองใหม่
+        let lineAlertConfig = { url: '', key: '', auto: false };
+        let lineAlertTimer = null;
+        let lineAlertBusy = false;
+        let lineAlertPausedUntil = 0;
+
+        function loadLineAlertConfig() {
+            try {
+                const c = JSON.parse(localStorage.getItem(LINE_ALERT_KEY) || 'null');
+                if (c && typeof c === 'object') {
+                    lineAlertConfig = { url: String(c.url || ''), key: String(c.key || ''), auto: !!c.auto };
+                }
+            } catch (e) { /* ใช้ค่าว่าง */ }
+        }
+
+        function lineAlertReady(cfg = lineAlertConfig) {
+            return LINE_RELAY_URL_RE.test(cfg.url) && !!cfg.key;
+        }
+
+        function updateLineAlertStatus() {
+            const el = document.getElementById('lineAlertStatusText');
+            if (!el) return;
+            el.textContent = !lineAlertReady() ? 'ตั้งค่าแจ้งเตือน LINE'
+                : lineAlertConfig.auto ? 'แจ้งเตือน LINE: เปิด' : 'LINE พร้อมส่งรายงาน';
+        }
+
+        function toggleLineAlertModal(open) {
+            if (open) {
+                document.getElementById('lineRelayUrlInput').value = lineAlertConfig.url;
+                document.getElementById('lineRelayKeyInput').value = lineAlertConfig.key;
+                document.getElementById('lineAutoAlertInput').checked = lineAlertConfig.auto;
+                showLineAlertResult('');
+            }
+            setModalOpen('lineAlertModal', !!open);
+        }
+
+        function readLineAlertInputs() {
+            return {
+                url: document.getElementById('lineRelayUrlInput').value.trim(),
+                key: document.getElementById('lineRelayKeyInput').value.trim(),
+                auto: document.getElementById('lineAutoAlertInput').checked
+            };
+        }
+
+        function showLineAlertResult(message, ok = true) {
+            const box = document.getElementById('lineAlertTestResult');
+            box.textContent = message;
+            box.className = 'p-3 rounded-xl text-xs leading-relaxed border ' + (!message ? 'hidden' : ok
+                ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-rose-50 text-rose-900 border-rose-200');
+        }
+
+        function lineAlertInputProblem(cfg) {
+            if (!cfg.url) return 'กรุณาใส่ URL ของ Web app';
+            if (!LINE_RELAY_URL_RE.test(cfg.url)) return 'URL ต้องเป็นลิงก์ Web app ของ Google Apps Script รูปแบบ https://script.google.com/macros/s/.../exec';
+            if (!cfg.key) return 'กรุณาใส่รหัสเชื่อมต่อ (PAGE_KEY)';
+            return '';
+        }
+
+        function saveLineAlertSettings() {
+            const cfg = readLineAlertInputs();
+            const cleared = !cfg.url && !cfg.key;
+            const problem = cleared ? '' : lineAlertInputProblem(cfg);
+            if (problem) {
+                showLineAlertResult(problem, false);
+                return;
+            }
+            lineAlertConfig = cleared ? { url: '', key: '', auto: false } : cfg;
+            try {
+                if (cleared) localStorage.removeItem(LINE_ALERT_KEY);
+                else localStorage.setItem(LINE_ALERT_KEY, JSON.stringify(lineAlertConfig));
+            } catch (e) { /* ใช้ได้เฉพาะรอบนี้ */ }
+            lineAlertPausedUntil = 0;
+            updateLineAlertStatus();
+            toggleLineAlertModal(false);
+            showToast(cleared ? 'ลบการตั้งค่า LINE แล้ว'
+                : cfg.auto ? 'บันทึกแล้ว ระบบจะแจ้งข่าวเร่งด่วนมากเข้า LINE อัตโนมัติ' : 'บันทึกการตั้งค่า LINE แล้ว', 'success');
+            scheduleUrgentLineAlert();
+        }
+
+        /** เรียก Web app ตัวกลาง (Content-Type text/plain เพื่อไม่ให้เบราว์เซอร์ต้องขออนุญาต CORS ก่อน) */
+        async function callLineRelay(payload, cfg = lineAlertConfig) {
+            const problem = lineAlertInputProblem(cfg);
+            if (problem) throw new Error(problem);
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 45000);
+            let res;
+            try {
+                res = await fetch(cfg.url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ ...payload, key: cfg.key }),
+                    signal: controller.signal
+                });
+            } catch (e) {
+                throw new Error(e.name === 'AbortError'
+                    ? 'สคริปต์ตอบช้าเกินไป ลองใหม่อีกครั้ง'
+                    : 'เชื่อมต่อสคริปต์ไม่ได้ ตรวจว่า URL ถูกต้อง และ Deploy เป็น Web app ที่ Who has access: Anyone');
+            } finally {
+                clearTimeout(timer);
+            }
+            const text = await res.text();
+            let data = null;
+            try { data = JSON.parse(text); } catch (e) { /* ด้านล่าง */ }
+            if (!data) throw new Error('สคริปต์ไม่ได้ตอบกลับเป็น JSON (HTTP ' + res.status + ') ตรวจว่า Deploy เป็น Web app ที่ Who has access: Anyone และใช้ URL ที่ลงท้าย /exec');
+            if (!data.ok) throw new Error(data.error || 'ส่งไม่สำเร็จ');
+            return data;
+        }
+
+        async function withBusyButton(id, fn) {
+            const btn = document.getElementById(id);
+            if (btn) btn.disabled = true;
+            try { return await fn(); } finally { if (btn) btn.disabled = false; }
+        }
+
+        function checkLineRelay() {
+            const cfg = readLineAlertInputs();
+            showLineAlertResult('กำลังตรวจสอบ...');
+            return withBusyButton('lineCheckBtn', async () => {
+                try {
+                    const d = await callLineRelay({ action: 'status' }, cfg);
+                    showLineAlertResult(`เชื่อมต่อสำเร็จ • บัญชี LINE: ${d.account} • ผู้รับ: ${d.recipients}${d.quota ? ` • โควตาเดือนนี้: ${d.quota}` : ''}`);
+                } catch (e) {
+                    showLineAlertResult(e.message, false);
+                }
+            });
+        }
+
+        function sendLineTestMessage() {
+            const cfg = readLineAlertInputs();
+            showLineAlertResult('กำลังส่งข้อความทดสอบ...');
+            return withBusyButton('lineTestBtn', async () => {
+                try {
+                    const d = await callLineRelay({ action: 'test' }, cfg);
+                    showLineAlertResult(`ส่งข้อความทดสอบแล้ว (${d.recipients} ปลายทาง) ตรวจในกลุ่ม LINE ได้เลย`);
+                } catch (e) {
+                    showLineAlertResult(e.message, false);
+                }
+            });
+        }
+
+        function sendReportToLine() {
+            const text = document.getElementById('lineReportTextarea').value.trim();
+            if (!text) {
+                showToast('ไม่มีข้อความรายงาน', 'info');
+                return;
+            }
+            if (!lineAlertReady()) {
+                showToast('ยังไม่ได้ตั้งค่าการส่ง LINE กรุณาตั้งค่าก่อน', 'info');
+                toggleLineAlertModal(true);
+                return;
+            }
+            const demo = currentState.newsItems.some(i => i.isDemo);
+            if (!confirm(demo ? 'รายงานนี้มีข่าวตัวอย่าง (ไม่ใช่ข่าวจริง) ยืนยันส่งเข้า LINE หรือไม่?' : 'ส่งรายงานนี้เข้า LINE หรือไม่?')) return;
+            return withBusyButton('sendReportToLineBtn', async () => {
+                try {
+                    const d = await callLineRelay({ action: 'report', text });
+                    showToast(`ส่งรายงานเข้า LINE แล้ว (${d.recipients} ปลายทาง${d.boxes > 1 ? `, ${d.boxes} กล่องข้อความ` : ''})`, 'success');
+                } catch (e) {
+                    showToast('ส่ง LINE ไม่สำเร็จ: ' + e.message, 'error');
+                }
+            });
+        }
+
+        function loadLineSentKeys() {
+            try {
+                const map = JSON.parse(localStorage.getItem(LINE_SENT_KEY) || '{}');
+                return map && typeof map === 'object' ? map : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveLineSentKeys(map) {
+            const oldest = Date.now() - 7 * 86400 * 1000;
+            const keep = {};
+            Object.keys(map).forEach(k => { if (map[k] >= oldest) keep[k] = map[k]; });
+            try { localStorage.setItem(LINE_SENT_KEY, JSON.stringify(keep)); } catch (e) { /* ไม่เป็นไร สคริปต์กันแจ้งซ้ำอีกชั้น */ }
+        }
+
+        /** เรียกทุกครั้งที่ข้อมูลข่าวเปลี่ยน: รอให้แสดงผลนิ่งก่อน แล้วจึงแจ้งข่าวเร่งด่วนใหม่ */
+        function scheduleUrgentLineAlert() {
+            if (!lineAlertConfig.auto || !lineAlertReady()) return;
+            clearTimeout(lineAlertTimer);
+            lineAlertTimer = setTimeout(sendUrgentLineAlert, LINE_ALERT_DELAY_MS);
+        }
+
+        async function sendUrgentLineAlert() {
+            if (!lineAlertConfig.auto || !lineAlertReady() || Date.now() < lineAlertPausedUntil) return;
+            if (lineAlertBusy) {
+                scheduleUrgentLineAlert();
+                return;
+            }
+            const sent = loadLineSentKeys();
+            const cutoff = Date.now() - LINE_ALERT_MAX_AGE_MS;
+            const candidates = currentState.newsItems.filter(item => {
+                if (item.isDemo || item.urgency !== 'เร่งด่วนมาก') return false;
+                const t = new Date(item.pubDate).getTime();
+                if (!isNaN(t) && t < cutoff) return false;
+                const key = titleKey(item.title);
+                return key && !sent[key];
+            }).sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate)).slice(0, LINE_ALERT_MAX_ITEMS);
+            if (!candidates.length) return;
+
+            const payload = {
+                action: 'urgent',
+                context: currentState.dataScope === 'nation' ? 'ขอบเขต: ทั่วประเทศ' : 'พื้นที่: ' + currentState.selectedProvinces.join(' • '),
+                items: candidates.map(item => {
+                    const cat = CATEGORY_DISPLAY_ORDER.find(c => c.key === item.category);
+                    return {
+                        title: item.title,
+                        link: safeUrl(item.link),
+                        province: item.primaryProvince === UNSPECIFIED_PROVINCE ? 'ไม่ระบุจังหวัด' : 'จ.' + item.primaryProvince,
+                        category: cat ? cat.shortName : '',
+                        source: item.source || '',
+                        pubDate: formatThaiDateTime(item.pubDate)
+                    };
+                })
+            };
+            lineAlertBusy = true;
+            try {
+                const d = await callLineRelay(payload);
+                const now = Date.now();
+                candidates.forEach(item => { sent[titleKey(item.title)] = now; });
+                saveLineSentKeys(sent);
+                if (d.sent) showToast(`แจ้งเตือนข่าวเร่งด่วนมาก ${d.sent} ข่าวเข้า LINE แล้ว`, 'success');
+            } catch (e) {
+                lineAlertPausedUntil = Date.now() + LINE_ALERT_RETRY_MS;
+                showToast('แจ้งเตือนข่าวเร่งด่วนเข้า LINE ไม่สำเร็จ (จะลองใหม่ใน 10 นาทีเมื่อมีการอัปเดตข่าว): ' + e.message, 'error');
+            } finally {
+                lineAlertBusy = false;
+            }
         }
 
         function copyMatrixTable() {
