@@ -2,12 +2,14 @@
 // Fire Radar: PM2.5 จากสถานีตรวจวัดคุณภาพอากาศ กรมควบคุมมลพิษ (Air4Thai) ทั่วประเทศ
 // ไฟล์นี้ทำงานได้เอง (ไม่พึ่งฟังก์ชันจากไฟล์อื่น) วางในโปรเจกต์ GAS ใดก็ได้
 // แต่หน้า fireRadar.html เรียกโปรเจกต์ที่ลิงก์ Web App ลงท้ายด้วย ...qosbxaUf/exec
-// จึงวางไว้ในโปรเจกต์นั้น (MAPS11 Backend ตัวที่ดึง NASA ทั้งประเทศ คู่กับไฟล์ maps11-backend.gs)
+// จึงควรวางในโปรเจกต์นั้น (MAPS11 Backend ตัวที่ดึง NASA ทั้งประเทศ)
 //
 // วิธีติดตั้ง
 // 1) เปิดโปรเจกต์ Apps Script ข้างต้น กด + > Script แล้ววางโค้ดไฟล์นี้ทั้งหมด
-// 2) ใน doGet() ต้องมีบรรทัดนี้ (maps11-backend.gs มีอยู่แล้ว)
+// 2) ใน doGet() เพิ่มบรรทัดนี้ไว้ใกล้ ๆ บรรทัดที่ตรวจ action === 'hotspots'
 //        if (action === 'pm25') return getPm25Stations();
+//    (ถ้า doGet ใช้ e.parameter.action ตรง ๆ ให้เขียนเป็น
+//        if (e.parameter.action === 'pm25') return getPm25Stations(); )
 // 3) Deploy > Manage deployments > ✏️ แก้ไข > Version: New version > Deploy
 //    (ต้องสร้าง New version ทุกครั้ง ลิงก์ /exec เดิมจึงจะใช้โค้ดใหม่)
 // 4) ทดสอบเปิด <ลิงก์ /exec>?action=pm25 ต้องได้ JSON ที่มี "stations": [...]
