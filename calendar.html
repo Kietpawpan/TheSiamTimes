@@ -25,35 +25,13 @@
     --on-accent: #FFFFFF;
     --today: #E39B2D;
     --on-today: #241500;
+    --past: #E2E4E8;
+    --past-hover: #D9DCE1;
     --danger: #B3261E;
     --c-green: #1E7A3C;
     --c-blue: #1F57C3;
     --c-red: #C42B2B;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --bg: #0F141B;
-      --bg-alt: #131A23;
-      --surface: #18202B;
-      --hover: #1D2733;
-      --ink: #E7EBF1;
-      --muted: #98A3B3;
-      --line: #2A3442;
-      --accent: #6FB6D3;
-      --accent-ink: #8CC7DF;
-      --accent-soft: #1C3240;
-      --span-bg: #23485C;
-      --on-accent: #0B1A22;
-      --today: #F0B04A;
-      --on-today: #241500;
-      --danger: #F2857C;
-      --c-green: #6CCB8A;
-      --c-blue: #8DB2F7;
-      --c-red: #F28B82;
-    }
-  }
-
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); }
   body { font-family: var(--font); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
@@ -95,6 +73,9 @@
          display: flex; flex-direction: column; align-items: stretch; gap: 3px; cursor: pointer; }
   .day:hover { background: var(--hover); }
   .day.out { background: var(--bg-alt); color: var(--muted); }
+  /* Days that have already gone by are shaded grey */
+  .day.past { background: var(--past); }
+  .day.past:hover { background: var(--past-hover); }
   .num { font-size: .9rem; font-weight: 500; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
   .day.today .num { background: var(--today); color: var(--on-today); font-weight: 600; }
 
@@ -523,6 +504,7 @@
         const cls = ['day'];
         if (parseKey(key).getMonth() !== state.m) cls.push('out');
         if (key === today) cls.push('today');
+        else if (key < today) cls.push('past');
         const label = longDate(key) + (list.length ? ', ' + plural(list.length, 'event') : '');
 
         html += `<div class="${cls.join(' ')}" role="button" tabindex="0" data-date="${key}" aria-label="${esc(label)}">
