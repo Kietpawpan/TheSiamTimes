@@ -31,7 +31,7 @@
     <div class="figs">
       <div><b>9</b><span>pull requests merged <span class="nw">(#111–#119)</span></span></div>
       <div><b>14</b><span>steps to set it up from scratch</span></div>
-      <div><b>25</b><span>automated tests of the server and bot, all passing</span></div>
+      <div><b>26</b><span>automated tests of the server and bot, all passing</span></div>
       <div><b>0 baht</b><span>spent on notifications</span></div>
     </div>
   </div>
@@ -95,7 +95,7 @@
               <tr><td data-l="File"><code>index.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">fireChat tile and this handbook on the site's front page</td></tr>
               <tr><td data-l="File"><code>apps-script/fire-chat-backend.gs</code></td><td data-l="Runs on">Apps Script, fireChat project</td><td data-l="Does">The server: takes requests, checks permissions, reads and writes the Sheet and Drive, sends notifications through Firebase</td></tr>
               <tr><td data-l="File"><code>apps-script/landfill-fire-line-alert.gs</code></td><td data-l="Runs on">Apps Script, bot project</td><td data-l="Does">Checks hotspots every 10 minutes and posts them into the chat room (and LINE, if set up)</td></tr>
-              <tr><td data-l="File"><code>test/fire-chat-backend.test.js</code></td><td data-l="Runs on">Developer's computer</td><td data-l="Does">25 automated tests of the server and bot, with Apps Script simulated</td></tr>
+              <tr><td data-l="File"><code>test/fire-chat-backend.test.js</code></td><td data-l="Runs on">Developer's computer</td><td data-l="Does">26 automated tests of the server and bot, with Apps Script simulated</td></tr>
             </tbody>
           </table>
         </div>
@@ -211,7 +211,7 @@
 
       <section id="props">
         <h2 class="sec"><span>4.</span> All script properties</h2>
-        <p class="sum">Names must match exactly. Never edit the ones the script creates.</p>
+        <p class="sum">Names must match exactly. Never edit the ones the script creates. The server keeps these values in a cache for 10 minutes: after editing one, run clearCache (or checkSetup) so it applies at once.</p>
         <div class="scroll">
           <table class="stack">
             <thead><tr><th>Name</th><th>Project</th><th>Comes from</th><th>Secret</th></tr></thead>
@@ -414,7 +414,8 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
               <tr><td><code>MAX_IMAGE_BYTES</code></td><td class="nw">5 MB</td><td>Largest photo</td></tr>
               <tr><td><code>MAX_SENDS_PER_MINUTE</code></td><td>20</td><td>Messages per person per minute</td></tr>
               <tr><td><code>SESSION_DAYS</code></td><td>120</td><td>One sign-in lasts four months</td></tr>
-              <tr><td><code>MEMBER_CACHE_SEC</code></td><td>600</td><td>Edits to the Members sheet apply within 10 minutes, or at once after clearCache</td></tr>
+              <tr><td><code>MEMBER_CACHE_SEC</code></td><td>600</td><td>Edits to the Members sheet and script properties apply within 10 minutes, or at once after clearCache</td></tr>
+              <tr><td>Script properties reads</td><td class="nw">50,000 a day</td><td>Apps Script's daily limit on a Gmail account (500,000 on Google Workspace), shared by everyone's requests. Going over it costs nothing but stops the room for up to 24 hours, so the values are cached and polling never reads them</td></tr>
             </tbody>
           </table>
         </div>
@@ -424,7 +425,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
         <h2 class="sec"><span>11.</span> Testing</h2>
         <p class="sum">The tests run in Node.js with SpreadsheetApp, CacheService, UrlFetchApp and the other Apps Script services simulated, so no real data is touched.</p>
 <pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre>
-        <p>Latest run: 41 tests, all passing (25 for fireChat; the other 16 belong to other parts of the site). The fireChat tests cover:</p>
+        <p>Latest run: 42 tests, all passing (26 for fireChat; the other 16 belong to other parts of the site). The fireChat tests cover:</p>
         <ol>
           <li>setup creates the sheets, folder and secrets, checkSetup passes, and a firebaseConfig block pasted whole is accepted.</li>
           <li>Sign-in checks the token's audience, nonce and age; tampered or expired sessions are refused.</li>
@@ -434,6 +435,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
           <li>Leaving for good, deleting a user (and hiding their messages), and clearCache making every device reload.</li>
           <li>The bot notifies everyone and tags the operating organization, matches full and short organization names, posts a new hotspot only once, and reports a wrong secret without marking hotspots as sent.</li>
           <li>Photos are stored in Drive and shared by link, device pairing by code, message history and a cache under 100 KB, lock-free polling, and a per-person send limit.</li>
+          <li>Polling, member lists and history read no script properties, so the daily quota is not used up; edited values apply after clearCache or checkSetup.</li>
         </ol>
         <p>During development the real page was also driven with Playwright, simulating admins and several members, to check the screens. That script is not kept in the repository.</p>
       </section>

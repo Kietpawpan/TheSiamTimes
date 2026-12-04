@@ -223,6 +223,7 @@ test("admins appointed in the app can only approve; only ADMIN_EMAILS admins man
 
   // ผู้ดูแลหลักคนอื่นถูกระงับ ถอน หรือลบจากแอปไม่ได้ แม้โดยผู้ดูแลหลักด้วยกัน
   t.props.ADMIN_EMAILS = ADMIN + ", boss2@example.go.th";
+  t.ctx.clearCache();  // วิธีที่คู่มือบอก: แก้ ADMIN_EMAILS แล้ว Run clearCache
   const boss2 = t.login("boss2@example.go.th");
   t.ok("register", { session: boss2, name: "นายหัวหน้า สอง", position: "ผอ.ส่วน", province: "นครราชสีมา", org: "สคพ.11", phone: "044000000" });
   assert.equal(t.ok("me", { session: boss2 }).me.mainAdmin, true);
@@ -665,6 +666,44 @@ test("polling never takes the script lock and answers 'nothing new' from the sma
   t.cache.delete("seen:" + USER.email);
   t.ok("sync", { session: user, after: id });
   assert.equal(members.getLastRow(), row + 1);
+});
+
+test("requests do not use up the daily Script properties quota", () => {
+  const { t, admin, user } = withMembers();
+  // Apps Script จำกัดการอ่าน Script properties วันละ 50,000 ครั้ง (บัญชี Gmail) นับรวมทุกคน
+  t.ok("sync", { session: user, after: 0 });  // สร้าง cache ข้อความครั้งแรก (อ่าน CHAT_REV 1 ครั้งต่อการสร้าง)
+  let reads = 0;
+  const real = t.env.PropertiesService.getScriptProperties;
+  t.env.PropertiesService.getScriptProperties = () => {
+    const p = real();
+    return Object.assign({}, p, {
+      getProperty: (k) => { reads++; return p.getProperty(k); },
+      getProperties: () => { reads++; return p.getProperties(); },
+    });
+  };
+  for (let i = 0; i < 30; i++) t.ok("sync", { session: user, after: 0 });
+  const last = t.ok("sync", { session: user, after: 0 }).last;
+  for (let i = 0; i < 100; i++) t.ok("sync", { session: user, after: last });
+  for (let i = 0; i < 20; i++) t.ok("sync", { session: admin, after: last });
+  t.ok("members", { session: admin });
+  t.ok("history", { session: user, before: last + 1 });
+  assert.equal(reads, 0, "polling and member lists are answered from the cached properties");
+
+  // cache หมดอายุ (10 นาที): อ่านใหม่ครั้งเดียวสำหรับทุกค่า
+  t.cache.delete("props");
+  for (let i = 0; i < 50; i++) t.ok("sync", { session: user, after: last });
+  assert.equal(reads, 1);
+
+  // แก้ ADMIN_EMAILS ในหน้า Script properties: มีผลเมื่อ Run clearCache (หรือเมื่อ cache หมดอายุ)
+  t.props.ADMIN_EMAILS = ADMIN + "," + USER.email;
+  assert.equal(t.ok("me", { session: user }).me.mainAdmin, false);
+  t.ctx.clearCache();
+  assert.equal(t.ok("me", { session: user }).me.mainAdmin, true);
+
+  // ค่าที่เพิ่งใส่ระหว่างติดตั้ง: checkSetup เห็นทันที
+  t.props.GOOGLE_CLIENT_ID = "new-client.apps.googleusercontent.com";
+  t.ctx.checkSetup();
+  assert.equal(t.ok("config").clientId, "new-client.apps.googleusercontent.com");
 });
 
 test("sending is rate limited per person", () => {
