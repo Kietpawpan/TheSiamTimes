@@ -227,6 +227,39 @@ test("send, sync, reply and delete messages without exposing emails", () => {
   assert.equal(t.call("send", { session: user, text: "   " }).code, "input");
 });
 
+test("deleting a message also removes its text from the replies that quote it", () => {
+  const { t, admin, user } = withMembers();
+  const msgs = t.sheet("ข้อความ");
+  const META = 11; // คอลัมน์ meta (นับจาก 1)
+  const a = t.ok("send", { session: user, text: "ข้อความที่จะถูกลบ เบอร์ 081-111-1111" }).message;
+  const b = t.ok("send", { session: admin, text: "รับทราบ", replyTo: a.id }).message;
+  assert.equal(b.reply.text, "ข้อความที่จะถูกลบ เบอร์ 081-111-1111");
+  t.ok("sync", { session: user }); // สร้าง cache ข้อความล่าสุดก่อนลบ
+
+  t.ok("remove", { session: user, id: a.id });
+  const gone = { id: a.id, uid: a.uid, name: USER.name, deleted: true };
+  const cached = t.ok("sync", { session: admin }).messages.find((m) => m.id === b.id);
+  assert.deepEqual(cached.reply, gone, "recent-message cache scrubbed");
+  assert.ok(!String(msgs.getRange(b.id + 1, META).getValue()).includes("081"), "sheet scrubbed");
+  t.cache.delete("tail");
+  assert.deepEqual(t.ok("sync", { session: admin }).messages.find((m) => m.id === b.id).reply, gone);
+  assert.deepEqual(t.ok("history", { session: admin, before: b.id + 1 }).messages.find((m) => m.id === b.id).reply, gone);
+  assert.equal(b.text, "รับทราบ");
+
+  // ผู้ดูแลใส่ TRUE ในคอลัมน์ deleted เองแล้วรัน clearCache
+  const c = t.ok("send", { session: user, text: "ส่งผิดห้อง" }).message;
+  const d = t.ok("send", { session: admin, text: "ห้องไหนครับ", replyTo: c.id }).message;
+  msgs.getRange(c.id + 1, 12).setValue(true);
+  t.ctx.clearCache();
+  const s = t.ok("sync", { session: admin });
+  assert.equal(s.messages.find((m) => m.id === c.id).deleted, true);
+  assert.deepEqual(s.messages.find((m) => m.id === d.id).reply, { id: c.id, uid: c.uid, name: USER.name, deleted: true });
+  assert.ok(!JSON.stringify(s).includes("ส่งผิดห้อง"));
+  assert.ok(!JSON.stringify(s).includes("081"));
+  t.ctx.clearCache(); // รันซ้ำได้ ไม่เปลี่ยนอะไรเพิ่ม
+  assert.deepEqual(t.ok("sync", { session: admin }).messages.find((m) => m.id === d.id).reply.deleted, true);
+});
+
 test("only admins can post announcements", () => {
   const { t, admin, user } = withMembers();
   assert.equal(t.ok("send", { session: user, text: "x", announce: true }).message.type, "text");
