@@ -501,8 +501,7 @@ function setMe(me) {
 function route() {
   const me = S.me;
   if (!S.session) return showLogin();
-  if (!me) return showRegister(false);
-  if (me.status === 'active') {
+  if (me && me.status === 'active') {
     if (S.view !== 'vChat') {
       enterChat();
       loadConfig().then(() => initPush(false)).catch(() => {});
@@ -512,7 +511,7 @@ function route() {
     return;
   }
   dropChat();
-  if (me.status === 'left') return showRegister(false);
+  if (!me || me.status === 'left') return showRegister(false);
   showPending();
 }
 
@@ -522,7 +521,7 @@ function dropChat() {
   S.msgs.clear();
   S.nodes.clear();
   $('#msgs').replaceChildren();
-  Object.assign(S, { last: 0, oldest: 0, hasOlder: false, reply: null });
+  Object.assign(S, { last: 0, oldest: 0, hasOlder: false, reply: null, rev: undefined });
   store.del('msgs');
 }
 
@@ -753,6 +752,7 @@ function enterChat() {
     if (cached && cached.uid === (S.me && S.me.uid) && Array.isArray(cached.list)) {
       cached.list.forEach(m => S.msgs.set(m.id, m));
       S.last = cached.last || 0;
+      S.rev = cached.rev;
       S.oldest = cached.list.length ? cached.list[0].id : 0;
       S.hasOlder = S.oldest > 1;
     }
@@ -789,8 +789,19 @@ async function sync() {
     S.lag = Math.round((S.lag || 1000) * 0.7 + ms * 0.3);
     S.fails = 0;
     setOffline(false);
+    if (r.rev !== undefined) {
+      if (S.rev !== undefined && r.rev !== S.rev && !r.reset && S.last) {
+        // ผู้ดูแลแก้ข้อความย้อนหลัง (เช่น ลบผู้ใช้): ทิ้งข้อความที่จำไว้ แล้วโหลดชุดล่าสุดใหม่
+        S.rev = r.rev;
+        S.last = 0;
+        S.syncAgain = true;
+        return;
+      }
+      S.rev = r.rev;
+    }
     if (r.reset) {
       S.msgs.clear();
+      S.nodes.clear();  // วาดใหม่ทั้งหมด เผื่อข้อความเดิมถูกแก้ (เช่น ชื่อผู้ใช้ที่ถูกลบ)
       S.oldest = 0;
     }
     const myUid = S.me && S.me.uid;
@@ -872,7 +883,7 @@ function markDeleted(id) {
 
 function saveMsgCache() {
   const list = Array.from(S.msgs.values()).sort((a, b) => a.id - b.id).slice(-CACHE_MSGS);
-  store.set('msgs', { uid: S.me && S.me.uid, last: S.last, list });
+  store.set('msgs', { uid: S.me && S.me.uid, last: S.last, rev: S.rev, list });
 }
 
 async function loadOlder() {
@@ -969,7 +980,7 @@ function buildMsg(m) {
   return h('div', { class: 'msg' + (mine ? ' mine' : ''), 'data-id': m.id },
     avatar(m.name, m.uid),
     h('div', { class: 'stack' },
-      h('div', { class: 'who' }, h('b', null, m.name), ' · ', m.org),
+      h('div', { class: 'who' }, h('b', null, m.name), m.org ? ' · ' + m.org : ''),
       h('div', { class: 'line' }, bubble, t)));
 }
 
@@ -1262,7 +1273,8 @@ function renderMembers(body, r) {
   const listBox = h('div');
 
   const adminActs = (m, ops) => h('div', { class: 'acts' }, ops.map(([op, label, cls]) =>
-    h('button', { class: 'btn small ' + (cls || 'ghost'), type: 'button', onclick: () => adminOp(m, op, label) }, label)));
+    h('button', { class: 'btn small ' + (cls || 'ghost'), type: 'button', onclick: () => adminOp(m, op, label) }, label)),
+    m.mainAdmin ? null : h('button', { class: 'btn small danger', type: 'button', onclick: () => confirmDeleteMember(m) }, 'ลบผู้ใช้'));
 
   const personRow = (m, extra) => h('div', { class: 'person' },
     avatar(m.name, m.uid),
@@ -1303,10 +1315,45 @@ function renderMembers(body, r) {
     const why = { blocked: 'ถูกระงับ', rejected: 'ไม่อนุมัติ', left: 'ออกจากห้องเอง' };
     parts.push(h('details', { class: 'section' }, h('summary', { class: 'note' }, 'ถูกระงับ / ไม่อนุมัติ / ออกจากห้อง ' + r.inactive.length + ' คน'),
       r.inactive.map(m => personRow(m, [h('div', { class: 'note' }, why[m.status] || m.status),
-        m.status === 'left' ? null : adminActs(m, [['unblock', 'คืนสิทธิ์']])]))));
+        adminActs(m, m.status === 'left' ? [] : [['unblock', 'คืนสิทธิ์']])]))));
   }
   body.replaceChildren(...parts);
   draw();
+}
+
+// ผู้ดูแลลบผู้ใช้ออกทั้งหมด (ย้อนกลับไม่ได้)
+function confirmDeleteMember(m) {
+  S.panel = 'deleteMember';
+  const hide = h('input', { type: 'checkbox' });
+  const err = h('div', { class: 'err' });
+  const go = h('button', { class: 'btn danger block', type: 'button', onclick: async () => {
+    go.disabled = true;
+    err.textContent = '';
+    try {
+      const r = await api('deleteMember', { email: m.email, hideMessages: hide.checked });
+      toast('ลบ ' + m.name + ' แล้ว' + (r.messages ? ' · ข้อความ ' + r.messages + ' ข้อความแสดงเป็น "ผู้ใช้ที่ถูกลบ"' : ''), 5000);
+      openMembersPanel();
+      sync();
+    } catch (e) {
+      err.textContent = e.message;
+      go.disabled = false;
+    }
+  } }, 'ลบผู้ใช้');
+  openPanel('ลบผู้ใช้', h('div', null,
+    h('div', { class: 'section' }, h('div', { class: 'box' },
+      h('div', null, h('b', null, m.name)),
+      h('div', { class: 'note' }, [m.position, m.org, 'จ.' + m.province].filter(Boolean).join(' · ')),
+      h('div', { class: 'note' }, [m.email, m.phone].filter(Boolean).join(' · ')))),
+    h('div', { class: 'section' }, h('div', { class: 'box' },
+      h('ul', { class: 'steps' },
+        h('li', null, 'ลบข้อมูลสมาชิก (ชื่อ หน่วยงาน เบอร์โทร อีเมล) และหยุดการแจ้งเตือนทุกเครื่องของเขา'),
+        h('li', null, 'ข้อความที่เขาเคยส่งจะแสดงเป็น "ผู้ใช้ที่ถูกลบ" ในทุกเครื่อง'),
+        h('li', null, 'เขาเข้าสู่ระบบใหม่ได้ แต่ต้องลงทะเบียนและรออนุมัติเหมือนคนใหม่ ถ้าไม่ต้องการให้กลับมา ใช้ "ระงับ" แทน'),
+        h('li', null, 'ย้อนกลับไม่ได้')))),
+    h('label', { class: 'box toggle' }, h('span', null, 'ซ่อนข้อความทั้งหมดที่เขาเคยส่งด้วย',
+      h('div', { class: 'note' }, 'ไม่เลือก = ข้อความยังอยู่ในห้องเป็นบันทึก แต่ไม่แสดงชื่อและหน่วยงาน')), hide),
+    h('div', { class: 'section' }, err, go,
+      h('button', { class: 'btn ghost block', type: 'button', style: 'margin-top:8px', onclick: openMembersPanel }, 'ยกเลิก'))));
 }
 
 async function adminOp(m, op, label) {

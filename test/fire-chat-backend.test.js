@@ -408,6 +408,91 @@ test("a member can leave the room for good and must be approved again to come ba
   assert.equal(t.ok("me", { session: admin }).me.status, "active");
 });
 
+test("an admin can delete a member and their name disappears from the chat", () => {
+  const { t, admin, user } = withMembers();
+  const tok = "fcm-token-user-" + "d".repeat(40);
+  t.ok("device", { session: user, token: tok });
+  t.ok("prefs", { session: user, notifyAll: true });
+  const a = t.ok("send", { session: user, text: "ไฟไหม้หมู่ 3 โทร 081-999-9999" }).message;
+  const b = t.ok("send", { session: user, text: "ควบคุมได้แล้ว" }).message;
+  t.ok("remove", { session: user, id: b.id });
+  const reply = t.ok("send", { session: admin, text: "รับทราบ", replyTo: a.id }).message;
+  const site = { name: "สถานที่กำจัดขยะมูลฝอย ทต.บ้านเดื่อ", operator: "ทต.บ้านเดื่อ", province: "ชัยภูมิ", epo: "11", lat: 15.9, lon: 101.9 };
+  t.ok("bot", { secret: t.props.BOT_SECRET, title: "พบจุดความร้อน", text: "รายละเอียด", sites: [site] });
+  const before = t.ok("sync", { session: admin });
+  const rev0 = before.rev;
+  const userUid = a.uid;
+
+  // ทำได้เฉพาะผู้ดูแล ลบตัวเองหรือผู้ดูแลตาม ADMIN_EMAILS ไม่ได้
+  assert.equal(t.call("deleteMember", { session: user, email: ADMIN }).code, "forbidden");
+  assert.equal(t.call("deleteMember", { session: admin, email: ADMIN }).code, "input");
+  assert.equal(t.call("deleteMember", { session: admin, email: "nobody@example.com" }).code, "input");
+  assert.equal(t.ok("members", { session: admin }).members.find((m) => m.email === ADMIN).mainAdmin, true);
+
+  // Firebase ไม่ตอบ: ไม่ลบอะไรเลย
+  const fetch0 = t.env.UrlFetchApp.fetch;
+  t.env.UrlFetchApp.fetch = (url, o) => (url.includes("iid.googleapis.com")
+    ? { getResponseCode: () => 503, getContentText: () => "unavailable" } : fetch0(url, o));
+  assert.equal(t.call("deleteMember", { session: admin, email: USER.email }).code, "server");
+  assert.equal(t.sheet("อุปกรณ์").getLastRow(), 2);
+  assert.ok(t.ok("members", { session: admin }).members.some((m) => m.email === USER.email));
+  t.env.UrlFetchApp.fetch = fetch0;
+
+  const r = t.ok("deleteMember", { session: admin, email: USER.email });
+  assert.deepEqual([r.messages, r.hidden], [2, 0]);
+  for (const to of ["/topics/alerts", "/topics/chat"]) {
+    assert.ok(t.push.iid.some((x) => x.op === "batchRemove" && x.to === to && x.tokens.includes(tok)), to);
+  }
+  assert.equal(t.sheet("อุปกรณ์").getLastRow(), 1, "device row removed");
+  const list = t.ok("members", { session: admin });
+  assert.ok(!list.members.concat(list.inactive || []).some((m) => m.email === USER.email), "member row removed");
+  assert.ok(!JSON.stringify(t.sheet("สมาชิก").data).includes(USER.email));
+  assert.ok(!JSON.stringify(t.sheet("ข้อความ").data).includes(USER.email), "email gone from messages");
+  assert.ok(!JSON.stringify(t.sheet("ข้อความ").data).includes(USER.name), "name gone from messages, quotes and alert tags");
+
+  const after = t.ok("sync", { session: admin, after: before.last });
+  assert.notEqual(after.rev, rev0, "every device reloads");
+  const s = t.ok("sync", { session: admin });
+  const msg = (id) => s.messages.find((m) => m.id === id);
+  assert.equal(msg(a.id).name, "ผู้ใช้ที่ถูกลบ");
+  assert.equal(msg(a.id).org, "");
+  assert.notEqual(msg(a.id).uid, userUid);
+  assert.equal(msg(a.id).text, "ไฟไหม้หมู่ 3 โทร 081-999-9999", "content kept as a record");
+  assert.equal(msg(b.id).deleted, true);
+  assert.equal(msg(b.id).name, "ผู้ใช้ที่ถูกลบ");
+  assert.deepEqual(msg(reply.id).reply, { id: a.id, uid: msg(a.id).uid, name: "ผู้ใช้ที่ถูกลบ", text: "ไฟไหม้หมู่ 3 โทร 081-999-9999" });
+  assert.deepEqual(s.messages.at(-1).sites[0].members, [], "alert card no longer tags them");
+  assert.ok(!JSON.stringify(s).includes(USER.name));
+
+  // เข้าสู่ระบบใหม่ได้ แต่เป็นคนใหม่ ต้องรออนุมัติ
+  assert.equal(t.ok("me", { session: user }).me, null);
+  assert.equal(t.ok("register", Object.assign({ session: user }, USER)).me.status, "pending");
+});
+
+test("deleting a member can also hide everything they sent", () => {
+  const { t, admin, user } = withMembers();
+  const a = t.ok("send", { session: user, text: "ข้อความที่ 1" }).message;
+  t.ok("send", { session: user, text: "ข้อความที่ 2" });
+  const reply = t.ok("send", { session: admin, text: "รับทราบ", replyTo: a.id }).message;
+  assert.deepEqual(t.ok("deleteMember", { session: admin, email: USER.email, hideMessages: true }), { ok: true, messages: 2, hidden: 2 });
+  const s = t.ok("sync", { session: admin });
+  assert.ok(!JSON.stringify(s).includes("ข้อความที่"), "no content shown");
+  assert.equal(s.messages.filter((m) => m.deleted).length, 2);
+  assert.deepEqual(s.messages.find((m) => m.id === reply.id).reply, { id: a.id, uid: s.messages[0].uid, name: "ผู้ใช้ที่ถูกลบ", deleted: true });
+  assert.equal(s.messages.find((m) => m.id === reply.id).text, "รับทราบ");
+});
+
+test("clearCache makes every device reload so hand edits to old messages show up", () => {
+  const { t, admin, user } = withMembers();
+  const a = t.ok("send", { session: user, text: "เบอร์ส่วนตัว 089-000-0000" }).message;
+  const s1 = t.ok("sync", { session: admin });
+  t.sheet("ข้อความ").getRange(a.id + 1, 8).setValue("");
+  t.ctx.clearCache();
+  const s2 = t.ok("sync", { session: admin, after: s1.last });
+  assert.notEqual(s2.rev, s1.rev);
+  assert.equal(t.ok("sync", { session: admin }).messages.find((m) => m.id === a.id).text, "");
+});
+
 test("the bot alert tags the operating อปท. and pushes to everyone", () => {
   const { t, user } = withMembers();
   const tok = "fcm-token-user-" + "z".repeat(40);
@@ -509,7 +594,7 @@ test("polling never takes the script lock and answers 'nothing new' from the sma
   // ไม่มีข้อความใหม่: ตอบจาก tailMeta อย่างเดียว ยังบอกข้อความที่ถูกลบ
   t.ok("remove", { session: admin, id });
   t.cache.delete("tail");
-  assert.deepEqual(t.ok("sync", { session: user, after: id }), { ok: true, last: id, messages: [], deleted: [id] });
+  assert.deepEqual(t.ok("sync", { session: user, after: id }), { ok: true, last: id, rev: 0, messages: [], deleted: [id] });
   assert.equal(t.cache.has("tail"), false, "fast path does not rebuild the message cache");
   // tailMeta รุ่นเก่า (ไม่มี deleted) ใช้ทางปกติแทน
   t.cache.set("tailMeta", JSON.stringify({ last: id }));

@@ -10,7 +10,8 @@
  *
  * ข้อมูลเก็บใน Google Sheet 3 ชีต: สมาชิก · ข้อความ · อุปกรณ์ (รูปภาพเก็บใน Google Drive)
  *   ชีต "สมาชิก" แก้ด้วยมือได้: status = pending | active | rejected | blocked | left, role = member | admin
- *   (left = สมาชิกกด "ออกจากห้องถาวร" เอง ข้อมูลยังอยู่ ถ้าเขาขอให้ลบ ลบแถวในชีตนี้และแถวของเขาในชีต "อุปกรณ์")
+ *   (left = สมาชิกกด "ออกจากห้องถาวร" เอง ข้อมูลยังอยู่ ถ้าเขาขอให้ลบ ใช้ปุ่ม "ลบผู้ใช้" ในหน้าสมาชิกของแอป)
+ *   ลบผู้ใช้ในแอป: ลบแถวสมาชิกและเครื่อง และเปลี่ยนชื่อในข้อความที่เขาเคยส่งเป็น "ผู้ใช้ที่ถูกลบ" ในทุกเครื่อง
  *   (แก้แล้ว Run clearCache ให้มีผลทันที ไม่อย่างนั้นมีผลภายใน 10 นาที
  *    ระงับสมาชิกด้วยปุ่ม "ระงับ" ในแอปจะดีที่สุด ถ้าแก้ status ในชีตเอง ต้อง Run clearCache
  *    เพื่อหยุดการแจ้งเตือนที่เด้งถึงเครื่องของเขาด้วย)
@@ -76,6 +77,7 @@
 var APP_NAME = 'ห้องเฝ้าระวังไฟบ่อขยะ สคพ.11';
 var APP_URL = 'https://thesiamtimes.com/fireChat.html';
 var BOT_NAME = 'บอทแจ้งเตือนไฟบ่อขยะ';
+var DELETED_NAME = 'ผู้ใช้ที่ถูกลบ';
 var BOT_ORG = 'ระบบอัตโนมัติ · NASA FIRMS';
 var PROVINCES = ['นครราชสีมา', 'ชัยภูมิ', 'บุรีรัมย์', 'สุรินทร์'];
 
@@ -115,7 +117,7 @@ var PUBLIC_ACTIONS = {
 var SESSION_ACTIONS = { me: apiMe_, register: apiRegister_, device: apiDevice_, pairApprove: apiPairApprove_ };
 var MEMBER_ACTIONS = {
   sync: apiSync_, history: apiHistory_, send: apiSend_, remove: apiRemove_, members: apiMembers_,
-  admin: apiAdmin_, prefs: apiPrefs_, testPush: apiTestPush_, leave: apiLeave_
+  admin: apiAdmin_, prefs: apiPrefs_, testPush: apiTestPush_, leave: apiLeave_, deleteMember: apiDeleteMember_
 };
 
 function doPost(e) {
@@ -463,6 +465,91 @@ function apiLeave_(req, me) {
   return {};
 }
 
+// ผู้ดูแล: ลบผู้ใช้ออกทั้งหมด (เช่น เจ้าตัวขอลบข้อมูลตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล)
+// - ยกเลิกการแจ้งเตือนและลบทุกเครื่องของเขา แล้วลบแถวในชีตสมาชิก
+// - ข้อความที่เขาเคยส่ง ข้อความที่ยกมาอ้าง และการ์ดแจ้งเตือนที่แท็กเขา เปลี่ยนเป็น "ผู้ใช้ที่ถูกลบ" (ไม่มีอีเมลและหน่วยงาน)
+// - hideMessages = true: ซ่อนข้อความทั้งหมดของเขาด้วย (เนื้อหายังอยู่ในชีตเป็นหลักฐาน)
+// - ทุกเครื่องโหลดข้อความชุดล่าสุดใหม่ ชื่อเดิมจึงหายจากจอทุกคน
+// เขาเข้าสู่ระบบใหม่ได้ แต่ต้องลงทะเบียนและรออนุมัติเหมือนคนใหม่ (ไม่ให้กลับมา: ใช้ "ระงับ" แทน)
+function apiDeleteMember_(req, me) {
+  if (me.role !== 'admin') throw fail_('forbidden', 'เฉพาะผู้ดูแล');
+  var email = normEmail_(req.email);
+  if (email === me.email) throw fail_('input', 'ลบบัญชีของตัวเองไม่ได้');
+  if (adminEmails_().indexOf(email) >= 0) {
+    throw fail_('input', 'บัญชีนี้เป็นผู้ดูแลตาม ADMIN_EMAILS ใน Script properties ต้องลบที่นั่นก่อน');
+  }
+  if (!email || !findMember_(email)) throw fail_('input', 'ไม่พบสมาชิก ' + email);
+  var hide = req.hideMessages === true;
+
+  // ยกเลิกการแจ้งเตือนก่อน ถ้า Firebase ไม่ตอบให้หยุด ไม่อย่างนั้นเครื่องเขายังได้แจ้งเตือนไฟไหม้ต่อไปโดยไม่มีใครเห็น
+  var tokens = readRows_('devices').filter(function (d) { return normEmail_(d.email) === email; })
+    .map(function (d) { return String(d.token); });
+  if (tokens.length && prop_('FIREBASE_SERVICE_ACCOUNT')) {
+    [TOPIC_ALERTS, TOPIC_CHAT].forEach(function (topic) {
+      if (topicOp_(topic, tokens, false).failed) {
+        throw fail_('server', 'ยกเลิกการแจ้งเตือนของเครื่องเขาไม่สำเร็จ ยังไม่ได้ลบ ลองใหม่อีกครั้ง');
+      }
+    });
+  }
+  if (tokens.length) removeDevices_(tokens);
+
+  var out = withLock_(function () {
+    var x = findMember_(email);
+    if (x) sheet_('members').deleteRow(x._row);
+    var r = anonymizeMessages_(email, hide);
+    SpreadsheetApp.flush();
+    return r;
+  });
+  cache_().removeAll(['m:' + email, 'pending']);
+  bumpChatRev_();
+  return out;
+}
+
+// เปลี่ยนชื่อผู้ส่งเป็น "ผู้ใช้ที่ถูกลบ" ทุกที่ที่มีชื่อเขาในชีตข้อความ (ต้องเรียกภายใน withLock_)
+function anonymizeMessages_(email, hide) {
+  var sh = sheet_('messages');
+  var n = sh.getLastRow() - 1;
+  if (n < 1) return { messages: 0, hidden: 0 };
+  var C = COLS.messages;
+  var E = C.indexOf('email'), META = C.indexOf('meta'), DEL = C.indexOf('deleted');
+  var rows = sh.getRange(2, 1, n, C.length).getValues();
+  var oldUid = uid_(email);
+  var newUid = uid_('');
+  var theirs = {};
+  var count = 0, hidden = 0;
+  rows.forEach(function (r, i) {
+    if (normEmail_(r[E]) !== email) return;
+    theirs[Number(r[0])] = true;
+    count++;
+    sh.getRange(i + 2, E + 1, 1, 3).setValues([['', DELETED_NAME, '']]);  // email, name, org
+    if (hide && !isTrue_(r[DEL])) {
+      sh.getRange(i + 2, DEL + 1).setValue(true);
+      hidden++;
+    }
+  });
+  rows.forEach(function (r, i) {
+    if (!r[META]) return;
+    var meta;
+    try { meta = JSON.parse(r[META]); } catch (err) { return; }
+    var changed = false;
+    var q = meta.reply;
+    if (q && theirs[q.id]) {
+      meta.reply = hide || q.deleted ? deletedQuote_({ id: q.id, uid: newUid, name: DELETED_NAME })
+        : { id: q.id, uid: newUid, name: DELETED_NAME, text: q.text };
+      changed = true;
+    }
+    (meta.sites || []).forEach(function (s) {
+      var keep = (s.members || []).filter(function (p) { return p.uid !== oldUid; });
+      if (s.members && keep.length !== s.members.length) {
+        s.members = keep;
+        changed = true;
+      }
+    });
+    if (changed) sh.getRange(i + 2, META + 1).setValue(JSON.stringify(meta));
+  });
+  return { messages: count, hidden: hidden };
+}
+
 function normEmail_(e) {
   return String(e || '').trim().toLowerCase();
 }
@@ -593,6 +680,7 @@ function memberOut_(m, full) {
     o.email = m.email;
     o.phone = m.phone;
     o.createdAt = m.createdAt || null;
+    o.mainAdmin = adminEmails_().indexOf(m.email) >= 0;
   }
   return o;
 }
@@ -606,12 +694,12 @@ function apiSync_(req, me) {
   // ทางลัดของคำขอส่วนใหญ่ (ไม่มีข้อความใหม่): อ่านแค่เลขข้อความล่าสุด ไม่ต้องโหลดข้อความทั้งก้อน
   var quick = tailMeta_();
   if (quick && after && after === quick.last) {
-    var o = { last: quick.last, messages: [], deleted: quick.deleted };
+    var o = { last: quick.last, rev: quick.rev || 0, messages: [], deleted: quick.deleted };
     if (me.role === 'admin') o.pending = pendingCount_();
     return o;
   }
   var t = loadTail_();
-  var out = { last: t.meta.last };
+  var out = { last: t.meta.last, rev: t.meta.rev || 0 };
   if (!after || after > t.meta.last || t.meta.last - after > MAX_CATCHUP) {
     out.reset = true;
     // cache ตัดข้อความเก่าออกเมื่อข้อความยาวมาก ถ้าเหลือไม่ถึงหนึ่งหน้า อ่านจากชีต
@@ -798,9 +886,20 @@ function loadTail_() {
   }
   var last = Math.max(0, sheet_('messages').getLastRow() - 1);
   var list = last ? readMessages_(Math.max(1, last - TAIL_SIZE + 1), last) : [];
-  var meta = { last: last };
+  var meta = { last: last, rev: chatRev_() };
   saveTail_(list, meta);
   return { list: list, meta: meta };
+}
+
+// รุ่นของข้อความย้อนหลัง: เปลี่ยนเมื่อผู้ดูแลแก้ข้อความเก่า (ลบผู้ใช้ หรือแก้ชีตแล้ว Run clearCache)
+// หน้าเว็บเห็นรุ่นเปลี่ยน จะโหลดข้อความชุดล่าสุดใหม่ทั้งหมดแทนข้อความที่จำไว้ในเครื่อง
+function chatRev_() {
+  return Number(prop_('CHAT_REV')) || 0;
+}
+
+function bumpChatRev_() {
+  props_().setProperty('CHAT_REV', String(Date.now()));
+  cache_().removeAll(['tail', 'tailMeta']);
 }
 
 // เลขข้อความล่าสุดและข้อความที่ถูกลบ (ค่าเล็ก อ่านได้เร็ว) ค่าจากโค้ดรุ่นก่อนที่ไม่มี deleted ถือว่าไม่มี
@@ -1063,7 +1162,9 @@ function topicOp_(topic, tokens, add) {
   });
   if (res.getResponseCode() !== 200) {
     console.error((add ? 'สมัคร' : 'ยกเลิก') + 'หัวข้อ ' + topic + ' ไม่สำเร็จ: HTTP ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
-    return tokens.map(function () { return false; });
+    var none = tokens.map(function () { return false; });
+    none.failed = true;  // Firebase ไม่ตอบทั้งคำขอ (ต่างจากรหัสเครื่องบางเครื่องใช้ไม่ได้แล้ว)
+    return none;
   }
   var results = (JSON.parse(res.getContentText() || '{}').results) || [];
   return tokens.map(function (t, i) { return !(results[i] && results[i].error); });
@@ -1360,7 +1461,7 @@ function testPushToAdmins() {
   })));
 }
 
-// Run หลังแก้ชีตด้วยมือ (เช่น ใส่ TRUE ในคอลัมน์ deleted หรือแก้ status) ให้มีผลทันที
+// Run หลังแก้ชีตด้วยมือ (เช่น ใส่ TRUE ในคอลัมน์ deleted ล้างช่องข้อความ หรือแก้ status) ให้มีผลทันทีในทุกเครื่อง
 // - ลบข้อความต้นฉบับที่ยกมาอ้างในข้อความที่ตอบกลับข้อความที่ถูกซ่อน
 // - ปรับการแจ้งเตือนให้ตรงกับ status (ผู้ถูกระงับในชีตหยุดได้รับแจ้งเตือน คืนสิทธิ์แล้วได้รับอีกครั้ง)
 function clearCache() {
@@ -1375,6 +1476,7 @@ function clearCache() {
   } catch (err) {
     if (err.code !== 'setup') throw err;  // ยังไม่ได้ setup ก็แค่ล้าง cache
   } finally {
+    props_().setProperty('CHAT_REV', String(Date.now()));  // ทุกเครื่องโหลดข้อความใหม่ (ตั้งก่อนล้าง cache)
     cache_().removeAll(keys);
   }
   if (prop_('FIREBASE_SERVICE_ACCOUNT')) {
