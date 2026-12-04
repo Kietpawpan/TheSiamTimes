@@ -511,7 +511,19 @@ function route() {
     }
     return;
   }
+  dropChat();
+  if (me.status === 'left') return showRegister(false);
   showPending();
+}
+
+// ไม่ได้เป็นสมาชิกที่ใช้งานได้ (รออนุมัติ ถูกระงับ ออกจากห้องแล้ว): ไม่เก็บข้อความของห้องไว้ในเครื่อง
+function dropChat() {
+  clearTimeout(S.timer);
+  S.msgs.clear();
+  S.nodes.clear();
+  $('#msgs').replaceChildren();
+  Object.assign(S, { last: 0, oldest: 0, hasOlder: false, reply: null });
+  store.del('msgs');
 }
 
 // ============================================================
@@ -670,7 +682,9 @@ function showRegister(editing) {
   if (sel.options.length <= 1) PROVINCES.forEach(p => sel.append(h('option', { value: p }, p)));
   $('#regEmail').textContent = S.email || '';
   $('#regTitle').textContent = editing ? 'แก้ไขข้อมูล' : 'ลงทะเบียนผู้แทน อปท.';
-  $('#regIntro').textContent = editing ? 'ข้อมูลนี้แสดงให้สมาชิกในห้องเห็น (ยกเว้นเบอร์โทร)' : 'กรอกข้อมูลให้ผู้ดูแล สคพ.11 ตรวจสอบก่อนเข้าห้อง';
+  $('#regIntro').textContent = editing ? 'ข้อมูลนี้แสดงให้สมาชิกในห้องเห็น (ยกเว้นเบอร์โทร)'
+    : me.status === 'left' ? 'คุณออกจากห้องแล้ว ถ้าต้องการกลับเข้าห้อง ส่งข้อมูลอีกครั้งให้ผู้ดูแล สคพ.11 อนุมัติ'
+    : 'กรอกข้อมูลให้ผู้ดูแล สคพ.11 ตรวจสอบก่อนเข้าห้อง';
   $('#regSubmit').textContent = editing ? 'บันทึก' : 'ส่งข้อมูล';
   $('#regCancel').hidden = !editing;
   f.name.value = me.name || (S.profile && S.profile.name) || '';
@@ -1286,8 +1300,10 @@ function renderMembers(body, r) {
     h('h3', null, 'สมาชิก ' + r.members.length + ' คน · ' + orgs.size + ' หน่วยงาน'),
     search, listBox));
   if (admin && r.inactive && r.inactive.length) {
-    parts.push(h('details', { class: 'section' }, h('summary', { class: 'note' }, 'ถูกระงับ / ไม่อนุมัติ ' + r.inactive.length + ' คน'),
-      r.inactive.map(m => personRow(m, adminActs(m, [['unblock', 'คืนสิทธิ์']])))));
+    const why = { blocked: 'ถูกระงับ', rejected: 'ไม่อนุมัติ', left: 'ออกจากห้องเอง' };
+    parts.push(h('details', { class: 'section' }, h('summary', { class: 'note' }, 'ถูกระงับ / ไม่อนุมัติ / ออกจากห้อง ' + r.inactive.length + ' คน'),
+      r.inactive.map(m => personRow(m, [h('div', { class: 'note' }, why[m.status] || m.status),
+        m.status === 'left' ? null : adminActs(m, [['unblock', 'คืนสิทธิ์']])]))));
   }
   body.replaceChildren(...parts);
   draw();
@@ -1352,8 +1368,24 @@ function openSettings() {
         h('a', { href: FIRE_RADAR, target: '_blank', rel: 'noopener' }, '🗺️ เปิดแผนที่ fireRadar'), h('br'),
         h('a', { href: '691127lineAlertTH.html', target: '_blank', rel: 'noopener' }, 'ℹ️ เกี่ยวกับระบบแจ้งเตือนจุดความร้อน'), h('br'),
         h('a', { href: 'fireChat-privacy.html', target: '_blank', rel: 'noopener' }, '🔒 นโยบายความเป็นส่วนตัว และการขอแก้หรือลบข้อมูล'))),
-    h('div', { class: 'section' }, h('button', { class: 'btn danger block', type: 'button', onclick: () => { if (confirm('ออกจากระบบ? เครื่องนี้จะไม่ได้รับการแจ้งเตือน')) signOut(false); } }, 'ออกจากระบบ')));
+    h('div', { class: 'section' }, h('button', { class: 'btn danger block', type: 'button', onclick: () => { if (confirm('ออกจากระบบ? เครื่องนี้จะไม่ได้รับการแจ้งเตือน')) signOut(false); } }, 'ออกจากระบบ')),
+    me.mainAdmin ? null : h('div', { class: 'section' }, h('h3', null, 'ออกจากห้องถาวร'),
+      h('div', { class: 'box' },
+        h('div', { class: 'note' }, 'ทุกเครื่องของคุณจะหยุดรับการแจ้งเตือน รวมถึงแจ้งเตือนไฟไหม้ และชื่อของคุณจะหายจากรายชื่อสมาชิก ข้อความที่เคยส่งยังอยู่ในห้องเป็นบันทึกการประสานงาน ถ้าจะกลับมา ต้องลงทะเบียนและรอผู้ดูแลอนุมัติใหม่'),
+        h('button', { class: 'btn small danger', type: 'button', style: 'margin-top:8px', onclick: leaveRoom }, 'ออกจากห้องถาวร'))));
   openPanel('ตั้งค่า', body);
+}
+
+async function leaveRoom() {
+  if (!confirm('ออกจากห้องถาวร?\n\n• ทุกเครื่องของคุณจะหยุดรับการแจ้งเตือน รวมถึงแจ้งเตือนไฟไหม้\n• ชื่อของคุณจะหายจากรายชื่อสมาชิก\n• ข้อความที่เคยส่งยังอยู่ในห้อง\n• ถ้าจะกลับมา ต้องลงทะเบียนและรอผู้ดูแลอนุมัติใหม่')) return;
+  try {
+    await api('leave');
+  } catch (e) {
+    toast(e.message);
+    return;
+  }
+  await signOut(false);
+  toast('ออกจากห้องแล้ว ขอบคุณที่ร่วมเฝ้าระวังไฟไหม้');
 }
 
 function installSection() {

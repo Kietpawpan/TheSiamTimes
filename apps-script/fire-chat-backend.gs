@@ -9,7 +9,8 @@
  *   - เด้งแจ้งเตือนผ่าน Firebase Cloud Messaging (ฟรี ไม่มีโควตาต่อข้อความแบบ LINE)
  *
  * ข้อมูลเก็บใน Google Sheet 3 ชีต: สมาชิก · ข้อความ · อุปกรณ์ (รูปภาพเก็บใน Google Drive)
- *   ชีต "สมาชิก" แก้ด้วยมือได้: status = pending | active | rejected | blocked, role = member | admin
+ *   ชีต "สมาชิก" แก้ด้วยมือได้: status = pending | active | rejected | blocked | left, role = member | admin
+ *   (left = สมาชิกกด "ออกจากห้องถาวร" เอง ข้อมูลยังอยู่ ถ้าเขาขอให้ลบ ลบแถวในชีตนี้และแถวของเขาในชีต "อุปกรณ์")
  *   (แก้แล้ว Run clearCache ให้มีผลทันที ไม่อย่างนั้นมีผลภายใน 10 นาที
  *    ระงับสมาชิกด้วยปุ่ม "ระงับ" ในแอปจะดีที่สุด ถ้าแก้ status ในชีตเอง ต้อง Run clearCache
  *    เพื่อหยุดการแจ้งเตือนที่เด้งถึงเครื่องของเขาด้วย)
@@ -114,7 +115,7 @@ var PUBLIC_ACTIONS = {
 var SESSION_ACTIONS = { me: apiMe_, register: apiRegister_, device: apiDevice_, pairApprove: apiPairApprove_ };
 var MEMBER_ACTIONS = {
   sync: apiSync_, history: apiHistory_, send: apiSend_, remove: apiRemove_, members: apiMembers_,
-  admin: apiAdmin_, prefs: apiPrefs_, testPush: apiTestPush_
+  admin: apiAdmin_, prefs: apiPrefs_, testPush: apiTestPush_, leave: apiLeave_
 };
 
 function doPost(e) {
@@ -269,6 +270,7 @@ function activeMember_(req) {
   var m = getMember_(sessionEmail_(req));
   if (!m) throw fail_('register', 'ยังไม่ได้ลงทะเบียน');
   if (m.status === 'pending') throw fail_('pending', 'รอผู้ดูแล สคพ.11 อนุมัติ');
+  if (m.status === 'left') throw fail_('register', 'คุณออกจากห้องแล้ว ลงทะเบียนอีกครั้งเพื่อขอกลับเข้าห้อง');
   if (m.status !== 'active') throw fail_('blocked', 'บัญชีนี้ถูกระงับการใช้งาน ติดต่อ สคพ.11');
   return m;
 }
@@ -317,7 +319,7 @@ function apiMe_(req, email) {
   var m = getMember_(email);
   if (m) touchMember_(m, false);
   // ถูกระงับโดยแก้ชีตแล้วไม่ได้ Run clearCache: หยุดการแจ้งเตือนเมื่อเขาเปิดแอป
-  if (m && (m.status === 'blocked' || m.status === 'rejected')) safePush_(function () { syncTopics_(m.email); });
+  if (m && ['blocked', 'rejected', 'left'].indexOf(m.status) >= 0) safePush_(function () { syncTopics_(m.email); });
   return { email: email, me: meOut_(m), pending: m && m.role === 'admin' && m.status === 'active' ? pendingCount_() : undefined };
 }
 
@@ -381,7 +383,7 @@ function apiMembers_(req, me) {
       o.sameOrg = byOrg[m.province + '|' + m.orgKey] || [];
       return o;
     });
-    out.inactive = all.filter(function (m) { return m.status === 'blocked' || m.status === 'rejected'; })
+    out.inactive = all.filter(function (m) { return ['blocked', 'rejected', 'left'].indexOf(m.status) >= 0; })
       .map(function (m) { return memberOut_(m, true); });
   }
   return out;
@@ -435,6 +437,30 @@ function apiPrefs_(req, me) {
   });
   safePush_(function () { refreshMemberTopics_(m); });
   return { me: meOut_(m) };
+}
+
+// สมาชิกออกจากห้องถาวร: ทุกเครื่องหยุดรับแจ้งเตือน ชื่อหายจากรายชื่อ กลับมาต้องลงทะเบียนและรออนุมัติใหม่
+// ข้อมูลสมาชิกยังอยู่ในชีต (status = left) ให้ผู้ดูแลเห็นว่าใครออกไป จนกว่าเจ้าตัวขอให้ลบ
+function apiLeave_(req, me) {
+  if (adminEmails_().indexOf(me.email) >= 0) {
+    throw fail_('input', 'บัญชีนี้เป็นผู้ดูแลตาม ADMIN_EMAILS ใน Script properties ต้องลบที่นั่นก่อน');
+  }
+  var m = withLock_(function () {
+    var x = findMember_(me.email);
+    x.status = 'left';
+    x.role = 'member';  // กลับมาใหม่ไม่ได้สิทธิ์ผู้ดูแลคืนเอง
+    x.notifyAll = false;
+    x.updatedAt = new Date();
+    saveMember_(x);
+    return x;
+  });
+  safePush_(function () {
+    // ยกเลิกหัวข้อแจ้งเตือนทุกเครื่อง แล้วลบเครื่องที่ยกเลิกสำเร็จ (ที่ไม่สำเร็จเก็บไว้ให้ clearCache ลองใหม่)
+    var topics = refreshMemberTopics_(m);
+    var done = Object.keys(topics).filter(function (tok) { return !topics[tok].length; });
+    if (done.length) removeDevices_(done);
+  });
+  return {};
 }
 
 function normEmail_(e) {
@@ -553,7 +579,8 @@ function meOut_(m) {
   if (!m) return null;
   return {
     uid: uid_(m.email), email: m.email, name: m.name, position: m.position, org: m.org, province: m.province,
-    phone: m.phone, role: m.role, status: m.status, notifyAll: !!m.notifyAll
+    phone: m.phone, role: m.role, status: m.status, notifyAll: !!m.notifyAll,
+    mainAdmin: adminEmails_().indexOf(m.email) >= 0
   };
 }
 
@@ -1118,6 +1145,7 @@ function apiDevice_(req, email) {
   var m = getMember_(email);
   if (!m) throw fail_('register', 'ลงทะเบียนก่อนเปิดการแจ้งเตือน');
   if (m.status === 'blocked' || m.status === 'rejected') throw fail_('blocked', 'บัญชีนี้ถูกระงับการใช้งาน');
+  if (m.status === 'left') throw fail_('register', 'คุณออกจากห้องแล้ว');
 
   var platform = cleanLine_(req.platform, 80);
   var removed = withLock_(function () {

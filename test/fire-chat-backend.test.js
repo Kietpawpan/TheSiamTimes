@@ -358,6 +358,56 @@ test("a member blocked by editing the sheet stops getting notifications", () => 
   assert.equal(devices.getRange(2, 4).getValue(), "");
 });
 
+test("a member can leave the room for good and must be approved again to come back", () => {
+  const { t, admin, user } = withMembers();
+  const devices = t.sheet("อุปกรณ์");
+  const tokA = "fcm-token-phone-" + "l".repeat(40);
+  const tokB = "fcm-token-pc-" + "m".repeat(40);
+  t.ok("device", { session: user, token: tokA });
+  t.ok("device", { session: user, token: tokB });
+  t.ok("prefs", { session: user, notifyAll: true });
+  const mine = t.ok("send", { session: user, text: "ทต.บ้านเดื่อรับทราบ" }).message;
+  // เคยได้เป็นผู้ดูแลในแอป
+  t.ok("admin", { session: admin, email: USER.email, op: "makeAdmin" });
+  assert.equal(t.ok("me", { session: user }).me.mainAdmin, false);
+
+  t.ok("leave", { session: user });
+  // ทุกเครื่องยกเลิกทั้งหัวข้อ alerts และ chat แล้วลบออกจากชีตอุปกรณ์
+  for (const to of ["/topics/alerts", "/topics/chat"]) {
+    assert.ok(t.push.iid.some((x) => x.op === "batchRemove" && x.to === to && x.tokens.includes(tokA) && x.tokens.includes(tokB)), to);
+  }
+  assert.equal(devices.getLastRow(), 1, "devices removed");
+  const me = t.ok("me", { session: user }).me;
+  assert.equal(me.status, "left");
+  assert.equal(me.role, "member", "admin rights not kept");
+  assert.equal(t.call("sync", { session: user }).code, "register");
+  assert.equal(t.call("device", { session: user, token: tokA }).code, "register");
+  // ชื่อหายจากรายชื่อ ผู้ดูแลเห็นในกลุ่มที่ออกไปแล้ว ข้อความเดิมยังอยู่
+  const list = t.ok("members", { session: admin });
+  assert.ok(!list.members.some((m) => m.name === USER.name));
+  assert.equal(list.inactive.find((m) => m.email === USER.email).status, "left");
+  assert.equal(t.ok("sync", { session: admin }).messages.find((m) => m.id === mine.id).text, "ทต.บ้านเดื่อรับทราบ");
+  // ไม่ได้รับแจ้งเตือนส่วนตัวอีก
+  const pushed = t.push.tokens.length;
+  t.ok("send", { session: admin, text: "ขอบคุณครับ", replyTo: mine.id });
+  assert.equal(t.push.tokens.length, pushed);
+
+  // กลับมา: ลงทะเบียนใหม่ รอผู้ดูแลอนุมัติ ผู้ดูแลได้รับแจ้ง
+  const before = t.push.tokens.length;
+  const adminTok = "fcm-token-admin-" + "a".repeat(40);
+  t.ok("device", { session: admin, token: adminTok });
+  assert.equal(t.ok("register", Object.assign({ session: user }, USER)).me.status, "pending");
+  assert.ok(t.push.tokens.slice(before).some((m) => m.token === adminTok && m.data.kind === "join"));
+  t.ok("admin", { session: admin, email: USER.email, op: "approve" });
+  assert.equal(t.ok("me", { session: user }).me.role, "member");
+  assert.equal(t.ok("sync", { session: user }).ok, true);
+
+  // ผู้ดูแลตาม ADMIN_EMAILS ออกไม่ได้ (ต้องลบใน Script properties)
+  assert.equal(t.ok("me", { session: admin }).me.mainAdmin, true);
+  assert.equal(t.call("leave", { session: admin }).code, "input");
+  assert.equal(t.ok("me", { session: admin }).me.status, "active");
+});
+
 test("the bot alert tags the operating อปท. and pushes to everyone", () => {
   const { t, user } = withMembers();
   const tok = "fcm-token-user-" + "z".repeat(40);
