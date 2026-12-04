@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>ห้องเฝ้าระวังไฟบ่อขยะ สคพ.11</title>
+<meta name="description" content="ห้องประสานงานเหตุไฟไหม้สถานที่กำจัดขยะ ระหว่าง อปท. ในนครราชสีมา ชัยภูมิ บุรีรัมย์ สุรินทร์ และ สคพ.11 พร้อมบอทแจ้งเตือนจุดความร้อนจากดาวเทียม">
+<meta name="theme-color" content="#4a148c">
+<link rel="manifest" href="fireChat-manifest.json">
+<link rel="icon" href="img/EPO11App.png">
+<link rel="apple-touch-icon" href="img/EPO11App.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ไฟบ่อขยะ 11">
+<style>
+:root {
+  --brand: #4a148c; --brand-2: #6b21a8; --brand-ink: #fff; --brand-soft: #efe5fb;
+  --bg: #eceef3; --surface: #fff; --surface-2: #f6f7fa; --ink: #1d2130; --muted: #687083; --line: #dfe2ea;
+  --mine: #e6d9fb; --mine-ink: #1d1530;
+  --alert-bg: #fff4ec; --alert-line: #f5a26b; --alert-ink: #9a3412;
+  --announce-bg: #fff8d6; --announce-line: #e8c34a;
+  --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --shadow: 0 1px 2px rgba(20, 20, 40, .08);
+  --app-h: 100dvh;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand: #3b1172; --brand-2: #7c3aed; --brand-soft: #2a1f3d;
+    --bg: #111318; --surface: #1b1e25; --surface-2: #232731; --ink: #e8eaf0; --muted: #9aa1b0; --line: #2e3340;
+    --mine: #3a2a5e; --mine-ink: #f1eaff;
+    --alert-bg: #2c1d14; --alert-line: #9a4a1c; --alert-ink: #fdba74;
+    --announce-bg: #2b2712; --announce-line: #8a7420;
+    --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --brand: #3b1172; --brand-2: #7c3aed; --brand-soft: #2a1f3d;
+  --bg: #111318; --surface: #1b1e25; --surface-2: #232731; --ink: #e8eaf0; --muted: #9aa1b0; --line: #2e3340;
+  --mine: #3a2a5e; --mine-ink: #f1eaff;
+  --alert-bg: #2c1d14; --alert-line: #9a4a1c; --alert-ink: #fdba74;
+  --announce-bg: #2b2712; --announce-line: #8a7420;
+  --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+  --shadow: none;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); overflow: hidden;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", "Sarabun", "Leelawadee UI", Tahoma, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--brand-2); }
+[hidden] { display: none !important; }
+
+.view { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h); display: none; flex-direction: column; }
+.view.on { display: flex; }
+.scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* ---------- หน้าเข้าสู่ระบบ / ลงทะเบียน ---------- */
+.page { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+.card { width: 100%; max-width: 440px; background: var(--surface); border-radius: 18px; padding: 24px 20px; box-shadow: 0 6px 24px rgba(30, 20, 60, .10); }
+.card h1 { font-size: 22px; line-height: 1.3; margin: 12px 0 6px; }
+.card h2 { font-size: 19px; margin: 0 0 6px; }
+.card p { margin: 6px 0; color: var(--muted); }
+.logo { width: 64px; height: 64px; border-radius: 16px; display: block; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 18px; border-radius: 12px; border: 1px solid transparent; font-weight: 600; text-decoration: none; }
+.btn.primary { background: var(--brand-2); color: #fff; }
+.btn.google { background: var(--surface); border-color: var(--line); color: var(--ink); width: 100%; margin-top: 18px; }
+.btn.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn.block { width: 100%; }
+.btn.small { min-height: 34px; padding: 4px 12px; border-radius: 9px; font-size: 14px; }
+.btn.danger { color: var(--bad); border-color: var(--line); background: transparent; }
+.btn:disabled { opacity: .55; cursor: default; }
+.linkbtn { background: none; border: 0; color: var(--brand-2); padding: 6px 0; text-decoration: underline; font-size: 15px; }
+.note { font-size: 13px; color: var(--muted); }
+.err { color: var(--bad); font-size: 14px; margin-top: 10px; min-height: 1em; white-space: pre-line; }
+.field { display: block; margin-top: 14px; }
+.field span { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.field small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+.field input, .field select { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); font-size: 16px; }
+.field input:focus, .field select:focus, textarea:focus { outline: 2px solid var(--brand-2); outline-offset: 0; border-color: transparent; }
+.code { font-size: 40px; letter-spacing: 8px; font-weight: 700; text-align: center; margin: 12px 0; font-variant-numeric: tabular-nums; }
+.steps { padding-left: 20px; margin: 8px 0; color: var(--ink); }
+.steps li { margin: 4px 0; }
+
+/* ---------- หน้าห้องแชท ---------- */
+.bar { flex: none; display: flex; align-items: center; gap: 6px; background: var(--brand); color: var(--brand-ink); padding: env(safe-area-inset-top) 6px 0 14px; min-height: calc(56px + env(safe-area-inset-top)); }
+.bar .title { flex: 1; min-width: 0; }
+.bar .title b { display: block; font-size: 16.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .title small { display: block; font-size: 12.5px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon { width: 44px; height: 44px; border: 0; background: transparent; color: inherit; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; position: relative; flex: none; }
+.icon:hover { background: rgba(255, 255, 255, .12); }
+.icon svg { width: 24px; height: 24px; }
+.badge { position: absolute; top: 5px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.banner { flex: none; display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--brand-soft); font-size: 14px; border-bottom: 1px solid var(--line); }
+.banner > span { flex: 1; }
+.banner.warn { background: var(--announce-bg); }
+.banner.bad { background: var(--alert-bg); color: var(--alert-ink); }
+
+.list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 6px 10px 14px; position: relative; }
+.older { display: block; margin: 8px auto; }
+.empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+.day { text-align: center; margin: 16px 0 6px; }
+.day span { display: inline-block; font-size: 12px; color: var(--muted); background: var(--surface); padding: 2px 12px; border-radius: 10px; box-shadow: var(--shadow); }
+.msg { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.msg.cont { margin-top: 3px; }
+.msg.cont .avatar { visibility: hidden; height: 0; }
+.msg.cont .who { display: none; }
+.msg.mine { flex-direction: row-reverse; }
+.msg.mine .avatar, .msg.mine .who { display: none; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 15px; }
+.avatar.bot { background: #ea580c; }
+.stack { display: flex; flex-direction: column; max-width: min(80%, 580px); min-width: 0; }
+.mine .stack { align-items: flex-end; }
+.who { font-size: 12px; color: var(--muted); margin: 0 0 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.who b { color: var(--ink); font-weight: 600; }
+.line { display: flex; align-items: flex-end; gap: 6px; max-width: 100%; }
+.mine .line { flex-direction: row-reverse; }
+.bubble { background: var(--surface); border-radius: 18px; padding: 8px 12px; box-shadow: var(--shadow); white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mine .bubble { background: var(--mine); color: var(--mine-ink); }
+.bubble.announce { background: var(--announce-bg); border: 1px solid var(--announce-line); }
+.bubble .tag { display: block; font-size: 12px; font-weight: 700; color: var(--warn); margin-bottom: 2px; }
+.bubble.deleted { font-style: italic; color: var(--muted); background: transparent; border: 1px dashed var(--line); box-shadow: none; cursor: default; }
+.bubble img { display: block; max-width: 100%; max-height: 340px; border-radius: 12px; margin: 2px 0; background: var(--surface-2); min-height: 80px; min-width: 120px; object-fit: cover; }
+.bubble.photo { padding: 4px; }
+.bubble.photo .txt { padding: 4px 8px 4px; }
+.quote { border-left: 3px solid var(--brand-2); padding: 1px 0 1px 8px; margin: 2px 0 6px; font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.quote b { color: var(--ink); font-weight: 600; }
+.time { font-size: 11px; color: var(--muted); flex: none; padding-bottom: 2px; white-space: nowrap; }
+.msg.sending .bubble { opacity: .6; }
+.msg.failed .bubble { outline: 1.5px solid var(--bad); }
+.failed-note { font-size: 12px; color: var(--bad); margin-top: 2px; }
+.flash .bubble, .flash.alert { animation: flash 1.4s ease; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--brand-2); } 100% { box-shadow: var(--shadow); } }
+
+.alert { margin: 14px auto 4px; max-width: 640px; background: var(--alert-bg); border: 1px solid var(--alert-line); border-radius: 16px; padding: 12px 14px; }
+.alert-head { display: flex; align-items: baseline; gap: 8px; }
+.alert-head b { flex: 1; color: var(--alert-ink); font-size: 16px; }
+.alert-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.site { border-top: 1px dashed var(--alert-line); margin-top: 10px; padding-top: 9px; }
+.site .name { font-weight: 700; }
+.site .info { font-size: 14px; color: var(--muted); }
+.site .heat { font-size: 14px; }
+.site .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.chip.tagged { background: var(--brand-soft); border-color: transparent; color: var(--ink); font-weight: 600; }
+.chip.none { color: var(--muted); }
+.alert-text { white-space: pre-wrap; font-size: 14px; margin-top: 8px; overflow-wrap: anywhere; }
+.alert-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.alert-foot .note { flex-basis: 100%; }
+.newpill { position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px; z-index: 5; border: 0; border-radius: 999px; padding: 8px 16px; background: var(--brand-2); color: #fff; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .2); }
+
+.composer { flex: none; background: var(--surface); border-top: 1px solid var(--line); padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+.composer .row { display: flex; align-items: flex-end; gap: 6px; }
+.composer textarea { flex: 1; min-height: 42px; max-height: 132px; resize: none; padding: 9px 14px; border: 1px solid var(--line); border-radius: 21px; background: var(--surface-2); font-size: 16px; line-height: 1.4; }
+.composer .icon { color: var(--brand-2); width: 42px; height: 42px; }
+.composer .icon:hover { background: var(--brand-soft); }
+.send { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--brand-2); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.send:disabled { opacity: .45; }
+.send svg { width: 20px; height: 20px; }
+.ctx { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 4px 4px 8px; color: var(--muted); }
+.ctx > div { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx img { height: 54px; border-radius: 8px; }
+.ctx .x { border: 0; background: var(--surface-2); border-radius: 50%; width: 28px; height: 28px; flex: none; }
+.announce-toggle { display: flex; align-items: center; gap: 6px; font-size: 13.5px; padding: 0 4px 6px; color: var(--warn); }
+
+/* ---------- แผงด้านล่าง / เมนู ---------- */
+.sheet { position: fixed; inset: 0; z-index: 20; background: rgba(10, 10, 20, .45); display: none; align-items: flex-end; justify-content: center; }
+.sheet.on { display: flex; }
+.panel { background: var(--surface); width: 100%; max-width: 620px; max-height: calc(var(--app-h) - 40px); border-radius: 18px 18px 0 0; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); }
+@media (min-width: 700px) { .sheet { align-items: center; } .panel { border-radius: 18px; max-height: 86vh; } }
+.panel-head { display: flex; align-items: center; gap: 8px; padding: 12px 8px 10px 18px; border-bottom: 1px solid var(--line); }
+.panel-head b { flex: 1; font-size: 17px; }
+.panel-head .icon { color: var(--ink); }
+.panel-head .icon:hover { background: var(--surface-2); }
+.panel-body { overflow-y: auto; padding: 8px 18px 18px; }
+.menu { list-style: none; margin: 0; padding: 6px 0; }
+.menu button { width: 100%; text-align: left; background: none; border: 0; padding: 13px 20px; font-size: 16px; }
+.menu button:hover { background: var(--surface-2); }
+.menu .danger { color: var(--bad); }
+.section { margin-top: 18px; }
+.section > h3 { font-size: 13px; text-transform: none; color: var(--muted); margin: 0 0 6px; font-weight: 700; letter-spacing: .2px; }
+.box { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; }
+.box + .box { margin-top: 8px; }
+.toggle { display: flex; align-items: center; gap: 12px; }
+.toggle span { flex: 1; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--brand-2); }
+.status { font-weight: 600; }
+.status.ok { color: var(--ok); } .status.warn { color: var(--warn); } .status.bad { color: var(--bad); }
+.search { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); font-size: 16px; margin: 6px 0 4px; }
+.person { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.person:last-child { border-bottom: 0; }
+.person .avatar { width: 38px; height: 38px; }
+.person .info { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); }
+.person .info b { color: var(--ink); font-size: 15px; }
+.person .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-2); margin-left: 4px; vertical-align: 1px; }
+.prov { font-size: 13px; font-weight: 700; color: var(--muted); margin: 14px 0 0; }
+.warnline { color: var(--warn); font-size: 13px; }
+
+.viewer { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .92); display: none; align-items: center; justify-content: center; }
+.viewer.on { display: flex; }
+.viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.viewer .icon { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 8px; color: #fff; }
+.toast { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; background: #222; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14.5px; max-width: calc(100% - 32px); opacity: 0; pointer-events: none; transition: opacity .2s; white-space: pre-line; text-align: center; }
+.toast.on { opacity: .95; }
+.spinner { width: 34px; height: 34px; border: 3px solid var(--line); border-top-color: var(--brand-2); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 14px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- กำลังโหลด -->
+<section class="view on" id="vLoading">
+  <div class="page"><div style="text-align:center"><div class="spinner"></div><div id="loadingText" class="note">กำลังโหลด…</div></div></div>
+</section>
+
+<!-- เข้าสู่ระบบ -->
+<section class="view" id="vLogin">
+  <div class="scroll"><div class="page"><div class="card">
+    <img class="logo" src="img/EPO11App.png" alt="">
+    <h1>ห้องเฝ้าระวังไฟไหม้บ่อขยะ</h1>
+    <p>ห้องประสานงานระหว่าง อปท. ในนครราชสีมา ชัยภูมิ บุรีรัมย์ สุรินทร์ และ สคพ.11 บอทจะแจ้งเตือนทันทีเมื่อดาวเทียมพบจุดความร้อนในรัศมี 500 ม. จากสถานที่กำจัดขยะ</p>
+    <button class="btn google" id="btnGoogle" type="button">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      เข้าสู่ระบบด้วย Google
+    </button>
+    <div class="err" id="loginErr"></div>
+    <p style="margin-top:14px"><button class="linkbtn" id="btnPair" type="button">เข้าสู่ระบบด้วย Google ไม่ได้? ใช้รหัสจากเครื่องอื่น</button></p>
+    <div id="pairBox" hidden class="box" style="margin-top:8px">
+      <div class="note">บนเครื่องหรือเบราว์เซอร์ที่เข้าสู่ระบบแล้ว ไปที่ ⚙️ ตั้งค่า &gt; เชื่อมเครื่องอื่น แล้วกรอกรหัสนี้</div>
+      <div class="code" id="pairCode">------</div>
+      <div class="note" id="pairNote">รหัสใช้ได้ 10 นาที</div>
+    </div>
+    <p class="note" style="margin-top:16px">ระบบเก็บชื่อ อีเมล หน่วยงาน และเบอร์โทร เพื่อใช้ประสานงานเหตุไฟไหม้เท่านั้น สมาชิกทั่วไปเห็นชื่อและหน่วยงานของกันและกัน ส่วนอีเมลและเบอร์โทรเห็นเฉพาะผู้ดูแล สคพ.11 · <a href="fireChat-privacy.html" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a></p>
+  </div></div></div>
+</section>
+
+<!-- ลงทะเบียน / แก้ไขข้อมูล -->
+<section class="view" id="vRegister">
+  <div class="scroll"><div class="page"><form class="card" id="regForm" autocomplete="on">
+    <h2 id="regTitle">ลงทะเบียนผู้แทน อปท.</h2>
+    <p id="regIntro">กรอกข้อมูลให้ผู้ดูแล สคพ.11 ตรวจสอบก่อนเข้าห้อง</p>
+    <p class="note">บัญชี Google: <b id="regEmail"></b></p>
+    <label class="field"><span>ชื่อ-นามสกุล</span><input name="name" required maxlength="80" autocomplete="name"></label>
+    <label class="field"><span>ตำแหน่ง</span><input name="position" maxlength="80" placeholder="เช่น นักวิชาการสิ่งแวดล้อม"></label>
+    <label class="field"><span>จังหวัด</span><select name="province" required><option value="">เลือกจังหวัด</option></select></label>
+    <label class="field"><span>อปท. / หน่วยงาน</span><input name="org" required maxlength="120" list="orgList" placeholder="เช่น ทต.โนนสูง หรือ อบต.หนองไผ่" autocomplete="organization">
+      <small>ใช้ชื่อย่อแบบนี้ บอทจะแจ้งเตือนตรงถึงคุณเมื่อพบจุดความร้อนใกล้สถานที่กำจัดขยะของ อปท. คุณ</small></label>
+    <datalist id="orgList"></datalist>
+    <label class="field"><span>เบอร์โทรศัพท์</span><input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="08x-xxx-xxxx"><small>เห็นเฉพาะผู้ดูแล สคพ.11 ใช้ติดต่อเมื่อเกิดเหตุ</small></label>
+    <div class="err" id="regErr"></div>
+    <button class="btn primary block" type="submit" id="regSubmit" style="margin-top:14px">ส่งข้อมูล</button>
+    <button class="btn ghost block" type="button" id="regCancel" style="margin-top:8px" hidden>ยกเลิก</button>
+    <p style="text-align:center"><button class="linkbtn" type="button" data-act="logout">ใช้บัญชี Google อื่น</button></p>
+  </form></div></div>
+</section>
+
+<!-- รออนุมัติ / ถูกระงับ -->
+<section class="view" id="vPending">
+  <div class="scroll"><div class="page"><div class="card">
+    <img class="logo" src="img/EPO11App.png" alt="">
+    <h2 id="pendTitle" style="margin-top:12px">รอผู้ดูแลอนุมัติ</h2>
+    <p id="pendText">ส่งข้อมูลถึงผู้ดูแล สคพ.11 แล้ว เมื่ออนุมัติ หน้านี้จะเข้าห้องให้เอง</p>
+    <div class="box" id="pendInfo" style="margin-top:12px"></div>
+    <div class="box" id="pendPush" style="margin-top:8px"></div>
+    <button class="btn primary block" type="button" id="pendCheck" style="margin-top:14px">ตรวจสอบอีกครั้ง</button>
+    <button class="btn ghost block" type="button" id="pendEdit" style="margin-top:8px">แก้ไขข้อมูล</button>
+    <p style="text-align:center"><button class="linkbtn" type="button" data-act="logout">ออกจากระบบ</button></p>
+  </div></div></div>
+</section>
+
+<!-- ห้องแชท -->
+<section class="view" id="vChat">
+  <header class="bar">
+    <div class="title"><b>ห้องเฝ้าระวังไฟบ่อขยะ</b><small id="chatSub">สคพ.11 · นครชัยบุรินทร์</small></div>
+    <button class="icon" id="btnMembers" type="button" aria-label="สมาชิก">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="badge" id="pendBadge" hidden>0</span>
+    </button>
+    <button class="icon" id="btnSettings" type="button" aria-label="ตั้งค่า">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+  <main class="list" id="list">
+    <button class="btn ghost small older" id="btnOlder" type="button" hidden>โหลดข้อความก่อนหน้า</button>
+    <div id="msgs"></div>
+  </main>
+  <button class="newpill" id="newPill" type="button" hidden>ข้อความใหม่ ↓</button>
+  <footer class="composer">
+    <div class="ctx" id="replyBar" hidden><div id="replyText"></div><button class="x" type="button" id="replyX" aria-label="ยกเลิกการตอบกลับ">✕</button></div>
+    <div class="ctx" id="imgBar" hidden><img id="imgPreview" alt=""><div id="imgInfo"></div><button class="x" type="button" id="imgX" aria-label="ยกเลิกรูป">✕</button></div>
+    <label class="announce-toggle" id="announceWrap" hidden><input type="checkbox" id="announce"> 📢 ประกาศถึงทุกคน (เด้งแจ้งเตือนทุกเครื่อง)</label>
+    <div class="row">
+      <button class="icon" type="button" id="btnImage" aria-label="แนบรูป">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </button>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+      <textarea id="input" rows="1" maxlength="3000" placeholder="พิมพ์ข้อความ" aria-label="ข้อความ"></textarea>
+      <button class="send" type="button" id="btnSend" aria-label="ส่ง" disabled>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
+      </button>
+    </div>
+  </footer>
+</section>
+
+<div class="sheet" id="sheet"><div class="panel" role="dialog" aria-modal="true">
+  <div class="panel-head" id="panelHead"><b id="panelTitle"></b><button class="icon" type="button" id="panelX" aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="panel-body" id="panelBody"></div>
+</div></div>
+
+<div class="viewer" id="viewer"><img id="viewerImg" alt=""><button class="icon" type="button" id="viewerX" aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript><p style="padding:20px">ต้องเปิด JavaScript จึงจะใช้งานได้</p></noscript>
+
+<script>
+'use strict';
+// ============================================================
+// ตั้งค่า: URL /exec ของ Apps Script (apps-script/fire-chat-backend.gs ข้อ 9)
+// ============================================================
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbxRUrMXkkItW7qthjyVvWFx8-bPk50b__ah6PFLUed5Kr9sYLa94sHOjUBkKC7HyrM2EA/exec';
+
+const APP_URL = location.origin + location.pathname;
+const LANDFILL_JSON = 'landfill_sites_epo1-16.json';
+const FIRE_RADAR = 'fireRadar.html?epo=11&sat=all';
+const FIREBASE_VERSION = '10.14.1';
+const POLL_FAST = 5000;          // มีความเคลื่อนไหวใน 3 นาทีที่ผ่านมา
+const POLL_SLOW = 15000;
+const POLL_IDLE = 30000;         // เปิดทิ้งไว้: ไม่มีข้อความใหม่และไม่ได้แตะหน้าจอเกิน IDLE_AFTER
+const POLL_MAX = 60000;          // ห่างสุดเมื่อเซิร์ฟเวอร์ไม่ว่างหรือเน็ตหลุด
+const IDLE_AFTER = 20 * 60000;
+const SLOW_REPLY = 4000;         // เซิร์ฟเวอร์ตอบช้ากว่านี้ (เฉลี่ย) = มีคนเปิดพร้อมกันมาก ให้ถามห่างขึ้น
+const CACHE_MSGS = 150;           // ข้อความที่เก็บไว้ในเครื่องให้เปิดแอปแล้วเห็นทันที
+const PROVINCES = ['นครราชสีมา', 'ชัยภูมิ', 'บุรีรัมย์', 'สุรินทร์'];
+
+// ---------- เก็บค่าในเครื่อง (อาจใช้ไม่ได้ในโหมดส่วนตัว จึงครอบ try/catch) ----------
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('fc_' + k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem('fc_' + k, JSON.stringify(v)); } catch (e) { /* เต็มหรือถูกปิด */ } },
+  del(k) { try { localStorage.removeItem('fc_' + k); } catch (e) { /* */ } }
+};
+
+const S = {
+  config: store.get('config'),
+  session: store.get('session'),
+  email: store.get('email'),
+  me: store.get('me'),
+  profile: store.get('profile'),
+  msgs: new Map(), nodes: new Map(), outbox: [],
+  last: 0, oldest: 0, hasOlder: false,
+  timer: null, syncing: false, syncAgain: false, lastActivity: 0, lastInput: Date.now(), lag: 0, fails: 0, newCount: 0,
+  reply: null, image: null, pending: 0,
+  pushOn: false, pushErr: '', installPrompt: null,
+  view: 'vLoading', panel: null, pairTimer: null
+};
+
+const $ = (sel, el) => (el || document).querySelector(sel);
+
+// สร้าง element: h('div', { class: 'x', onclick: fn }, 'ข้อความ', child)
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+  return el;
+}
+
+function toast(msg, ms) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove('on'), ms || 2800);
+}
+
+function show(id, text) {
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
+  S.view = id;
+  if (id === 'vLoading') $('#loadingText').textContent = text || 'กำลังโหลด…';
+  if (id !== 'vChat') stopPolling();
+}
+
+// ความสูงจริงของหน้าจอ (iOS แป้นพิมพ์บังช่องพิมพ์ถ้าใช้ 100vh)
+function trackViewport() {
+  const vv = window.visualViewport;
+  const set = () => {
+    document.documentElement.style.setProperty('--app-h', (vv ? vv.height : window.innerHeight) + 'px');
+    if (vv) window.scrollTo(0, 0);
+  };
+  set();
+  (vv || window).addEventListener('resize', set);
+}
+
+// ============================================================
+// เรียกเซิร์ฟเวอร์ (Apps Script) ส่งแบบ text/plain ไม่ต้องผ่าน CORS preflight
+// ============================================================
+async function api(action, data) {
+  if (!BACKEND_URL) throw Object.assign(new Error('ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์ (BACKEND_URL ใน fireChat.html)'), { code: 'setup' });
+  const body = JSON.stringify(Object.assign({ action, session: S.session || undefined }, data || {}));
+  let res;
+  try {
+    res = await fetch(BACKEND_URL, { method: 'POST', body, redirect: 'follow' });
+  } catch (e) {
+    throw Object.assign(new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ต'), { code: 'network' });
+  }
+  let j;
+  try { j = await res.json(); } catch (e) {
+    throw Object.assign(new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (HTTP ' + res.status + ')'), { code: res.ok ? 'server' : 'network' });
+  }
+  if (!j.ok) {
+    const err = Object.assign(new Error(j.error || 'เกิดข้อผิดพลาด'), { code: j.code });
+    if (j.code === 'auth' && action !== 'login') signOut(true);
+    else if (['register', 'pending', 'blocked'].includes(j.code) && S.view === 'vChat') refreshMe();
+    throw err;
+  }
+  return j;
+}
+
+async function loadConfig() {
+  try {
+    const r = await api('config');
+    S.config = r;
+    store.set('config', r);
+  } catch (e) {
+    if (!S.config) throw e;
+  }
+  return S.config;
+}
+
+// ============================================================
+// เริ่มต้น
+// ============================================================
+async function boot() {
+  trackViewport();
+  bindUI();
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const openMembers = location.hash === '#members';
+  if (hash.get('id_token') || hash.get('error')) {
+    history.replaceState(null, '', APP_URL);
+    return finishGoogleLogin(hash);
+  }
+  if (openMembers) history.replaceState(null, '', APP_URL);
+  if (!BACKEND_URL) return showLogin('ระบบยังไม่เปิดใช้งาน: ผู้ดูแลต้องใส่ BACKEND_URL ใน fireChat.html');
+  if (!S.session) {
+    loadConfig().catch(() => {});
+    return showLogin();
+  }
+  if (S.me && S.me.status === 'active') {
+    enterChat();
+    if (openMembers) openMembersPanel();
+    loadConfig().then(() => initPush(false)).catch(() => {});
+    refreshMe();
+  } else {
+    show('vLoading');
+    loadConfig().catch(() => {});
+    await refreshMe();
+  }
+}
+
+function showLogin(err) {
+  show('vLogin');
+  $('#loginErr').textContent = err || '';
+}
+
+// ตรวจสถานะบัญชีกับเซิร์ฟเวอร์ แล้วพาไปหน้าที่ถูกต้อง
+async function refreshMe() {
+  try {
+    const r = await api('me');
+    setMe(r.me);
+    if (typeof r.pending === 'number') setPending(r.pending);
+    route();
+  } catch (e) {
+    if (e.code === 'auth') return;
+    if (S.view === 'vLoading') {
+      if (S.me) route();
+      else showLogin(e.message);
+    }
+  }
+}
+
+function setMe(me) {
+  S.me = me;
+  store.set('me', me);
+}
+
+function route() {
+  const me = S.me;
+  if (!S.session) return showLogin();
+  if (!me) return showRegister(false);
+  if (me.status === 'active') {
+    if (S.view !== 'vChat') {
+      enterChat();
+      loadConfig().then(() => initPush(false)).catch(() => {});
+    } else {
+      applyRole();
+    }
+    return;
+  }
+  showPending();
+}
+
+// ============================================================
+// เข้าสู่ระบบด้วย Google (OpenID Connect แบบ redirect ใช้ได้ทั้งเบราว์เซอร์และแอปบนหน้าจอโฮม)
+// ============================================================
+function randomId() {
+  const a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function startGoogleLogin() {
+  const btn = $('#btnGoogle');
+  btn.disabled = true;
+  try {
+    const cfg = await loadConfig();
+    if (!cfg || !cfg.clientId) throw new Error('ผู้ดูแลยังไม่ได้ตั้งค่า GOOGLE_CLIENT_ID');
+    const oauth = { nonce: randomId(), state: randomId() };
+    store.set('oauth', oauth);
+    const p = new URLSearchParams({
+      client_id: cfg.clientId, redirect_uri: APP_URL, response_type: 'id_token',
+      scope: 'openid email profile', nonce: oauth.nonce, state: oauth.state, prompt: 'select_account'
+    });
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + p;
+  } catch (e) {
+    $('#loginErr').textContent = e.message;
+    btn.disabled = false;
+  }
+}
+
+function jwtPayload(tok) {
+  try {
+    const b = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent(escape(atob(b))));
+  } catch (e) { return {}; }
+}
+
+async function finishGoogleLogin(hash) {
+  show('vLoading', 'กำลังเข้าสู่ระบบ…');
+  const saved = store.get('oauth');
+  store.del('oauth');
+  if (hash.get('error')) return showLogin(hash.get('error') === 'access_denied' ? 'ยกเลิกการเข้าสู่ระบบ' : 'Google แจ้งข้อผิดพลาด: ' + hash.get('error'));
+  const idToken = hash.get('id_token');
+  if (!saved || saved.state !== hash.get('state') || jwtPayload(idToken).nonce !== saved.nonce) {
+    return showLogin('การเข้าสู่ระบบไม่ตรงกับคำขอ ลองใหม่อีกครั้ง\nถ้าใช้แอปบนหน้าจอโฮมของ iPhone แล้วยังไม่ได้ ให้ใช้รหัสจากเครื่องอื่นด้านล่าง');
+  }
+  try {
+    const r = await api('login', { idToken, nonce: saved.nonce });
+    acceptSession(r);
+  } catch (e) {
+    showLogin(e.message);
+  }
+}
+
+function acceptSession(r) {
+  S.session = r.session;
+  S.email = r.email;
+  store.set('session', r.session);
+  store.set('email', r.email);
+  if (r.profile) { S.profile = r.profile; store.set('profile', r.profile); }
+  setMe(r.me);
+  route();
+}
+
+// ---------- เชื่อมเครื่องด้วยรหัส (สำรอง เมื่อเข้าสู่ระบบด้วย Google ในแอปบนหน้าจอโฮมไม่ได้) ----------
+async function startPairing() {
+  const box = $('#pairBox');
+  box.hidden = false;
+  $('#pairCode').textContent = '······';
+  $('#pairNote').textContent = 'กำลังขอรหัส…';
+  clearInterval(S.pairTimer);
+  try {
+    const r = await api('pairStart');
+    $('#pairCode').textContent = r.code;
+    $('#pairNote').textContent = 'รหัสใช้ได้ 10 นาที · รอการยืนยันจากเครื่องอื่น…';
+    const until = Date.now() + r.expiresIn * 1000;
+    S.pairTimer = setInterval(async () => {
+      if (Date.now() > until) {
+        clearInterval(S.pairTimer);
+        $('#pairNote').textContent = 'รหัสหมดอายุแล้ว กดลิงก์ด้านบนเพื่อขอรหัสใหม่';
+        return;
+      }
+      try {
+        const c = await api('pairCheck', { code: r.code, pairSecret: r.pairSecret });
+        if (c.session) {
+          clearInterval(S.pairTimer);
+          box.hidden = true;
+          acceptSession(c);
+        }
+      } catch (e) {
+        if (e.code === 'expired') {
+          clearInterval(S.pairTimer);
+          $('#pairNote').textContent = e.message;
+        }
+      }
+    }, 3000);
+  } catch (e) {
+    $('#pairNote').textContent = e.message;
+  }
+}
+
+async function signOut(expired) {
+  const push = store.get('push');
+  if (!expired && push && push.token && S.session) {
+    try { await api('device', { token: push.token, remove: true }); } catch (e) { /* ออกจากระบบต่อได้ */ }
+  }
+  try {
+    if (window.firebase && firebase.apps && firebase.apps.length) await firebase.messaging().deleteToken();
+  } catch (e) { /* */ }
+  ['session', 'email', 'me', 'profile', 'msgs', 'push'].forEach(store.del);
+  if ('caches' in window) caches.delete('firechat').catch(() => {});
+  Object.assign(S, { session: null, email: null, me: null, profile: null, pushOn: false, last: 0, oldest: 0, reply: null, image: null });
+  S.msgs.clear();
+  S.nodes.clear();
+  $('#msgs').replaceChildren();
+  closePanel();
+  showLogin(expired ? 'กรุณาเข้าสู่ระบบอีกครั้ง' : '');
+}
+
+// ============================================================
+// ลงทะเบียน / รออนุมัติ
+// ============================================================
+let orgCache = null;
+async function loadOrgs() {
+  if (orgCache) return orgCache;
+  try {
+    const d = await (await fetch(LANDFILL_JSON)).json();
+    const ci = name => d.columns.indexOf(name);
+    const iEpo = ci('สคพ.'), iProv = ci('จังหวัด'), iOp = ci('ชื่อผู้ดำเนินการ');
+    const out = {};
+    d.rows.forEach(r => {
+      if (String(r[iEpo]).trim() !== '11') return;
+      const p = String(r[iProv] || '').trim(), op = String(r[iOp] || '').trim();
+      if (!p || !op) return;
+      (out[p] = out[p] || new Set()).add(op);
+    });
+    orgCache = out;
+  } catch (e) {
+    orgCache = {};
+  }
+  return orgCache;
+}
+
+async function fillOrgList() {
+  const prov = $('#regForm').province.value;
+  const orgs = await loadOrgs();
+  const list = Array.from(orgs[prov] || []).sort((a, b) => a.localeCompare(b, 'th'));
+  $('#orgList').replaceChildren(...list.map(o => h('option', { value: o })));
+}
+
+function showRegister(editing) {
+  show('vRegister');
+  const f = $('#regForm');
+  const me = S.me || {};
+  const sel = f.province;
+  if (sel.options.length <= 1) PROVINCES.forEach(p => sel.append(h('option', { value: p }, p)));
+  $('#regEmail').textContent = S.email || '';
+  $('#regTitle').textContent = editing ? 'แก้ไขข้อมูล' : 'ลงทะเบียนผู้แทน อปท.';
+  $('#regIntro').textContent = editing ? 'ข้อมูลนี้แสดงให้สมาชิกในห้องเห็น (ยกเว้นเบอร์โทร)' : 'กรอกข้อมูลให้ผู้ดูแล สคพ.11 ตรวจสอบก่อนเข้าห้อง';
+  $('#regSubmit').textContent = editing ? 'บันทึก' : 'ส่งข้อมูล';
+  $('#regCancel').hidden = !editing;
+  f.name.value = me.name || (S.profile && S.profile.name) || '';
+  f.position.value = me.position || '';
+  f.province.value = me.province || '';
+  f.org.value = me.org || '';
+  f.phone.value = me.phone || '';
+  $('#regErr').textContent = '';
+  fillOrgList();
+}
+
+async function submitRegister(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  const btn = $('#regSubmit');
+  btn.disabled = true;
+  $('#regErr').textContent = '';
+  try {
+    const r = await api('register', {
+      name: f.name.value, position: f.position.value, province: f.province.value, org: f.org.value, phone: f.phone.value
+    });
+    const editing = !$('#regCancel').hidden;
+    setMe(r.me);
+    route();
+    if (editing && r.me.status === 'active') toast('บันทึกแล้ว');
+  } catch (e) {
+    $('#regErr').textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function showPending() {
+  show('vPending');
+  const me = S.me;
+  const blocked = me.status === 'blocked' || me.status === 'rejected';
+  $('#pendTitle').textContent = blocked ? (me.status === 'rejected' ? 'คำขอไม่ได้รับอนุมัติ' : 'บัญชีถูกระงับ') : 'รอผู้ดูแลอนุมัติ';
+  $('#pendText').textContent = blocked
+    ? (me.status === 'rejected' ? 'ตรวจข้อมูลแล้วกด "แก้ไขข้อมูล" เพื่อยื่นใหม่ หรือติดต่อ สคพ.11' : 'ติดต่อ สคพ.11 เพื่อขอคืนสิทธิ์')
+    : 'ส่งข้อมูลถึงผู้ดูแล สคพ.11 แล้ว เมื่ออนุมัติ หน้านี้จะเข้าห้องให้เอง';
+  $('#pendEdit').hidden = me.status === 'blocked';
+  $('#pendInfo').replaceChildren(
+    h('div', null, h('b', null, me.name), ' · ', me.position || '-'),
+    h('div', { class: 'note' }, me.org + ' จ.' + me.province + ' · ' + me.phone),
+    h('div', { class: 'note' }, S.email || '')
+  );
+  renderPushBox($('#pendPush'), 'เปิดการแจ้งเตือนไว้ จะได้รู้ทันทีเมื่อได้รับอนุมัติ');
+  if (!blocked) {
+    loadConfig().then(() => initPush(false)).catch(() => {});
+    clearInterval(S.pendTimer);
+    S.pendTimer = setInterval(() => {
+      if (S.view !== 'vPending') return clearInterval(S.pendTimer);
+      if (!document.hidden) refreshMe();
+    }, 30000);
+  }
+}
+
+// ============================================================
+// ห้องแชท
+// ============================================================
+function enterChat() {
+  show('vChat');
+  applyRole();
+  if (!S.msgs.size) {
+    const cached = store.get('msgs');
+    if (cached && cached.uid === (S.me && S.me.uid) && Array.isArray(cached.list)) {
+      cached.list.forEach(m => S.msgs.set(m.id, m));
+      S.last = cached.last || 0;
+      S.oldest = cached.list.length ? cached.list[0].id : 0;
+      S.hasOlder = S.oldest > 1;
+    }
+    update('init');
+  }
+  sync().then(() => schedule());
+}
+
+function applyRole() {
+  const admin = S.me && S.me.role === 'admin';
+  $('#announceWrap').hidden = !admin;
+  if (!admin) $('#announce').checked = false;
+  $('#pendBadge').hidden = !(admin && S.pending > 0);
+  updateBanner();
+}
+
+function setPending(n) {
+  S.pending = n;
+  const b = $('#pendBadge');
+  b.textContent = n > 99 ? '99+' : String(n);
+  b.hidden = !(S.me && S.me.role === 'admin' && n > 0);
+}
+
+// ---------- ถามข้อความใหม่จากเซิร์ฟเวอร์ ----------
+async function sync() {
+  if (!S.session || S.view !== 'vChat') return;
+  if (S.syncing) { S.syncAgain = true; return; }
+  S.syncing = true;
+  const t0 = Date.now();
+  try {
+    const r = await api('sync', { after: S.last });
+    const ms = Date.now() - t0;
+    // ค่าเฉลี่ยเวลาตอบ (เริ่มที่ 1 วินาที) ช้าครั้งเดียว เช่น เซิร์ฟเวอร์เพิ่งตื่น ยังไม่ถือว่าไม่ว่าง
+    S.lag = Math.round((S.lag || 1000) * 0.7 + ms * 0.3);
+    S.fails = 0;
+    setOffline(false);
+    if (r.reset) {
+      S.msgs.clear();
+      S.oldest = 0;
+    }
+    const myUid = S.me && S.me.uid;
+    const fromOthers = r.messages.filter(m => !S.msgs.has(m.id) && m.uid !== myUid).length;
+    r.messages.forEach(m => S.msgs.set(m.id, m));
+    (r.deleted || []).forEach(id => {
+      const m = S.msgs.get(id);
+      if (m && !m.deleted) S.msgs.set(id, { id: m.id, ts: m.ts, type: m.type, uid: m.uid, name: m.name, org: m.org, deleted: true });
+    });
+    S.last = r.last;
+    if (r.reset || !S.oldest) {
+      const ids = Array.from(S.msgs.keys());
+      S.oldest = ids.length ? Math.min.apply(null, ids) : 0;
+      S.hasOlder = S.oldest > 1;
+    }
+    if (typeof r.pending === 'number') setPending(r.pending);
+    if (r.messages.length || r.reset || (r.deleted || []).length) {
+      if (r.messages.length) S.lastActivity = Date.now();
+      update(r.reset ? 'init' : fromOthers ? 'new' : r.messages.length ? 'mine' : 'none', fromOthers);
+      saveMsgCache();
+    }
+  } catch (e) {
+    if (e.code === 'network') setOffline(true);
+    if (['network', 'busy', 'server'].includes(e.code)) S.fails++;
+  } finally {
+    S.syncing = false;
+    if (S.syncAgain) { S.syncAgain = false; sync(); }
+  }
+}
+
+function schedule() {
+  clearTimeout(S.timer);
+  if (document.hidden || S.view !== 'vChat') return;
+  S.timer = setTimeout(async () => { await sync(); schedule(); }, pollDelay());
+}
+
+// ระยะห่างการถามข้อความใหม่ ถามห่างขึ้นเองเมื่อเซิร์ฟเวอร์ไม่ว่างหรือเปิดทิ้งไว้ เพื่อเหลือที่ให้คนที่กำลังคุยกัน
+function pollDelay() {
+  const now = Date.now();
+  let wait;
+  if (S.fails) wait = Math.min(POLL_MAX, POLL_SLOW * Math.pow(2, S.fails - 1));  // 15 > 30 > 60 วินาที
+  else if (now - Math.max(S.lastActivity, S.lastInput) > IDLE_AFTER) wait = POLL_IDLE;
+  else wait = now - S.lastActivity < 180000 ? POLL_FAST : POLL_SLOW;
+  if (S.lag > SLOW_REPLY) wait = Math.max(wait, Math.min(POLL_MAX, S.lag * 5));
+  return Math.round(wait * (0.85 + Math.random() * 0.3));  // กระจายเวลา ไม่ให้ทุกเครื่องถามพร้อมกัน
+}
+
+// ผู้ใช้กลับมาแตะหน้าจอหลังเปิดทิ้งไว้ ถามข้อความใหม่ทันทีแล้วกลับไปถามถี่ตามปกติ
+function markInput() {
+  const wasIdle = Date.now() - Math.max(S.lastActivity, S.lastInput) > IDLE_AFTER;
+  S.lastInput = Date.now();
+  if (wasIdle && S.view === 'vChat' && !document.hidden) sync().then(schedule);
+}
+
+function stopPolling() {
+  clearTimeout(S.timer);
+}
+
+function setOffline(off) {
+  if (S.offline === off) return;
+  S.offline = off;
+  updateBanner();
+}
+
+function saveMsgCache() {
+  const list = Array.from(S.msgs.values()).sort((a, b) => a.id - b.id).slice(-CACHE_MSGS);
+  store.set('msgs', { uid: S.me && S.me.uid, last: S.last, list });
+}
+
+async function loadOlder() {
+  const btn = $('#btnOlder');
+  btn.disabled = true;
+  try {
+    const r = await api('history', { before: S.oldest });
+    r.messages.forEach(m => S.msgs.set(m.id, m));
+    if (r.messages.length) S.oldest = r.messages[0].id;
+    S.hasOlder = !!r.more;
+    update('older');
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------- แสดงข้อความ ----------
+// เวลาไทยเสมอ (ผู้ใช้ทุกคนอยู่ในประเทศไทย และตรงกับเวลาที่บอทแจ้ง)
+const TZ = 'Asia/Bangkok';
+const fmtTime = new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+const fmtDay = new Intl.DateTimeFormat('th-TH', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
+const fmtKey = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: TZ });
+
+function dayKey(ts) {
+  return fmtKey.format(new Date(ts));
+}
+
+function dayLabel(ts) {
+  const k = dayKey(ts);
+  if (k === dayKey(Date.now())) return 'วันนี้';
+  if (k === dayKey(Date.now() - 86400000)) return 'เมื่อวาน';
+  return fmtDay.format(new Date(ts));
+}
+
+function avatar(name, uid) {
+  if (uid === 'bot') return h('div', { class: 'avatar bot', 'aria-hidden': 'true' }, '🔥');
+  let hash = 0;
+  for (const c of String(uid || name)) hash = (hash * 31 + c.charCodeAt(0)) | 0;
+  const letter = (String(name || '?').replace(/^(นาย|นางสาว|นาง|น\.ส\.|ดร\.|ว่าที่\s*ร\.ต\.)\s*/, '').trim().match(/[ก-ฮ]|[A-Za-z0-9]/) || ['?'])[0];
+  return h('div', { class: 'avatar', style: 'background:hsl(' + (Math.abs(hash) % 360) + ' 45% 46%)', 'aria-hidden': 'true' }, letter.toUpperCase());
+}
+
+// ข้อความธรรมดา + ลิงก์ + เบอร์โทร (ไม่ใช้ innerHTML กันโค้ดแปลกปลอม)
+function richText(text) {
+  const frag = document.createDocumentFragment();
+  const re = /(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])|((?:\+66|0)\d{1,2}[-\s]?\d{3}[-\s]?\d{3,4})/g;
+  let i = 0, m;
+  while ((m = re.exec(text))) {
+    // เบอร์โทรที่ต่อจากตัวเลขหรือจุด (เช่น พิกัด 15.0012345678) ไม่ใช่เบอร์โทร
+    if (m[2] && m.index > 0 && /[\d.]/.test(text[m.index - 1])) continue;
+    if (m.index > i) frag.append(text.slice(i, m.index));
+    if (m[1]) frag.append(h('a', { href: m[1], target: '_blank', rel: 'noopener', onclick: e => e.stopPropagation() }, m[1]));
+    else frag.append(h('a', { href: 'tel:' + m[2].replace(/[-\s]/g, ''), onclick: e => e.stopPropagation() }, m[2]));
+    i = m.index + m[0].length;
+  }
+  if (i < text.length) frag.append(text.slice(i));
+  return frag;
+}
+
+function imageUrl(id, size) {
+  return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (size || 900);
+}
+
+function imgEl(id) {
+  const img = h('img', { src: imageUrl(id), alt: 'รูปภาพ', loading: 'lazy', referrerpolicy: 'no-referrer' });
+  img.addEventListener('error', () => {
+    if (!img.dataset.alt) { img.dataset.alt = '1'; img.src = 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(id) + '=w900'; }
+  }, { once: false });
+  img.addEventListener('click', e => { e.stopPropagation(); openViewer(id); });
+  img.addEventListener('load', () => { if (isNearBottom(400)) scrollBottom(); });
+  return img;
+}
+
+function buildMsg(m) {
+  const mine = S.me && m.uid === S.me.uid;
+  if (m.type === 'alert' && !m.deleted) return buildAlert(m);
+  const t = h('span', { class: 'time' }, fmtTime.format(new Date(m.ts)));
+  let bubble;
+  if (m.deleted) {
+    bubble = h('div', { class: 'bubble deleted' }, 'ข้อความนี้ถูกลบแล้ว');
+  } else {
+    bubble = h('div', { class: 'bubble' + (m.type === 'announce' ? ' announce' : '') + (m.image ? ' photo' : '') });
+    if (m.type === 'announce') bubble.append(h('span', { class: 'tag' }, '📢 ประกาศ'));
+    if (m.reply) {
+      bubble.append(h('div', { class: 'quote', onclick: e => { e.stopPropagation(); jumpTo(m.reply.id); } },
+        h('b', null, m.reply.name), ': ', m.reply.text || ''));
+    }
+    if (m.image) bubble.append(imgEl(m.image));
+    if (m.text) bubble.append(m.image ? h('div', { class: 'txt' }, richText(m.text)) : richText(m.text));
+    bubble.addEventListener('click', () => openActions(m));
+  }
+  return h('div', { class: 'msg' + (mine ? ' mine' : ''), 'data-id': m.id },
+    avatar(m.name, m.uid),
+    h('div', { class: 'stack' },
+      h('div', { class: 'who' }, h('b', null, m.name), ' · ', m.org),
+      h('div', { class: 'line' }, bubble, t)));
+}
+
+function buildAlert(m) {
+  const sites = m.sites || [];
+  const card = h('div', { class: 'alert', 'data-id': m.id },
+    h('div', { class: 'alert-head' }, h('b', null, '🔥 ' + (m.title || 'พบจุดความร้อนใกล้สถานที่กำจัดขยะ')), h('span', { class: 'time' }, fmtTime.format(new Date(m.ts)))),
+    h('div', { class: 'alert-sub' }, m.name + ' · จุดความร้อนจากดาวเทียมในรัศมี 500 ม.'));
+  sites.forEach((s, i) => {
+    const where = [s.operator && s.name.indexOf(s.operator) < 0 ? s.operator : '', s.province ? 'จ.' + s.province : ''].filter(Boolean).join(' · ');
+    const heat = [s.count ? s.count + ' จุด' : '', s.nearest != null ? 'ใกล้สุด ' + Math.round(s.nearest) + ' ม.' : '', s.latest ? 'ล่าสุด ' + s.latest : '', s.sats ? '(' + s.sats + ')' : ''].filter(Boolean).join(' · ');
+    const tags = (s.members || []).map(p => h('span', { class: 'chip tagged' }, '📣 ' + p.name + ' · ' + p.org));
+    if (!tags.length && s.operator) tags.push(h('span', { class: 'chip none' }, s.operator + ' ยังไม่ได้เข้าห้อง'));
+    card.append(h('div', { class: 'site' },
+      h('div', { class: 'name' }, (sites.length > 1 ? (i + 1) + ') ' : '📍 ') + s.name),
+      where ? h('div', { class: 'info' }, where) : null,
+      heat ? h('div', { class: 'heat' }, '🔥 ' + heat) : null,
+      s.status && s.status !== 'เปิดดำเนินงาน' ? h('div', { class: 'info' }, 'สถานะ: ' + s.status) : null,
+      h('div', { class: 'acts' },
+        s.lat != null && s.lon != null ? h('a', { class: 'chip', href: 'https://www.google.com/maps?q=' + s.lat + ',' + s.lon, target: '_blank', rel: 'noopener' }, '🗺️ นำทาง') : null,
+        tags)));
+  });
+  if (!sites.length && m.text) card.append(h('div', { class: 'alert-text' }, richText(m.text)));
+  card.append(h('div', { class: 'alert-foot' },
+    h('a', { class: 'btn small primary', href: m.mapUrl || FIRE_RADAR, target: '_blank', rel: 'noopener' }, 'เปิดแผนที่ fireRadar'),
+    h('button', { class: 'btn small ghost', type: 'button', onclick: () => setReply(m) }, '↩️ ตอบกลับ / รายงานผล'),
+    S.me && S.me.role === 'admin' ? h('button', { class: 'btn small ghost', type: 'button', onclick: () => openActions(m) }, '⋯') : null,
+    sites.length ? h('div', { class: 'note' }, 'ตำแหน่งจากดาวเทียมคลาดเคลื่อนได้ราว 375 ม. ควรตรวจสอบในพื้นที่') : null));
+  return card;
+}
+
+function msgVersion(m) {
+  return (m.deleted ? 'd' : 'n') + (S.me && m.uid === S.me.uid ? 'm' : '');
+}
+
+function render() {
+  const frag = document.createDocumentFragment();
+  const ids = Array.from(S.msgs.keys()).sort((a, b) => a - b);
+  let prev = null;
+  for (const id of ids) {
+    const m = S.msgs.get(id);
+    if (!prev || dayKey(prev.ts) !== dayKey(m.ts)) frag.append(h('div', { class: 'day' }, h('span', null, dayLabel(m.ts))));
+    let el = S.nodes.get(id);
+    const v = msgVersion(m);
+    if (!el || el.dataset.v !== v) {
+      el = buildMsg(m);
+      el.dataset.v = v;
+      S.nodes.set(id, el);
+    }
+    const cont = prev && prev.uid === m.uid && m.type !== 'alert' && prev.type !== 'alert' && m.type !== 'announce' &&
+      m.ts - prev.ts < 5 * 60000 && dayKey(prev.ts) === dayKey(m.ts);
+    el.classList.toggle('cont', !!cont);
+    frag.append(el);
+    prev = m;
+  }
+  S.outbox.forEach(o => frag.append(o.el));
+  if (!ids.length && !S.outbox.length) {
+    frag.append(h('div', { class: 'empty' }, 'ยังไม่มีข้อความ\nบอทจะโพสต์ที่นี่เมื่อพบจุดความร้อนใกล้สถานที่กำจัดขยะ'));
+  }
+  $('#msgs').replaceChildren(frag);
+  $('#btnOlder').hidden = !S.hasOlder;
+}
+
+function isNearBottom(px) {
+  const l = $('#list');
+  return l.scrollHeight - l.scrollTop - l.clientHeight < (px || 140);
+}
+
+function scrollBottom() {
+  const l = $('#list');
+  l.scrollTop = l.scrollHeight;
+  S.newCount = 0;
+  $('#newPill').hidden = true;
+}
+
+// kind: init (เลื่อนลงล่างสุด) | new (ข้อความคนอื่น) | mine (ของเรา) | older (โหลดย้อนหลัง) | none
+function update(kind, added) {
+  const l = $('#list');
+  const near = isNearBottom();
+  const fromBottom = l.scrollHeight - l.scrollTop;
+  render();
+  if (kind === 'older') l.scrollTop = l.scrollHeight - fromBottom;
+  else if (kind === 'init' || kind === 'mine' || (kind === 'new' && near)) scrollBottom();
+  else if (kind === 'new' && added) {
+    S.newCount += added;
+    const p = $('#newPill');
+    p.textContent = 'ข้อความใหม่ ' + S.newCount + ' ↓';
+    p.hidden = false;
+  }
+}
+
+function jumpTo(id) {
+  const el = S.nodes.get(id);
+  if (!el || !el.isConnected) return toast('ข้อความนี้เก่าเกินไป กด "โหลดข้อความก่อนหน้า" ก่อน');
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+
+// ---------- ส่งข้อความ ----------
+function setReply(m) {
+  S.reply = m;
+  const snip = m.type === 'alert' ? (m.title || 'แจ้งเตือนไฟไหม้') : (m.text || (m.image ? '[รูปภาพ]' : ''));
+  $('#replyText').replaceChildren('↩️ ตอบกลับ ', h('b', null, m.name), ': ', snip.slice(0, 80));
+  $('#replyBar').hidden = false;
+  $('#input').focus();
+}
+
+function clearReply() {
+  S.reply = null;
+  $('#replyBar').hidden = true;
+}
+
+function updateSendBtn() {
+  $('#btnSend').disabled = !($('#input').value.trim() || S.image);
+}
+
+function autosize() {
+  const t = $('#input');
+  t.style.height = 'auto';
+  t.style.height = Math.min(t.scrollHeight + 2, 132) + 'px';
+}
+
+async function pickImage(file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type)) return toast('เลือกได้เฉพาะรูปภาพ');
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new Error('เปิดรูปนี้ไม่ได้'));
+      i.src = URL.createObjectURL(file);
+    });
+    const max = 1600;
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src);
+    const url = c.toDataURL('image/jpeg', 0.82);
+    S.image = { data: url.split(',')[1], mime: 'image/jpeg', preview: url };
+    $('#imgPreview').src = url;
+    $('#imgInfo').textContent = 'รูปภาพ ' + Math.round(S.image.data.length * 0.75 / 1024) + ' KB';
+    $('#imgBar').hidden = false;
+    updateSendBtn();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function clearImage() {
+  S.image = null;
+  $('#imgBar').hidden = true;
+  $('#fileInput').value = '';
+  updateSendBtn();
+}
+
+async function send(retry) {
+  const draft = retry || {
+    text: $('#input').value.trim(), image: S.image, reply: S.reply,
+    announce: $('#announce').checked && S.me.role === 'admin'
+  };
+  if (!draft.text && !draft.image) return;
+  if (!retry) {
+    $('#input').value = '';
+    autosize();
+    clearImage();
+    clearReply();
+    $('#announce').checked = false;
+    updateSendBtn();
+  }
+  // แสดงทันทีแบบจาง ระหว่างรอเซิร์ฟเวอร์
+  const temp = { id: 'tmp', ts: Date.now(), type: draft.announce ? 'announce' : 'text', uid: S.me.uid, name: S.me.name, org: S.me.org, text: draft.text, reply: draft.reply ? { id: draft.reply.id, name: draft.reply.name, text: draft.reply.text || draft.reply.title || '' } : null };
+  const el = buildMsg(temp);
+  el.classList.add('sending');
+  if (draft.image) $('.bubble', el).prepend(h('img', { src: draft.image.preview, alt: '' }));
+  const item = { el, draft };
+  if (retry) S.outbox = S.outbox.filter(o => o.draft !== retry);
+  S.outbox.push(item);
+  update('mine');
+  try {
+    const r = await api('send', {
+      text: draft.text, announce: draft.announce, replyTo: draft.reply ? draft.reply.id : undefined,
+      image: draft.image ? { data: draft.image.data, mime: draft.image.mime } : undefined
+    });
+    S.outbox = S.outbox.filter(o => o !== item);
+    S.msgs.set(r.message.id, r.message);
+    S.lastActivity = Date.now();
+    update('mine');
+    saveMsgCache();
+    sync();
+    schedule();
+  } catch (e) {
+    el.classList.remove('sending');
+    el.classList.add('failed');
+    const stack = $('.stack', el);
+    stack.append(h('div', { class: 'failed-note' }, 'ส่งไม่สำเร็จ: ' + e.message + ' · ',
+      h('button', { class: 'linkbtn', type: 'button', onclick: () => send(draft) }, 'ลองใหม่'), ' · ',
+      h('button', { class: 'linkbtn', type: 'button', onclick: () => { S.outbox = S.outbox.filter(o => o !== item); update('mine'); } }, 'ลบ')));
+  }
+}
+
+// ---------- เมนูของข้อความ ----------
+function openActions(m) {
+  if (m.deleted) return;
+  const mine = S.me && m.uid === S.me.uid;
+  const admin = S.me && S.me.role === 'admin';
+  const items = [h('button', { type: 'button', onclick: () => { closePanel(); setReply(m); } }, '↩️ ตอบกลับ')];
+  if (m.text) items.push(h('button', { type: 'button', onclick: () => { closePanel(); copyText(m.text); } }, '📋 คัดลอกข้อความ'));
+  if (mine || admin) items.push(h('button', { type: 'button', class: 'danger', onclick: () => removeMsg(m) }, '🗑️ ลบข้อความ' + (mine ? '' : ' (ผู้ดูแล)')));
+  openPanel(m.name + ' · ' + fmtTime.format(new Date(m.ts)), h('ul', { class: 'menu' }, items.map(b => h('li', null, b))));
+}
+
+async function copyText(t) {
+  try {
+    await navigator.clipboard.writeText(t);
+    toast('คัดลอกแล้ว');
+  } catch (e) {
+    toast('คัดลอกไม่ได้');
+  }
+}
+
+async function removeMsg(m) {
+  closePanel();
+  if (!confirm('ลบข้อความนี้? สมาชิกทุกคนจะเห็นว่า "ข้อความนี้ถูกลบแล้ว"')) return;
+  try {
+    await api('remove', { id: m.id });
+    S.msgs.set(m.id, { id: m.id, ts: m.ts, type: m.type, uid: m.uid, name: m.name, org: m.org, deleted: true });
+    update('new');
+    saveMsgCache();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function openViewer(id) {
+  $('#viewerImg').src = imageUrl(id, 2000);
+  $('#viewer').classList.add('on');
+}
+
+// ============================================================
+// แผงสมาชิก / ตั้งค่า
+// ============================================================
+function openPanel(title, body) {
+  $('#panelTitle').textContent = title;
+  $('#panelBody').replaceChildren(body);
+  $('#sheet').classList.add('on');
+}
+
+function closePanel() {
+  $('#sheet').classList.remove('on');
+  S.panel = null;
+}
+
+function lastSeenText(ms) {
+  if (!ms) return '';
+  const d = Date.now() - ms;
+  if (d < 3600000) return 'ใช้งานเมื่อไม่นานนี้';
+  if (d < 86400000) return 'ใช้งาน ' + Math.floor(d / 3600000) + ' ชม. ที่แล้ว';
+  return 'ใช้งาน ' + Math.floor(d / 86400000) + ' วันที่แล้ว';
+}
+
+async function openMembersPanel() {
+  S.panel = 'members';
+  const body = h('div', null, h('div', { class: 'note', style: 'padding:12px 0' }, 'กำลังโหลด…'));
+  openPanel('สมาชิก', body);
+  try {
+    const r = await api('members');
+    if (S.panel !== 'members') return;
+    renderMembers(body, r);
+    if (r.pending) setPending(r.pending.length);
+  } catch (e) {
+    body.replaceChildren(h('div', { class: 'err' }, e.message));
+  }
+}
+
+function renderMembers(body, r) {
+  const admin = S.me.role === 'admin';
+  const orgs = new Set(r.members.map(m => m.province + '|' + m.org));
+  const byProv = {};
+  r.members.forEach(m => (byProv[m.province] = byProv[m.province] || []).push(m));
+  const search = h('input', { class: 'search', type: 'search', placeholder: 'ค้นหาชื่อ หรือ อปท.' });
+  const listBox = h('div');
+
+  const adminActs = (m, ops) => h('div', { class: 'acts' }, ops.map(([op, label, cls]) =>
+    h('button', { class: 'btn small ' + (cls || 'ghost'), type: 'button', onclick: () => adminOp(m, op, label) }, label)));
+
+  const personRow = (m, extra) => h('div', { class: 'person' },
+    avatar(m.name, m.uid),
+    h('div', { class: 'info' },
+      h('div', null, h('b', null, m.name), m.role === 'admin' ? h('span', { class: 'pill' }, 'ผู้ดูแล') : null),
+      h('div', null, [m.position, m.org, 'จ.' + m.province].filter(Boolean).join(' · ')),
+      admin && m.email ? h('div', null, m.email, m.phone ? ' · ' : '', m.phone ? h('a', { href: 'tel:' + m.phone.replace(/[-\s]/g, '') }, m.phone) : null) : null,
+      m.lastSeen && m.status === 'active' ? h('div', null, lastSeenText(m.lastSeen)) : null,
+      extra || null));
+
+  const draw = () => {
+    const q = search.value.trim().toLowerCase();
+    const match = m => !q || (m.name + ' ' + m.org + ' ' + m.province + ' ' + (m.position || '')).toLowerCase().includes(q);
+    const out = [];
+    PROVINCES.concat(Object.keys(byProv).filter(p => !PROVINCES.includes(p))).forEach(p => {
+      const list = (byProv[p] || []).filter(match).sort((a, b) => a.org.localeCompare(b.org, 'th') || a.name.localeCompare(b.name, 'th'));
+      if (!list.length) return;
+      out.push(h('div', { class: 'prov' }, 'จ.' + p + ' · ' + list.length + ' คน'));
+      list.forEach(m => out.push(personRow(m, admin && m.uid !== S.me.uid ? adminActs(m, [
+        m.role === 'admin' ? ['removeAdmin', 'ยกเลิกผู้ดูแล'] : ['makeAdmin', 'ตั้งเป็นผู้ดูแล'],
+        ['block', 'ระงับ', 'danger']]) : null)));
+    });
+    listBox.replaceChildren(...(out.length ? out : [h('div', { class: 'note', style: 'padding:12px 0' }, 'ไม่พบสมาชิก')]));
+  };
+  search.addEventListener('input', draw);
+
+  const parts = [];
+  if (admin && r.pending && r.pending.length) {
+    parts.push(h('div', { class: 'section' }, h('h3', null, 'รออนุมัติ ' + r.pending.length + ' คน'),
+      h('div', { class: 'box' }, r.pending.map(m => personRow(m, [
+        m.sameOrg && m.sameOrg.length ? h('div', { class: 'warnline' }, '⚠️ ' + m.org + ' มีสมาชิกแล้ว: ' + m.sameOrg.join(', ')) : null,
+        adminActs(m, [['approve', 'อนุมัติ', 'primary'], ['reject', 'ไม่อนุมัติ', 'danger']])])))));
+  }
+  parts.push(h('div', { class: 'section' },
+    h('h3', null, 'สมาชิก ' + r.members.length + ' คน · ' + orgs.size + ' หน่วยงาน'),
+    search, listBox));
+  if (admin && r.inactive && r.inactive.length) {
+    parts.push(h('details', { class: 'section' }, h('summary', { class: 'note' }, 'ถูกระงับ / ไม่อนุมัติ ' + r.inactive.length + ' คน'),
+      r.inactive.map(m => personRow(m, adminActs(m, [['unblock', 'คืนสิทธิ์']])))));
+  }
+  body.replaceChildren(...parts);
+  draw();
+}
+
+async function adminOp(m, op, label) {
+  if (['block', 'reject', 'removeAdmin', 'makeAdmin'].includes(op) && !confirm(label + ': ' + m.name + ' (' + m.org + ')?')) return;
+  try {
+    await api('admin', { email: m.email, op });
+    toast(label + 'แล้ว: ' + m.name);
+    openMembersPanel();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function openSettings() {
+  S.panel = 'settings';
+  const me = S.me;
+  const pushBox = h('div', { class: 'box', id: 'settingsPush' });
+  renderPushBox(pushBox);
+  const notifyAll = h('input', { type: 'checkbox' });
+  notifyAll.checked = !!me.notifyAll;
+  notifyAll.addEventListener('change', async () => {
+    notifyAll.disabled = true;
+    try {
+      const r = await api('prefs', { notifyAll: notifyAll.checked });
+      setMe(r.me);
+      toast(notifyAll.checked ? 'จะแจ้งเตือนทุกข้อความในห้อง' : 'แจ้งเตือนเฉพาะไฟไหม้ ประกาศ และคนที่ตอบกลับคุณ');
+    } catch (e) {
+      notifyAll.checked = !notifyAll.checked;
+      toast(e.message);
+    } finally {
+      notifyAll.disabled = false;
+    }
+  });
+  const pairInput = h('input', { class: 'search', inputmode: 'numeric', maxlength: '6', placeholder: 'รหัส 6 หลักจากเครื่องใหม่' });
+  const body = h('div', null,
+    h('div', { class: 'section' }, h('h3', null, 'บัญชีของฉัน'),
+      h('div', { class: 'box' },
+        h('div', null, h('b', null, me.name), me.role === 'admin' ? h('span', { class: 'pill' }, 'ผู้ดูแล') : null),
+        h('div', { class: 'note' }, [me.position, me.org, 'จ.' + me.province].filter(Boolean).join(' · ')),
+        h('div', { class: 'note' }, (S.email || '') + ' · ' + me.phone),
+        h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn small ghost', type: 'button', onclick: () => { closePanel(); showRegister(true); } }, 'แก้ไขข้อมูล')))),
+    h('div', { class: 'section' }, h('h3', null, 'การแจ้งเตือน'), pushBox,
+      h('label', { class: 'box toggle' }, h('span', null, 'แจ้งเตือนทุกข้อความในห้อง', h('div', { class: 'note' }, 'ปิดไว้ = แจ้งเฉพาะไฟไหม้ ประกาศ และคนที่ตอบกลับคุณ')), notifyAll)),
+    installSection(),
+    h('div', { class: 'section' }, h('h3', null, 'เชื่อมเครื่องอื่น'),
+      h('div', { class: 'box' },
+        h('div', { class: 'note' }, 'ใช้เมื่อเข้าสู่ระบบด้วย Google บนเครื่องใหม่ไม่ได้ (เช่น แอปบนหน้าจอโฮมของ iPhone) ให้กด "ใช้รหัสจากเครื่องอื่น" บนเครื่องใหม่ แล้วกรอกรหัสที่เห็นที่นี่'),
+        pairInput,
+        h('button', { class: 'btn small primary', type: 'button', onclick: async () => {
+          try {
+            await api('pairApprove', { code: pairInput.value });
+            pairInput.value = '';
+            toast('เชื่อมแล้ว เครื่องใหม่จะเข้าสู่ระบบด้วยบัญชีนี้ภายในไม่กี่วินาที');
+          } catch (e) { toast(e.message); }
+        } }, 'ยืนยันรหัส'),
+        h('div', { class: 'note', style: 'margin-top:6px' }, '⚠️ กรอกเฉพาะรหัสจากหน้าจอเครื่องของคุณเอง ห้ามกรอกรหัสที่คนอื่นส่งมา'))),
+    h('div', { class: 'section' },
+      h('div', { class: 'box' },
+        h('a', { href: FIRE_RADAR, target: '_blank', rel: 'noopener' }, '🗺️ เปิดแผนที่ fireRadar'), h('br'),
+        h('a', { href: '691127lineAlertTH.html', target: '_blank', rel: 'noopener' }, 'ℹ️ เกี่ยวกับระบบแจ้งเตือนจุดความร้อน'))),
+    h('div', { class: 'section' }, h('button', { class: 'btn danger block', type: 'button', onclick: () => { if (confirm('ออกจากระบบ? เครื่องนี้จะไม่ได้รับการแจ้งเตือน')) signOut(false); } }, 'ออกจากระบบ')));
+  openPanel('ตั้งค่า', body);
+}
+
+function installSection() {
+  if (isStandalone()) return null;
+  const box = h('div', { class: 'box' });
+  if (isIOS()) {
+    box.append(h('div', null, 'iPhone / iPad: ติดตั้งก่อนจึงจะเด้งแจ้งเตือนได้'),
+      h('ol', { class: 'steps' },
+        h('li', null, 'เปิดหน้านี้ใน Safari'),
+        h('li', null, 'แตะปุ่มแชร์ (สี่เหลี่ยมมีลูกศรขึ้น)'),
+        h('li', null, 'เลือก "เพิ่มไปยังหน้าจอโฮม"'),
+        h('li', null, 'เปิดแอปจากไอคอนบนหน้าจอโฮม แล้วกด "เปิดการแจ้งเตือน"')),
+      h('div', { class: 'note' }, 'ต้องเป็น iOS 16.4 ขึ้นไป'));
+  } else if (S.installPrompt) {
+    box.append(h('div', null, 'ติดตั้งเป็นแอปบนเครื่อง เปิดได้จากไอคอนเหมือน LINE'),
+      h('button', { class: 'btn small primary', type: 'button', style: 'margin-top:8px', onclick: async () => {
+        S.installPrompt.prompt();
+        await S.installPrompt.userChoice;
+        S.installPrompt = null;
+      } }, 'ติดตั้งแอป'));
+  } else {
+    box.append(h('div', { class: 'note' }, 'Android: เมนู ⋮ ของ Chrome > "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"'));
+  }
+  return h('div', { class: 'section' }, h('h3', null, 'ติดตั้งแอป'), box);
+}
+
+// ============================================================
+// การแจ้งเตือน (Firebase Cloud Messaging)
+// ============================================================
+function isIOS() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+function pushState() {
+  const c = S.config;
+  if (!c || !c.firebase || !c.vapidKey) return 'nosetup';
+  if (isIOS() && !isStandalone()) return 'install';
+  if (!('serviceWorker' in navigator) || !('Notification' in window) || !('PushManager' in window)) return 'unsupported';
+  if (Notification.permission === 'denied') return 'denied';
+  if (Notification.permission === 'default') return 'ask';
+  if (S.pushOn) return 'on';
+  return S.pushErr ? 'error' : 'starting';
+}
+
+function renderPushBox(box, hint) {
+  if (!box) return;
+  const st = pushState();
+  const enableBtn = label => h('button', { class: 'btn small primary', type: 'button', style: 'margin-top:8px', onclick: () => enablePush(true) }, label);
+  const lines = {
+    nosetup: [h('span', { class: 'status warn' }, 'ยังไม่เปิดใช้'), h('div', { class: 'note' }, 'ผู้ดูแลยังไม่ได้ตั้งค่า Firebase ห้องแชทใช้ได้ แต่เครื่องจะไม่เด้งแจ้งเตือน')],
+    install: [h('span', { class: 'status warn' }, 'ต้องติดตั้งแอปก่อน'), h('div', { class: 'note' }, 'iPhone: Safari > ปุ่มแชร์ > "เพิ่มไปยังหน้าจอโฮม" แล้วเปิดจากไอคอน')],
+    unsupported: [h('span', { class: 'status bad' }, 'เบราว์เซอร์นี้ไม่รองรับ'), h('div', { class: 'note' }, 'ใช้ Chrome บน Android หรือ Safari บน iPhone (ติดตั้งลงหน้าจอโฮม)')],
+    denied: [h('span', { class: 'status bad' }, 'ถูกปิดไว้'), h('div', { class: 'note' }, 'เปิดการแจ้งเตือนของเว็บนี้ในการตั้งค่าเบราว์เซอร์หรือการตั้งค่าเครื่อง แล้วเปิดแอปใหม่')],
+    ask: [h('span', { class: 'status warn' }, 'ยังไม่ได้เปิด'), hint ? h('div', { class: 'note' }, hint) : null, enableBtn('เปิดการแจ้งเตือน')],
+    starting: [h('span', { class: 'status' }, 'กำลังเชื่อมต่อ…')],
+    error: [h('span', { class: 'status bad' }, 'เชื่อมต่อไม่สำเร็จ'), h('div', { class: 'note' }, S.pushErr), enableBtn('ลองใหม่')],
+    on: [h('span', { class: 'status ok' }, '✓ เครื่องนี้รับการแจ้งเตือน'), S.view === 'vChat' ? h('button', { class: 'btn small ghost', type: 'button', style: 'margin-top:8px;display:flex', onclick: testPush }, 'ส่งการแจ้งเตือนทดสอบ') : null]
+  };
+  box.replaceChildren(...[h('div', null, 'การแจ้งเตือนบนเครื่องนี้: ')].concat(lines[st]).filter(Boolean));
+}
+
+function updatePushUI() {
+  if (S.panel === 'settings') renderPushBox($('#settingsPush'));
+  if (S.view === 'vPending') renderPushBox($('#pendPush'), 'เปิดการแจ้งเตือนไว้ จะได้รู้ทันทีเมื่อได้รับอนุมัติ');
+  updateBanner();
+}
+
+function updateBanner() {
+  const b = $('#banner');
+  if (S.view !== 'vChat') return;
+  let cls = '', text = '', btn = null;
+  const st = pushState();
+  const snoozed = (store.get('bannerSnooze') || 0) > Date.now();
+  if (S.offline) { cls = 'bad'; text = 'ออฟไลน์ เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ จะลองใหม่อัตโนมัติ'; }
+  else if (snoozed) { /* ผู้ใช้กด "ไว้ทีหลัง" */ }
+  else if (st === 'ask') { text = '🔔 เปิดการแจ้งเตือน เพื่อรู้ทันทีเมื่อพบไฟไหม้ใกล้สถานที่กำจัดขยะ'; btn = h('button', { class: 'btn small primary', type: 'button', onclick: () => enablePush(true) }, 'เปิด'); }
+  else if (st === 'install') { cls = 'warn'; text = '📲 iPhone: ติดตั้งลงหน้าจอโฮมก่อน จึงจะเด้งแจ้งเตือนได้'; btn = h('button', { class: 'btn small ghost', type: 'button', onclick: openSettings }, 'วิธีติดตั้ง'); }
+  else if (st === 'denied') { cls = 'warn'; text = '🔕 การแจ้งเตือนถูกปิด เปิดได้ในการตั้งค่าเบราว์เซอร์'; }
+  else if (st === 'error') { cls = 'warn'; text = '🔕 เชื่อมต่อการแจ้งเตือนไม่สำเร็จ'; btn = h('button', { class: 'btn small ghost', type: 'button', onclick: () => enablePush(true) }, 'ลองใหม่'); }
+  if (!text) { b.hidden = true; return; }
+  b.className = 'banner ' + cls;
+  const later = !S.offline ? h('button', { class: 'linkbtn', type: 'button', onclick: () => { store.set('bannerSnooze', Date.now() + 86400000); updateBanner(); } }, 'ไว้ทีหลัง') : null;
+  b.replaceChildren(...[h('span', null, text), btn, later].filter(Boolean));
+  b.hidden = false;
+}
+
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = res;
+    s.onerror = () => rej(new Error('โหลดไฟล์การแจ้งเตือนไม่ได้'));
+    document.head.append(s);
+  });
+}
+
+async function loadFirebase() {
+  if (window.firebase && window.firebase.messaging) return;
+  const base = 'https://www.gstatic.com/firebasejs/' + FIREBASE_VERSION + '/';
+  await loadScript(base + 'firebase-app-compat.js');
+  await loadScript(base + 'firebase-messaging-compat.js');
+}
+
+function waitActive(reg) {
+  return new Promise(res => {
+    if (reg.active) return res();
+    const sw = reg.installing || reg.waiting;
+    if (!sw) return res();
+    sw.addEventListener('statechange', () => { if (sw.state === 'activated') res(); });
+  });
+}
+
+function platformName() {
+  const ua = navigator.userAgent;
+  const os = isIOS() ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'อื่น ๆ';
+  return os + (isStandalone() ? ' (แอป)' : ' (เบราว์เซอร์)');
+}
+
+// เรียกเมื่อเปิดแอป (ask = false: เชื่อมต่อเงียบ ๆ ถ้าเคยอนุญาตแล้ว) หรือเมื่อกดปุ่ม (ask = true)
+async function initPush(ask) {
+  const st = pushState();
+  if (['nosetup', 'install', 'unsupported', 'denied'].includes(st) || (st === 'ask' && !ask)) return updatePushUI();
+  return enablePush(ask);
+}
+
+async function enablePush(fromClick) {
+  try {
+    // ต้องขอสิทธิ์ทันทีที่กดปุ่ม (iPhone ไม่ยอมถ้ามีงานอื่นคั่น)
+    if (fromClick && 'Notification' in window && Notification.permission === 'default') {
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') return updatePushUI();
+    }
+    if (!('Notification' in window) || Notification.permission !== 'granted') return updatePushUI();
+    S.pushErr = '';
+    updatePushUI();
+    const cfg = S.config;
+    await loadFirebase();
+    const reg = await navigator.serviceWorker.register('fireChat-sw.js?config=' + encodeURIComponent(JSON.stringify(cfg.firebase)));
+    await waitActive(reg);
+    if (!firebase.apps.length) firebase.initializeApp(cfg.firebase);
+    const messaging = firebase.messaging();
+    const token = await messaging.getToken({ vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
+    if (!token) throw new Error('ไม่ได้รับรหัสอุปกรณ์จาก Firebase');
+    const saved = store.get('push');
+    if (fromClick || !saved || saved.token !== token || saved.email !== S.email || Date.now() - saved.at > 3 * 86400000) {
+      await api('device', { token, platform: platformName() });
+      store.set('push', { token, email: S.email, at: Date.now() });
+    }
+    if (!S.onMessageBound) {
+      messaging.onMessage(() => { sync(); });
+      S.onMessageBound = true;
+    }
+    rememberUidForWorker();
+    S.pushOn = true;
+    if (fromClick && S.view === 'vChat') toast('เปิดการแจ้งเตือนแล้ว');
+  } catch (e) {
+    console.warn(e);
+    S.pushOn = false;
+    S.pushErr = e.message || String(e);
+  }
+  updatePushUI();
+}
+
+// บอก service worker ว่าเราคือใคร จะได้ไม่เด้งแจ้งเตือนข้อความของเราเอง
+function rememberUidForWorker() {
+  if (!('caches' in window) || !S.me) return;
+  caches.open('firechat').then(c => c.put('me', new Response(S.me.uid))).catch(() => {});
+}
+
+async function testPush() {
+  try {
+    const r = await api('testPush');
+    toast(r.sent ? 'ส่งแล้วถึง ' + r.sent + ' เครื่อง ควรเด้งภายในไม่กี่วินาที (ถ้าเปิดแอปอยู่ อาจไม่เด้ง)' : 'ไม่พบเครื่องที่ลงทะเบียน กด "เปิดการแจ้งเตือน" ใหม่', 4500);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+// ============================================================
+// ปุ่มต่าง ๆ
+// ============================================================
+function bindUI() {
+  $('#btnGoogle').addEventListener('click', startGoogleLogin);
+  $('#btnPair').addEventListener('click', startPairing);
+  $('#regForm').addEventListener('submit', submitRegister);
+  $('#regForm').province.addEventListener('change', fillOrgList);
+  $('#regCancel').addEventListener('click', () => route());
+  $('#pendCheck').addEventListener('click', async () => {
+    const b = $('#pendCheck');
+    b.disabled = true;
+    await refreshMe();
+    b.disabled = false;
+    if (S.view === 'vPending') toast('ยังรอการอนุมัติ');
+  });
+  $('#pendEdit').addEventListener('click', () => showRegister(false));
+  document.querySelectorAll('[data-act="logout"]').forEach(b => b.addEventListener('click', () => signOut(false)));
+
+  $('#btnMembers').addEventListener('click', openMembersPanel);
+  $('#btnSettings').addEventListener('click', openSettings);
+  $('#panelX').addEventListener('click', closePanel);
+  $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closePanel(); });
+  $('#viewer').addEventListener('click', () => $('#viewer').classList.remove('on'));
+  $('#btnOlder').addEventListener('click', loadOlder);
+  $('#newPill').addEventListener('click', scrollBottom);
+  $('#list').addEventListener('scroll', () => { if (!$('#newPill').hidden && isNearBottom()) scrollBottom(); }, { passive: true });
+
+  const input = $('#input');
+  input.addEventListener('input', () => { autosize(); updateSendBtn(); });
+  input.addEventListener('keydown', e => {
+    // คอมพิวเตอร์: Enter ส่ง, Shift+Enter ขึ้นบรรทัดใหม่ · มือถือ: Enter ขึ้นบรรทัดใหม่
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(pointer: fine)').matches) {
+      e.preventDefault();
+      if (!$('#btnSend').disabled) send();
+    }
+  });
+  $('#btnSend').addEventListener('click', () => send());
+  $('#btnImage').addEventListener('click', () => $('#fileInput').click());
+  $('#fileInput').addEventListener('change', e => pickImage(e.target.files[0]));
+  $('#imgX').addEventListener('click', clearImage);
+  $('#replyX').addEventListener('click', clearReply);
+  input.addEventListener('paste', e => {
+    const f = Array.from(e.clipboardData && e.clipboardData.files || []).find(x => /^image\//.test(x.type));
+    if (f) { e.preventDefault(); pickImage(f); }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if ($('#viewer').classList.contains('on')) $('#viewer').classList.remove('on');
+    else if ($('#sheet').classList.contains('on')) closePanel();
+  });
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => document.addEventListener(t, markInput, { passive: true }));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return stopPolling();
+    S.lastInput = Date.now();
+    if (S.view === 'vChat') sync().then(schedule);
+  });
+  window.addEventListener('online', () => { if (S.view === 'vChat') sync().then(schedule); });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installPrompt = e; });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', e => {
+      const d = e.data || {};
+      if (d.type === 'open' && d.url && d.url.indexOf('#members') >= 0 && S.me && S.me.role === 'admin') openMembersPanel();
+      if (S.view === 'vChat') sync();
+      else if (S.view === 'vPending') refreshMe();
+    });
+  }
+}
+
+boot();
+</script>
+</body>
+</html>

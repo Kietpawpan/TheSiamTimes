@@ -1,5 +1,5 @@
 /**
- * แจ้งเตือนทาง LINE เมื่อพบจุดความร้อนในรัศมี 500 เมตรรอบสถานที่กำจัดขยะ (ใช้คู่กับ fireRadar.html)
+ * แจ้งเตือนทาง LINE และ/หรือห้องแชท fireChat.html เมื่อพบจุดความร้อนในรัศมี 500 เมตรรอบสถานที่กำจัดขยะ (ใช้คู่กับ fireRadar.html)
  *
  * สคริปต์ทำงานเองทุก 10 นาทีบนเซิร์ฟเวอร์ Google ไม่ต้องมีใครเปิดหน้าเว็บ:
  *   1. ดึงจุดความร้อนจากระบบส่วนกลางชุดเดียวกับ fireRadar.html (NASA FIRMS, VIIRS: NOAA-20 และ NOAA-21)
@@ -61,6 +61,15 @@
  *   จะบอกทีละจุด (ในระยะ 2 กม.) ว่าแจ้งแล้วเมื่อไร หรือไม่แจ้งเพราะอะไร (ไม่ส่ง LINE ไม่ใช้โควตา)
  *   และดูหน้า Executions ว่า checkLandfillFireRisk ทำงานทุก 10 นาทีและไม่ขึ้น Failed
  *
+ * ง. ส่งเข้าห้องแชท fireChat (ไม่ใช้โควตา LINE) ใช้แทน LINE หรือใช้คู่กันก็ได้
+ *  14. ติดตั้ง apps-script/fire-chat-backend.gs ตามวิธีในไฟล์นั้น แล้วใส่ Script properties ของโปรเจกต์นี้:
+ *        CHAT_URL         URL /exec ของ fire-chat-backend
+ *        CHAT_BOT_SECRET  ค่า BOT_SECRET ใน Script properties ของ fire-chat-backend
+ *      ถ้าใช้ห้องแชทอย่างเดียว ไม่ต้องใส่ LINE_CHANNEL_ACCESS_TOKEN
+ *  15. Run checkSetup ต้องขึ้น "OK ห้องแชท" แล้ว Run sendTestMessage (โพสต์ข้อความทดสอบเข้าห้อง ไม่เด้งแจ้งเตือน)
+ *      บอทจะเด้งแจ้งเตือนทุกคนในห้อง และแจ้งตรงถึง อปท. ผู้ดำเนินการสถานที่นั้นถ้าลงทะเบียนในห้องแล้ว
+ *      ส่งสำเร็จอย่างน้อยหนึ่งช่องทางถือว่าแจ้งแล้ว (เช่น โควตา LINE หมด แต่ห้องแชทได้รับ จะไม่ส่งซ้ำทุก 10 นาที)
+ *
  * แก้โค้ดภายหลัง: วางโค้ดใหม่ > Save ทริกเกอร์ใช้โค้ดใหม่ทันที
  *   ถ้าใช้ webhook (ส่วน ค.) ต้อง Deploy > Manage deployments > แก้ (รูปดินสอ) > Version: New version ด้วย (URL คงเดิม)
  */
@@ -115,6 +124,8 @@ function settings_() {
   return {
     token: String(p.getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim(),
     to: list('LINE_TO'),
+    chatUrl: String(p.getProperty('CHAT_URL') || '').trim(),
+    chatSecret: String(p.getProperty('CHAT_BOT_SECRET') || '').trim(),
     epos: list('ALERT_EPOS').map(epoOf_).filter(Boolean),        // ว่าง (หรือ all) = ทุก สคพ.
     sats: list('ALERT_SATELLITES').map(satelliteName_).filter(Boolean), // ว่าง = ทุกดวง
     maxAgeHours: maxAge > 0 ? maxAge : DEFAULT_MAX_AGE_HOURS
@@ -132,11 +143,11 @@ function checkLandfillFireRisk() {
   }
   try {
     var cfg = settings_();
-    if (!cfg.token) throw new Error('ยังไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN ใน Script properties');
+    if (!cfg.token && !cfg.chatUrl) throw new Error('ยังไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN หรือ CHAT_URL ใน Script properties');
 
     var feed = loadHotspots_();
     // ระบบส่วนกลางยังไม่ซิงก์รอบใหม่ (ซิงก์ทุกชั่วโมง แต่สคริปต์ตรวจทุก 10 นาที) และรอบก่อนตรวจชุดนี้ครบแล้ว
-    // ไม่ต้องโหลดรายชื่อสถานที่กำจัดขยะซ้ำ ถ้ารอบก่อนส่ง LINE ไม่สำเร็จ จะยังไม่ถูกบันทึก รอบนี้จึงลองใหม่
+    // ไม่ต้องโหลดรายชื่อสถานที่กำจัดขยะซ้ำ ถ้ารอบก่อนส่งไม่สำเร็จ จะยังไม่ถูกบันทึก รอบนี้จึงลองใหม่
     var checkKey = checkKey_(feed, cfg);
     if (checkKey && props_().getProperty(LAST_CHECK_PROP) === checkKey) {
       console.log('ข้อมูลยังเป็นชุดเดิมที่ตรวจแล้ว (' + feedSyncText_(feed) + ') รอระบบส่วนกลางซิงก์รอบใหม่');
@@ -152,15 +163,15 @@ function checkLandfillFireRisk() {
       return;
     }
 
-    var result = sendLine_(cfg, buildMessages_(found));
-    if (!result.ok) throw new Error('ส่ง LINE ไม่สำเร็จ: ' + result.errors.join(' | '));
-    if (result.errors.length) console.error('ส่งไม่ถึงผู้รับบางราย: ' + result.errors.join(' | '));
+    var result = deliver_(cfg, found);
+    if (!result.ok) throw new Error('ส่งแจ้งเตือนไม่สำเร็จ: ' + result.errors.join(' | '));
+    if (result.errors.length) console.error('ส่งไม่ถึงบางช่องทาง/ผู้รับ: ' + result.errors.join(' | '));
 
     var nowH = hoursNow_();
     found.newKeys.forEach(function (k) { sent[k] = nowH; });
     saveSent_(sent, cfg.maxAgeHours);
     markChecked_(checkKey);
-    console.log('ส่งแจ้งเตือนแล้ว ' + found.sites.length + ' แห่ง ถึงผู้รับ ' + result.okCount + ' ราย');
+    console.log('ส่งแจ้งเตือนแล้ว ' + found.sites.length + ' แห่ง: ' + result.okText);
   } finally {
     lock.releaseLock();
   }
@@ -169,7 +180,8 @@ function checkLandfillFireRisk() {
 // รหัสของชุดข้อมูลที่ตรวจ: เปลี่ยนเมื่อระบบส่วนกลางซิงก์ใหม่ หรือแก้ขอบเขตการแจ้งใน Script properties
 function checkKey_(feed, cfg) {
   if (!feed.updated) return null; // ไม่รู้เวลาซิงก์ ตรวจทุกรอบ
-  return [feed.updated, feed.points.length, cfg.epos.join(','), cfg.sats.join(','), cfg.maxAgeHours, cfg.to.join(',')].join('|');
+  return [feed.updated, feed.points.length, cfg.epos.join(','), cfg.sats.join(','), cfg.maxAgeHours, cfg.to.join(','),
+    cfg.token ? 'line' : '', cfg.chatUrl ? 'chat' : ''].join('|');
 }
 
 function markChecked_(checkKey) {
@@ -490,12 +502,7 @@ function buildMessages_(found) {
   var header = '🔥 พบจุดความร้อนใกล้สถานที่กำจัดขยะ\n' +
     'ในรัศมี 500 ม. · ' + found.sites.length + ' แห่ง · จุดความร้อนใหม่ ' + hotspotTotal + ' จุด';
 
-  var epos = {};
-  found.sites.forEach(function (e) { epos[e.site.epo || '?'] = true; });
-  var epoList = Object.keys(epos);
-  var mapUrl = FIRE_RADAR_URL + '?epo=' + (epoList.length === 1 && epoList[0] !== '?' ? epoList[0] : 'all') + '&sat=all';
-  var footer = 'ℹ️ จุดความร้อนจากดาวเทียม NASA FIRMS (VIIRS) ตำแหน่งคลาดเคลื่อนได้ราว 375 ม. ควรตรวจสอบในพื้นที่\n' +
-    '🗺️ ' + mapUrl;
+  var footer = alertFooter_(found);
 
   var blocks = found.sites.map(function (e, i) { return siteBlock_(e, i + 1); });
 
@@ -531,6 +538,18 @@ function buildMessages_(found) {
   return messages;
 }
 
+function mapUrl_(found) {
+  var epos = {};
+  found.sites.forEach(function (e) { epos[e.site.epo || '?'] = true; });
+  var epoList = Object.keys(epos);
+  return FIRE_RADAR_URL + '?epo=' + (epoList.length === 1 && epoList[0] !== '?' ? epoList[0] : 'all') + '&sat=all';
+}
+
+function alertFooter_(found) {
+  return 'ℹ️ จุดความร้อนจากดาวเทียม NASA FIRMS (VIIRS) ตำแหน่งคลาดเคลื่อนได้ราว 375 ม. ควรตรวจสอบในพื้นที่\n' +
+    '🗺️ ' + mapUrl_(found);
+}
+
 function siteBlock_(e, n) {
   var s = e.site;
   var lines = ['📍 ' + n + ') ' + s.name];
@@ -554,7 +573,68 @@ function thaiTime_(ms) {
 }
 
 // ============================================================
-// 4. LINE Messaging API
+// 4. ส่งแจ้งเตือน: LINE และ/หรือห้องแชท fireChat
+// ============================================================
+// สำเร็จอย่างน้อยหนึ่งช่องทาง = ถือว่าแจ้งแล้ว (ช่องทางที่ล้มเหลวบันทึกใน log ไม่ส่งซ้ำ)
+function deliver_(cfg, found) {
+  var done = [];
+  var errors = [];
+  if (cfg.token) {
+    var line = sendLine_(cfg, buildMessages_(found));
+    if (line.ok) done.push('LINE ' + line.okCount + ' ราย');
+    line.errors.forEach(function (e) { errors.push('LINE ' + e); });
+  }
+  if (cfg.chatUrl) {
+    var chat = sendChat_(cfg, found);
+    if (chat.ok) done.push('ห้องแชท' + (chat.tagged ? ' (แจ้งตรงถึง อปท. ผู้ดำเนินการ ' + chat.tagged + ' ราย)' : ''));
+    else errors.push('ห้องแชท: ' + chat.error);
+  }
+  return { ok: done.length > 0, okText: done.join(' · '), errors: errors };
+}
+
+// โพสต์เข้าห้องแชท: ส่งรายการสถานที่แบบมีโครงสร้าง ให้หน้าเว็บแสดงเป็นการ์ดและจับคู่ อปท. ผู้ดำเนินการ
+function sendChat_(cfg, found) {
+  var sites = found.sites.slice(0, 40).map(function (e) {
+    var s = e.site;
+    var sats = {};
+    e.hotspots.forEach(function (h) { if (h.sat) sats[h.sat] = true; });
+    return {
+      name: s.name, operator: s.operator, province: s.province, epo: s.epo, status: s.status,
+      lat: s.lat, lon: s.lon, count: e.hotspots.length, nearest: Math.round(e.nearest),
+      latest: thaiTime_(e.latest.time), sats: Object.keys(sats).join(', ')
+    };
+  });
+  var blocks = found.sites.slice(0, 40).map(function (e, i) { return siteBlock_(e, i + 1); });
+  if (found.sites.length > 40) blocks.push('…และอีก ' + (found.sites.length - 40) + ' แห่ง ดูทั้งหมดบนแผนที่');
+  var text = '🔥 พบจุดความร้อนใกล้สถานที่กำจัดขยะ\nในรัศมี 500 ม. · ' + found.sites.length + ' แห่ง · จุดความร้อนใหม่ ' +
+    found.newKeys.length + ' จุด\n\n' + blocks.join('\n\n') + '\n\n' + alertFooter_(found);
+  return chatFetch_(cfg, {
+    action: 'bot',
+    title: 'พบจุดความร้อนใกล้สถานที่กำจัดขยะ ' + found.sites.length + ' แห่ง',
+    text: text.slice(0, 6000),
+    mapUrl: mapUrl_(found),
+    sites: sites
+  });
+}
+
+function chatFetch_(cfg, body) {
+  if (!cfg.chatSecret) return { ok: false, error: 'ยังไม่ได้ใส่ CHAT_BOT_SECRET' };
+  body.secret = cfg.chatSecret;
+  try {
+    var res = UrlFetchApp.fetch(cfg.chatUrl, {
+      method: 'post', contentType: 'text/plain', payload: JSON.stringify(body), muteHttpExceptions: true, followRedirects: true
+    });
+    var json = null;
+    try { json = JSON.parse(res.getContentText()); } catch (err) { /* ไม่ใช่ JSON เช่น URL ผิด */ }
+    if (json && json.ok) return json;
+    return { ok: false, error: json && json.error ? json.error : 'HTTP ' + res.getResponseCode() + ' (ตรวจ CHAT_URL ว่าเป็น URL /exec ของ fire-chat-backend)' };
+  } catch (err) {
+    return { ok: false, error: String(err.message || err) };
+  }
+}
+
+// ============================================================
+// 4.1 LINE Messaging API
 // ============================================================
 // ส่งถึงทุกรหัสใน LINE_TO (push) หรือถึงเพื่อนทุกคนของบัญชี (broadcast) ถ้าไม่ได้ระบุ
 function sendLine_(cfg, texts) {
@@ -682,8 +762,10 @@ function checkSetup() {
   var ok = function (label, msg) { out.push('OK   ' + label + ': ' + msg); };
   var bad = function (label, msg) { out.push('ผิดพลาด ' + label + ': ' + msg); };
 
-  if (!cfg.token) {
-    bad('LINE token', 'ยังไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN');
+  if (!cfg.token && !cfg.chatUrl) {
+    bad('ช่องทางแจ้งเตือน', 'ยังไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN หรือ CHAT_URL (ใส่อย่างน้อยหนึ่งอย่าง)');
+  } else if (!cfg.token) {
+    ok('LINE', 'ไม่ได้ใช้ (ไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN)');
   } else {
     var info = lineFetch_(cfg.token, '/info');
     if (info.code !== 200) {
@@ -702,6 +784,13 @@ function checkSetup() {
       if (!cfg.to.length) ok('ผู้รับ', 'ไม่ได้ใส่ LINE_TO จะส่งถึงทุกคนที่เพิ่มบัญชีนี้เป็นเพื่อน (นับโควตาตามจำนวนเพื่อน)');
       cfg.to.forEach(function (id) { describeRecipient_(cfg.token, id, ok, bad); });
     }
+  }
+  if (cfg.chatUrl) {
+    var ping = chatFetch_(cfg, { action: 'botPing' });
+    if (ping.ok) ok('ห้องแชท', ping.app + ' · สมาชิก ' + ping.members + ' คน' + (ping.push ? '' : ' (ห้องแชทยังไม่ได้ตั้งค่าการเด้งแจ้งเตือน)'));
+    else bad('ห้องแชท', ping.error);
+  } else {
+    ok('ห้องแชท', 'ไม่ได้ใช้ (ไม่ได้ใส่ CHAT_URL)');
   }
 
   try {
@@ -757,14 +846,22 @@ function previewAlert() {
   });
 }
 
-// ส่งข้อความทดสอบ 1 ครั้ง (ใช้โควตา 1 ข้อความต่อผู้รับ 1 คน)
+// ส่งข้อความทดสอบ 1 ครั้ง: LINE ใช้โควตา 1 ข้อความต่อผู้รับ 1 คน · ห้องแชทโพสต์โดยไม่เด้งแจ้งเตือน
 function sendTestMessage() {
   var cfg = settings_();
-  if (!cfg.token) throw new Error('ยังไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN ใน Script properties');
-  var result = sendLine_(cfg, ['✅ ทดสอบระบบแจ้งเตือนจุดความร้อนใกล้สถานที่กำจัดขยะ (รัศมี 500 ม.)\n' +
-    'ถ้าเห็นข้อความนี้ แปลว่าการแจ้งเตือนจะส่งมาที่นี่\n🗺️ ' + FIRE_RADAR_URL]);
-  console.log(result.ok ? 'ส่งแล้ว ' + result.okCount + ' ราย' : 'ส่งไม่สำเร็จ');
-  if (result.errors.length) console.error(result.errors.join('\n'));
+  if (!cfg.token && !cfg.chatUrl) throw new Error('ยังไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN หรือ CHAT_URL ใน Script properties');
+  var text = '✅ ทดสอบระบบแจ้งเตือนจุดความร้อนใกล้สถานที่กำจัดขยะ (รัศมี 500 ม.)\n' +
+    'ถ้าเห็นข้อความนี้ แปลว่าการแจ้งเตือนจะส่งมาที่นี่\n🗺️ ' + FIRE_RADAR_URL;
+  if (cfg.token) {
+    var result = sendLine_(cfg, [text]);
+    console.log(result.ok ? 'LINE: ส่งแล้ว ' + result.okCount + ' ราย' : 'LINE: ส่งไม่สำเร็จ');
+    if (result.errors.length) console.error(result.errors.join('\n'));
+  }
+  if (cfg.chatUrl) {
+    var chat = chatFetch_(cfg, { action: 'bot', title: 'ทดสอบระบบแจ้งเตือน', text: text, mapUrl: FIRE_RADAR_URL, sites: [], quiet: true });
+    if (chat.ok) console.log('ห้องแชท: โพสต์ข้อความทดสอบแล้ว (ข้อความที่ ' + chat.id + ')');
+    else console.error('ห้องแชท: ' + chat.error);
+  }
 }
 
 // ตั้งให้ตรวจเองทุก CHECK_EVERY_MINUTES นาที (Run ครั้งเดียว รันซ้ำได้ ไม่สร้างซ้อน)
@@ -851,7 +948,8 @@ function diagnoseNoAlert() {
     'จุดความร้อนในระบบ ' + feed.points.length + ' จุด (' + feedSyncText_(feed) + ') · สถานที่กำจัดขยะ ' + siteCount_(sites) + ' แห่ง',
     'ขอบเขตการแจ้ง: สคพ. ' + (cfg.epos.length ? cfg.epos.join(', ') : 'ทั้งหมด') +
       ' · ดาวเทียม ' + (cfg.sats.length ? cfg.sats.join(', ') : 'ทุกดวง') + ' · ภายใน ' + cfg.maxAgeHours + ' ชม.' +
-      ' · ผู้รับ ' + (cfg.to.length ? cfg.to.join(', ') : 'broadcast (ทุกคนที่เป็นเพื่อนกับบัญชี)'),
+      ' · ผู้รับ ' + [cfg.token ? 'LINE ' + (cfg.to.length ? cfg.to.join(', ') : 'broadcast (ทุกคนที่เป็นเพื่อนกับบัญชี)') : '',
+        cfg.chatUrl ? 'ห้องแชท fireChat' : ''].filter(Boolean).join(' + '),
     'ทริกเกอร์: ' + (hasTrigger ? 'ตั้งแล้ว (ดูหน้า Executions ว่า checkLandfillFireRisk ทำงานทุก ' + CHECK_EVERY_MINUTES + ' นาทีและไม่ Failed)'
       : 'ยังไม่ได้ตั้งในบัญชีนี้ ระบบจะไม่ตรวจเอง (Run installTriggers)'),
     'จุดความร้อนที่ห่างสถานที่กำจัดขยะไม่เกิน ' + (DIAG_RADIUS_M / 1000) + ' กม.: ' + rows.length + ' จุด · ' +
@@ -860,7 +958,7 @@ function diagnoseNoAlert() {
   if (feed.staleMinutes) out.push('⚠️ ' + staleFeedText_(feed));
   if (counts[0]) {
     out.push('⚠️ มีจุดที่ควรแจ้งแต่ยังไม่ได้แจ้ง ' + counts[0] + ' จุด: ถ้าข้อมูลซิงก์มานานกว่า ' + CHECK_EVERY_MINUTES + ' นาทีแล้ว แปลว่ารอบตรวจไม่ได้ทำงาน' +
-      'หรือส่ง LINE ไม่สำเร็จ ดูข้อความ error ในหน้า Executions และ Run checkSetup');
+      'หรือส่งแจ้งเตือนไม่สำเร็จ ดูข้อความ error ในหน้า Executions และ Run checkSetup');
   }
   out.push('-----');
   rows.slice(0, DIAG_MAX_LINES).forEach(function (x) { out.push(x.text); });
