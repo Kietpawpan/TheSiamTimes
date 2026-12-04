@@ -11,7 +11,9 @@
  * ข้อมูลเก็บใน Google Sheet 3 ชีต: สมาชิก · ข้อความ · อุปกรณ์ (รูปภาพเก็บใน Google Drive)
  *   ชีต "สมาชิก" แก้ด้วยมือได้: status = pending | active | rejected | blocked, role = member | admin
  *   (แก้แล้ว Run clearCache ให้มีผลทันที ไม่อย่างนั้นมีผลภายใน 10 นาที)
- *   ชีต "ข้อความ" ห้ามลบแถว (เลขข้อความ = เลขแถว - 1) ถ้าจะซ่อนข้อความ ให้ใส่ TRUE ในคอลัมน์ deleted
+ *   ชีต "ข้อความ" ห้ามลบแถว แทรกแถว หรือเรียงลำดับ (เลขข้อความ = เลขแถว - 1)
+ *   ซ่อนข้อความ: ลบในแอป หรือใส่ TRUE ในคอลัมน์ deleted แล้ว Run clearCache
+ *   (ลบเนื้อหาออกจริง: ล้างช่อง text และ image ของแถวนั้นด้วย ถ้ามีรูป ลบไฟล์ตามรหัสในช่อง image จากโฟลเดอร์รูป)
  *
  * ==================== วิธีติดตั้ง ====================
  * ก. สคริปต์และฐานข้อมูล
@@ -650,12 +652,44 @@ function apiRemove_(req, me) {
     if (!r) throw fail_('input', 'ไม่พบข้อความ');
     if (normEmail_(r.email) !== me.email && me.role !== 'admin') throw fail_('forbidden', 'ลบได้เฉพาะข้อความของตัวเอง');
     sheet_('messages').getRange(id + 1, COLS.messages.indexOf('deleted') + 1).setValue(true);
+    scrubQuotes_([id]);
     SpreadsheetApp.flush();
     var t = loadTail_();
-    t.list.forEach(function (m, i) { if (m.id === id) t.list[i] = deletedOut_(m); });
+    t.list.forEach(function (m, i) {
+      if (m.id === id) t.list[i] = deletedOut_(m);
+      else if (m.reply && m.reply.id === id) m.reply = deletedQuote_(m.reply);
+    });
     saveTail_(t.list, t.meta);
   });
   return { id: id };
+}
+
+// ข้อความที่ตอบกลับข้อความที่ถูกลบ: ลบข้อความต้นฉบับที่ยกมาอ้าง (เก็บแค่ว่าตอบใคร) ไม่ให้เห็นเนื้อหาที่ลบไปแล้ว
+// ต้องเรียกภายใน withLock_ คืนจำนวนข้อความที่แก้
+function scrubQuotes_(ids) {
+  if (!ids.length) return 0;
+  var sh = sheet_('messages');
+  var n = sh.getLastRow() - 1;
+  if (n < 1) return 0;
+  var want = {};
+  ids.forEach(function (id) { want[id] = true; });
+  var col = COLS.messages.indexOf('replyTo') + 1;  // replyTo กับ meta อยู่ติดกัน
+  var rows = sh.getRange(2, col, n, 2).getValues();
+  var changed = 0;
+  rows.forEach(function (r, i) {
+    if (!want[Number(r[0])] || !r[1]) return;
+    var meta;
+    try { meta = JSON.parse(r[1]); } catch (err) { return; }
+    if (!meta.reply || meta.reply.deleted) return;
+    meta.reply = deletedQuote_(meta.reply);
+    sh.getRange(i + 2, col + 1).setValue(JSON.stringify(meta));
+    changed++;
+  });
+  return changed;
+}
+
+function deletedQuote_(q) {
+  return { id: q.id, uid: q.uid, name: q.name, deleted: true };
 }
 
 // เพิ่มข้อความ (เลขข้อความ = เลขแถว - 1) แล้วอัปเดต cache ข้อความล่าสุด
@@ -1264,12 +1298,20 @@ function testPushToAdmins() {
   })));
 }
 
-// แก้ชีตด้วยมือแล้ว Run เพื่อให้มีผลทันที
+// Run หลังแก้ชีตด้วยมือ (เช่น ใส่ TRUE ในคอลัมน์ deleted) ให้มีผลทันที
+// และลบข้อความต้นฉบับที่ยกมาอ้างในข้อความที่ตอบกลับข้อความที่ถูกซ่อน
 function clearCache() {
   var keys = ['tail', 'tailMeta', 'pending', 'fcmAccess'];
+  var scrubbed = 0;
   try {
     readRows_('members').forEach(function (m) { keys.push('m:' + normEmail_(m.email)); });
-  } catch (err) { /* ยังไม่ได้ setup */ }
-  cache_().removeAll(keys);
-  console.log('ล้าง cache แล้ว');
+    var hidden = readRows_('messages').filter(function (m) { return isTrue_(m.deleted); })
+      .map(function (m) { return Number(m.id); });
+    scrubbed = withLock_(function () { return scrubQuotes_(hidden); });
+  } catch (err) {
+    if (err.code !== 'setup') throw err;  // ยังไม่ได้ setup ก็แค่ล้าง cache
+  } finally {
+    cache_().removeAll(keys);
+  }
+  console.log('ล้าง cache แล้ว' + (scrubbed ? ' · ลบข้อความที่ยกมาอ้างจากข้อความที่ถูกลบแล้ว ' + scrubbed + ' รายการ' : ''));
 }

@@ -782,10 +782,7 @@ async function sync() {
     const myUid = S.me && S.me.uid;
     const fromOthers = r.messages.filter(m => !S.msgs.has(m.id) && m.uid !== myUid).length;
     r.messages.forEach(m => S.msgs.set(m.id, m));
-    (r.deleted || []).forEach(id => {
-      const m = S.msgs.get(id);
-      if (m && !m.deleted) S.msgs.set(id, { id: m.id, ts: m.ts, type: m.type, uid: m.uid, name: m.name, org: m.org, deleted: true });
-    });
+    const newlyDeleted = (r.deleted || []).filter(markDeleted).length;
     S.last = r.last;
     if (r.reset || !S.oldest) {
       const ids = Array.from(S.msgs.keys());
@@ -793,7 +790,7 @@ async function sync() {
       S.hasOlder = S.oldest > 1;
     }
     if (typeof r.pending === 'number') setPending(r.pending);
-    if (r.messages.length || r.reset || (r.deleted || []).length) {
+    if (r.messages.length || r.reset || newlyDeleted) {
       if (r.messages.length) S.lastActivity = Date.now();
       update(r.reset ? 'init' : fromOthers ? 'new' : r.messages.length ? 'mine' : 'none', fromOthers);
       saveMsgCache();
@@ -839,6 +836,24 @@ function setOffline(off) {
   if (S.offline === off) return;
   S.offline = off;
   updateBanner();
+}
+
+// ซ่อนข้อความ และข้อความต้นฉบับที่ยกมาอ้างในข้อความที่ตอบกลับ (คืน true ถ้ามีอะไรเปลี่ยน)
+function markDeleted(id) {
+  let changed = false;
+  const m = S.msgs.get(id);
+  if (m && !m.deleted) {
+    S.msgs.set(id, { id: m.id, ts: m.ts, type: m.type, uid: m.uid, name: m.name, org: m.org, deleted: true });
+    changed = true;
+  }
+  // ข้อความต้นฉบับอาจเก่าเกินกว่าที่โหลดไว้ แต่ข้อความที่ตอบกลับยังอยู่บนจอ จึงตรวจทุกครั้ง
+  for (const x of S.msgs.values()) {
+    if (x.reply && x.reply.id === id && !x.reply.deleted) {
+      S.msgs.set(x.id, Object.assign({}, x, { reply: { id: x.reply.id, uid: x.reply.uid, name: x.reply.name, deleted: true } }));
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 function saveMsgCache() {
@@ -931,7 +946,7 @@ function buildMsg(m) {
     if (m.type === 'announce') bubble.append(h('span', { class: 'tag' }, '📢 ประกาศ'));
     if (m.reply) {
       bubble.append(h('div', { class: 'quote', onclick: e => { e.stopPropagation(); jumpTo(m.reply.id); } },
-        h('b', null, m.reply.name), ': ', m.reply.text || ''));
+        h('b', null, m.reply.name), ': ', quoteGone(m) ? h('i', null, 'ข้อความนี้ถูกลบแล้ว') : m.reply.text || ''));
     }
     if (m.image) bubble.append(imgEl(m.image));
     if (m.text) bubble.append(m.image ? h('div', { class: 'txt' }, richText(m.text)) : richText(m.text));
@@ -972,8 +987,13 @@ function buildAlert(m) {
   return card;
 }
 
+function quoteGone(m) {
+  const orig = m.reply && S.msgs.get(m.reply.id);
+  return !!(m.reply && (m.reply.deleted || (orig && orig.deleted)));
+}
+
 function msgVersion(m) {
-  return (m.deleted ? 'd' : 'n') + (S.me && m.uid === S.me.uid ? 'm' : '');
+  return (m.deleted ? 'd' : 'n') + (S.me && m.uid === S.me.uid ? 'm' : '') + (quoteGone(m) ? 'q' : '');
 }
 
 function render() {
@@ -1170,7 +1190,7 @@ async function removeMsg(m) {
   if (!confirm('ลบข้อความนี้? สมาชิกทุกคนจะเห็นว่า "ข้อความนี้ถูกลบแล้ว"')) return;
   try {
     await api('remove', { id: m.id });
-    S.msgs.set(m.id, { id: m.id, ts: m.ts, type: m.type, uid: m.uid, name: m.name, org: m.org, deleted: true });
+    markDeleted(m.id);
     update('new');
     saveMsgCache();
   } catch (e) {
