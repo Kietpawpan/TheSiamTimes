@@ -73,6 +73,11 @@
  *   การถามข้อความใหม่ไม่ล็อกระบบ และส่วนใหญ่ตอบจาก cache โดยไม่เปิดชีต
  *   ประมาณการ (ยังไม่ได้ทดสอบโหลดจริง): เปิดพร้อมกันราว 150–300 คน ข้อความใหม่ขึ้นภายในไม่กี่วินาที
  *   มากกว่านั้นแอปถามห่างขึ้นเอง ข้อความใหม่ช้าลงเป็นหลักสิบวินาทีแต่ไม่หาย ปิดแอปแล้วยังได้รับการแจ้งเตือนตามปกติ
+ *
+ * โควตารายวันของ Apps Script (ไม่เสียเงิน แต่เกินแล้วใช้ไม่ได้จนครบ 24 ชม.) นับรวมทุกคำขอของทุกคนในบัญชีเจ้าของสคริปต์
+ *   ที่ใกล้เพดานที่สุดคือการอ่าน Script properties: บัญชี Gmail วันละ 50,000 ครั้ง (Google Workspace 500,000)
+ *   ระบบจึงเก็บค่าใน Script properties ไว้ใน cache 10 นาที การถามข้อความใหม่ไม่ต้องอ่าน properties
+ *   แก้ค่าใน Script properties (เช่น ADMIN_EMAILS) แล้ว Run clearCache หรือ checkSetup ให้มีผลทันที ไม่อย่างนั้นมีผลภายใน 10 นาที
  */
 
 // ============================================================
@@ -125,6 +130,7 @@ var MEMBER_ACTIONS = {
 };
 
 function doPost(e) {
+  propsMemo_ = null;  // Apps Script เริ่มค่าใหม่ทุกคำขออยู่แล้ว บรรทัดนี้ให้ผลเหมือนกันในชุดทดสอบ
   var req;
   try {
     req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
@@ -165,8 +171,47 @@ function props_() {
   return PropertiesService.getScriptProperties();
 }
 
+// ค่าที่ใช้แทบทุกคำขอ เก็บใน cache ของสคริปต์ 10 นาที (ดู "โควตารายวัน" ด้านบน)
+// CHAT_REV และ FIREBASE_SERVICE_ACCOUNT ไม่อยู่ในนี้: อ่านไม่บ่อย และไม่ควรเก็บกุญแจส่วนตัวของ Firebase ไว้ใน cache
+var CACHED_PROPS = ['SESSION_SECRET', 'BOT_SECRET', 'ADMIN_EMAILS', 'SHEET_ID', 'DRIVE_FOLDER_ID',
+  'GOOGLE_CLIENT_ID', 'FIREBASE_CONFIG', 'FIREBASE_VAPID_KEY'];
+var PROPS_CACHE_KEY = 'props';
+var propsMemo_ = null;  // ค่าที่อ่านแล้วในคำขอนี้ แต่ละค่าอ่านไม่เกินครั้งเดียวต่อคำขอ
+
 function prop_(key) {
-  return String(props_().getProperty(key) || '').trim();
+  if (!propsMemo_) propsMemo_ = {};
+  if (!propsMemo_.hasOwnProperty(key) && CACHED_PROPS.indexOf(key) >= 0) {
+    var shared = sharedProps_();
+    CACHED_PROPS.forEach(function (k) {
+      if (!propsMemo_.hasOwnProperty(k)) propsMemo_[k] = shared[k] || '';
+    });
+  }
+  if (!propsMemo_.hasOwnProperty(key)) propsMemo_[key] = String(props_().getProperty(key) || '').trim();
+  return propsMemo_[key];
+}
+
+function sharedProps_() {
+  var raw = cache_().get(PROPS_CACHE_KEY);
+  if (raw) {
+    try { return JSON.parse(raw); } catch (err) { /* อ่านจาก Script properties ใหม่ */ }
+  }
+  var all = props_().getProperties();
+  var o = {};
+  CACHED_PROPS.forEach(function (k) { o[k] = String(all[k] || '').trim(); });
+  if (o.SESSION_SECRET) cache_().put(PROPS_CACHE_KEY, JSON.stringify(o), MEMBER_CACHE_SEC);  // ยังไม่ได้ Run setup ไม่ต้องจำ
+  return o;
+}
+
+function setProp_(key, value) {
+  props_().setProperty(key, String(value));
+  if (propsMemo_) propsMemo_[key] = String(value);
+  if (CACHED_PROPS.indexOf(key) >= 0) cache_().remove(PROPS_CACHE_KEY);
+}
+
+// อ่าน Script properties ใหม่ทั้งหมด (ใช้ใน setup checkSetup clearCache หลังผู้ดูแลแก้ค่าเอง)
+function refreshProps_() {
+  propsMemo_ = null;
+  cache_().remove(PROPS_CACHE_KEY);
 }
 
 function cache_() {
@@ -918,7 +963,7 @@ function chatRev_() {
 }
 
 function bumpChatRev_() {
-  props_().setProperty('CHAT_REV', String(Date.now()));
+  setProp_('CHAT_REV', Date.now());
   cache_().removeAll(['tail', 'tailMeta']);
 }
 
@@ -1398,14 +1443,14 @@ function randomSecret_() {
 // ============================================================
 // ติดตั้งครั้งแรก (Run ซ้ำได้ ไม่สร้างซ้อน): สร้างชีต โฟลเดอร์รูป และรหัสลับ
 function setup() {
-  var p = props_();
+  refreshProps_();
   var log = [];
   var ss;
   if (prop_('SHEET_ID')) {
     ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
   } else {
     ss = SpreadsheetApp.create('ฐานข้อมูล ' + APP_NAME);
-    p.setProperty('SHEET_ID', ss.getId());
+    setProp_('SHEET_ID', ss.getId());
     log.push('สร้าง Google Sheet แล้ว');
   }
   var names = Object.keys(SHEET_NAMES).map(function (k) { return SHEET_NAMES[k]; });
@@ -1420,12 +1465,12 @@ function setup() {
     if (names.indexOf(sh.getName()) < 0 && sh.getLastRow() === 0 && ss.getSheets().length > names.length) ss.deleteSheet(sh);
   });
   if (!prop_('DRIVE_FOLDER_ID')) {
-    p.setProperty('DRIVE_FOLDER_ID', DriveApp.createFolder('รูปภาพ ' + APP_NAME).getId());
+    setProp_('DRIVE_FOLDER_ID', DriveApp.createFolder('รูปภาพ ' + APP_NAME).getId());
     log.push('สร้างโฟลเดอร์รูปภาพใน Google Drive แล้ว');
   }
   ['SESSION_SECRET', 'BOT_SECRET'].forEach(function (k) {
     if (!prop_(k)) {
-      p.setProperty(k, randomSecret_());
+      setProp_(k, randomSecret_());
       log.push('สร้าง ' + k + ' แล้ว');
     }
   });
@@ -1437,6 +1482,7 @@ function setup() {
 
 // ตรวจการตั้งค่าทั้งหมด (ไม่ส่งข้อความ ไม่เด้งแจ้งเตือน)
 function checkSetup() {
+  refreshProps_();  // เห็นค่าที่เพิ่งใส่ใน Script properties ทันที
   var out = [];
   var ok = function (label, msg) { out.push('OK   ' + label + ': ' + msg); };
   var bad = function (label, msg) { out.push('ผิดพลาด ' + label + ': ' + msg); };
@@ -1485,7 +1531,8 @@ function testPushToAdmins() {
 // - ลบข้อความต้นฉบับที่ยกมาอ้างในข้อความที่ตอบกลับข้อความที่ถูกซ่อน
 // - ปรับการแจ้งเตือนให้ตรงกับ status (ผู้ถูกระงับในชีตหยุดได้รับแจ้งเตือน คืนสิทธิ์แล้วได้รับอีกครั้ง)
 function clearCache() {
-  var keys = ['tail', 'tailMeta', 'pending', 'fcmAccess'];
+  refreshProps_();  // ผู้ดูแลอาจเพิ่งแก้ ADMIN_EMAILS หรือค่าอื่นใน Script properties
+  var keys = ['tail', 'tailMeta', 'pending', 'fcmAccess', PROPS_CACHE_KEY];
   var scrubbed = 0;
   var synced = 0;
   try {
@@ -1496,8 +1543,9 @@ function clearCache() {
   } catch (err) {
     if (err.code !== 'setup') throw err;  // ยังไม่ได้ setup ก็แค่ล้าง cache
   } finally {
-    props_().setProperty('CHAT_REV', String(Date.now()));  // ทุกเครื่องโหลดข้อความใหม่ (ตั้งก่อนล้าง cache)
+    setProp_('CHAT_REV', Date.now());  // ทุกเครื่องโหลดข้อความใหม่ (ตั้งก่อนล้าง cache)
     cache_().removeAll(keys);
+    propsMemo_ = null;
   }
   if (prop_('FIREBASE_SERVICE_ACCOUNT')) {
     try { synced = syncTopics_(); } catch (err) { if (err.code !== 'setup') throw err; }
