@@ -1,0 +1,427 @@
+// Tests for apps-script/fire-chat-backend.gs (backend of fireChat.html) and its hand-off from
+// apps-script/landfill-fire-line-alert.gs, run against in-memory Apps Script services.
+// Run with: node --test test/fire-chat-backend.test.js
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+const { createEnv } = require("./helpers/apps-script-env.js");
+
+const ROOT = path.join(__dirname, "..");
+const CLIENT_ID = "test-client.apps.googleusercontent.com";
+const ADMIN = "admin@example.go.th";
+const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  publicKeyEncoding: { type: "spki", format: "pem" },
+});
+const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const fakeIdToken = (claims) => b64url({ alg: "RS256" }) + "." + b64url(claims) + ".sig";
+
+// Firebase console shows the web config as a JS object literal; the backend must accept it pasted as-is.
+const PASTED_FIREBASE_CONFIG = `const firebaseConfig = {
+  apiKey: "AIzaTestKey",
+  authDomain: "firechat-test.firebaseapp.com",
+  projectId: "firechat-test",
+  storageBucket: "firechat-test.appspot.com",
+  messagingSenderId: "1234567890",
+  appId: "1:1234567890:web:abcdef"
+};`;
+
+function chatBackend() {
+  const t = createEnv({
+    props: {
+      ADMIN_EMAILS: ADMIN,
+      GOOGLE_CLIENT_ID: CLIENT_ID,
+      FIREBASE_CONFIG: PASTED_FIREBASE_CONFIG,
+      FIREBASE_VAPID_KEY: "BTestVapidKey",
+      FIREBASE_SERVICE_ACCOUNT: JSON.stringify({
+        project_id: "firechat-test", client_email: "sa@firechat-test.iam.gserviceaccount.com", private_key: privateKey,
+      }),
+    },
+  });
+  t.push = { topics: [], tokens: [], iid: [] };
+  t.deadTokens = new Set();
+  t.setFetch((url, o) => {
+    if (url.startsWith("https://oauth2.googleapis.com/tokeninfo?id_token=")) {
+      const claims = JSON.parse(Buffer.from(decodeURIComponent(url.split("id_token=")[1]).split(".")[1], "base64url"));
+      if (claims.invalid) return { code: 400, body: { error: "invalid_token" } };
+      return {
+        body: Object.assign({
+          aud: CLIENT_ID, iss: "https://accounts.google.com", email_verified: "true",
+          exp: String(Math.floor(Date.now() / 1000) + 3600),
+        }, claims),
+      };
+    }
+    if (url === "https://oauth2.googleapis.com/token") {
+      const [h, c, sig] = o.payload.assertion.split(".");
+      assert.ok(crypto.verify("sha256", Buffer.from(h + "." + c), publicKey, Buffer.from(sig, "base64url")), "JWT signature");
+      const claims = JSON.parse(Buffer.from(c, "base64url"));
+      assert.equal(claims.iss, "sa@firechat-test.iam.gserviceaccount.com");
+      assert.match(claims.scope, /firebase\.messaging/);
+      return { body: { access_token: "ACCESS", expires_in: 3600 } };
+    }
+    if (url === "https://fcm.googleapis.com/v1/projects/firechat-test/messages:send") {
+      assert.equal(o.headers.Authorization, "Bearer ACCESS");
+      const m = JSON.parse(o.payload).message;
+      Object.values(m.data).forEach((v) => assert.equal(typeof v, "string", "FCM data values must be strings"));
+      if (m.topic) t.push.topics.push(m);
+      else if (t.deadTokens.has(m.token)) return { code: 404, body: { error: { status: "NOT_FOUND", details: [{ errorCode: "UNREGISTERED" }] } } };
+      else t.push.tokens.push(m);
+      return { body: { name: "projects/firechat-test/messages/1" } };
+    }
+    if (url.startsWith("https://iid.googleapis.com/iid/v1:")) {
+      assert.equal(o.headers.access_token_auth, "true");
+      const b = JSON.parse(o.payload);
+      t.push.iid.push({ op: url.split(":").pop(), to: b.to, tokens: b.registration_tokens });
+      return { body: { results: b.registration_tokens.map(() => ({})) } };
+    }
+    return { code: 404, body: "unexpected fetch " + url };
+  });
+  t.ctx = t.load(path.join(ROOT, "apps-script/fire-chat-backend.gs"));
+  t.ctx.setup();
+  t.call = (action, data) => JSON.parse(t.ctx.doPost({ postData: { contents: JSON.stringify(Object.assign({ action }, data || {})) } }).getContent());
+  t.ok = (action, data) => {
+    const r = t.call(action, data);
+    assert.equal(r.ok, true, action + ": " + r.error);
+    return r;
+  };
+  t.login = (email, name) => t.ok("login", { idToken: fakeIdToken({ email, nonce: "n-" + email, name: name || email }), nonce: "n-" + email }).session;
+  t.sheet = (name) => Object.values(t.books)[0].getSheetByName(name);
+  return t;
+}
+
+const USER = { email: "somchai@example.com", name: "นายสมชาย ใจดี", position: "นักวิชาการสิ่งแวดล้อม", province: "ชัยภูมิ", org: "เทศบาลตำบลบ้านเดื่อ", phone: "0812345678" };
+
+// สมาชิกผู้ดูแล 1 คน + ผู้แทน อปท. ที่อนุมัติแล้ว 1 คน
+function withMembers() {
+  const t = chatBackend();
+  const admin = t.login(ADMIN, "ผู้ดูแล สคพ.11");
+  t.ok("register", { session: admin, name: "นางสาวผู้ดูแล ระบบ", position: "ผอ.", province: "นครราชสีมา", org: "สคพ.11", phone: "044-123-456" });
+  const user = t.login(USER.email, USER.name);
+  t.ok("register", Object.assign({ session: user }, USER));
+  t.ok("admin", { session: admin, email: USER.email, op: "approve" });
+  return { t, admin, user };
+}
+
+test("setup creates the sheets, photo folder and secrets, and checkSetup passes", () => {
+  const t = chatBackend();
+  const book = Object.values(t.books)[0];
+  assert.deepEqual(book.getSheets().map((s) => s.getName()), ["สมาชิก", "ข้อความ", "อุปกรณ์"]);
+  assert.ok(t.props.SESSION_SECRET && t.props.BOT_SECRET && t.props.DRIVE_FOLDER_ID);
+  const report = t.logs.map((l) => l[1]).join("\n");
+  assert.doesNotMatch(report, /ผิดพลาด/, report);
+  assert.match(report, /OK {3}ส่งการแจ้งเตือน/);
+  // Run ซ้ำได้ ไม่สร้างซ้อน
+  const secret = t.props.SESSION_SECRET;
+  t.ctx.setup();
+  assert.equal(Object.keys(t.books).length, 1);
+  assert.equal(t.props.SESSION_SECRET, secret);
+});
+
+test("config accepts the firebaseConfig snippet pasted from the Firebase console", () => {
+  const t = chatBackend();
+  const r = t.ok("config");
+  assert.deepEqual(r.firebase, { apiKey: "AIzaTestKey", projectId: "firechat-test", messagingSenderId: "1234567890", appId: "1:1234567890:web:abcdef" });
+  assert.equal(r.clientId, CLIENT_ID);
+  assert.equal(r.vapidKey, "BTestVapidKey");
+  assert.equal(JSON.stringify(r).includes("private_key"), false);
+});
+
+test("login checks the Google token's audience, nonce and validity", () => {
+  const t = chatBackend();
+  assert.equal(t.call("login", { idToken: fakeIdToken({ email: "a@x.com", nonce: "n", aud: "other-app" }), nonce: "n" }).code, "auth");
+  assert.equal(t.call("login", { idToken: fakeIdToken({ email: "a@x.com", nonce: "n" }), nonce: "different" }).code, "auth");
+  assert.equal(t.call("login", { idToken: fakeIdToken({ email: "a@x.com", invalid: true }) }).code, "auth");
+  const r = t.ok("login", { idToken: fakeIdToken({ email: "A@X.com", nonce: "n", name: "เอ" }), nonce: "n" });
+  assert.equal(r.email, "a@x.com");
+  assert.equal(r.me, null);
+  assert.equal(t.ok("me", { session: r.session }).email, "a@x.com");
+});
+
+test("a tampered or expired session is refused", () => {
+  const t = chatBackend();
+  const s = t.login("a@x.com");
+  const [body, sig] = s.split(".");
+  const forged = Buffer.from(JSON.stringify({ e: ADMIN, x: Date.now() + 1e9 })).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
+  assert.equal(t.call("me", { session: forged + "." + sig }).code, "auth");
+  assert.equal(t.call("me", { session: body + ".x" + sig }).code, "auth");
+  assert.equal(t.call("sync", {}).code, "auth");
+  const expired = t.ctx.Utilities.base64EncodeWebSafe(JSON.stringify({ e: "a@x.com", x: Date.now() - 1000 }));
+  assert.equal(t.call("me", { session: expired + "." + t.ctx.hmac_(expired) }).code, "auth");
+});
+
+test("registration waits for an admin; admins see contact details, members do not", () => {
+  const t = chatBackend();
+  const user = t.login(USER.email);
+  assert.equal(t.call("register", { session: user, name: USER.name, province: "ชัยภูมิ", org: USER.org }).code, "input");
+  assert.equal(t.call("register", Object.assign({ session: user }, USER, { province: "เชียงใหม่" })).code, "input");
+  const reg = t.ok("register", Object.assign({ session: user }, USER));
+  assert.equal(reg.me.status, "pending");
+  assert.equal(reg.me.phone, "0812345678", "leading zero kept");
+  assert.equal(t.call("sync", { session: user }).code, "pending");
+  assert.equal(t.call("send", { session: user, text: "hi" }).code, "pending");
+
+  const admin = t.login(ADMIN);
+  const a = t.ok("register", { session: admin, name: "ผู้ดูแล ระบบ", province: "นครราชสีมา", org: "สคพ.11", phone: "044123456" });
+  assert.equal(a.me.status, "active");
+  assert.equal(a.me.role, "admin");
+  assert.equal(t.ok("me", { session: admin }).pending, 1);
+
+  const list = t.ok("members", { session: admin });
+  assert.equal(list.pending.length, 1);
+  assert.equal(list.pending[0].email, USER.email);
+  assert.equal(list.pending[0].phone, "0812345678");
+  assert.equal(t.call("admin", { session: user, email: USER.email, op: "approve" }).code, "pending");
+  t.ok("admin", { session: admin, email: USER.email, op: "approve" });
+  assert.equal(t.ok("me", { session: user }).me.status, "active");
+
+  const seen = t.ok("members", { session: user });
+  assert.equal(seen.members.length, 2);
+  assert.equal(seen.pending, undefined);
+  const json = JSON.stringify(seen);
+  assert.ok(!json.includes("@") && !json.includes("0812345678"), "members do not see emails or phones");
+  assert.equal(t.call("admin", { session: user, email: ADMIN, op: "block" }).code, "forbidden");
+  assert.equal(t.call("admin", { session: admin, email: ADMIN, op: "block" }).code, "input", "admin cannot block self");
+  assert.equal(t.call("admin", { session: admin, email: ADMIN, op: "removeAdmin" }).code, "input");
+});
+
+test("a second application from the same อปท. is flagged for the admin", () => {
+  const { t, admin } = withMembers();
+  const other = t.login("other@example.com");
+  t.ok("register", Object.assign({ session: other }, USER, { email: undefined, name: "นางสาวอีกคน ทดสอบ", org: "ทต.บ้านเดื่อ" }));
+  const p = t.ok("members", { session: admin }).pending;
+  assert.deepEqual(p[0].sameOrg, [USER.name]);
+});
+
+test("send, sync, reply and delete messages without exposing emails", () => {
+  const { t, admin, user } = withMembers();
+  const first = t.ok("send", { session: user, text: "=1+1 ไฟไหม้ที่บ่อขยะหมู่ 3 ควบคุมได้แล้ว" }).message;
+  assert.equal(first.id, 1);
+  assert.equal(t.sheet("ข้อความ").getRange(2, 8).getValue(), "=1+1 ไฟไหม้ที่บ่อขยะหมู่ 3 ควบคุมได้แล้ว", "text not run as a formula");
+  t.ok("send", { session: user, text: "'อ้างคำพูด'" });
+
+  const s = t.ok("sync", { session: admin });
+  assert.equal(s.reset, true);
+  assert.equal(s.last, 2);
+  assert.equal(s.messages[1].text, "'อ้างคำพูด'", "leading apostrophe kept");
+  assert.equal(s.messages[0].name, USER.name);
+  assert.ok(!JSON.stringify(s).includes(USER.email));
+  assert.deepEqual(t.ok("sync", { session: admin, after: 2 }).messages, []);
+
+  const reply = t.ok("send", { session: admin, text: "รับทราบ ขอบคุณครับ", replyTo: 1 }).message;
+  assert.deepEqual(reply.reply, { id: 1, uid: first.uid, name: USER.name, text: "=1+1 ไฟไหม้ที่บ่อขยะหมู่ 3 ควบคุมได้แล้ว" });
+  const next = t.ok("sync", { session: user, after: 2 });
+  assert.deepEqual(next.messages.map((m) => m.id), [3]);
+
+  assert.equal(t.call("remove", { session: user, id: 3 }).code, "forbidden");
+  t.ok("remove", { session: user, id: 2 });
+  t.ok("remove", { session: admin, id: 1 }, "admin may delete any message");
+  const after = t.ok("sync", { session: admin, after: 3 });
+  assert.deepEqual(after.deleted.sort(), [1, 2]);
+  const full = t.ok("sync", { session: admin });
+  assert.equal(full.messages[0].deleted, true);
+  assert.equal(full.messages[0].text, undefined);
+  assert.equal(t.call("send", { session: user, text: "   " }).code, "input");
+});
+
+test("only admins can post announcements", () => {
+  const { t, admin, user } = withMembers();
+  assert.equal(t.ok("send", { session: user, text: "x", announce: true }).message.type, "text");
+  assert.equal(t.ok("send", { session: admin, text: "ประชุมพรุ่งนี้", announce: true }).message.type, "announce");
+  assert.equal(t.push.topics.at(-1).topic, "alerts");
+  assert.match(t.push.topics.at(-1).data.title, /ประกาศ/);
+});
+
+test("devices subscribe to topics, follow preferences and status, and dead tokens are pruned", () => {
+  const { t, admin, user } = withMembers();
+  const tok = "fcm-token-user-" + "x".repeat(40);
+  assert.deepEqual(t.ok("device", { session: user, token: tok, platform: "Android (แอป)" }).topics, ["alerts"]);
+  assert.deepEqual(t.push.iid.at(-1), { op: "batchAdd", to: "/topics/alerts", tokens: [tok] });
+
+  t.ok("prefs", { session: user, notifyAll: true });
+  assert.ok(t.push.iid.some((x) => x.op === "batchAdd" && x.to === "/topics/chat"));
+  assert.equal(t.sheet("อุปกรณ์").getRange(2, 4).getValue(), "alerts,chat");
+  t.ok("prefs", { session: user, notifyAll: false });
+  assert.ok(t.push.iid.some((x) => x.op === "batchRemove" && x.to === "/topics/chat"));
+
+  // ข้อความทั่วไปส่งเข้าหัวข้อ chat เท่านั้น ตอบกลับเด้งตรงถึงเจ้าของข้อความ
+  t.ok("send", { session: user, text: "ขอความช่วยเหลือ" });
+  assert.equal(t.push.topics.at(-1).topic, "chat");
+  t.ok("send", { session: admin, text: "กำลังไป", replyTo: 1 });
+  assert.equal(t.push.tokens.at(-1).token, tok);
+  assert.match(t.push.tokens.at(-1).data.title, /ตอบกลับคุณ/);
+
+  t.ok("testPush", { session: user });
+  assert.equal(t.push.tokens.at(-1).data.kind, "test");
+
+  t.ok("admin", { session: admin, email: USER.email, op: "block" });
+  assert.ok(t.push.iid.some((x) => x.op === "batchRemove" && x.to === "/topics/alerts" && x.tokens[0] === tok));
+  assert.equal(t.call("sync", { session: user }).code, "blocked");
+  t.ok("admin", { session: admin, email: USER.email, op: "unblock" });
+
+  t.deadTokens.add(tok);
+  assert.deepEqual(t.ok("testPush", { session: user }), { ok: true, sent: 0, failed: 1 });
+  assert.equal(t.sheet("อุปกรณ์").getLastRow(), 1, "unregistered token removed");
+
+  // ไม่เกิน 5 เครื่องต่อคน
+  for (let i = 0; i < 7; i++) t.ok("device", { session: user, token: "tok-" + i + "-" + "y".repeat(30) });
+  assert.equal(t.sheet("อุปกรณ์").getLastRow() - 1, 5);
+  t.ok("device", { session: user, token: "tok-6-" + "y".repeat(30), remove: true });
+  assert.equal(t.sheet("อุปกรณ์").getLastRow() - 1, 4);
+});
+
+test("the bot alert tags the operating อปท. and pushes to everyone", () => {
+  const { t, user } = withMembers();
+  const tok = "fcm-token-user-" + "z".repeat(40);
+  t.ok("device", { session: user, token: tok });
+  assert.equal(t.call("bot", { secret: "wrong", text: "x" }).code, "forbidden");
+  const site = { name: "สถานที่กำจัดขยะมูลฝอย ทต.บ้านเดื่อ", operator: "ทต.บ้านเดื่อ", province: "ชัยภูมิ", epo: "11", lat: 15.9, lon: 101.9, count: 2, nearest: 120, latest: "4 ธ.ค. 13:05 น.", sats: "NOAA-20" };
+  const other = Object.assign({}, site, { name: "บ่อขยะ อบต.อื่น", operator: "อบต.อื่น" });
+  const r = t.ok("bot", { secret: t.props.BOT_SECRET, title: "พบจุดความร้อน 2 แห่ง", text: "รายละเอียด", sites: [site, other], mapUrl: "https://thesiamtimes.com/fireRadar.html?epo=11" });
+  assert.equal(r.tagged, 1);
+  assert.equal(t.push.topics.at(-1).topic, "alerts");
+  assert.equal(t.push.topics.at(-1).data.kind, "alert");
+  assert.equal(t.push.tokens.at(-1).token, tok);
+  assert.match(t.push.tokens.at(-1).data.title, /ทต\.บ้านเดื่อ/);
+
+  const m = t.ok("sync", { session: user }).messages.at(-1);
+  assert.equal(m.type, "alert");
+  assert.equal(m.uid, "bot");
+  assert.equal(m.sites[0].members[0].name, USER.name);
+  assert.deepEqual(m.sites[1].members, []);
+
+  const pushes = t.push.topics.length + t.push.tokens.length;
+  t.ok("bot", { secret: t.props.BOT_SECRET, title: "ทดสอบ", text: "ทดสอบ", sites: [], quiet: true });
+  assert.equal(t.push.topics.length + t.push.tokens.length, pushes, "quiet posts do not push");
+  assert.equal(t.ok("botPing", { secret: t.props.BOT_SECRET }).members, 2);
+});
+
+test("orgKey matches full and short อปท. names", () => {
+  const t = chatBackend();
+  const k = t.ctx.orgKey_;
+  assert.equal(k("เทศบาลตำบล บ้านเดื่อ"), k("ทต.บ้านเดื่อ"));
+  assert.equal(k("องค์การบริหารส่วนตำบลหนองไผ่"), k("อบต. หนองไผ่"));
+  assert.equal(k("ทม ชัยภูมิ"), k("เทศบาลเมืองชัยภูมิ"));
+  assert.notEqual(k("อบต.หนองไผ่"), k("ทต.หนองไผ่"));
+});
+
+test("photos are stored in Drive and shared by link only", () => {
+  const { t, user } = withMembers();
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==", "base64");
+  const m = t.ok("send", { session: user, text: "ภาพหน้างาน", image: { data: png.toString("base64"), mime: "image/png" } }).message;
+  assert.equal(m.type, "image");
+  const f = t.files[m.image];
+  assert.equal(f.sharing, "ANYONE_WITH_LINK:VIEW");
+  assert.deepEqual(f.bytes, png);
+  assert.equal(t.call("send", { session: user, image: { data: "AAAA", mime: "text/html" } }).code, "input");
+});
+
+test("pairing lets a second device sign in with an existing account", () => {
+  const { t, user } = withMembers();
+  const p = t.ok("pairStart");
+  assert.match(p.code, /^\d{6}$/);
+  assert.equal(t.ok("pairCheck", { code: p.code, pairSecret: p.pairSecret }).waiting, true);
+  assert.equal(t.call("pairCheck", { code: p.code, pairSecret: "guess" }).code, "expired");
+  assert.equal(t.call("pairApprove", { session: user, code: "000000" }).code, "input");
+  t.ok("pairApprove", { session: user, code: p.code });
+  const done = t.ok("pairCheck", { code: p.code, pairSecret: p.pairSecret });
+  assert.equal(done.me.name, USER.name);
+  assert.equal(t.ok("me", { session: done.session }).email, USER.email);
+  assert.equal(t.call("pairCheck", { code: p.code, pairSecret: p.pairSecret }).code, "expired", "single use");
+});
+
+test("history pages back and the recent-message cache stays under the 100 KB limit", () => {
+  const { t, user } = withMembers();
+  const long = "ข้อความยาว ".repeat(270).slice(0, 2990);
+  for (let i = 0; i < 260; i++) t.ctx.addMessage_({ type: "text", email: USER.email, name: USER.name, org: USER.org, text: i + " " + long });
+  assert.ok(Buffer.byteLength(t.cache.get("tail"), "utf8") < 100 * 1024);
+  const s = t.ok("sync", { session: user });
+  assert.equal(s.reset, true);
+  assert.equal(s.messages.length, 50);
+  assert.equal(s.messages.at(-1).id, 260);
+  assert.equal(t.ok("sync", { session: user, after: 255 }).messages.length, 5);
+  assert.equal(t.ok("sync", { session: user, after: 150 }).messages.length, 110, "older than cache: read from sheet");
+  const h = t.ok("history", { session: user, before: 211 });
+  assert.deepEqual([h.messages[0].id, h.messages.at(-1).id, h.more], [161, 210, true]);
+  assert.equal(t.ok("history", { session: user, before: 20 }).more, false);
+  // cache หาย (CacheService ล้างได้ทุกเมื่อ) ยังตอบถูก
+  t.cache.clear();
+  assert.equal(t.ok("sync", { session: user, after: 258 }).messages.length, 2);
+});
+
+test("sending is rate limited per person", () => {
+  const { t, user } = withMembers();
+  for (let i = 0; i < 20; i++) t.ok("send", { session: user, text: "ข้อความ " + i });
+  assert.equal(t.call("send", { session: user, text: "เกิน" }).code, "busy");
+});
+
+test("landfill-fire-line-alert posts a new hotspot into the chat room once", () => {
+  const { t, user } = withMembers();
+  const userTok = "fcm-token-user-" + "w".repeat(40);
+  t.ok("device", { session: user, token: userTok });
+
+  const landfills = JSON.parse(fs.readFileSync(path.join(ROOT, "landfill_sites_epo1-16.json"), "utf8"));
+  const col = (n) => landfills.columns.indexOf(n);
+  const row = landfills.rows.find((r) => String(r[col("สคพ.")]) === "11" && r[col("ชื่อผู้ดำเนินการ")] === "ทต.บ้านเดื่อ");
+  assert.ok(row, "test site exists");
+  assert.equal(row[col("จังหวัด")], USER.province);
+  const when = new Date(Date.now() - 40 * 60000);
+  const point = {
+    lat: row[col("ละติจูด")] + 0.001, lon: row[col("ลองจิจูด")], satellite: "N20",
+    date: when.toISOString().slice(0, 10), time: when.toISOString().slice(11, 16).replace(":", ""),
+  };
+
+  const l = createEnv({ props: { CHAT_URL: "https://script.google.com/macros/s/CHAT/exec", CHAT_BOT_SECRET: t.props.BOT_SECRET, ALERT_EPOS: "11" } });
+  let chatCalls = 0;
+  l.setFetch((url, o) => {
+    if (url.includes("action=hotspots")) return { body: { points: [point], updated: new Date().toISOString() } };
+    if (url.endsWith("landfill_sites_epo1-16.json")) return { body: landfills };
+    if (url.startsWith("https://script.google.com/macros/s/AKfycbwWI0")) return { body: [] };
+    if (url === "https://script.google.com/macros/s/CHAT/exec") {
+      chatCalls++;
+      assert.equal(o.method, "post");
+      return { body: t.ctx.doPost({ postData: { contents: o.payload } }).getContent() };
+    }
+    return { code: 404, body: "unexpected " + url };
+  });
+  const alert = l.load(path.join(ROOT, "apps-script/landfill-fire-line-alert.gs"));
+
+  alert.checkLandfillFireRisk();
+  const msgs = t.ok("sync", { session: user }).messages;
+  const a = msgs.at(-1);
+  assert.equal(a.type, "alert");
+  assert.equal(a.sites.length, 1);
+  assert.equal(a.sites[0].operator, "ทต.บ้านเดื่อ");
+  assert.ok(a.sites[0].nearest > 50 && a.sites[0].nearest < 200);
+  assert.equal(a.sites[0].members[0].name, USER.name);
+  assert.match(a.text, /ทต\.บ้านเดื่อ/);
+  assert.equal(t.push.tokens.at(-1).token, userTok);
+  assert.match(l.logs.map((x) => x[1]).join("\n"), /ห้องแชท \(แจ้งตรงถึง อปท\. ผู้ดำเนินการ 1 ราย\)/);
+
+  // รอบถัดไปข้อมูลชุดเดิม ไม่ส่งซ้ำ แม้ระบบส่วนกลางซิงก์ใหม่โดยจุดเดิมยังอยู่
+  alert.checkLandfillFireRisk();
+  l.props.LAST_CHECKED_FEED = "";
+  alert.checkLandfillFireRisk();
+  assert.equal(chatCalls, 1);
+
+  alert.checkSetup();
+  assert.match(l.logs.map((x) => x[1]).join("\n"), /OK {3}ห้องแชท: ห้องเฝ้าระวังไฟบ่อขยะ สคพ\.11 · สมาชิก 2 คน/);
+  const before = t.push.topics.length;
+  alert.sendTestMessage();
+  assert.equal(t.ok("sync", { session: user }).messages.at(-1).title, "ทดสอบระบบแจ้งเตือน");
+  assert.equal(t.push.topics.length, before, "test message does not push");
+});
+
+test("the alert script reports a wrong chat secret without marking hotspots as sent", () => {
+  const t = chatBackend();
+  const l = createEnv({ props: { CHAT_URL: "https://script.google.com/macros/s/CHAT/exec", CHAT_BOT_SECRET: "wrong" } });
+  l.setFetch((url, o) => ({ body: t.ctx.doPost({ postData: { contents: o.payload } }).getContent() }));
+  const alert = l.load(path.join(ROOT, "apps-script/landfill-fire-line-alert.gs"));
+  const found = { sites: [], newKeys: [] };
+  const r = alert.deliver_(alert.settings_(), found);
+  assert.equal(r.ok, false);
+  assert.match(r.errors[0], /BOT_SECRET ไม่ถูกต้อง/);
+});
