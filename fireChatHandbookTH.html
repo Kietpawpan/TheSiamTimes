@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือพัฒนาระบบ fireChat | The Siam Times</title>
+<meta name="description" content="สคพ.11 สร้าง fireChat ห้องแชทแจ้งเตือนไฟไหม้บ่อขยะสำหรับ อปท. ได้อย่างไร: ลำดับการพัฒนา วิธีติดตั้ง 14 ขั้น งานผู้ดูแล และโค้ดทุกไฟล์ที่กดคัดลอกได้">
+<link rel="alternate" hreflang="en" href="https://thesiamtimes.com/fireChatHandbook.html">
+<link rel="alternate" hreflang="th" href="https://thesiamtimes.com/fireChatHandbookTH.html">
+<link rel="alternate" hreflang="x-default" href="https://thesiamtimes.com/fireChatHandbook.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fireChatHandbook.css">
+</head>
+<body>
+
+<div class="site">
+  <div class="wrap">
+    <div class="brandline"><a class="logo" href="index.html">The Siam Times</a><span class="crumb">คู่มือ</span></div>
+    <nav class="lang" aria-label="ภาษา"><a href="fireChatHandbook.html" hreflang="en" lang="en">English</a><a href="fireChatHandbookTH.html" hreflang="th" lang="th" aria-current="page">ไทย</a></nav>
+  </div>
+</div>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>คู่มือพัฒนาระบบ fireChat</h1>
+      <p class="lead">ห้องแชทเฝ้าระวังไฟไหม้บ่อขยะของ <b>สคพ.11</b> สำหรับ อปท. ในนครราชสีมา ชัยภูมิ บุรีรัมย์ และสุรินทร์ คู่มือนี้เล่าทุกขั้นตั้งแต่เริ่มสร้างจนถึงรุ่นปัจจุบัน (4 ธันวาคม 2569) พร้อมวิธีติดตั้งใหม่ วิธีดูแล และโค้ดทุกไฟล์ที่กดคัดลอกได้</p>
+    </div>
+    <div class="figs">
+      <div><b>9</b><span>PR ที่ merge แล้ว <span class="nw">(#111–#119)</span></span></div>
+      <div><b>14</b><span>ขั้นติดตั้งตั้งแต่ศูนย์</span></div>
+      <div><b>25</b><span>ทดสอบอัตโนมัติของเซิร์ฟเวอร์และบอท ผ่านทั้งหมด</span></div>
+      <div><b>0 บาท</b><span>ค่าส่งแจ้งเตือน</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="overview" aria-label="แผนผังระบบ">
+  <div class="wrap mapgrid">
+    <div class="arch" id="arch">
+      <svg id="archSvg" aria-hidden="true"></svg>
+      <div class="node sign" data-n="sign"><b>บัญชี Google</b><small>เข้าสู่ระบบด้วย Google Sign-In</small></div>
+      <div class="node bot" data-n="bot"><b>บอทแจ้งไฟไหม้</b><code>landfill-fire-line-alert.gs</code><small>Apps Script อีกโปรเจกต์ ตรวจจุดความร้อน NASA ทุก 10 นาที</small></div>
+      <div class="node app" data-n="app"><b>หน้าเว็บ fireChat</b><code>fireChat.html</code> <code>fireChat-sw.js</code><small>บน GitHub Pages (thesiamtimes.com) ติดตั้งเป็นแอปบนมือถือได้</small></div>
+      <div class="node api" data-n="api"><b>เซิร์ฟเวอร์ Apps Script</b><code>fire-chat-backend.gs</code><small>เว็บแอป /exec รับทุกคำสั่ง ตรวจสิทธิ์ เก็บ cache</small></div>
+      <div class="node db" data-n="db"><b>Google Sheet + Drive</b><small>ชีต สมาชิก ข้อความ อุปกรณ์ และโฟลเดอร์รูปภาพ</small></div>
+      <div class="node fcm" data-n="fcm"><b>Firebase Cloud Messaging</b><small>หัวข้อ alerts และ chat ส่งฟรีไม่จำกัด</small></div>
+    </div>
+    <ol class="flow">
+      <li><b>เข้าสู่ระบบ</b>Google ให้ id_token แก่หน้าเว็บ Apps Script ตรวจแล้วออกรหัสเข้าใช้ 120 วัน</li>
+      <li><b>ส่งและถามข้อความ</b>หน้าเว็บส่ง POST และถามข้อความใหม่ทุก 5–30 วินาที</li>
+      <li><b>เก็บข้อมูล</b>เขียนลงชีต รูปเก็บใน Drive ข้อความล่าสุด 120 รายการอยู่ใน cache</li>
+      <li><b>สั่งแจ้งเตือน</b>ประกาศ ไฟไหม้ หรือมีคนตอบกลับ Apps Script สั่ง Firebase ด้วย service account</li>
+      <li><b>เด้งถึงเครื่อง</b>Firebase ส่งถึงมือถือและคอม แม้ปิดแอปอยู่ fireChat-sw.js แสดงผล</li>
+      <li><b>บอทโพสต์</b>พบจุดความร้อนใกล้บ่อขยะ 500 ม. บอทโพสต์ด้วยรหัส BOT_SECRET</li>
+    </ol>
+  </div>
+</section>
+
+<div class="band" style="padding-top:0">
+  <div class="wrap doc">
+    <nav class="toc" id="toc" aria-label="สารบัญ">
+      <h2>สารบัญ</h2>
+      <ol>
+        <li><a href="#files">ไฟล์และเหตุผลการออกแบบ</a></li>
+        <li><a href="#history">ลำดับการพัฒนา</a></li>
+        <li><a href="#install">ติดตั้งตั้งแต่ศูนย์</a></li>
+        <li><a href="#props">Script properties ทั้งหมด</a></li>
+        <li><a href="#update">อัปเดตและพัฒนาต่อ</a></li>
+        <li><a href="#admin">ผู้ดูแลและสิทธิ์</a></li>
+        <li><a href="#sheet">ชีตหลังบ้าน</a></li>
+        <li><a href="#notify">การแจ้งเตือน</a></li>
+        <li><a href="#privacy">ความเป็นส่วนตัว</a></li>
+        <li><a href="#capacity">ความจุและความเร็ว</a></li>
+        <li><a href="#tests">การทดสอบ</a></li>
+        <li><a href="#trouble">แก้ปัญหาที่พบบ่อย</a></li>
+        <li><a href="#code">โค้ดทุกไฟล์</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="files">
+        <h2 class="sec"><span>1.</span> ไฟล์และเหตุผลการออกแบบ</h2>
+        <p class="sum">ระบบมี 2 ฝั่ง: หน้าเว็บอยู่ในคลังโค้ด GitHub (เผยแพร่อัตโนมัติด้วย GitHub Pages) ส่วนเซิร์ฟเวอร์และบอทวางในโปรเจกต์ Apps Script แยกกัน 2 โปรเจกต์</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ไฟล์ในคลังโค้ด</th><th>ทำงานที่</th><th>หน้าที่</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ไฟล์"><code>fireChat.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">หน้าแชททั้งหมด: เข้าสู่ระบบ ลงทะเบียน ห้องแชท รายชื่อสมาชิก ตั้งค่า (มี <code>BACKEND_URL</code> ชี้ไป Apps Script)</td></tr>
+              <tr><td data-l="ไฟล์"><code>fireChat-sw.js</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">service worker แสดงการแจ้งเตือนเมื่อปิดแอป ไม่แจ้งข้อความของเราเอง ไม่มี fetch handler จึงไม่กระทบหน้าอื่นของเว็บ</td></tr>
+              <tr><td data-l="ไฟล์"><code>fireChat-privacy.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">นโยบายความเป็นส่วนตัว ภาษาไทยและอังกฤษ</td></tr>
+              <tr><td data-l="ไฟล์"><code>img/fireChat-192.png</code> <code>img/fireChat-512.png</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">ไอคอนแอปบนหน้าจอโฮม</td></tr>
+              <tr><td data-l="ไฟล์"><code>index.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">ไอคอน fireChat และคู่มือนี้ในหน้าแรกของเว็บ</td></tr>
+              <tr><td data-l="ไฟล์"><code>apps-script/fire-chat-backend.gs</code></td><td data-l="ทำงานที่">Apps Script โปรเจกต์ fireChat</td><td data-l="หน้าที่">เซิร์ฟเวอร์: รับคำสั่ง ตรวจสิทธิ์ อ่านเขียนชีตและ Drive ส่งแจ้งเตือนผ่าน Firebase</td></tr>
+              <tr><td data-l="ไฟล์"><code>apps-script/landfill-fire-line-alert.gs</code></td><td data-l="ทำงานที่">Apps Script โปรเจกต์บอท</td><td data-l="หน้าที่">ตรวจจุดความร้อนทุก 10 นาที โพสต์เข้าห้องแชท (และ LINE ถ้าตั้งไว้)</td></tr>
+              <tr><td data-l="ไฟล์"><code>test/fire-chat-backend.test.js</code></td><td data-l="ทำงานที่">เครื่องนักพัฒนา</td><td data-l="หน้าที่">ทดสอบอัตโนมัติของเซิร์ฟเวอร์และบอท 25 ข้อ (จำลอง Apps Script)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>ทำไมออกแบบแบบนี้</h3>
+        <ol>
+          <li><b>ไม่ใช้ LINE เป็นช่องทางหลัก</b> บัญชี LINE OA แผนฟรีส่งได้ 300 ข้อความต่อเดือน นับ 1 ข้อความต่อผู้รับ 1 คน ห้องที่มีสมาชิก 800+ คนจะหมดโควตาในการแจ้งครั้งเดียว Firebase Cloud Messaging ส่งฟรีไม่จำกัด</li>
+          <li><b>Apps Script + Google Sheet</b> ฟรี ใช้บัญชี Google ของหน่วยงาน ไม่ต้องมีเซิร์ฟเวอร์ และเจ้าหน้าที่เปิดดูแก้ข้อมูลในชีตได้เอง</li>
+          <li><b>ถามข้อความใหม่เป็นรอบ (polling)</b> Apps Script ไม่รองรับการเชื่อมต่อค้าง จึงถามถี่หรือห่างตามสถานการณ์ และตอบจาก cache โดยไม่เปิดชีต</li>
+          <li><b>แจ้งเตือนเฉพาะเรื่องสำคัญ</b> คนส่วนใหญ่ได้เฉพาะไฟไหม้ ประกาศ และคนที่ตอบกลับเขา ไม่ถูกรบกวนทุกข้อความ</li>
+          <li><b>ไม่เปิดเผยอีเมลต่อสมาชิกทั่วไป</b> ข้อความอ้างถึงผู้ส่งด้วยรหัสที่แปลงจากอีเมล อีเมลและเบอร์โทรเห็นเฉพาะผู้ดูแล</li>
+        </ol>
+      </section>
+
+      <section id="history">
+        <h2 class="sec"><span>2.</span> ลำดับการพัฒนา</h2>
+        <p class="sum">ทำทั้งหมดในวันที่ 4 ธันวาคม 2569 ทุกการแก้โค้ดผ่าน PR แล้ว merge เข้า main (วงกลมทึบ = แก้โค้ด วงกลมโปร่ง = งานตั้งค่าหรือเอกสาร)</p>
+        <ol class="tl">
+          <li class="cfg"><h4>กำหนดความต้องการ</h4><p>ห้องแชทกลุ่มแบบ LINE ให้ อปท. 4 จังหวัดกับ สคพ.11 คุยกัน บอทโพสต์จุดความร้อนใกล้บ่อขยะเข้าห้อง เด้งแจ้งเตือนโดยไม่เสียค่าโควตา สมัครด้วยบัญชี Google แล้วรอผู้ดูแลอนุมัติ</p></li>
+          <li><h4>สร้างระบบแรก</h4><p>หน้าแชท service worker เซิร์ฟเวอร์ Apps Script ส่วนเชื่อมบอท และชุดทดสอบ: เข้าสู่ระบบ ลงทะเบียนและอนุมัติ ข้อความ รูปภาพ ตอบกลับ ประกาศ ลบข้อความ แจ้งเตือนผ่าน Firebase จับคู่เครื่องด้วยรหัส 6 หลัก และแจ้งตรงถึง อปท. ผู้ดำเนินการสถานที่</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/4e82e58">4e82e58</a></p></li>
+          <li><h4>รองรับคนเปิดแอปพร้อมกันมากขึ้น</h4><p>ถามข้อความใหม่ทุก 5 วินาทีเมื่อมีคนคุย 15 วินาทีเมื่อเงียบ 30 วินาทีเมื่อเปิดทิ้งไว้ ถอยห่างถึง 1 นาทีเมื่อเซิร์ฟเวอร์ไม่ว่าง การถามไม่ล็อกระบบและตอบจาก cache เล็ก (tailMeta)</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/bccc66d">bccc66d</a></p></li>
+          <li><h4>หน้านโยบายความเป็นส่วนตัว</h4><p>สร้าง <code>fireChat-privacy.html</code> ระบุข้อมูลที่เก็บ ใครเห็นอะไร และการขอลบ</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/a0bd1f6">a0bd1f6</a></p></li>
+          <li class="cfg"><h4>ตั้งค่า Firebase, Google Sign-In และ Deploy</h4><p>ทำตามส่วน <a href="#install">ติดตั้งตั้งแต่ศูนย์</a> ข้อ 1–10 ได้ URL /exec ของเซิร์ฟเวอร์</p></li>
+          <li><h4>ชี้หน้าเว็บไปที่เซิร์ฟเวอร์จริง</h4><p>ใส่ <code>BACKEND_URL</code> ใน fireChat.html แล้วรวมงานข้อ 2–6 เป็น PR แรก</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/41a0563">41a0563</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/111">PR #111</a></p></li>
+          <li class="cfg"><h4>บอทเฉพาะห้องแชท</h4><p>สร้างโปรเจกต์ Apps Script ใหม่สำหรับบอท ใส่ <code>CHAT_URL</code> <code>CHAT_BOT_SECRET</code> และ <code>ALERT_EPOS</code> = 11 ไม่ใส่ token LINE แล้ว Run <code>sendTestMessage</code> และ <code>installTriggers</code></p></li>
+          <li><h4>ไอคอน fireChat ในหน้าแรก</h4><p>เพิ่มไอคอนในกลุ่มแอปของ index.html</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/112">PR #112</a></p></li>
+          <li><h4>ลิงก์นโยบายจากหน้าลงทะเบียนและตั้งค่า</h4><p>ผู้สมัครเห็นนโยบายก่อนส่งข้อมูล</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/113">PR #113</a></p></li>
+          <li class="cfg"><h4>ร่างหนังสือราชการแจ้ง อปท.</h4><p>ร่างหนังสือเชิญ อปท. ลงทะเบียนเข้าห้องแชท (เอกสารแยก)</p></li>
+          <li><h4>ข้อความที่ลบแล้วยังโผล่ในคำตอบกลับ</h4><p>ลบข้อความแล้วล้างข้อความที่ถูกยกมาในคำตอบกลับด้วย และ <code>clearCache</code> ล้างให้ข้อความที่ซ่อนด้วยมือในชีต</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/114">PR #114</a></p></li>
+          <li><h4>ระงับในชีตแล้วยังได้แจ้งเตือน</h4><p>ส่งแจ้งเตือนรายคนเฉพาะสมาชิกที่ยัง active และ <code>clearCache</code> ถอนเครื่องของคนที่ไม่ active ออกจากหัวข้อแจ้งเตือน</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/115">PR #115</a></p></li>
+          <li><h4>ปุ่มออกจากห้องถาวร</h4><p>สมาชิกออกเองได้ใน ⚙️ ตั้งค่า สถานะเป็น <code>left</code> หยุดแจ้งเตือนทุกเครื่อง ถ้าจะกลับต้องสมัครและรออนุมัติใหม่</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/116">PR #116</a></p></li>
+          <li><h4>ผู้ดูแลลบผู้ใช้ได้</h4><p>ลบแถวสมาชิกและเครื่อง เปลี่ยนชื่อในข้อความเก่าเป็น "ผู้ใช้ที่ถูกลบ" เลือกซ่อนข้อความทั้งหมดได้ และทุกเครื่องโหลดห้องใหม่ด้วย <code>CHAT_REV</code></p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/117">PR #117</a></p></li>
+          <li><h4>ผู้ดูแล 2 ระดับ</h4><p>เฉพาะผู้ดูแลใน <code>ADMIN_EMAILS</code> ตั้งหรือถอนผู้ดูแล ระงับ ลบผู้ใช้ ลบข้อความคนอื่น และประกาศ ผู้ดูแลที่ตั้งในแอปอนุมัติผู้สมัครได้อย่างเดียว</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/118">PR #118</a></p></li>
+          <li><h4>ผู้ดูแลในแอปเห็นอีเมลและเบอร์โทร</h4><p>เพื่อติดต่อยืนยันตัวผู้สมัครก่อนอนุมัติ</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/7525a07">7525a07</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/119">PR #119</a></p></li>
+        </ol>
+      </section>
+
+      <section id="install">
+        <h2 class="sec"><span>3.</span> ติดตั้งตั้งแต่ศูนย์</h2>
+        <p class="sum">ใช้บัญชี Google ของหน่วยงานบัญชีเดียวตลอด ทำตามลำดับ ใช้เวลาราว 1 ชั่วโมง โค้ดที่ต้องวางอยู่ใน <a href="#code">ข้อ 13 โค้ดทุกไฟล์</a></p>
+
+        <div class="grp">ก. สคริปต์และฐานข้อมูล</div>
+        <ol class="steps" style="--start:0">
+          <li><h4>สร้างโปรเจกต์ Apps Script</h4><p>เปิด <a href="https://script.google.com">script.google.com</a> &gt; <span class="path">New project</span> ตั้งชื่อ เช่น fireChat ลบโค้ดเดิม วางโค้ด <code>fire-chat-backend.gs</code> ทั้งไฟล์ แล้วกดบันทึก 💾</p></li>
+          <li><h4>ใส่อีเมลผู้ดูแลหลัก</h4><p><span class="path">Project Settings (รูปเฟือง) &gt; Script properties &gt; Add script property</span> ชื่อ:</p>
+<pre class="cb" data-l="Property"><code>ADMIN_EMAILS</code></pre>
+            <p>ค่า: อีเมล Google ของผู้ดูแล สคพ.11 คั่นด้วยจุลภาค (ตัวอย่าง)</p>
+<pre class="cb" data-l="ตัวอย่างค่า"><code>admin1@example.com,admin2@example.com</code></pre></li>
+          <li><h4>Run setup</h4><p>เลือกฟังก์ชันด้านบนเป็น <code>setup</code> &gt; Run &gt; อนุญาตสิทธิ์ ระบบสร้าง Google Sheet โฟลเดอร์รูปใน Drive และรหัสลับ (<code>SHEET_ID</code> <code>DRIVE_FOLDER_ID</code> <code>SESSION_SECRET</code> <code>BOT_SECRET</code>) แล้วแสดง BOT_SECRET ใน Execution log</p>
+<pre class="cb" data-l="ฟังก์ชัน"><code>setup</code></pre></li>
+        </ol>
+
+        <div class="grp">ข. Firebase และ Google Sign-In</div>
+        <ol class="steps" style="--start:3">
+          <li><h4>สร้างโปรเจกต์ Firebase</h4><p><a href="https://console.firebase.google.com">console.firebase.google.com</a> &gt; <span class="path">Create a project</span> ตั้งชื่อ เช่น</p>
+<pre class="cb" data-l="ชื่อโปรเจกต์"><code>firechat-epo11</code></pre>
+            <p>ไม่ต้องเปิด Google Analytics</p></li>
+          <li><h4>ลงทะเบียนเว็บแอป</h4><p><span class="path">Project settings &gt; General &gt; Your apps &gt; ปุ่ม &lt;/&gt; (Web) &gt; ตั้งชื่อ &gt; Register app</span> คัดลอกก้อน <code>firebaseConfig = { ... }</code> ทั้งก้อน ใส่ Script property:</p>
+<pre class="cb" data-l="Property"><code>FIREBASE_CONFIG</code></pre>
+            <p>วางทั้งก้อนได้เลย ระบบอ่านเอง หน้าตาประมาณนี้ (ค่าจริงคัดลอกจากคอนโซล):</p>
+<pre class="cb" data-l="ตัวอย่างค่า"><code>const firebaseConfig = {
+  apiKey: "AIza...",
+  authDomain: "firechat-epo11.firebaseapp.com",
+  projectId: "firechat-epo11",
+  storageBucket: "firechat-epo11.firebasestorage.app",
+  messagingSenderId: "123456789012",
+  appId: "1:123456789012:web:abcdef123456"
+};</code></pre></li>
+          <li><h4>สร้างกุญแจ Web Push</h4><p><span class="path">Project settings &gt; Cloud Messaging &gt; Web Push certificates &gt; Generate key pair</span> คัดลอก Key pair ใส่ Script property:</p>
+<pre class="cb" data-l="Property"><code>FIREBASE_VAPID_KEY</code></pre>
+            <p>หัวข้อ <b>Firebase Cloud Messaging API (V1)</b> ในหน้าเดียวกันต้องขึ้น Enabled</p></li>
+          <li><h4>สร้าง service account</h4><p><span class="path">Project settings &gt; Service accounts &gt; Generate new private key</span> เปิดไฟล์ JSON คัดลอกข้อความทั้งไฟล์ ใส่ Script property:</p>
+<pre class="cb" data-l="Property"><code>FIREBASE_SERVICE_ACCOUNT</code></pre>
+            <div class="note warn">เป็นรหัสลับ ห้ามส่งในแชท อีเมล หรือคอมมิตเข้าคลังโค้ด เก็บไฟล์ JSON ไว้ในที่ปลอดภัยหรือลบทิ้งหลังวาง</div></li>
+          <li><h4>ตั้งค่า Google Sign-In</h4><p><a href="https://console.cloud.google.com">console.cloud.google.com</a> &gt; เลือกโปรเจกต์เดียวกับข้อ 4 &gt; <span class="path">Google Auth Platform (OAuth consent screen)</span> ตั้งชื่อแอปและอีเมลติดต่อ Audience: <b>External</b> &gt; <b>Publish app</b> (ขอแค่ชื่อและอีเมล จึงไม่ต้องรอ Google ตรวจ)</p>
+            <p>จากนั้น <span class="path">Clients &gt; Create client &gt; Web application</span> ใส่ Authorized JavaScript origins ทีละบรรทัด:</p>
+<pre class="cb" data-l="Authorized JavaScript origins"><code>https://thesiamtimes.com</code></pre>
+<pre class="cb" data-l="Authorized JavaScript origins"><code>https://www.thesiamtimes.com</code></pre>
+            <p>Authorized redirect URIs:</p>
+<pre class="cb" data-l="Authorized redirect URIs"><code>https://thesiamtimes.com/fireChat.html</code></pre>
+<pre class="cb" data-l="Authorized redirect URIs"><code>https://www.thesiamtimes.com/fireChat.html</code></pre>
+            <p>คัดลอก Client ID ใส่ Script property:</p>
+<pre class="cb" data-l="Property"><code>GOOGLE_CLIENT_ID</code></pre></li>
+        </ol>
+
+        <div class="grp">ค. เปิดใช้งาน</div>
+        <ol class="steps" style="--start:8">
+          <li><h4>Deploy เป็นเว็บแอป</h4><p>ในโปรเจกต์ Apps Script: <span class="path">Deploy &gt; New deployment &gt; ⚙️ Web app</span> Execute as: <b>Me</b> Who has access: <b>Anyone</b> &gt; Deploy คัดลอก URL ที่ลงท้าย <code>/exec</code> ไปแก้บรรทัดนี้ใน <code>fireChat.html</code> แล้วคอมมิตเข้าคลังโค้ด (ค่าปัจจุบัน):</p>
+<pre class="cb" data-l="fireChat.html บรรทัด 331"><code>const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbxRUrMXkkItW7qthjyVvWFx8-bPk50b__ah6PFLUed5Kr9sYLa94sHOjUBkKC7HyrM2EA/exec';</code></pre></li>
+          <li><h4>ตรวจการตั้งค่า</h4><p>Run ฟังก์ชันนี้ ทุกบรรทัดใน Execution log ต้องขึ้น OK</p>
+<pre class="cb" data-l="ฟังก์ชัน"><code>checkSetup</code></pre>
+            <p>อยากลองเด้งแจ้งเตือนถึงผู้ดูแล (หลังผู้ดูแลเปิดแจ้งเตือนในแอปแล้ว) Run:</p>
+<pre class="cb" data-l="ฟังก์ชัน"><code>testPushToAdmins</code></pre></li>
+        </ol>
+
+        <div class="grp">ง. บอทแจ้งไฟไหม้ (โปรเจกต์แยก)</div>
+        <ol class="steps" style="--start:10">
+          <li><h4>สร้างโปรเจกต์บอท</h4><p><a href="https://script.google.com">script.google.com</a> &gt; <span class="path">New project</span> วางโค้ด <code>landfill-fire-line-alert.gs</code> ทั้งไฟล์ &gt; บันทึก</p></li>
+          <li><h4>ใส่ Script properties ของบอท</h4>
+<pre class="cb" data-l="Property: URL /exec จากข้อ 9"><code>CHAT_URL</code></pre>
+<pre class="cb" data-l="Property: ค่า BOT_SECRET จาก Script properties ของโปรเจกต์ fireChat"><code>CHAT_BOT_SECRET</code></pre>
+<pre class="cb" data-l="Property: แจ้งเฉพาะ สคพ.11"><code>ALERT_EPOS</code></pre>
+<pre class="cb" data-l="ค่าของ ALERT_EPOS"><code>11</code></pre>
+            <p>ใช้ห้องแชทอย่างเดียว ไม่ต้องใส่ <code>LINE_CHANNEL_ACCESS_TOKEN</code></p></li>
+          <li><h4>ทดสอบและตั้งเวลา</h4><p>Run ตามลำดับ: <code>checkSetup</code> ต้องขึ้น "OK ห้องแชท" &gt; <code>sendTestMessage</code> โพสต์ข้อความทดสอบเข้าห้อง (ไม่เด้ง) &gt; <code>installTriggers</code> ครั้งเดียว ให้ตรวจเองทุก 10 นาที</p>
+<pre class="cb" data-l="ฟังก์ชัน 1"><code>checkSetup</code></pre>
+<pre class="cb" data-l="ฟังก์ชัน 2"><code>sendTestMessage</code></pre>
+<pre class="cb" data-l="ฟังก์ชัน 3"><code>installTriggers</code></pre></li>
+          <li><h4>เปิดให้ อปท. ใช้</h4><p>ผู้ดูแลหลักเข้าระบบก่อน (อีเมลใน ADMIN_EMAILS เป็นผู้ดูแลทันทีหลังกรอกข้อมูล) แล้วส่งลิงก์ให้ อปท. ลงทะเบียน อนุมัติในแอปที่ไอคอนรูปคน</p>
+<pre class="cb" data-l="ลิงก์ห้องแชท"><code>https://thesiamtimes.com/fireChat.html</code></pre>
+            <p>iPhone ต้องเปิดใน Safari &gt; ปุ่มแชร์ &gt; <b>เพิ่มไปยังหน้าจอโฮม</b> แล้วเปิดจากไอคอนนั้นก่อนจึงเด้งแจ้งเตือนได้ (iOS 16.4 ขึ้นไป) ถ้าแอปบนหน้าจอโฮมเข้าสู่ระบบ Google ไม่ได้ ใช้ "ใช้รหัสจากเครื่องอื่น"</p></li>
+        </ol>
+      </section>
+
+      <section id="props">
+        <h2 class="sec"><span>4.</span> Script properties ทั้งหมด</h2>
+        <p class="sum">ชื่อต้องสะกดตรงทุกตัวอักษร ช่องที่ระบบสร้างเองห้ามแก้</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ชื่อ</th><th>โปรเจกต์</th><th>ได้มาจาก</th><th>ลับ</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ชื่อ"><code>ADMIN_EMAILS</code></td><td data-l="โปรเจกต์">fireChat</td><td data-l="ได้มาจาก">พิมพ์เอง (ข้อ 2) แก้แล้ว Run clearCache</td><td data-l="ลับ">ไม่</td></tr>
+              <tr><td data-l="ชื่อ"><code>SHEET_ID</code> <code>DRIVE_FOLDER_ID</code></td><td data-l="โปรเจกต์">fireChat</td><td data-l="ได้มาจาก">setup สร้างให้</td><td data-l="ลับ">ไม่</td></tr>
+              <tr><td data-l="ชื่อ"><code>SESSION_SECRET</code></td><td data-l="โปรเจกต์">fireChat</td><td data-l="ได้มาจาก">setup สร้างให้ (เปลี่ยน = ทุกคนต้องเข้าสู่ระบบใหม่)</td><td data-l="ลับ">ลับ</td></tr>
+              <tr><td data-l="ชื่อ"><code>BOT_SECRET</code></td><td data-l="โปรเจกต์">fireChat</td><td data-l="ได้มาจาก">setup สร้างให้</td><td data-l="ลับ">ลับ</td></tr>
+              <tr><td data-l="ชื่อ"><code>FIREBASE_CONFIG</code></td><td data-l="โปรเจกต์">fireChat</td><td data-l="ได้มาจาก">ข้อ 5</td><td data-l="ลับ">ไม่ (หน้าเว็บได้รับอยู่แล้ว)</td></tr>
+              <tr><td data-l="ชื่อ"><code>FIREBASE_VAPID_KEY</code></td><td data-l="โปรเจกต์">fireChat</td><td data-l="ได้มาจาก">ข้อ 6</td><td data-l="ลับ">ไม่</td></tr>
+              <tr><td data-l="ชื่อ"><code>FIREBASE_SERVICE_ACCOUNT</code></td><td data-l="โปรเจกต์">fireChat</td><td data-l="ได้มาจาก">ข้อ 7</td><td data-l="ลับ">ลับ</td></tr>
+              <tr><td data-l="ชื่อ"><code>GOOGLE_CLIENT_ID</code></td><td data-l="โปรเจกต์">fireChat</td><td data-l="ได้มาจาก">ข้อ 8</td><td data-l="ลับ">ไม่</td></tr>
+              <tr><td data-l="ชื่อ"><code>CHAT_REV</code></td><td data-l="โปรเจกต์">fireChat</td><td data-l="ได้มาจาก">ระบบตั้งเองเมื่อ clearCache หรือลบผู้ใช้</td><td data-l="ลับ">ไม่</td></tr>
+              <tr><td data-l="ชื่อ"><code>CHAT_URL</code></td><td data-l="โปรเจกต์">บอท</td><td data-l="ได้มาจาก">URL /exec ข้อ 9</td><td data-l="ลับ">ไม่</td></tr>
+              <tr><td data-l="ชื่อ"><code>CHAT_BOT_SECRET</code></td><td data-l="โปรเจกต์">บอท</td><td data-l="ได้มาจาก">ค่าเดียวกับ BOT_SECRET</td><td data-l="ลับ">ลับ</td></tr>
+              <tr><td data-l="ชื่อ"><code>ALERT_EPOS</code></td><td data-l="โปรเจกต์">บอท</td><td data-l="ได้มาจาก">11</td><td data-l="ลับ">ไม่</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="update">
+        <h2 class="sec"><span>5.</span> อัปเดตและพัฒนาต่อ</h2>
+        <p class="sum">หน้าเว็บอัปเดตเองเมื่อ merge เข้า main ส่วน Apps Script ต้องวางโค้ดและ Deploy รุ่นใหม่ด้วยมือทุกครั้ง</p>
+        <h3>5.1 อัปเดตเซิร์ฟเวอร์ Apps Script</h3>
+        <ol>
+          <li>กด "คัดลอกทั้งไฟล์" ของ <code>fire-chat-backend.gs</code> ใน <a href="#code">ข้อ 13</a></li>
+          <li>เปิดโปรเจกต์ fireChat คลิกในโค้ด กด Ctrl+A แล้ว Ctrl+V (Mac ⌘A ⌘V) &gt; บันทึก 💾</li>
+          <li><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span> URL /exec คงเดิม ไม่ต้องแก้หน้าเว็บ</li>
+          <li>Run <code>clearCache</code> 1 ครั้ง</li>
+        </ol>
+        <div class="note">ข้ามข้อ 3 = เว็บยังใช้โค้ดเก่า ปุ่มใหม่จะขึ้นว่า "ไม่รู้จักคำสั่ง" ส่วนบอทแค่วางโค้ดแล้วบันทึก ทริกเกอร์ใช้โค้ดใหม่ทันที</div>
+<pre class="cb" data-l="ฟังก์ชัน"><code>clearCache</code></pre>
+        <h3>5.2 อัปเดตหน้าเว็บ</h3>
+        <p>แก้ไฟล์ในคลังโค้ด เปิด PR แล้ว merge เข้า <code>main</code> GitHub Pages เผยแพร่เองใน 1–2 นาที ผู้ใช้ปิดแล้วเปิดแอปใหม่ก็ได้รุ่นใหม่</p>
+        <h3>5.3 ขั้นตอนพัฒนาด้วย git</h3>
+        <ol>
+          <li>เริ่มจาก main ล่าสุด
+<pre class="cb" data-l="bash"><code>git fetch origin main
+git checkout -B fireChat-update origin/main</code></pre></li>
+          <li>แก้โค้ด เพิ่มทดสอบใน <code>test/fire-chat-backend.test.js</code> แล้วรันทดสอบทั้งหมด (ต้องผ่านทุกข้อ)
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre></li>
+          <li>คอมมิตและส่งขึ้น GitHub
+<pre class="cb" data-l="bash"><code>git add -A
+git commit -m "fireChat: อธิบายสิ่งที่เปลี่ยน"
+git push -u origin fireChat-update</code></pre></li>
+          <li>เปิด PR และ merge บน github.com หรือใช้ GitHub REST API
+<pre class="cb" data-l="bash"><code>gh api -X POST repos/Kietpawpan/TheSiamTimes/pulls \
+  -f title='fireChat: ...' -f head=fireChat-update -f base=main -f body='...'
+gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f merge_method=merge</code></pre></li>
+          <li>ดูว่า GitHub Pages เผยแพร่แล้ว
+<pre class="cb" data-l="bash"><code>gh api 'repos/Kietpawpan/TheSiamTimes/actions/runs?per_page=3' --jq '.workflow_runs[] | [.name, .status, .conclusion] | @tsv'</code></pre></li>
+          <li>ถ้าแก้ <code>fire-chat-backend.gs</code> ทำ 5.1 ต่อ</li>
+        </ol>
+        <h3>5.4 กติกาเมื่อแก้โค้ด</h3>
+        <ul>
+          <li>เลขข้อความ = เลขแถว − 1 และข้อความใหม่ได้เลข <code>getLastRow()</code> ห้ามมีโค้ดที่ลบหรือแทรกแถวในชีตข้อความ</li>
+          <li>คำสั่งใหม่จากหน้าเว็บต้องเพิ่มใน <code>PUBLIC_ACTIONS</code> <code>SESSION_ACTIONS</code> หรือ <code>MEMBER_ACTIONS</code> งานของผู้ดูแลหลักเรียก <code>requireMainAdmin_(me)</code></li>
+          <li>แก้ข้อความเก่าที่ทุกเครื่องเก็บไว้แล้ว (ชื่อ เนื้อหา) ให้เรียก <code>bumpChatRev_()</code> ทุกเครื่องจะโหลดห้องใหม่</li>
+          <li>เขียนลงชีตภายใน <code>withLock_</code> แต่การถามข้อความใหม่ (<code>sync</code>) ห้ามล็อก</li>
+          <li>ทุกการแก้มีทดสอบ และลองรันทดสอบกับโค้ดเก่าให้เห็นว่าทดสอบใหม่จับปัญหาได้จริง</li>
+        </ul>
+      </section>
+
+      <section id="admin">
+        <h2 class="sec"><span>6.</span> ผู้ดูแลและสิทธิ์</h2>
+        <p class="sum">ผู้ดูแลมี 2 แบบ ผู้ดูแลหลักคืออีเมลใน ADMIN_EMAILS ทำได้ทุกอย่าง ผู้ดูแลที่ตั้งในแอปช่วยอนุมัติผู้สมัคร</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>งาน</th><th class="c">ผู้ดูแลหลัก</th><th class="c">ผู้ดูแลในแอป</th><th class="c">สมาชิก</th></tr></thead>
+            <tbody>
+              <tr><td>อนุมัติผู้สมัคร</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">–</td></tr>
+              <tr><td>ไม่อนุมัติผู้สมัคร</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>เห็นอีเมลและเบอร์โทร</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">–</td></tr>
+              <tr><td>ตั้งหรือยกเลิกผู้ดูแลในแอป</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>ระงับ / คืนสิทธิ์</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>ลบผู้ใช้</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>เห็นรายชื่อผู้ที่ถูกระงับหรือออกจากห้อง</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>ประกาศ (เด้งถึงทุกคน)</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>ลบข้อความของคนอื่น</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>ส่ง ตอบกลับ ลบข้อความของตัวเอง</td><td class="c y">✓</td><td class="c y">✓</td><td class="c y">✓</td></tr>
+              <tr><td>ออกจากห้องถาวร</td><td class="c n">–</td><td class="c y">✓</td><td class="c y">✓</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>6.1 เพิ่มผู้ดูแลหลัก</h3>
+        <ol>
+          <li>ให้เจ้าหน้าที่ลงทะเบียนในแอปตามปกติ</li>
+          <li>Apps Script &gt; <span class="path">Project Settings &gt; Script properties &gt; ADMIN_EMAILS</span> เติมอีเมลของเขาต่อท้าย คั่นด้วยจุลภาค</li>
+          <li>Run <code>clearCache</code> เขาเห็นสิทธิ์ผู้ดูแลหลักทันที (ไม่ Run มีผลภายใน 10 นาที)</li>
+        </ol>
+        <p>ถอนผู้ดูแลหลัก: ลบอีเมลออกจาก ADMIN_EMAILS แล้ว Run clearCache ถ้าเขายังเป็นผู้ดูแลในแอป ผู้ดูแลหลักกด "ยกเลิกผู้ดูแล" ต่อ ผู้ดูแลหลักถูกระงับ ถอน หรือลบจากแอปไม่ได้ ต้องแก้ ADMIN_EMAILS เท่านั้น</p>
+        <h3>6.2 งานในแอป (ไอคอนรูปคน)</h3>
+        <ol>
+          <li><b>อนุมัติผู้สมัคร</b> แท็บรออนุมัติ &gt; อนุมัติ หรือ ไม่อนุมัติ (ไม่อนุมัติได้เฉพาะผู้ดูแลหลัก) ระบบเตือนถ้า อปท. เดียวกันสมัครซ้ำ ผู้ดูแลทุกคนได้รับแจ้งเตือนเมื่อมีผู้สมัครใหม่</li>
+          <li><b>ตั้งผู้ดูแลในแอป</b> รายชื่อสมาชิก &gt; ตั้งเป็นผู้ดูแล หรือ ยกเลิกผู้ดูแล</li>
+          <li><b>ระงับ</b> หยุดเข้าห้องและหยุดแจ้งเตือนทุกเครื่องทันที คืนสิทธิ์ได้จากรายชื่อผู้ที่ถูกระงับ</li>
+          <li><b>ลบข้อความ</b> แตะข้อความ &gt; ลบ (ข้อความตัวเองลบได้ทุกคน ข้อความคนอื่นเฉพาะผู้ดูแลหลัก)</li>
+          <li><b>ลบผู้ใช้</b> ลบแถวสมาชิกและเครื่องของเขา ถอนเครื่องจากการแจ้งเตือน ชื่อในข้อความเก่าเปลี่ยนเป็น "ผู้ใช้ที่ถูกลบ" ติ๊ก "ซ่อนข้อความทั้งหมดที่เขาเคยส่งด้วย" ถ้าต้องการ เขาสมัครใหม่ได้เหมือนคนใหม่ ถ้าไม่ต้องการให้กลับ ใช้ระงับแทน</li>
+          <li><b>ประกาศ</b> ข้อความประกาศเด้งถึงทุกคน (เฉพาะผู้ดูแลหลัก)</li>
+        </ol>
+        <p>สมาชิกออกเองได้ที่ <span class="path">⚙️ ตั้งค่า &gt; ออกจากห้องถาวร</span> (ผู้ดูแลหลักไม่เห็นปุ่มนี้)</p>
+        <h3>6.3 สถานะสมาชิก</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>status</th><th>ความหมาย</th><th>แจ้งเตือน</th></tr></thead>
+            <tbody>
+              <tr><td data-l="status"><code>pending</code></td><td data-l="ความหมาย">สมัครแล้ว รออนุมัติ</td><td data-l="แจ้งเตือน">เฉพาะเมื่อได้รับอนุมัติ</td></tr>
+              <tr><td data-l="status"><code>active</code></td><td data-l="ความหมาย">ใช้งานได้</td><td data-l="แจ้งเตือน">ตามการตั้งค่า</td></tr>
+              <tr><td data-l="status"><code>rejected</code></td><td data-l="ความหมาย">ไม่อนุมัติ สมัครใหม่ได้</td><td data-l="แจ้งเตือน">ไม่มี</td></tr>
+              <tr><td data-l="status"><code>blocked</code></td><td data-l="ความหมาย">ถูกระงับ สมัครใหม่ไม่ได้</td><td data-l="แจ้งเตือน">ไม่มี</td></tr>
+              <tr><td data-l="status"><code>left</code></td><td data-l="ความหมาย">ออกจากห้องเอง สมัครใหม่แล้วรออนุมัติ</td><td data-l="แจ้งเตือน">ไม่มี</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>role มี 2 ค่า: <code>member</code> และ <code>admin</code> (admin ที่อีเมลอยู่ใน ADMIN_EMAILS = ผู้ดูแลหลัก)</p>
+      </section>
+
+      <section id="sheet">
+        <h2 class="sec"><span>7.</span> ชีตหลังบ้าน</h2>
+        <p class="sum">Google Sheet ที่ setup สร้างมี 3 ชีต เปิดได้จาก Drive ของบัญชีหน่วยงาน แก้ด้วยมือแล้วต้อง Run clearCache ทุกครั้ง</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ชีต</th><th>คอลัมน์ (A ไปขวา)</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ชีต"><b>สมาชิก</b></td><td data-l="คอลัมน์"><code>email</code> <code>name</code> <code>position</code> <code>org</code> <code>orgKey</code> <code>province</code> <code>phone</code> <code>role</code> <code>status</code> <code>notifyAll</code> <code>createdAt</code> <code>updatedAt</code> <code>lastSeen</code></td></tr>
+              <tr><td data-l="ชีต"><b>ข้อความ</b></td><td data-l="คอลัมน์"><code>id</code> <code>ts</code> <code>time</code> <code>type</code> <code>email</code> <code>name</code> <code>org</code> <code>text</code> <code>image</code> <code>replyTo</code> <code>meta</code> <code>deleted</code></td></tr>
+              <tr><td data-l="ชีต"><b>อุปกรณ์</b></td><td data-l="คอลัมน์"><code>token</code> <code>email</code> <code>platform</code> <code>topics</code> <code>createdAt</code> <code>updatedAt</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>type</code> ของข้อความ: <code>text</code> <code>image</code> <code>announce</code> (ประกาศ) <code>alert</code> (บอท) · <code>image</code> เก็บรหัสไฟล์ใน Drive · <code>meta</code> เก็บข้อความที่ยกมาตอบกลับ และรายชื่อสถานที่ของบอท · <code>orgKey</code> คำนวณใหม่จาก org เสมอ ใช้จับคู่ อปท. กับสถานที่กำจัดขยะ</p>
+        <div class="dodont">
+          <div class="do"><h4>ทำได้</h4><ul>
+            <li>แก้ชื่อ หน่วยงาน status หรือ role ในชีตสมาชิก แล้ว Run clearCache</li>
+            <li>ซ่อนข้อความ: ใส่ TRUE ในคอลัมน์ deleted แล้ว Run clearCache</li>
+            <li>ลบเนื้อหาออกจริง: ล้างเฉพาะช่อง text และ image ของแถวนั้น ใส่ deleted = TRUE ลบไฟล์รูปตามรหัสในช่อง image จากโฟลเดอร์รูป แล้ว Run clearCache</li>
+          </ul></div>
+          <div class="dont"><h4>ห้ามทำ</h4><ul>
+            <li>ลบแถว แทรกแถว เรียงลำดับ หรือล้างทั้งแถวในชีตข้อความ เลขข้อความจะเลื่อน ข้อความใหม่อาจได้เลขซ้ำและไม่ขึ้นในเครื่องที่เคยเห็นเลขนั้น</li>
+            <li>ลบแถวสมาชิกหรืออุปกรณ์เอง เครื่องของเขายังรับแจ้งเตือนจาก Firebase ต่อ ใช้ปุ่ม "ลบผู้ใช้" ในแอปแทน</li>
+          </ul></div>
+        </div>
+        <h3>กู้แถวที่ลบไปแล้ว</h3>
+        <ol>
+          <li><span class="path">File &gt; Version history &gt; See version history</span> เปิดรุ่นก่อนลบ</li>
+          <li>คัดลอกแถวที่หายไป แล้ววางกลับที่เดิมในชีตปัจจุบัน (อย่ากด Restore this version ข้อความที่เข้ามาหลังจากนั้นจะหาย)</li>
+          <li>Run clearCache แล้วถ้าต้องการลบคนนั้น ใช้ปุ่ม "ลบผู้ใช้" ในแอป</li>
+        </ol>
+      </section>
+
+      <section id="notify">
+        <h2 class="sec"><span>8.</span> การแจ้งเตือน</h2>
+        <p class="sum">ไม่ให้ 800+ คนถูกรบกวนทุกข้อความ คนส่วนใหญ่ได้เฉพาะเรื่องที่ต้องลงมือ</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>เหตุการณ์</th><th>ใครได้รับ</th><th>ช่องทาง</th></tr></thead>
+            <tbody>
+              <tr><td data-l="เหตุการณ์">บอทพบจุดความร้อนใกล้บ่อขยะ</td><td data-l="ใครได้รับ">ทุกคน และแจ้งตรงถึง อปท. ผู้ดำเนินการสถานที่นั้น</td><td data-l="ช่องทาง">หัวข้อ <code>alerts</code> + รายเครื่อง</td></tr>
+              <tr><td data-l="เหตุการณ์">ประกาศของผู้ดูแลหลัก</td><td data-l="ใครได้รับ">ทุกคน</td><td data-l="ช่องทาง">หัวข้อ <code>alerts</code></td></tr>
+              <tr><td data-l="เหตุการณ์">มีคนตอบกลับข้อความเรา</td><td data-l="ใครได้รับ">เจ้าของข้อความ</td><td data-l="ช่องทาง">รายเครื่อง</td></tr>
+              <tr><td data-l="เหตุการณ์">ข้อความทั่วไป</td><td data-l="ใครได้รับ">คนที่เปิด "แจ้งเตือนทุกข้อความ" ใน ⚙️ ตั้งค่า</td><td data-l="ช่องทาง">หัวข้อ <code>chat</code></td></tr>
+              <tr><td data-l="เหตุการณ์">มีผู้สมัครใหม่</td><td data-l="ใครได้รับ">ผู้ดูแลทุกคน</td><td data-l="ช่องทาง">รายเครื่อง</td></tr>
+              <tr><td data-l="เหตุการณ์">ได้รับอนุมัติ</td><td data-l="ใครได้รับ">ผู้สมัครคนนั้น</td><td data-l="ช่องทาง">รายเครื่อง</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>Android และคอมพิวเตอร์: เด้งที่มุมจอหรือแถบแจ้งเตือนแม้ปิดแท็บ แจ้งไฟไหม้ค้างบนจอจนกว่าจะกด</li>
+          <li>iPhone: เด้งเฉพาะแอปที่เพิ่มไปยังหน้าจอโฮม (iOS 16.4+) และกดเปิดการแจ้งเตือนในแอปแล้ว</li>
+          <li>ไม่แจ้งข้อความของตัวเอง และไม่แจ้งคนที่ถูกระงับ ไม่อนุมัติ ออกจากห้อง หรือถูกลบ</li>
+          <li>ทดสอบเครื่องตัวเอง: <span class="path">⚙️ ตั้งค่า &gt; ส่งการแจ้งเตือนทดสอบ</span> ทดสอบถึงผู้ดูแล: Run <code>testPushToAdmins</code></li>
+          <li>เครื่องที่ token หมดอายุ ระบบลบแถวในชีตอุปกรณ์เอง คนหนึ่งมีได้สูงสุด 5 เครื่อง</li>
+        </ul>
+      </section>
+
+      <section id="privacy">
+        <h2 class="sec"><span>9.</span> ความเป็นส่วนตัว</h2>
+        <p class="sum">เก็บเท่าที่ใช้ประสานงานเหตุไฟไหม้ รายละเอียดเต็มอยู่ใน <a href="https://thesiamtimes.com/fireChat-privacy.html">fireChat-privacy.html</a></p>
+        <ul>
+          <li>เก็บ: ชื่อ อีเมล ตำแหน่ง หน่วยงาน จังหวัด เบอร์โทร ข้อความ รูป และ token ของเครื่องที่เปิดแจ้งเตือน</li>
+          <li>สมาชิกเห็นชื่อและหน่วยงานของกัน อีเมลและเบอร์โทรเห็นเฉพาะผู้ดูแล (ทั้ง 2 แบบ)</li>
+          <li>รูปเก็บใน Drive ของหน่วยงาน แชร์แบบ "ทุกคนที่มีลิงก์" เพื่อให้แสดงในแอปได้ ลิงก์เดาไม่ได้แต่ส่งต่อได้</li>
+          <li>ออกจากห้อง: ข้อมูลยังอยู่ ข้อความเก่ายังเป็นบันทึกการประสานงาน ขอลบ: ผู้ดูแลหลักใช้ "ลบผู้ใช้"</li>
+          <li>รหัสลับ (SESSION_SECRET, BOT_SECRET, FIREBASE_SERVICE_ACCOUNT) อยู่ใน Script properties เท่านั้น ไม่อยู่ในคลังโค้ด</li>
+        </ul>
+      </section>
+
+      <section id="capacity">
+        <h2 class="sec"><span>10.</span> ความจุและความเร็ว</h2>
+        <p class="sum">สมาชิกและผู้รับแจ้งเตือนไม่จำกัด เพดานคือจำนวนคนที่เปิดแอปค้างไว้พร้อมกัน ประมาณ 150–300 คน (ยังไม่ได้ทดสอบโหลดจริง)</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>ค่า</th><th>ขนาด</th><th>ผล</th></tr></thead>
+            <tbody>
+              <tr><td>คำขอพร้อมกันของ Apps Script</td><td class="nw">ราว 30</td><td>เกินแล้วแอปถามห่างขึ้นเอง ข้อความช้าลงเป็นหลักสิบวินาทีแต่ไม่หาย</td></tr>
+              <tr><td>ถามข้อความใหม่</td><td class="nw">5 / 15 / 30 วิ</td><td>มีคนคุย / เงียบ / เปิดทิ้งไว้เกิน 20 นาที ถอยถึง 60 วิเมื่อเซิร์ฟเวอร์ช้า</td></tr>
+              <tr><td><code>TAIL_SIZE</code></td><td>120</td><td>ข้อความล่าสุดใน cache ตอบได้โดยไม่เปิดชีต</td></tr>
+              <tr><td><code>PAGE_SIZE</code></td><td>50</td><td>เปิดแอปโหลด 50 ข้อความล่าสุด เลื่อนขึ้นโหลดเพิ่มทีละ 50 แชทยาวแค่ไหนก็ไม่ช้าลง</td></tr>
+              <tr><td><code>MAX_IMAGE_BYTES</code></td><td class="nw">5 MB</td><td>ขนาดรูปสูงสุด</td></tr>
+              <tr><td><code>MAX_SENDS_PER_MINUTE</code></td><td>20</td><td>ส่งข้อความได้ต่อคนต่อนาที</td></tr>
+              <tr><td><code>SESSION_DAYS</code></td><td>120</td><td>เข้าสู่ระบบครั้งเดียวใช้ได้ 4 เดือน</td></tr>
+              <tr><td><code>MEMBER_CACHE_SEC</code></td><td>600</td><td>แก้ชีตสมาชิกแล้วมีผลเองภายใน 10 นาที หรือทันทีเมื่อ Run clearCache</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tests">
+        <h2 class="sec"><span>11.</span> การทดสอบ</h2>
+        <p class="sum">ทดสอบรันบนเครื่องด้วย Node.js โดยจำลอง SpreadsheetApp, CacheService, UrlFetchApp และบริการอื่นของ Apps Script ไม่แตะข้อมูลจริง</p>
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre>
+        <p>ผลล่าสุด: 41 ข้อผ่านทั้งหมด (ของ fireChat 25 ข้อ อีก 16 ข้อเป็นของระบบอื่นในเว็บ) ทดสอบของ fireChat ครอบคลุม:</p>
+        <ol>
+          <li>setup สร้างชีต โฟลเดอร์ รหัสลับ และ checkSetup ผ่าน รับ firebaseConfig ที่วางมาทั้งก้อน</li>
+          <li>เข้าสู่ระบบตรวจ audience nonce และอายุของ token ปฏิเสธรหัสเข้าใช้ที่ถูกแก้หรือหมดอายุ</li>
+          <li>สมัครรออนุมัติ ผู้ดูแลเห็นข้อมูลติดต่อ สมาชิกไม่เห็น ผู้ดูแล 2 ระดับ และเตือนเมื่อ อปท. เดียวกันสมัครซ้ำ</li>
+          <li>ส่ง ถาม ตอบกลับ ลบข้อความโดยไม่เผยอีเมล ลบแล้วล้างคำที่ยกมาตอบกลับ ประกาศได้เฉพาะผู้ดูแล</li>
+          <li>เครื่องเข้าออกหัวข้อแจ้งเตือนตามการตั้งค่าและสถานะ token ที่ตายถูกลบ ระงับในชีตแล้วหยุดแจ้งเตือน</li>
+          <li>ออกจากห้องถาวร ลบผู้ใช้ (และแบบซ่อนข้อความ) clearCache ทำให้ทุกเครื่องโหลดใหม่</li>
+          <li>บอทแจ้งทุกคนและแท็ก อปท. ผู้ดำเนินการ จับคู่ชื่อ อปท. แบบเต็มและแบบย่อ บอทโพสต์จุดใหม่ครั้งเดียว และรายงานเมื่อรหัสลับผิดโดยไม่ถือว่าแจ้งแล้ว</li>
+          <li>รูปเก็บใน Drive แชร์แบบลิงก์ จับคู่เครื่องด้วยรหัส ประวัติข้อความและ cache ไม่เกิน 100 KB การถามไม่ล็อก และจำกัดการส่งต่อคน</li>
+        </ol>
+        <p>ระหว่างพัฒนายังเปิดหน้าเว็บจริงด้วย Playwright จำลองผู้ดูแลและสมาชิกหลายคนเพื่อตรวจหน้าจอ (สคริปต์ไม่ได้เก็บในคลังโค้ด)</p>
+      </section>
+
+      <section id="trouble">
+        <h2 class="sec"><span>12.</span> แก้ปัญหาที่พบบ่อย</h2>
+        <p class="sum">อาการที่เจอระหว่างพัฒนาและติดตั้ง พร้อมวิธีแก้</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>อาการ</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+            <tbody>
+              <tr><td data-l="อาการ"><b>ปุ่มใหม่ขึ้นว่า "ไม่รู้จักคำสั่ง"</b></td><td data-l="สาเหตุ">Apps Script ยังเป็นรุ่นเก่า</td><td data-l="วิธีแก้">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</td></tr>
+              <tr><td data-l="อาการ"><b>แก้ชีตแล้วแอปไม่เปลี่ยน</b></td><td data-l="สาเหตุ">ข้อมูลยังอยู่ใน cache (สมาชิก 10 นาที ข้อความนานกว่านั้น)</td><td data-l="วิธีแก้">Run <code>clearCache</code> ทุกเครื่องโหลดใหม่เอง</td></tr>
+              <tr><td data-l="อาการ"><b>เข้าสู่ระบบ Google ขึ้น redirect_uri_mismatch หรือ origin ไม่ถูกต้อง</b></td><td data-l="สาเหตุ">OAuth client ขาด origin หรือ redirect URI (เช่น แบบมี www)</td><td data-l="วิธีแก้">เพิ่มทั้ง 4 ค่าในข้อ 8 รอราว 5 นาทีแล้วลองใหม่</td></tr>
+              <tr><td data-l="อาการ"><b>แอปบนหน้าจอโฮมของ iPhone เข้าสู่ระบบ Google ไม่ได้</b></td><td data-l="สาเหตุ">iOS แยกแอปบนหน้าจอโฮมออกจาก Safari</td><td data-l="วิธีแก้">บนเครื่องใหม่กด "ใช้รหัสจากเครื่องอื่น" แล้วกรอกรหัส 6 หลักที่ ⚙️ ตั้งค่า &gt; เชื่อมเครื่องอื่น บนเครื่องที่เข้าสู่ระบบแล้ว</td></tr>
+              <tr><td data-l="อาการ"><b>iPhone ไม่เด้งแจ้งเตือน</b></td><td data-l="สาเหตุ">เปิดจาก Safari ไม่ใช่จากหน้าจอโฮม หรือ iOS ต่ำกว่า 16.4</td><td data-l="วิธีแก้">เพิ่มไปยังหน้าจอโฮม เปิดจากไอคอน กดเปิดการแจ้งเตือน และดู ตั้งค่า &gt; การแจ้งเตือน ของ iPhone</td></tr>
+              <tr><td data-l="อาการ"><b>Android หรือคอมไม่เด้ง</b></td><td data-l="สาเหตุ">ไม่ได้อนุญาตการแจ้งเตือน หรือ Firebase ตั้งไม่ครบ</td><td data-l="วิธีแก้">อนุญาตในเบราว์เซอร์ กด "ส่งการแจ้งเตือนทดสอบ" และ Run <code>checkSetup</code></td></tr>
+              <tr><td data-l="อาการ"><b>checkSetup ไม่ผ่านเรื่อง Firebase</b></td><td data-l="สาเหตุ">วาง JSON ไม่ครบ หรือ FCM API (V1) ยังไม่ Enabled</td><td data-l="วิธีแก้">วางไฟล์ service account ใหม่ทั้งไฟล์ และเปิด API ในหน้า Cloud Messaging</td></tr>
+              <tr><td data-l="อาการ"><b>บอทไม่โพสต์เข้าห้อง</b></td><td data-l="สาเหตุ">CHAT_URL หรือ CHAT_BOT_SECRET ผิด หรือยังไม่ตั้งเวลา</td><td data-l="วิธีแก้">Run <code>checkSetup</code> ในโปรเจกต์บอทต้องขึ้น "OK ห้องแชท" แล้ว Run <code>installTriggers</code> ดูหน้า Executions</td></tr>
+              <tr><td data-l="อาการ"><b>ระงับในชีตแล้วเขายังได้แจ้งเตือน</b></td><td data-l="สาเหตุ">แก้ status ในชีตแต่ไม่ได้ Run clearCache</td><td data-l="วิธีแก้">Run <code>clearCache</code> (ถอนเครื่องออกจากหัวข้อแจ้งเตือน) หรือใช้ปุ่ม "ระงับ" ในแอป</td></tr>
+              <tr><td data-l="อาการ"><b>ลบแถวสมาชิกหรืออุปกรณ์ในชีตไปแล้ว</b></td><td data-l="สาเหตุ">เครื่องเขายังรับแจ้งเตือน ชื่อยังอยู่ในข้อความเก่า</td><td data-l="วิธีแก้">กู้แถวจาก Version history (ข้อ 7) แล้วใช้ปุ่ม "ลบผู้ใช้"</td></tr>
+              <tr><td data-l="อาการ"><b>กดระงับหรือลบผู้ดูแลบางคนไม่ได้</b></td><td data-l="สาเหตุ">เป็นผู้ดูแลหลักใน ADMIN_EMAILS</td><td data-l="วิธีแก้">ตั้งใจให้เป็นแบบนี้ แก้ ADMIN_EMAILS แล้ว Run <code>clearCache</code></td></tr>
+              <tr><td data-l="อาการ"><b>ข้อความใหม่ขึ้นช้าเป็นสิบวินาที</b></td><td data-l="สาเหตุ">คนเปิดแอปพร้อมกันมาก แอปถามห่างขึ้นเอง</td><td data-l="วิธีแก้">ปกติ ข้อความไม่หาย และการแจ้งเตือนยังเด้งตามปกติ</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="code">
+        <h2 class="sec"><span>13.</span> โค้ดทุกไฟล์</h2>
+        <p class="sum">โหลดจากเว็บไซต์นี้ จึงเป็นฉบับที่เผยแพร่ล่าสุดเสมอ กด "คัดลอกทั้งไฟล์" แล้ววางทับในที่ที่ระบุ</p>
+        <div class="files">
+          <div class="file" data-src="apps-script/fire-chat-backend.gs"><h4>fire-chat-backend.gs</h4><p>เซิร์ฟเวอร์ วางในโปรเจกต์ Apps Script fireChat แล้ว Deploy รุ่นใหม่และ Run clearCache</p></div>
+          <div class="file" data-src="apps-script/landfill-fire-line-alert.gs"><h4>landfill-fire-line-alert.gs</h4><p>บอทแจ้งไฟไหม้ วางในโปรเจกต์บอทแล้วบันทึก</p></div>
+          <div class="file" data-src="fireChat.html"><h4>fireChat.html</h4><p>หน้าแชท อยู่ที่รากของคลังโค้ด แก้แล้วเปิด PR</p></div>
+          <div class="file" data-src="fireChat-sw.js"><h4>fireChat-sw.js</h4><p>service worker อยู่ที่รากของคลังโค้ด คู่กับ fireChat.html</p></div>
+        </div>
+      </section>
+
+      <p class="sum">คู่มือนี้อธิบาย fireChat ณ วันที่ 4 ธันวาคม 2569 (คอมมิต 7525a07, PR #119) ถ้าแก้โค้ดภายหลัง ให้ปรับคู่มือตามด้วย</p>
+    </main>
+  </div>
+</div>
+
+<footer class="band foot">
+  <div class="wrap">
+    <span>&copy; 2026 The Siam Times</span>
+    <span><a href="index.html">หน้าแรก</a> &nbsp;·&nbsp; <a href="fireChat.html">เปิด fireChat</a> &nbsp;·&nbsp; <a href="fireChat-privacy.html">นโยบายความเป็นส่วนตัว fireChat</a></span>
+  </div>
+</footer>
+
+<a class="fab" href="#toc">สารบัญ</a>
+
+<script src="fireChatHandbook.js"></script>
+</body>
+</html>
