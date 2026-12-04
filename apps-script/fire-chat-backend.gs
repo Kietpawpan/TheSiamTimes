@@ -15,7 +15,7 @@
  *   ผู้ดูแลมี 2 แบบ:
  *     - ผู้ดูแลหลัก = อีเมลใน ADMIN_EMAILS ทำได้ทุกอย่าง (ตั้ง/ถอนผู้ดูแล ระงับ ลบผู้ใช้ ลบข้อความ ประกาศ)
  *       ถูกระงับ ถอน หรือลบจากแอปไม่ได้ ต้องแก้ ADMIN_EMAILS แล้ว Run clearCache
- *     - ผู้ดูแลที่ผู้ดูแลหลักตั้งในแอป อนุมัติผู้สมัครได้อย่างเดียว
+ *     - ผู้ดูแลที่ผู้ดูแลหลักตั้งในแอป อนุมัติผู้สมัครได้อย่างเดียว (เห็นอีเมลและเบอร์โทรของสมาชิกและผู้สมัคร)
  *   (แก้แล้ว Run clearCache ให้มีผลทันที ไม่อย่างนั้นมีผลภายใน 10 นาที
  *    ระงับสมาชิกด้วยปุ่ม "ระงับ" ในแอปจะดีที่สุด ถ้าแก้ status ในชีตเอง ต้อง Run clearCache
  *    เพื่อหยุดการแจ้งเตือนที่เด้งถึงเครื่องของเขาด้วย)
@@ -378,8 +378,8 @@ function apiMembers_(req, me) {
   var isMain = isMainAdmin_(me);
   var all = readRows_('members').map(fixMember_);
   var active = all.filter(function (m) { return m.status === 'active'; });
-  // อีเมลและเบอร์โทรของสมาชิก: ผู้ดูแลหลักเท่านั้น (ผู้ดูแลที่ตั้งในแอปเห็นเฉพาะของผู้สมัคร เพื่อโทรตรวจสอบก่อนอนุมัติ)
-  var out = { members: active.map(function (m) { return memberOut_(m, isMain); }) };
+  // ผู้ดูแลทั้ง 2 แบบเห็นอีเมลและเบอร์โทร กลุ่มที่ถูกระงับ/ไม่อนุมัติ/ออกไปแล้ว เห็นเฉพาะผู้ดูแลหลัก
+  var out = { members: active.map(function (m) { return memberOut_(m, isAdmin); }) };
   if (isAdmin) {
     var byOrg = {};
     active.forEach(function (m) {
