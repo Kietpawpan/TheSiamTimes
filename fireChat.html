@@ -761,10 +761,15 @@ function enterChat() {
   sync().then(() => schedule());
 }
 
+// ผู้ดูแลหลัก (อีเมลใน ADMIN_EMAILS) ทำได้ทุกอย่าง ผู้ดูแลที่ตั้งในแอปอนุมัติผู้สมัครได้อย่างเดียว
+function isMainAdmin() {
+  return !!(S.me && S.me.role === 'admin' && S.me.mainAdmin);
+}
+
 function applyRole() {
   const admin = S.me && S.me.role === 'admin';
-  $('#announceWrap').hidden = !admin;
-  if (!admin) $('#announce').checked = false;
+  $('#announceWrap').hidden = !isMainAdmin();
+  if (!isMainAdmin()) $('#announce').checked = false;
   $('#pendBadge').hidden = !(admin && S.pending > 0);
   updateBanner();
 }
@@ -1007,7 +1012,7 @@ function buildAlert(m) {
   card.append(h('div', { class: 'alert-foot' },
     h('a', { class: 'btn small primary', href: m.mapUrl || FIRE_RADAR, target: '_blank', rel: 'noopener' }, 'เปิดแผนที่ fireRadar'),
     h('button', { class: 'btn small ghost', type: 'button', onclick: () => setReply(m) }, '↩️ ตอบกลับ / รายงานผล'),
-    S.me && S.me.role === 'admin' ? h('button', { class: 'btn small ghost', type: 'button', onclick: () => openActions(m) }, '⋯') : null,
+    isMainAdmin() ? h('button', { class: 'btn small ghost', type: 'button', onclick: () => openActions(m) }, '⋯') : null,
     sites.length ? h('div', { class: 'note' }, 'ตำแหน่งจากดาวเทียมคลาดเคลื่อนได้ราว 375 ม. ควรตรวจสอบในพื้นที่') : null));
   return card;
 }
@@ -1148,7 +1153,7 @@ function clearImage() {
 async function send(retry) {
   const draft = retry || {
     text: $('#input').value.trim(), image: S.image, reply: S.reply,
-    announce: $('#announce').checked && S.me.role === 'admin'
+    announce: $('#announce').checked && isMainAdmin()
   };
   if (!draft.text && !draft.image) return;
   if (!retry) {
@@ -1194,7 +1199,7 @@ async function send(retry) {
 function openActions(m) {
   if (m.deleted) return;
   const mine = S.me && m.uid === S.me.uid;
-  const admin = S.me && S.me.role === 'admin';
+  const admin = isMainAdmin();
   const items = [h('button', { type: 'button', onclick: () => { closePanel(); setReply(m); } }, '↩️ ตอบกลับ')];
   if (m.text) items.push(h('button', { type: 'button', onclick: () => { closePanel(); copyText(m.text); } }, '📋 คัดลอกข้อความ'));
   if (mine || admin) items.push(h('button', { type: 'button', class: 'danger', onclick: () => removeMsg(m) }, '🗑️ ลบข้อความ' + (mine ? '' : ' (ผู้ดูแล)')));
@@ -1266,6 +1271,7 @@ async function openMembersPanel() {
 
 function renderMembers(body, r) {
   const admin = S.me.role === 'admin';
+  const main = isMainAdmin();
   const orgs = new Set(r.members.map(m => m.province + '|' + m.org));
   const byProv = {};
   r.members.forEach(m => (byProv[m.province] = byProv[m.province] || []).push(m));
@@ -1274,12 +1280,12 @@ function renderMembers(body, r) {
 
   const adminActs = (m, ops) => h('div', { class: 'acts' }, ops.map(([op, label, cls]) =>
     h('button', { class: 'btn small ' + (cls || 'ghost'), type: 'button', onclick: () => adminOp(m, op, label) }, label)),
-    m.mainAdmin ? null : h('button', { class: 'btn small danger', type: 'button', onclick: () => confirmDeleteMember(m) }, 'ลบผู้ใช้'));
+    main && !m.mainAdmin ? h('button', { class: 'btn small danger', type: 'button', onclick: () => confirmDeleteMember(m) }, 'ลบผู้ใช้') : null);
 
   const personRow = (m, extra) => h('div', { class: 'person' },
     avatar(m.name, m.uid),
     h('div', { class: 'info' },
-      h('div', null, h('b', null, m.name), m.role === 'admin' ? h('span', { class: 'pill' }, 'ผู้ดูแล') : null),
+      h('div', null, h('b', null, m.name), m.role === 'admin' ? h('span', { class: 'pill' }, m.mainAdmin ? 'ผู้ดูแลหลัก' : 'ผู้ดูแล') : null),
       h('div', null, [m.position, m.org, 'จ.' + m.province].filter(Boolean).join(' · ')),
       admin && m.email ? h('div', null, m.email, m.phone ? ' · ' : '', m.phone ? h('a', { href: 'tel:' + m.phone.replace(/[-\s]/g, '') }, m.phone) : null) : null,
       m.lastSeen && m.status === 'active' ? h('div', null, lastSeenText(m.lastSeen)) : null,
@@ -1293,7 +1299,7 @@ function renderMembers(body, r) {
       const list = (byProv[p] || []).filter(match).sort((a, b) => a.org.localeCompare(b.org, 'th') || a.name.localeCompare(b.name, 'th'));
       if (!list.length) return;
       out.push(h('div', { class: 'prov' }, 'จ.' + p + ' · ' + list.length + ' คน'));
-      list.forEach(m => out.push(personRow(m, admin && m.uid !== S.me.uid ? adminActs(m, [
+      list.forEach(m => out.push(personRow(m, main && m.uid !== S.me.uid && !m.mainAdmin ? adminActs(m, [
         m.role === 'admin' ? ['removeAdmin', 'ยกเลิกผู้ดูแล'] : ['makeAdmin', 'ตั้งเป็นผู้ดูแล'],
         ['block', 'ระงับ', 'danger']]) : null)));
     });
@@ -1306,7 +1312,7 @@ function renderMembers(body, r) {
     parts.push(h('div', { class: 'section' }, h('h3', null, 'รออนุมัติ ' + r.pending.length + ' คน'),
       h('div', { class: 'box' }, r.pending.map(m => personRow(m, [
         m.sameOrg && m.sameOrg.length ? h('div', { class: 'warnline' }, '⚠️ ' + m.org + ' มีสมาชิกแล้ว: ' + m.sameOrg.join(', ')) : null,
-        adminActs(m, [['approve', 'อนุมัติ', 'primary'], ['reject', 'ไม่อนุมัติ', 'danger']])])))));
+        adminActs(m, main ? [['approve', 'อนุมัติ', 'primary'], ['reject', 'ไม่อนุมัติ', 'danger']] : [['approve', 'อนุมัติ', 'primary']])])))));
   }
   parts.push(h('div', { class: 'section' },
     h('h3', null, 'สมาชิก ' + r.members.length + ' คน · ' + orgs.size + ' หน่วยงาน'),

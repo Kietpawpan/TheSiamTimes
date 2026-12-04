@@ -12,6 +12,10 @@
  *   ชีต "สมาชิก" แก้ด้วยมือได้: status = pending | active | rejected | blocked | left, role = member | admin
  *   (left = สมาชิกกด "ออกจากห้องถาวร" เอง ข้อมูลยังอยู่ ถ้าเขาขอให้ลบ ใช้ปุ่ม "ลบผู้ใช้" ในหน้าสมาชิกของแอป)
  *   ลบผู้ใช้ในแอป: ลบแถวสมาชิกและเครื่อง และเปลี่ยนชื่อในข้อความที่เขาเคยส่งเป็น "ผู้ใช้ที่ถูกลบ" ในทุกเครื่อง
+ *   ผู้ดูแลมี 2 แบบ:
+ *     - ผู้ดูแลหลัก = อีเมลใน ADMIN_EMAILS ทำได้ทุกอย่าง (ตั้ง/ถอนผู้ดูแล ระงับ ลบผู้ใช้ ลบข้อความ ประกาศ)
+ *       ถูกระงับ ถอน หรือลบจากแอปไม่ได้ ต้องแก้ ADMIN_EMAILS แล้ว Run clearCache
+ *     - ผู้ดูแลที่ผู้ดูแลหลักตั้งในแอป อนุมัติผู้สมัครได้อย่างเดียว
  *   (แก้แล้ว Run clearCache ให้มีผลทันที ไม่อย่างนั้นมีผลภายใน 10 นาที
  *    ระงับสมาชิกด้วยปุ่ม "ระงับ" ในแอปจะดีที่สุด ถ้าแก้ status ในชีตเอง ต้อง Run clearCache
  *    เพื่อหยุดการแจ้งเตือนที่เด้งถึงเครื่องของเขาด้วย)
@@ -371,9 +375,11 @@ function apiRegister_(req, email) {
 
 function apiMembers_(req, me) {
   var isAdmin = me.role === 'admin';
+  var isMain = isMainAdmin_(me);
   var all = readRows_('members').map(fixMember_);
   var active = all.filter(function (m) { return m.status === 'active'; });
-  var out = { members: active.map(function (m) { return memberOut_(m, isAdmin); }) };
+  // อีเมลและเบอร์โทรของสมาชิก: ผู้ดูแลหลักเท่านั้น (ผู้ดูแลที่ตั้งในแอปเห็นเฉพาะของผู้สมัคร เพื่อโทรตรวจสอบก่อนอนุมัติ)
+  var out = { members: active.map(function (m) { return memberOut_(m, isMain); }) };
   if (isAdmin) {
     var byOrg = {};
     active.forEach(function (m) {
@@ -385,8 +391,10 @@ function apiMembers_(req, me) {
       o.sameOrg = byOrg[m.province + '|' + m.orgKey] || [];
       return o;
     });
-    out.inactive = all.filter(function (m) { return ['blocked', 'rejected', 'left'].indexOf(m.status) >= 0; })
-      .map(function (m) { return memberOut_(m, true); });
+    if (isMain) {
+      out.inactive = all.filter(function (m) { return ['blocked', 'rejected', 'left'].indexOf(m.status) >= 0; })
+        .map(function (m) { return memberOut_(m, true); });
+    }
   }
   return out;
 }
@@ -401,14 +409,16 @@ function apiAdmin_(req, me) {
     unblock: { status: 'active' }, makeAdmin: { role: 'admin' }, removeAdmin: { role: 'member' }
   };
   if (!ops[op]) throw fail_('input', 'ไม่รู้จักคำสั่ง');
+  if (op !== 'approve') requireMainAdmin_(me);
   if (email === me.email && op !== 'approve') throw fail_('input', 'ทำกับบัญชีของตัวเองไม่ได้');
-  if (op === 'removeAdmin' && adminEmails_().indexOf(email) >= 0) {
-    throw fail_('input', 'บัญชีนี้เป็นผู้ดูแลตาม ADMIN_EMAILS ใน Script properties ต้องลบที่นั่น');
+  if (['reject', 'block', 'removeAdmin'].indexOf(op) >= 0 && adminEmails_().indexOf(email) >= 0) {
+    throw fail_('input', 'บัญชีนี้เป็นผู้ดูแลหลักตาม ADMIN_EMAILS ใน Script properties ต้องแก้ที่นั่น');
   }
   var before;
   var m = withLock_(function () {
     var x = findMember_(email);
     if (!x) throw fail_('input', 'ไม่พบสมาชิก ' + email);
+    if (op === 'approve' && x.status !== 'pending') throw fail_('input', x.name + ' ไม่ได้รออนุมัติ');
     before = x.status;
     Object.keys(ops[op]).forEach(function (k) { x[k] = ops[op][k]; });
     x.updatedAt = new Date();
@@ -472,7 +482,7 @@ function apiLeave_(req, me) {
 // - ทุกเครื่องโหลดข้อความชุดล่าสุดใหม่ ชื่อเดิมจึงหายจากจอทุกคน
 // เขาเข้าสู่ระบบใหม่ได้ แต่ต้องลงทะเบียนและรออนุมัติเหมือนคนใหม่ (ไม่ให้กลับมา: ใช้ "ระงับ" แทน)
 function apiDeleteMember_(req, me) {
-  if (me.role !== 'admin') throw fail_('forbidden', 'เฉพาะผู้ดูแล');
+  requireMainAdmin_(me);
   var email = normEmail_(req.email);
   if (email === me.email) throw fail_('input', 'ลบบัญชีของตัวเองไม่ได้');
   if (adminEmails_().indexOf(email) >= 0) {
@@ -552,6 +562,16 @@ function anonymizeMessages_(email, hide) {
 
 function normEmail_(e) {
   return String(e || '').trim().toLowerCase();
+}
+
+// ผู้ดูแลหลัก (อีเมลใน ADMIN_EMAILS) ทำได้ทุกอย่าง ผู้ดูแลที่ตั้งในแอปอนุมัติผู้สมัครได้อย่างเดียว
+function isMainAdmin_(m) {
+  return !!m && m.role === 'admin' && adminEmails_().indexOf(normEmail_(m.email)) >= 0;
+}
+
+function requireMainAdmin_(me) {
+  if (me.role !== 'admin') throw fail_('forbidden', 'เฉพาะผู้ดูแล');
+  if (!isMainAdmin_(me)) throw fail_('forbidden', 'เฉพาะผู้ดูแลหลัก ผู้ดูแลที่ตั้งในแอปอนุมัติผู้สมัครได้อย่างเดียว');
 }
 
 function adminEmails_() {
@@ -727,7 +747,7 @@ function apiHistory_(req) {
 function apiSend_(req, me) {
   rateLimit_(me.email);
   var text = cleanText_(req.text, MAX_TEXT);
-  var announce = req.announce === true && me.role === 'admin';
+  var announce = req.announce === true && isMainAdmin_(me);
   var replyTo = Math.floor(Number(req.replyTo) || 0);
   if (!text && !req.image) throw fail_('input', 'ยังไม่ได้พิมพ์ข้อความ');
   var image = req.image ? saveImage_(req.image) : '';
@@ -769,7 +789,7 @@ function apiRemove_(req, me) {
   withLock_(function () {
     var r = rawMessage_(id);
     if (!r) throw fail_('input', 'ไม่พบข้อความ');
-    if (normEmail_(r.email) !== me.email && me.role !== 'admin') throw fail_('forbidden', 'ลบได้เฉพาะข้อความของตัวเอง');
+    if (normEmail_(r.email) !== me.email && !isMainAdmin_(me)) throw fail_('forbidden', 'ลบได้เฉพาะข้อความของตัวเอง');
     sheet_('messages').getRange(id + 1, COLS.messages.indexOf('deleted') + 1).setValue(true);
     scrubQuotes_([id]);
     SpreadsheetApp.flush();
