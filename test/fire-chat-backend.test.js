@@ -198,10 +198,11 @@ test("admins appointed in the app can only approve; only ADMIN_EMAILS admins man
 
   const applicant = t.login("applicant@example.com");
   t.ok("register", { session: applicant, name: "นายผู้สมัคร ใหม่", position: "ปลัด", province: "บุรีรัมย์", org: "อบต.ทดสอบ", phone: "0899999999" });
-  // เห็นผู้สมัครพร้อมเบอร์โทรเพื่อตรวจสอบ แต่ไม่เห็นอีเมล/เบอร์ของสมาชิก และไม่เห็นกลุ่มที่ถูกระงับ
+  // เห็นอีเมลและเบอร์โทรของผู้สมัครและสมาชิก แต่ไม่เห็นกลุ่มที่ถูกระงับ
   const seen = t.ok("members", { session: helper });
   assert.equal(seen.pending[0].phone, "0899999999");
-  assert.ok(!JSON.stringify(seen.members).includes("@"), "no member emails");
+  assert.equal(seen.members.find((m) => m.name === "นางสาวผู้ดูแล ระบบ").email, ADMIN);
+  assert.equal(seen.members.find((m) => m.name === "นางสาวผู้ดูแล ระบบ").phone, "044-123-456");
   assert.equal(seen.inactive, undefined);
   assert.equal(t.ok("me", { session: helper }).pending, 1);
 
