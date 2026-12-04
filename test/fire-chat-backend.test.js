@@ -188,6 +188,56 @@ test("registration waits for an admin; admins see contact details, members do no
   assert.equal(t.call("admin", { session: admin, email: ADMIN, op: "removeAdmin" }).code, "input");
 });
 
+test("admins appointed in the app can only approve; only ADMIN_EMAILS admins manage the rest", () => {
+  const { t, admin, user } = withMembers();
+  t.ok("admin", { session: admin, email: USER.email, op: "makeAdmin" });
+  const helper = user; // ผู้ดูแลที่ตั้งในแอป
+  assert.equal(t.ok("me", { session: helper }).me.role, "admin");
+  assert.equal(t.ok("me", { session: helper }).me.mainAdmin, false);
+  assert.equal(t.ok("me", { session: admin }).me.mainAdmin, true);
+
+  const applicant = t.login("applicant@example.com");
+  t.ok("register", { session: applicant, name: "นายผู้สมัคร ใหม่", position: "ปลัด", province: "บุรีรัมย์", org: "อบต.ทดสอบ", phone: "0899999999" });
+  // เห็นผู้สมัครพร้อมเบอร์โทรเพื่อตรวจสอบ แต่ไม่เห็นอีเมล/เบอร์ของสมาชิก และไม่เห็นกลุ่มที่ถูกระงับ
+  const seen = t.ok("members", { session: helper });
+  assert.equal(seen.pending[0].phone, "0899999999");
+  assert.ok(!JSON.stringify(seen.members).includes("@"), "no member emails");
+  assert.equal(seen.inactive, undefined);
+  assert.equal(t.ok("me", { session: helper }).pending, 1);
+
+  for (const op of ["reject", "block", "makeAdmin", "removeAdmin", "unblock"]) {
+    assert.equal(t.call("admin", { session: helper, email: "applicant@example.com", op }).code, "forbidden", op);
+  }
+  assert.equal(t.call("deleteMember", { session: helper, email: "applicant@example.com" }).code, "forbidden");
+  t.ok("admin", { session: helper, email: "applicant@example.com", op: "approve" });
+  assert.equal(t.ok("me", { session: applicant }).me.status, "active");
+  assert.equal(t.call("admin", { session: helper, email: "applicant@example.com", op: "approve" }).code, "input", "approve is for pending applicants only");
+
+  // ลบข้อความคนอื่นและประกาศไม่ได้
+  const adminMsg = t.ok("send", { session: admin, text: "ข้อความผู้ดูแลหลัก" }).message;
+  assert.equal(t.call("remove", { session: helper, id: adminMsg.id }).code, "forbidden");
+  assert.equal(t.ok("send", { session: helper, text: "ประกาศ?", announce: true }).message.type, "text");
+  const own = t.ok("send", { session: helper, text: "ของตัวเอง" }).message;
+  t.ok("remove", { session: helper, id: own.id });
+
+  // ผู้ดูแลหลักคนอื่นถูกระงับ ถอน หรือลบจากแอปไม่ได้ แม้โดยผู้ดูแลหลักด้วยกัน
+  t.props.ADMIN_EMAILS = ADMIN + ", boss2@example.go.th";
+  const boss2 = t.login("boss2@example.go.th");
+  t.ok("register", { session: boss2, name: "นายหัวหน้า สอง", position: "ผอ.ส่วน", province: "นครราชสีมา", org: "สคพ.11", phone: "044000000" });
+  assert.equal(t.ok("me", { session: boss2 }).me.mainAdmin, true);
+  for (const op of ["block", "reject", "removeAdmin"]) {
+    assert.equal(t.call("admin", { session: admin, email: "boss2@example.go.th", op }).code, "input", op);
+  }
+  assert.equal(t.call("deleteMember", { session: admin, email: "boss2@example.go.th" }).code, "input");
+  const full = t.ok("members", { session: admin }).members;
+  assert.equal(full.find((m) => m.email === "boss2@example.go.th").mainAdmin, true);
+  assert.equal(full.find((m) => m.email === USER.email).mainAdmin, false);
+
+  // ผู้ดูแลหลักถอนผู้ดูแลที่ตั้งในแอปได้
+  t.ok("admin", { session: admin, email: USER.email, op: "removeAdmin" });
+  assert.equal(t.ok("me", { session: helper }).me.role, "member");
+});
+
 test("a second application from the same อปท. is flagged for the admin", () => {
   const { t, admin } = withMembers();
   const other = t.login("other@example.com");
