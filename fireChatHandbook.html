@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fireChat Development Handbook | The Siam Times</title>
+<meta name="description" content="How EPO 11 built fireChat, a free LINE-style chat room with landfill fire alerts for local administrative organizations: every development step, a 14-step setup guide, admin tasks and every source file with a copy button.">
+<link rel="alternate" hreflang="en" href="https://thesiamtimes.com/fireChatHandbook.html">
+<link rel="alternate" hreflang="th" href="https://thesiamtimes.com/fireChatHandbookTH.html">
+<link rel="alternate" hreflang="x-default" href="https://thesiamtimes.com/fireChatHandbook.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fireChatHandbook.css">
+</head>
+<body>
+
+<div class="site">
+  <div class="wrap">
+    <div class="brandline"><a class="logo" href="index.html">The Siam Times</a><span class="crumb">Handbooks</span></div>
+    <nav class="lang" aria-label="Language"><a href="fireChatHandbook.html" hreflang="en" lang="en" aria-current="page">English</a><a href="fireChatHandbookTH.html" hreflang="th" lang="th">ไทย</a></nav>
+  </div>
+</div>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>fireChat Development Handbook</h1>
+      <p class="lead">How the <b>Environmental and Pollution Control Office 11</b> built a LINE-style chat room for landfill fire alerts, used by local administrative organizations in Nakhon Ratchasima, Chaiyaphum, Buri Ram and Surin. Every step from the first build to the current version (December 4, 2026), how to install it from scratch, how to run it, and every source file with a copy button.</p>
+    </div>
+    <div class="figs">
+      <div><b>9</b><span>pull requests merged <span class="nw">(#111–#119)</span></span></div>
+      <div><b>14</b><span>steps to set it up from scratch</span></div>
+      <div><b>25</b><span>automated tests of the server and bot, all passing</span></div>
+      <div><b>0 baht</b><span>spent on notifications</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="overview" aria-label="System map">
+  <div class="wrap mapgrid">
+    <div class="arch" id="arch">
+      <svg id="archSvg" aria-hidden="true"></svg>
+      <div class="node sign" data-n="sign"><b>Google account</b><small>Sign in with Google Sign-In</small></div>
+      <div class="node bot" data-n="bot"><b>Fire alert bot</b><code>landfill-fire-line-alert.gs</code><small>A separate Apps Script project that checks NASA hotspots every 10 minutes</small></div>
+      <div class="node app" data-n="app"><b>fireChat web page</b><code>fireChat.html</code> <code>fireChat-sw.js</code><small>On GitHub Pages (thesiamtimes.com); installs as a phone app</small></div>
+      <div class="node api" data-n="api"><b>Apps Script server</b><code>fire-chat-backend.gs</code><small>Web app at /exec: takes every request, checks permissions, keeps a cache</small></div>
+      <div class="node db" data-n="db"><b>Google Sheet + Drive</b><small>Members, Messages and Devices sheets, and a photo folder</small></div>
+      <div class="node fcm" data-n="fcm"><b>Firebase Cloud Messaging</b><small>Topics alerts and chat; free, no limit</small></div>
+    </div>
+    <ol class="flow">
+      <li><b>Sign in</b>Google gives the page an id_token; Apps Script verifies it and issues a 120-day session</li>
+      <li><b>Send and poll</b>The page posts messages and asks for new ones every 5–30 seconds</li>
+      <li><b>Store</b>Rows go into the Sheet, photos into Drive; the latest 120 messages stay in the cache</li>
+      <li><b>Push</b>For announcements, fire alerts and replies, Apps Script calls Firebase with a service account</li>
+      <li><b>Notify</b>Firebase reaches phones and computers even when the app is closed; fireChat-sw.js shows it</li>
+      <li><b>Bot posts</b>When a hotspot is within 500 m of a landfill, the bot posts into the room with BOT_SECRET</li>
+    </ol>
+  </div>
+</section>
+
+<div class="band" style="padding-top:0">
+  <div class="wrap doc">
+    <nav class="toc" id="toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#files">Files and design choices</a></li>
+        <li><a href="#history">How it was built</a></li>
+        <li><a href="#install">Set it up from scratch</a></li>
+        <li><a href="#props">All script properties</a></li>
+        <li><a href="#update">Updating and further work</a></li>
+        <li><a href="#admin">Admins and permissions</a></li>
+        <li><a href="#sheet">The back-end Sheet</a></li>
+        <li><a href="#notify">Notifications</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#capacity">Capacity and speed</a></li>
+        <li><a href="#tests">Testing</a></li>
+        <li><a href="#trouble">Troubleshooting</a></li>
+        <li><a href="#code">Source code</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="files">
+        <h2 class="sec"><span>1.</span> Files and design choices</h2>
+        <p class="sum">The system has two sides. The web page lives in the GitHub repository and is published automatically by GitHub Pages. The server and the bot run in two separate Google Apps Script projects.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>File in the repository</th><th>Runs on</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="File"><code>fireChat.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The whole chat app: sign-in, registration, chat room, member list, settings (its <code>BACKEND_URL</code> points to Apps Script)</td></tr>
+              <tr><td data-l="File"><code>fireChat-sw.js</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">Service worker that shows notifications while the app is closed and skips your own messages. It has no fetch handler, so it never affects other pages of the site</td></tr>
+              <tr><td data-l="File"><code>fireChat-privacy.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">Privacy policy in Thai and English</td></tr>
+              <tr><td data-l="File"><code>img/fireChat-192.png</code> <code>img/fireChat-512.png</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">App icons for the home screen</td></tr>
+              <tr><td data-l="File"><code>index.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">fireChat tile and this handbook on the site's front page</td></tr>
+              <tr><td data-l="File"><code>apps-script/fire-chat-backend.gs</code></td><td data-l="Runs on">Apps Script, fireChat project</td><td data-l="Does">The server: takes requests, checks permissions, reads and writes the Sheet and Drive, sends notifications through Firebase</td></tr>
+              <tr><td data-l="File"><code>apps-script/landfill-fire-line-alert.gs</code></td><td data-l="Runs on">Apps Script, bot project</td><td data-l="Does">Checks hotspots every 10 minutes and posts them into the chat room (and LINE, if set up)</td></tr>
+              <tr><td data-l="File"><code>test/fire-chat-backend.test.js</code></td><td data-l="Runs on">Developer's computer</td><td data-l="Does">25 automated tests of the server and bot, with Apps Script simulated</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Why it is built this way</h3>
+        <ol>
+          <li><b>LINE is not the main channel.</b> The free LINE Official Account plan allows 300 messages a month, counted per recipient. A room of more than 800 members would use it up in a single alert. Firebase Cloud Messaging is free with no limit.</li>
+          <li><b>Apps Script and Google Sheets.</b> Free, run under the office's Google account, need no server, and staff can open and fix the data in the Sheet themselves.</li>
+          <li><b>Polling for new messages.</b> Apps Script cannot hold a connection open, so the page asks more or less often depending on activity, and is answered from a cache without opening the Sheet.</li>
+          <li><b>Only important notifications.</b> Most members are notified only of fires, announcements and replies to them, not every message.</li>
+          <li><b>Email addresses stay private.</b> Messages identify the sender by an ID derived from the email address. Only admins see emails and phone numbers.</li>
+        </ol>
+      </section>
+
+      <section id="history">
+        <h2 class="sec"><span>2.</span> How it was built</h2>
+        <p class="sum">All of it was done on December 4, 2026. Every code change went through a pull request merged into main. Solid circles are code changes; open circles are setup or paperwork.</p>
+        <ol class="tl">
+          <li class="cfg"><h4>Set the requirements</h4><p>A LINE-style group chat where local administrative organizations in four provinces and EPO 11 talk together, a bot that posts hotspots near landfills into the room, notifications with no quota to pay for, and sign-up with a Google account followed by admin approval.</p></li>
+          <li><h4>First version</h4><p>The chat page, service worker, Apps Script server, the bot's chat link and the test suite: sign-in, registration and approval, text, photos, replies, announcements, deleting messages, Firebase notifications, pairing a second device with a 6-digit code, and direct alerts to the organization that runs a site.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/4e82e58">4e82e58</a></p></li>
+          <li><h4>More people with the app open at once</h4><p>The page polls every 5 seconds when people are talking, 15 seconds when quiet and 30 seconds when left open, and backs off to a minute when the server is busy. Polling takes no lock and is answered from a small cache entry (tailMeta).</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/bccc66d">bccc66d</a></p></li>
+          <li><h4>Privacy policy</h4><p>Added <code>fireChat-privacy.html</code>: what is kept, who sees what, and how to ask for deletion.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/a0bd1f6">a0bd1f6</a></p></li>
+          <li class="cfg"><h4>Firebase, Google Sign-In and deployment</h4><p>Done in the consoles following steps 1–10 of <a href="#install">Set it up from scratch</a>, which gave the server's /exec URL.</p></li>
+          <li><h4>Point the page at the live server</h4><p>Set <code>BACKEND_URL</code> in fireChat.html, and merged items 2–6 as the first pull request.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/41a0563">41a0563</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/111">PR #111</a></p></li>
+          <li class="cfg"><h4>A chat-only bot</h4><p>A new Apps Script project for the bot with <code>CHAT_URL</code>, <code>CHAT_BOT_SECRET</code> and <code>ALERT_EPOS</code> = 11 and no LINE token, then <code>sendTestMessage</code> and <code>installTriggers</code>.</p></li>
+          <li><h4>fireChat on the front page</h4><p>Added a tile to the app grid in index.html.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/112">PR #112</a></p></li>
+          <li><h4>Privacy policy linked from sign-up and settings</h4><p>Applicants see the policy before sending their details.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/113">PR #113</a></p></li>
+          <li class="cfg"><h4>Official letter to local organizations</h4><p>A draft letter inviting each organization to register in the chat room (a separate document).</p></li>
+          <li><h4>Deleted messages still showed in replies</h4><p>Deleting a message now also clears it from the replies that quote it, and <code>clearCache</code> does the same for messages hidden by hand in the Sheet.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/114">PR #114</a></p></li>
+          <li><h4>Members blocked in the Sheet still got notifications</h4><p>Direct notifications now go only to active members, and <code>clearCache</code> takes the devices of inactive members off the notification topics.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/115">PR #115</a></p></li>
+          <li><h4>Leave the room for good</h4><p>Members can leave from ⚙️ Settings. Their status becomes <code>left</code>, every device stops getting notifications, and coming back means applying and waiting for approval again.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/116">PR #116</a></p></li>
+          <li><h4>Admins can delete a user</h4><p>Removes their member and device rows, renames them to "ผู้ใช้ที่ถูกลบ" (deleted user) in old messages, can also hide everything they sent, and makes every device reload the room through <code>CHAT_REV</code>.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/117">PR #117</a></p></li>
+          <li><h4>Two levels of admin</h4><p>Only admins listed in <code>ADMIN_EMAILS</code> can appoint or remove admins, block, delete users, delete other people's messages and post announcements. Admins appointed in the app can only approve applicants.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/118">PR #118</a></p></li>
+          <li><h4>Admins appointed in the app see emails and phones</h4><p>So they can contact an applicant to confirm who they are before approving.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/7525a07">7525a07</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/119">PR #119</a></p></li>
+        </ol>
+      </section>
+
+      <section id="install">
+        <h2 class="sec"><span>3.</span> Set it up from scratch</h2>
+        <p class="sum">Use one Google account belonging to the office throughout and follow the steps in order. It takes about an hour. The code to paste is in <a href="#code">13. Source code</a>.</p>
+
+        <div class="grp">A. Script and database</div>
+        <ol class="steps" style="--start:0">
+          <li><h4>Create the Apps Script project</h4><p>Open <a href="https://script.google.com">script.google.com</a> &gt; <span class="path">New project</span>, name it, for example fireChat, delete the sample code, paste all of <code>fire-chat-backend.gs</code> and save 💾.</p></li>
+          <li><h4>Add the main admins' emails</h4><p><span class="path">Project Settings (gear icon) &gt; Script properties &gt; Add script property</span> named:</p>
+<pre class="cb" data-l="Property"><code>ADMIN_EMAILS</code></pre>
+            <p>Its value is the Google email of each EPO 11 admin, separated by commas (example):</p>
+<pre class="cb" data-l="Example value"><code>admin1@example.com,admin2@example.com</code></pre></li>
+          <li><h4>Run setup</h4><p>Choose the function <code>setup</code> at the top &gt; Run &gt; allow access. It creates the Google Sheet, a photo folder in Drive and the secrets (<code>SHEET_ID</code>, <code>DRIVE_FOLDER_ID</code>, <code>SESSION_SECRET</code>, <code>BOT_SECRET</code>), and shows BOT_SECRET in the Execution log.</p>
+<pre class="cb" data-l="Function"><code>setup</code></pre></li>
+        </ol>
+
+        <div class="grp">B. Firebase and Google Sign-In</div>
+        <ol class="steps" style="--start:3">
+          <li><h4>Create a Firebase project</h4><p><a href="https://console.firebase.google.com">console.firebase.google.com</a> &gt; <span class="path">Create a project</span>, named for example:</p>
+<pre class="cb" data-l="Project name"><code>firechat-epo11</code></pre>
+            <p>Google Analytics is not needed.</p></li>
+          <li><h4>Register the web app</h4><p><span class="path">Project settings &gt; General &gt; Your apps &gt; &lt;/&gt; (Web) &gt; name it &gt; Register app</span>. Copy the whole <code>firebaseConfig = { ... }</code> block into the script property:</p>
+<pre class="cb" data-l="Property"><code>FIREBASE_CONFIG</code></pre>
+            <p>Paste the block as it is; the script reads it. It looks like this (copy the real values from the console):</p>
+<pre class="cb" data-l="Example value"><code>const firebaseConfig = {
+  apiKey: "AIza...",
+  authDomain: "firechat-epo11.firebaseapp.com",
+  projectId: "firechat-epo11",
+  storageBucket: "firechat-epo11.firebasestorage.app",
+  messagingSenderId: "123456789012",
+  appId: "1:123456789012:web:abcdef123456"
+};</code></pre></li>
+          <li><h4>Create the Web Push key</h4><p><span class="path">Project settings &gt; Cloud Messaging &gt; Web Push certificates &gt; Generate key pair</span>. Copy the key pair into the script property:</p>
+<pre class="cb" data-l="Property"><code>FIREBASE_VAPID_KEY</code></pre>
+            <p><b>Firebase Cloud Messaging API (V1)</b> on the same page must say Enabled.</p></li>
+          <li><h4>Create a service account key</h4><p><span class="path">Project settings &gt; Service accounts &gt; Generate new private key</span>. Open the JSON file and copy all of it into the script property:</p>
+<pre class="cb" data-l="Property"><code>FIREBASE_SERVICE_ACCOUNT</code></pre>
+            <div class="note warn">This is a secret. Never send it in a chat or email or commit it to the repository. Keep the JSON file somewhere safe, or delete it after pasting.</div></li>
+          <li><h4>Set up Google Sign-In</h4><p><a href="https://console.cloud.google.com">console.cloud.google.com</a> &gt; choose the same project as step 4 &gt; <span class="path">Google Auth Platform (OAuth consent screen)</span>: set the app name and contact email, Audience: <b>External</b> &gt; <b>Publish app</b>. It asks only for name and email, so Google does not need to review it.</p>
+            <p>Then <span class="path">Clients &gt; Create client &gt; Web application</span> and add the Authorized JavaScript origins one per line:</p>
+<pre class="cb" data-l="Authorized JavaScript origins"><code>https://thesiamtimes.com</code></pre>
+<pre class="cb" data-l="Authorized JavaScript origins"><code>https://www.thesiamtimes.com</code></pre>
+            <p>Authorized redirect URIs:</p>
+<pre class="cb" data-l="Authorized redirect URIs"><code>https://thesiamtimes.com/fireChat.html</code></pre>
+<pre class="cb" data-l="Authorized redirect URIs"><code>https://www.thesiamtimes.com/fireChat.html</code></pre>
+            <p>Copy the Client ID into the script property:</p>
+<pre class="cb" data-l="Property"><code>GOOGLE_CLIENT_ID</code></pre></li>
+        </ol>
+
+        <div class="grp">C. Go live</div>
+        <ol class="steps" style="--start:8">
+          <li><h4>Deploy as a web app</h4><p>In the Apps Script project: <span class="path">Deploy &gt; New deployment &gt; ⚙️ Web app</span>, Execute as: <b>Me</b>, Who has access: <b>Anyone</b> &gt; Deploy. Copy the URL ending in <code>/exec</code> into this line of <code>fireChat.html</code> and commit it (current value):</p>
+<pre class="cb" data-l="fireChat.html, line 331"><code>const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbxRUrMXkkItW7qthjyVvWFx8-bPk50b__ah6PFLUed5Kr9sYLa94sHOjUBkKC7HyrM2EA/exec';</code></pre></li>
+          <li><h4>Check the setup</h4><p>Run this function. Every line in the Execution log must say OK.</p>
+<pre class="cb" data-l="Function"><code>checkSetup</code></pre>
+            <p>To test a notification to the admins (after they have turned notifications on in the app), run:</p>
+<pre class="cb" data-l="Function"><code>testPushToAdmins</code></pre></li>
+        </ol>
+
+        <div class="grp">D. Fire alert bot (separate project)</div>
+        <ol class="steps" style="--start:10">
+          <li><h4>Create the bot project</h4><p><a href="https://script.google.com">script.google.com</a> &gt; <span class="path">New project</span>, paste all of <code>landfill-fire-line-alert.gs</code> &gt; save.</p></li>
+          <li><h4>Add the bot's script properties</h4>
+<pre class="cb" data-l="Property: the /exec URL from step 9"><code>CHAT_URL</code></pre>
+<pre class="cb" data-l="Property: the BOT_SECRET value from the fireChat project's script properties"><code>CHAT_BOT_SECRET</code></pre>
+<pre class="cb" data-l="Property: alert only for EPO 11"><code>ALERT_EPOS</code></pre>
+<pre class="cb" data-l="Value of ALERT_EPOS"><code>11</code></pre>
+            <p>For the chat room only, leave out <code>LINE_CHANNEL_ACCESS_TOKEN</code>.</p></li>
+          <li><h4>Test and schedule</h4><p>Run in this order: <code>checkSetup</code> must say "OK ห้องแชท" (chat room OK) &gt; <code>sendTestMessage</code> posts a test message into the room without notifying anyone &gt; <code>installTriggers</code>, once, so it checks every 10 minutes on its own.</p>
+<pre class="cb" data-l="Function 1"><code>checkSetup</code></pre>
+<pre class="cb" data-l="Function 2"><code>sendTestMessage</code></pre>
+<pre class="cb" data-l="Function 3"><code>installTriggers</code></pre></li>
+          <li><h4>Open it to local organizations</h4><p>Main admins sign in first (an email in ADMIN_EMAILS becomes an admin as soon as the form is filled in). Then send the link to the organizations to register, and approve them in the app under the people icon.</p>
+<pre class="cb" data-l="Chat room link"><code>https://thesiamtimes.com/fireChat.html</code></pre>
+            <p>On an iPhone, open it in Safari &gt; Share &gt; <b>Add to Home Screen</b> and open it from that icon, or notifications will not arrive (iOS 16.4 or later). If the home-screen app cannot sign in with Google, use "ใช้รหัสจากเครื่องอื่น" (use a code from another device).</p></li>
+        </ol>
+      </section>
+
+      <section id="props">
+        <h2 class="sec"><span>4.</span> All script properties</h2>
+        <p class="sum">Names must match exactly. Never edit the ones the script creates.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Name</th><th>Project</th><th>Comes from</th><th>Secret</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Name"><code>ADMIN_EMAILS</code></td><td data-l="Project">fireChat</td><td data-l="From">Typed in (step 2); run clearCache after editing</td><td data-l="Secret">No</td></tr>
+              <tr><td data-l="Name"><code>SHEET_ID</code> <code>DRIVE_FOLDER_ID</code></td><td data-l="Project">fireChat</td><td data-l="From">Created by setup</td><td data-l="Secret">No</td></tr>
+              <tr><td data-l="Name"><code>SESSION_SECRET</code></td><td data-l="Project">fireChat</td><td data-l="From">Created by setup (changing it signs everyone out)</td><td data-l="Secret">Yes</td></tr>
+              <tr><td data-l="Name"><code>BOT_SECRET</code></td><td data-l="Project">fireChat</td><td data-l="From">Created by setup</td><td data-l="Secret">Yes</td></tr>
+              <tr><td data-l="Name"><code>FIREBASE_CONFIG</code></td><td data-l="Project">fireChat</td><td data-l="From">Step 5</td><td data-l="Secret">No (the page receives it anyway)</td></tr>
+              <tr><td data-l="Name"><code>FIREBASE_VAPID_KEY</code></td><td data-l="Project">fireChat</td><td data-l="From">Step 6</td><td data-l="Secret">No</td></tr>
+              <tr><td data-l="Name"><code>FIREBASE_SERVICE_ACCOUNT</code></td><td data-l="Project">fireChat</td><td data-l="From">Step 7</td><td data-l="Secret">Yes</td></tr>
+              <tr><td data-l="Name"><code>GOOGLE_CLIENT_ID</code></td><td data-l="Project">fireChat</td><td data-l="From">Step 8</td><td data-l="Secret">No</td></tr>
+              <tr><td data-l="Name"><code>CHAT_REV</code></td><td data-l="Project">fireChat</td><td data-l="From">Set by the script on clearCache or when a user is deleted</td><td data-l="Secret">No</td></tr>
+              <tr><td data-l="Name"><code>CHAT_URL</code></td><td data-l="Project">Bot</td><td data-l="From">The /exec URL from step 9</td><td data-l="Secret">No</td></tr>
+              <tr><td data-l="Name"><code>CHAT_BOT_SECRET</code></td><td data-l="Project">Bot</td><td data-l="From">Same value as BOT_SECRET</td><td data-l="Secret">Yes</td></tr>
+              <tr><td data-l="Name"><code>ALERT_EPOS</code></td><td data-l="Project">Bot</td><td data-l="From">11</td><td data-l="Secret">No</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="update">
+        <h2 class="sec"><span>5.</span> Updating and further work</h2>
+        <p class="sum">The web page updates itself when a change is merged into main. Apps Script must be pasted and deployed as a new version by hand every time.</p>
+        <h3>5.1 Update the Apps Script server</h3>
+        <ol>
+          <li>Press "Copy whole file" for <code>fire-chat-backend.gs</code> in <a href="#code">13. Source code</a>.</li>
+          <li>Open the fireChat project, click in the code, press Ctrl+A then Ctrl+V (⌘A ⌘V on a Mac) &gt; save 💾.</li>
+          <li><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span>. The /exec URL stays the same, so the page needs no change.</li>
+          <li>Run <code>clearCache</code> once.</li>
+        </ol>
+        <div class="note">Skip step 3 and the site keeps running the old code; new buttons answer "ไม่รู้จักคำสั่ง" (unknown command). For the bot, pasting and saving is enough: its trigger uses the new code at once.</div>
+<pre class="cb" data-l="Function"><code>clearCache</code></pre>
+        <h3>5.2 Update the web page</h3>
+        <p>Edit the files in the repository, open a pull request and merge it into <code>main</code>. GitHub Pages publishes it in one to two minutes; closing and reopening the app loads the new version.</p>
+        <h3>5.3 Development with git</h3>
+        <ol>
+          <li>Start from the latest main:
+<pre class="cb" data-l="bash"><code>git fetch origin main
+git checkout -B fireChat-update origin/main</code></pre></li>
+          <li>Change the code, add tests to <code>test/fire-chat-backend.test.js</code> and run all tests (every one must pass):
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre></li>
+          <li>Commit and push:
+<pre class="cb" data-l="bash"><code>git add -A
+git commit -m "fireChat: describe the change"
+git push -u origin fireChat-update</code></pre></li>
+          <li>Open the pull request and merge it, on github.com or with the GitHub REST API:
+<pre class="cb" data-l="bash"><code>gh api -X POST repos/Kietpawpan/TheSiamTimes/pulls \
+  -f title='fireChat: ...' -f head=fireChat-update -f base=main -f body='...'
+gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f merge_method=merge</code></pre></li>
+          <li>Check that GitHub Pages has published:
+<pre class="cb" data-l="bash"><code>gh api 'repos/Kietpawpan/TheSiamTimes/actions/runs?per_page=3' --jq '.workflow_runs[] | [.name, .status, .conclusion] | @tsv'</code></pre></li>
+          <li>If <code>fire-chat-backend.gs</code> changed, continue with 5.1.</li>
+        </ol>
+        <h3>5.4 Rules when changing the code</h3>
+        <ul>
+          <li>A message's number is its row number minus 1, and a new message takes <code>getLastRow()</code>. No code may delete or insert rows in the Messages sheet.</li>
+          <li>Every new request from the page must be listed in <code>PUBLIC_ACTIONS</code>, <code>SESSION_ACTIONS</code> or <code>MEMBER_ACTIONS</code>. Tasks for main admins call <code>requireMainAdmin_(me)</code>.</li>
+          <li>When old messages that devices already hold change (names, text), call <code>bumpChatRev_()</code> so every device reloads the room.</li>
+          <li>Write to the Sheet inside <code>withLock_</code>, but polling for new messages (<code>sync</code>) must never take the lock.</li>
+          <li>Every change comes with a test, and the new test should fail against the old code, to show it really catches the problem.</li>
+        </ul>
+      </section>
+
+      <section id="admin">
+        <h2 class="sec"><span>6.</span> Admins and permissions</h2>
+        <p class="sum">There are two kinds of admin. Main admins are the emails in ADMIN_EMAILS and can do everything. Admins appointed in the app help approve applicants.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Task</th><th class="c">Main admin</th><th class="c">App admin</th><th class="c">Member</th></tr></thead>
+            <tbody>
+              <tr><td>Approve applicants</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">–</td></tr>
+              <tr><td>Reject applicants</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>See emails and phone numbers</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">–</td></tr>
+              <tr><td>Appoint or remove app admins</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>Block / restore</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>Delete a user</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>See blocked members and those who left</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>Announce (notifies everyone)</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>Delete other people's messages</td><td class="c y">✓</td><td class="c n">–</td><td class="c n">–</td></tr>
+              <tr><td>Send, reply, delete own messages</td><td class="c y">✓</td><td class="c y">✓</td><td class="c y">✓</td></tr>
+              <tr><td>Leave the room for good</td><td class="c n">–</td><td class="c y">✓</td><td class="c y">✓</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>6.1 Add a main admin</h3>
+        <ol>
+          <li>Ask the staff member to register in the app as usual.</li>
+          <li>Apps Script &gt; <span class="path">Project Settings &gt; Script properties &gt; ADMIN_EMAILS</span>: add their email at the end, separated by a comma.</li>
+          <li>Run <code>clearCache</code>; they get main-admin rights at once (otherwise within 10 minutes).</li>
+        </ol>
+        <p>To remove a main admin, delete the email from ADMIN_EMAILS and run clearCache. If they are still an app admin, a main admin then presses "ยกเลิกผู้ดูแล" (remove admin). Main admins cannot be blocked, demoted or deleted from the app; only ADMIN_EMAILS changes them.</p>
+        <h3>6.2 Tasks in the app (people icon)</h3>
+        <ol>
+          <li><b>Approve applicants:</b> the waiting tab &gt; "อนุมัติ" (approve) or "ไม่อนุมัติ" (reject; main admins only). The app warns when the same organization applies twice, and every admin is notified of new applicants.</li>
+          <li><b>Appoint app admins:</b> member list &gt; "ตั้งเป็นผู้ดูแล" (make admin) or "ยกเลิกผู้ดูแล" (remove admin).</li>
+          <li><b>Block ("ระงับ"):</b> stops access and notifications on every device at once. Restore ("คืนสิทธิ์") from the blocked list.</li>
+          <li><b>Delete a message:</b> tap the message &gt; delete. Everyone can delete their own; only main admins can delete others'.</li>
+          <li><b>Delete a user ("ลบผู้ใช้"):</b> removes their member and device rows, takes their devices off notifications, and renames them to "ผู้ใช้ที่ถูกลบ" (deleted user) in old messages. Tick "ซ่อนข้อความทั้งหมดที่เขาเคยส่งด้วย" to hide everything they sent. They can apply again like anyone new; to keep them out, block instead.</li>
+          <li><b>Announce:</b> an announcement notifies everyone (main admins only).</li>
+        </ol>
+        <p>Members can leave on their own under <span class="path">⚙️ Settings &gt; ออกจากห้องถาวร</span> (leave the room for good). Main admins do not see this button.</p>
+        <h3>6.3 Member status</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>status</th><th>Meaning</th><th>Notifications</th></tr></thead>
+            <tbody>
+              <tr><td data-l="status"><code>pending</code></td><td data-l="Meaning">Applied, waiting for approval</td><td data-l="Notified">Only when approved</td></tr>
+              <tr><td data-l="status"><code>active</code></td><td data-l="Meaning">Can use the room</td><td data-l="Notified">As set in Settings</td></tr>
+              <tr><td data-l="status"><code>rejected</code></td><td data-l="Meaning">Not approved; may apply again</td><td data-l="Notified">None</td></tr>
+              <tr><td data-l="status"><code>blocked</code></td><td data-l="Meaning">Blocked; cannot apply again</td><td data-l="Notified">None</td></tr>
+              <tr><td data-l="status"><code>left</code></td><td data-l="Meaning">Left the room; must apply and be approved again</td><td data-l="Notified">None</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>role has two values: <code>member</code> and <code>admin</code>. An admin whose email is in ADMIN_EMAILS is a main admin.</p>
+      </section>
+
+      <section id="sheet">
+        <h2 class="sec"><span>7.</span> The back-end Sheet</h2>
+        <p class="sum">The Google Sheet that setup creates has three sheets, in the office account's Drive. After any edit by hand, run clearCache.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Sheet</th><th>Columns (from A)</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Sheet"><b>สมาชิก</b> (Members)</td><td data-l="Columns"><code>email</code> <code>name</code> <code>position</code> <code>org</code> <code>orgKey</code> <code>province</code> <code>phone</code> <code>role</code> <code>status</code> <code>notifyAll</code> <code>createdAt</code> <code>updatedAt</code> <code>lastSeen</code></td></tr>
+              <tr><td data-l="Sheet"><b>ข้อความ</b> (Messages)</td><td data-l="Columns"><code>id</code> <code>ts</code> <code>time</code> <code>type</code> <code>email</code> <code>name</code> <code>org</code> <code>text</code> <code>image</code> <code>replyTo</code> <code>meta</code> <code>deleted</code></td></tr>
+              <tr><td data-l="Sheet"><b>อุปกรณ์</b> (Devices)</td><td data-l="Columns"><code>token</code> <code>email</code> <code>platform</code> <code>topics</code> <code>createdAt</code> <code>updatedAt</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Message <code>type</code> is <code>text</code>, <code>image</code>, <code>announce</code> or <code>alert</code> (the bot). <code>image</code> holds the Drive file ID. <code>meta</code> holds the quoted message of a reply and the bot's list of sites. <code>orgKey</code> is always recalculated from org and is used to match an organization with the landfills it runs.</p>
+        <div class="dodont">
+          <div class="do"><h4>Safe to do</h4><ul>
+            <li>Edit a name, organization, status or role in the Members sheet, then run clearCache.</li>
+            <li>Hide a message: put TRUE in its deleted column, then run clearCache.</li>
+            <li>Really remove content: clear only the text and image cells of that row, set deleted to TRUE, delete the photo with that ID from the photo folder, then run clearCache.</li>
+          </ul></div>
+          <div class="dont"><h4>Never do</h4><ul>
+            <li>Delete, insert, sort or clear whole rows in the Messages sheet. Message numbers shift, and new messages can reuse a number that devices have already seen, so they never appear there.</li>
+            <li>Delete rows from the Members or Devices sheets by hand. Their devices keep getting Firebase notifications. Use the "ลบผู้ใช้" (delete user) button instead.</li>
+          </ul></div>
+        </div>
+        <h3>Recover rows you deleted</h3>
+        <ol>
+          <li><span class="path">File &gt; Version history &gt; See version history</span> and open a version from before the deletion.</li>
+          <li>Copy the missing rows and paste them back in place in the current sheet. Do not press Restore this version: messages that arrived after it would be lost.</li>
+          <li>Run clearCache. To remove that person, then use "ลบผู้ใช้" (delete user) in the app.</li>
+        </ol>
+      </section>
+
+      <section id="notify">
+        <h2 class="sec"><span>8.</span> Notifications</h2>
+        <p class="sum">More than 800 members should not be disturbed by every message, so most people are notified only of what they need to act on.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Event</th><th>Who is notified</th><th>Channel</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Event">The bot finds a hotspot near a landfill</td><td data-l="Who">Everyone, plus a direct alert to the organization that runs the site</td><td data-l="Channel">Topic <code>alerts</code> + per device</td></tr>
+              <tr><td data-l="Event">A main admin's announcement</td><td data-l="Who">Everyone</td><td data-l="Channel">Topic <code>alerts</code></td></tr>
+              <tr><td data-l="Event">Someone replies to your message</td><td data-l="Who">The author of that message</td><td data-l="Channel">Per device</td></tr>
+              <tr><td data-l="Event">Any other message</td><td data-l="Who">Those who turned on "แจ้งเตือนทุกข้อความในห้อง" (notify every message) in ⚙️ Settings</td><td data-l="Channel">Topic <code>chat</code></td></tr>
+              <tr><td data-l="Event">A new applicant</td><td data-l="Who">Every admin</td><td data-l="Channel">Per device</td></tr>
+              <tr><td data-l="Event">An application is approved</td><td data-l="Who">That applicant</td><td data-l="Channel">Per device</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>Android and computers: notifications appear in the corner of the screen or the notification shade even with the tab closed. Fire alerts stay on screen until tapped.</li>
+          <li>iPhone: only the app added to the Home Screen (iOS 16.4 or later), after notifications are turned on in the app.</li>
+          <li>No one is notified of their own messages, and blocked, rejected, departed or deleted members get nothing.</li>
+          <li>Test your own device: <span class="path">⚙️ Settings &gt; ส่งการแจ้งเตือนทดสอบ</span> (send a test notification). Test the admins: run <code>testPushToAdmins</code>.</li>
+          <li>Devices with expired tokens are removed from the Devices sheet automatically. Each person can have up to five devices.</li>
+        </ul>
+      </section>
+
+      <section id="privacy">
+        <h2 class="sec"><span>9.</span> Privacy</h2>
+        <p class="sum">Only what fire coordination needs is kept. The full policy is at <a href="fireChat-privacy.html">fireChat-privacy.html</a>.</p>
+        <ul>
+          <li>Kept: name, email, position, organization, province, phone, messages, photos, and the token of each device with notifications on.</li>
+          <li>Members see each other's names and organizations. Emails and phone numbers are visible only to admins (both kinds).</li>
+          <li>Photos are stored in the office's Drive and shared as "anyone with the link" so the app can show them. The links cannot be guessed but can be forwarded.</li>
+          <li>Leaving the room keeps the data, and old messages remain as a record of coordination. To have it removed, a main admin uses "ลบผู้ใช้" (delete user).</li>
+          <li>Secrets (SESSION_SECRET, BOT_SECRET, FIREBASE_SERVICE_ACCOUNT) live only in script properties, never in the repository.</li>
+        </ul>
+      </section>
+
+      <section id="capacity">
+        <h2 class="sec"><span>10.</span> Capacity and speed</h2>
+        <p class="sum">Members and notification recipients are unlimited. The ceiling is how many people keep the app open at the same moment, estimated at 150–300 (not yet load-tested).</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Setting</th><th>Value</th><th>Effect</th></tr></thead>
+            <tbody>
+              <tr><td>Concurrent Apps Script requests</td><td class="nw">About 30</td><td>Beyond this the app polls less often by itself; new messages slow to tens of seconds but are never lost</td></tr>
+              <tr><td>Polling for new messages</td><td class="nw">5 / 15 / 30 s</td><td>People talking / quiet / left open over 20 minutes; backs off to 60 s when the server is slow</td></tr>
+              <tr><td><code>TAIL_SIZE</code></td><td>120</td><td>Latest messages kept in the cache, answered without opening the Sheet</td></tr>
+              <tr><td><code>PAGE_SIZE</code></td><td>50</td><td>The app opens with the latest 50 and loads 50 more when you scroll up, so a long chat never gets slower</td></tr>
+              <tr><td><code>MAX_IMAGE_BYTES</code></td><td class="nw">5 MB</td><td>Largest photo</td></tr>
+              <tr><td><code>MAX_SENDS_PER_MINUTE</code></td><td>20</td><td>Messages per person per minute</td></tr>
+              <tr><td><code>SESSION_DAYS</code></td><td>120</td><td>One sign-in lasts four months</td></tr>
+              <tr><td><code>MEMBER_CACHE_SEC</code></td><td>600</td><td>Edits to the Members sheet apply within 10 minutes, or at once after clearCache</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tests">
+        <h2 class="sec"><span>11.</span> Testing</h2>
+        <p class="sum">The tests run in Node.js with SpreadsheetApp, CacheService, UrlFetchApp and the other Apps Script services simulated, so no real data is touched.</p>
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre>
+        <p>Latest run: 41 tests, all passing (25 for fireChat; the other 16 belong to other parts of the site). The fireChat tests cover:</p>
+        <ol>
+          <li>setup creates the sheets, folder and secrets, checkSetup passes, and a firebaseConfig block pasted whole is accepted.</li>
+          <li>Sign-in checks the token's audience, nonce and age; tampered or expired sessions are refused.</li>
+          <li>Applicants wait for approval, admins see contact details and members do not, the two admin levels, and a warning when the same organization applies twice.</li>
+          <li>Send, poll, reply and delete without exposing emails; deleting also clears quotes in replies; only admins announce.</li>
+          <li>Devices join and leave notification topics by settings and status, dead tokens are pruned, and blocking in the Sheet stops notifications.</li>
+          <li>Leaving for good, deleting a user (and hiding their messages), and clearCache making every device reload.</li>
+          <li>The bot notifies everyone and tags the operating organization, matches full and short organization names, posts a new hotspot only once, and reports a wrong secret without marking hotspots as sent.</li>
+          <li>Photos are stored in Drive and shared by link, device pairing by code, message history and a cache under 100 KB, lock-free polling, and a per-person send limit.</li>
+        </ol>
+        <p>During development the real page was also driven with Playwright, simulating admins and several members, to check the screens. That script is not kept in the repository.</p>
+      </section>
+
+      <section id="trouble">
+        <h2 class="sec"><span>12.</span> Troubleshooting</h2>
+        <p class="sum">Problems met while building and installing it, and their fixes.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Symptom"><b>A new button says "ไม่รู้จักคำสั่ง" (unknown command)</b></td><td data-l="Cause">Apps Script is still on the old version</td><td data-l="Fix">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</td></tr>
+              <tr><td data-l="Symptom"><b>An edit in the Sheet does not show in the app</b></td><td data-l="Cause">The data is still cached (members 10 minutes, messages longer)</td><td data-l="Fix">Run <code>clearCache</code>; every device reloads by itself</td></tr>
+              <tr><td data-l="Symptom"><b>Google sign-in shows redirect_uri_mismatch or an origin error</b></td><td data-l="Cause">The OAuth client lacks an origin or redirect URI (for example the www form)</td><td data-l="Fix">Add all four values from step 8, wait about five minutes and try again</td></tr>
+              <tr><td data-l="Symptom"><b>The iPhone home-screen app cannot sign in with Google</b></td><td data-l="Cause">iOS keeps home-screen apps separate from Safari</td><td data-l="Fix">On the new device press "ใช้รหัสจากเครื่องอื่น" (use a code from another device) and enter the 6-digit code under ⚙️ Settings &gt; เชื่อมเครื่องอื่น (link another device) on a signed-in device</td></tr>
+              <tr><td data-l="Symptom"><b>No notifications on an iPhone</b></td><td data-l="Cause">Opened in Safari instead of from the Home Screen, or iOS older than 16.4</td><td data-l="Fix">Add to Home Screen, open from the icon, turn notifications on, and check the iPhone's Settings &gt; Notifications</td></tr>
+              <tr><td data-l="Symptom"><b>No notifications on Android or a computer</b></td><td data-l="Cause">Notifications not allowed, or Firebase not fully set up</td><td data-l="Fix">Allow them in the browser, press "ส่งการแจ้งเตือนทดสอบ" (send a test notification) and run <code>checkSetup</code></td></tr>
+              <tr><td data-l="Symptom"><b>checkSetup fails on Firebase</b></td><td data-l="Cause">The JSON was pasted incompletely, or FCM API (V1) is not enabled</td><td data-l="Fix">Paste the whole service account file again and enable the API on the Cloud Messaging page</td></tr>
+              <tr><td data-l="Symptom"><b>The bot does not post into the room</b></td><td data-l="Cause">Wrong CHAT_URL or CHAT_BOT_SECRET, or no schedule</td><td data-l="Fix">Run <code>checkSetup</code> in the bot project; it must say "OK ห้องแชท". Then run <code>installTriggers</code> and check the Executions page</td></tr>
+              <tr><td data-l="Symptom"><b>A member blocked in the Sheet still gets notifications</b></td><td data-l="Cause">status was edited in the Sheet without running clearCache</td><td data-l="Fix">Run <code>clearCache</code> (takes their devices off the topics), or use the "ระงับ" (block) button in the app</td></tr>
+              <tr><td data-l="Symptom"><b>Member or device rows were deleted in the Sheet</b></td><td data-l="Cause">Their devices still get notifications and their name stays in old messages</td><td data-l="Fix">Recover the rows from Version history (section 7), then use "ลบผู้ใช้" (delete user)</td></tr>
+              <tr><td data-l="Symptom"><b>Some admins cannot be blocked or deleted</b></td><td data-l="Cause">They are main admins in ADMIN_EMAILS</td><td data-l="Fix">By design: edit ADMIN_EMAILS, then run <code>clearCache</code></td></tr>
+              <tr><td data-l="Symptom"><b>New messages take tens of seconds to appear</b></td><td data-l="Cause">Many people have the app open; it polls less often by itself</td><td data-l="Fix">Normal: no message is lost, and notifications still arrive as usual</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="code">
+        <h2 class="sec"><span>13.</span> Source code</h2>
+        <p class="sum">Loaded from this site, so it is always the published version. Press "Copy whole file" and paste it over the old code where shown.</p>
+        <div class="files">
+          <div class="file" data-src="apps-script/fire-chat-backend.gs"><h4>fire-chat-backend.gs</h4><p>The server. Paste into the fireChat Apps Script project, deploy a new version and run clearCache.</p></div>
+          <div class="file" data-src="apps-script/landfill-fire-line-alert.gs"><h4>landfill-fire-line-alert.gs</h4><p>The fire alert bot. Paste into the bot project and save.</p></div>
+          <div class="file" data-src="fireChat.html"><h4>fireChat.html</h4><p>The chat page, at the root of the repository. Change it through a pull request.</p></div>
+          <div class="file" data-src="fireChat-sw.js"><h4>fireChat-sw.js</h4><p>The service worker, at the root of the repository next to fireChat.html.</p></div>
+        </div>
+      </section>
+
+      <p class="sum">This handbook describes fireChat as of December 4, 2026 (commit 7525a07, PR #119). When the code changes, update the handbook with it.</p>
+    </main>
+  </div>
+</div>
+
+<footer class="band foot">
+  <div class="wrap">
+    <span>&copy; 2026 The Siam Times</span>
+    <span><a href="index.html">Front page</a> &nbsp;·&nbsp; <a href="fireChat.html">Open fireChat</a> &nbsp;·&nbsp; <a href="fireChat-privacy.html">fireChat privacy policy</a></span>
+  </div>
+</footer>
+
+<a class="fab" href="#toc">Contents</a>
+
+<script src="fireChatHandbook.js"></script>
+</body>
+</html>
