@@ -57,8 +57,12 @@
  *   - ข้อความที่มีคนตอบกลับเรา
  *   - ทุกข้อความในห้อง: เฉพาะคนที่เปิด "แจ้งเตือนทุกข้อความ" ในหน้าตั้งค่า
  *
- * ขีดจำกัด: Apps Script รับคำขอพร้อมกันได้ราว 30 รายการ หน้าเว็บถามข้อความใหม่ทุก 5–15 วินาทีขณะเปิดอยู่
- *   จึงรองรับคนเปิดแอปพร้อมกันได้ราว 50–100 คน (ปิดแอปแล้วยังได้รับการแจ้งเตือนตามปกติ)
+ * ขีดจำกัด: สมาชิกและผู้รับการแจ้งเตือนไม่จำกัด ที่มีเพดานคือคนที่เปิดแอปค้างไว้พร้อมกัน
+ *   Apps Script รับคำขอพร้อมกันได้ราว 30 รายการ หน้าเว็บที่เปิดอยู่ถามข้อความใหม่ทุก 5 วินาทีเมื่อมีคนคุยกัน
+ *   15 วินาทีเมื่อเงียบ 30 วินาทีเมื่อเปิดทิ้งไว้เกิน 20 นาที และถามห่างขึ้นเอง (ถึง 1 นาที) เมื่อเซิร์ฟเวอร์ตอบช้าหรือไม่ว่าง
+ *   การถามข้อความใหม่ไม่ล็อกระบบ และส่วนใหญ่ตอบจาก cache โดยไม่เปิดชีต
+ *   ประมาณการ (ยังไม่ได้ทดสอบโหลดจริง): เปิดพร้อมกันราว 150–300 คน ข้อความใหม่ขึ้นภายในไม่กี่วินาที
+ *   มากกว่านั้นแอปถามห่างขึ้นเอง ข้อความใหม่ช้าลงเป็นหลักสิบวินาทีแต่ไม่หาย ปิดแอปแล้วยังได้รับการแจ้งเตือนตามปกติ
  */
 
 // ============================================================
@@ -509,17 +513,23 @@ function saveMember_(m) {
 }
 
 // บันทึกเวลาใช้งานล่าสุด (ไม่ถี่กว่า SEEN_EVERY_SEC ต่อคน)
+// เขียนช่องเดียวในแถวของสมาชิกโดยไม่ล็อกระบบ คนที่กำลังส่งข้อความจึงไม่ต้องรอ
+// ถ้าชนกับการบันทึกทั้งแถวพร้อมกัน เวลาใช้งานล่าสุดคลาดไปไม่เกิน 15 นาที ไม่กระทบอย่างอื่น
 function touchMember_(m, force) {
   var key = 'seen:' + m.email;
   if (!force && cache_().get(key)) return;
   cache_().put(key, '1', SEEN_EVERY_SEC);
   try {
-    withLock_(function () {
+    var sh = sheet_('members');
+    var row = m._row;
+    if (!row || normEmail_(sh.getRange(row, 1).getValue()) !== m.email) {
+      // แถวเลื่อน (มีคนแทรกหรือลบแถวในชีต) หาแถวใหม่ แล้วล้าง cache ให้ครั้งหน้าจำแถวที่ถูก
       var x = findMember_(m.email);
       if (!x) return;
-      x.lastSeen = Date.now();
-      saveMember_(x);
-    });
+      row = x._row;
+      cache_().remove('m:' + m.email);
+    }
+    sh.getRange(row, COLS.members.indexOf('lastSeen') + 1).setValue(new Date());
   } catch (err) {
     console.warn('บันทึกเวลาใช้งานไม่สำเร็จ: ' + err);
   }
@@ -558,8 +568,16 @@ function memberOut_(m, full) {
 // 4. ข้อความ
 // ============================================================
 function apiSync_(req, me) {
-  var t = loadTail_();
+  touchMember_(me, false);
   var after = Math.max(0, Math.floor(Number(req.after) || 0));
+  // ทางลัดของคำขอส่วนใหญ่ (ไม่มีข้อความใหม่): อ่านแค่เลขข้อความล่าสุด ไม่ต้องโหลดข้อความทั้งก้อน
+  var quick = tailMeta_();
+  if (quick && after && after === quick.last) {
+    var o = { last: quick.last, messages: [], deleted: quick.deleted };
+    if (me.role === 'admin') o.pending = pendingCount_();
+    return o;
+  }
+  var t = loadTail_();
   var out = { last: t.meta.last };
   if (!after || after > t.meta.last || t.meta.last - after > MAX_CATCHUP) {
     out.reset = true;
@@ -573,9 +591,8 @@ function apiSync_(req, me) {
   } else {
     out.messages = readMessages_(after + 1, t.meta.last);
   }
-  out.deleted = t.list.filter(function (m) { return m.deleted; }).map(function (m) { return m.id; });
+  out.deleted = deletedIds_(t.list);
   if (me.role === 'admin') out.pending = pendingCount_();
-  touchMember_(me, false);
   return out;
 }
 
@@ -721,12 +738,29 @@ function loadTail_() {
   return { list: list, meta: meta };
 }
 
+// เลขข้อความล่าสุดและข้อความที่ถูกลบ (ค่าเล็ก อ่านได้เร็ว) ค่าจากโค้ดรุ่นก่อนที่ไม่มี deleted ถือว่าไม่มี
+function tailMeta_() {
+  var raw = cache_().get('tailMeta');
+  if (!raw) return null;
+  try {
+    var meta = JSON.parse(raw);
+    return Array.isArray(meta.deleted) ? meta : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function deletedIds_(list) {
+  return list.filter(function (m) { return m.deleted; }).map(function (m) { return m.id; });
+}
+
 function saveTail_(list, meta) {
   var s = JSON.stringify(list);
   while (utf8Bytes_(s) > CACHE_MAX_BYTES && list.length > 1) {
     list = list.slice(Math.ceil(list.length / 4));
     s = JSON.stringify(list);
   }
+  meta.deleted = deletedIds_(list);
   try {
     cache_().putAll({ tail: s, tailMeta: JSON.stringify(meta) }, CACHE_SEC);
   } catch (err) {

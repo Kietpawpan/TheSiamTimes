@@ -352,6 +352,50 @@ test("history pages back and the recent-message cache stays under the 100 KB lim
   assert.equal(t.ok("sync", { session: user, after: 258 }).messages.length, 2);
 });
 
+test("polling never takes the script lock and answers 'nothing new' from the small cache entry", () => {
+  const { t, admin, user } = withMembers();
+  const members = t.sheet("สมาชิก");
+  const SEEN = 12; // คอลัมน์ lastSeen (นับจาก 0)
+  const userRow = () => members.data.findIndex((r) => r && r[0] === USER.email);
+  let locks = 0;
+  const getLock = t.env.LockService.getScriptLock;
+  t.env.LockService.getScriptLock = () => { locks++; return getLock(); };
+
+  const id = t.ok("send", { session: admin, text: "ทดสอบ" }).message.id;
+  locks = 0;
+  t.cache.delete("seen:" + USER.email);
+  members.data[userRow()][SEEN] = new Date(0);
+  const first = t.ok("sync", { session: user });
+  assert.equal(first.last, id);
+  assert.ok(members.data[userRow()][SEEN].getTime() > Date.now() - 60000, "lastSeen written");
+  assert.equal(t.ok("sync", { session: user, after: id }).messages.length, 0);
+  assert.equal(locks, 0, "sync and lastSeen must not wait for senders");
+
+  // ไม่มีข้อความใหม่: ตอบจาก tailMeta อย่างเดียว ยังบอกข้อความที่ถูกลบ
+  t.ok("remove", { session: admin, id });
+  t.cache.delete("tail");
+  assert.deepEqual(t.ok("sync", { session: user, after: id }), { ok: true, last: id, messages: [], deleted: [id] });
+  assert.equal(t.cache.has("tail"), false, "fast path does not rebuild the message cache");
+  // tailMeta รุ่นเก่า (ไม่มี deleted) ใช้ทางปกติแทน
+  t.cache.set("tailMeta", JSON.stringify({ last: id }));
+  assert.deepEqual(t.ok("sync", { session: user, after: id }).deleted, [id]);
+  assert.deepEqual(JSON.parse(t.cache.get("tailMeta")).deleted, [id]);
+
+  // มีคนลบแถวในชีตเอง แถวของสมาชิกเลื่อน: หาแถวใหม่ ไม่เขียนทับแถวว่างหรือของคนอื่น
+  members.deleteRow(2);
+  const row = userRow();
+  members.data[row][SEEN] = new Date(0);
+  t.cache.delete("seen:" + USER.email);
+  locks = 0;
+  t.ok("sync", { session: user, after: id });
+  assert.ok(members.data[row][SEEN].getTime() > 0, "lastSeen written to the moved row");
+  assert.equal(members.getLastRow(), row + 1, "no stray row written at the old position");
+  assert.equal(locks, 0);
+  t.cache.delete("seen:" + USER.email);
+  t.ok("sync", { session: user, after: id });
+  assert.equal(members.getLastRow(), row + 1);
+});
+
 test("sending is rate limited per person", () => {
   const { t, user } = withMembers();
   for (let i = 0; i < 20; i++) t.ok("send", { session: user, text: "ข้อความ " + i });

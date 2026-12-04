@@ -335,6 +335,10 @@ const FIRE_RADAR = 'fireRadar.html?epo=11&sat=all';
 const FIREBASE_VERSION = '10.14.1';
 const POLL_FAST = 5000;          // มีความเคลื่อนไหวใน 3 นาทีที่ผ่านมา
 const POLL_SLOW = 15000;
+const POLL_IDLE = 30000;         // เปิดทิ้งไว้: ไม่มีข้อความใหม่และไม่ได้แตะหน้าจอเกิน IDLE_AFTER
+const POLL_MAX = 60000;          // ห่างสุดเมื่อเซิร์ฟเวอร์ไม่ว่างหรือเน็ตหลุด
+const IDLE_AFTER = 20 * 60000;
+const SLOW_REPLY = 4000;         // เซิร์ฟเวอร์ตอบช้ากว่านี้ (เฉลี่ย) = มีคนเปิดพร้อมกันมาก ให้ถามห่างขึ้น
 const CACHE_MSGS = 150;           // ข้อความที่เก็บไว้ในเครื่องให้เปิดแอปแล้วเห็นทันที
 const PROVINCES = ['นครราชสีมา', 'ชัยภูมิ', 'บุรีรัมย์', 'สุรินทร์'];
 
@@ -353,7 +357,7 @@ const S = {
   profile: store.get('profile'),
   msgs: new Map(), nodes: new Map(), outbox: [],
   last: 0, oldest: 0, hasOlder: false,
-  timer: null, syncing: false, syncAgain: false, lastActivity: 0, newCount: 0,
+  timer: null, syncing: false, syncAgain: false, lastActivity: 0, lastInput: Date.now(), lag: 0, fails: 0, newCount: 0,
   reply: null, image: null, pending: 0,
   pushOn: false, pushErr: '', installPrompt: null,
   view: 'vLoading', panel: null, pairTimer: null
@@ -762,8 +766,13 @@ async function sync() {
   if (!S.session || S.view !== 'vChat') return;
   if (S.syncing) { S.syncAgain = true; return; }
   S.syncing = true;
+  const t0 = Date.now();
   try {
     const r = await api('sync', { after: S.last });
+    const ms = Date.now() - t0;
+    // ค่าเฉลี่ยเวลาตอบ (เริ่มที่ 1 วินาที) ช้าครั้งเดียว เช่น เซิร์ฟเวอร์เพิ่งตื่น ยังไม่ถือว่าไม่ว่าง
+    S.lag = Math.round((S.lag || 1000) * 0.7 + ms * 0.3);
+    S.fails = 0;
     setOffline(false);
     if (r.reset) {
       S.msgs.clear();
@@ -790,6 +799,7 @@ async function sync() {
     }
   } catch (e) {
     if (e.code === 'network') setOffline(true);
+    if (['network', 'busy', 'server'].includes(e.code)) S.fails++;
   } finally {
     S.syncing = false;
     if (S.syncAgain) { S.syncAgain = false; sync(); }
@@ -799,8 +809,25 @@ async function sync() {
 function schedule() {
   clearTimeout(S.timer);
   if (document.hidden || S.view !== 'vChat') return;
-  const wait = Date.now() - S.lastActivity < 180000 ? POLL_FAST : POLL_SLOW;
-  S.timer = setTimeout(async () => { await sync(); schedule(); }, S.offline ? 20000 : wait);
+  S.timer = setTimeout(async () => { await sync(); schedule(); }, pollDelay());
+}
+
+// ระยะห่างการถามข้อความใหม่ ถามห่างขึ้นเองเมื่อเซิร์ฟเวอร์ไม่ว่างหรือเปิดทิ้งไว้ เพื่อเหลือที่ให้คนที่กำลังคุยกัน
+function pollDelay() {
+  const now = Date.now();
+  let wait;
+  if (S.fails) wait = Math.min(POLL_MAX, POLL_SLOW * Math.pow(2, S.fails - 1));  // 15 > 30 > 60 วินาที
+  else if (now - Math.max(S.lastActivity, S.lastInput) > IDLE_AFTER) wait = POLL_IDLE;
+  else wait = now - S.lastActivity < 180000 ? POLL_FAST : POLL_SLOW;
+  if (S.lag > SLOW_REPLY) wait = Math.max(wait, Math.min(POLL_MAX, S.lag * 5));
+  return Math.round(wait * (0.85 + Math.random() * 0.3));  // กระจายเวลา ไม่ให้ทุกเครื่องถามพร้อมกัน
+}
+
+// ผู้ใช้กลับมาแตะหน้าจอหลังเปิดทิ้งไว้ ถามข้อความใหม่ทันทีแล้วกลับไปถามถี่ตามปกติ
+function markInput() {
+  const wasIdle = Date.now() - Math.max(S.lastActivity, S.lastInput) > IDLE_AFTER;
+  S.lastInput = Date.now();
+  if (wasIdle && S.view === 'vChat' && !document.hidden) sync().then(schedule);
 }
 
 function stopPolling() {
@@ -1539,8 +1566,10 @@ function bindUI() {
     if ($('#viewer').classList.contains('on')) $('#viewer').classList.remove('on');
     else if ($('#sheet').classList.contains('on')) closePanel();
   });
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => document.addEventListener(t, markInput, { passive: true }));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return stopPolling();
+    S.lastInput = Date.now();
     if (S.view === 'vChat') sync().then(schedule);
   });
   window.addEventListener('online', () => { if (S.view === 'vChat') sync().then(schedule); });
