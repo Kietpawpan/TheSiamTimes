@@ -306,6 +306,58 @@ test("devices subscribe to topics, follow preferences and status, and dead token
   assert.equal(t.sheet("อุปกรณ์").getLastRow() - 1, 4);
 });
 
+test("a member blocked by editing the sheet stops getting notifications", () => {
+  const { t, admin, user } = withMembers();
+  const members = t.sheet("สมาชิก");
+  const devices = t.sheet("อุปกรณ์");
+  const STATUS = 9; // คอลัมน์ status (นับจาก 1)
+  const userRow = () => members.data.findIndex((r) => r && r[0] === USER.email) + 1;
+  const tok = "fcm-token-user-" + "b".repeat(40);
+  t.ok("device", { session: user, token: tok });
+  const mine = t.ok("send", { session: user, text: "ขอความช่วยเหลือ" }).message;
+  const iidCalls = () => t.push.iid.length;
+
+  // ไม่มีอะไรเปลี่ยน: clearCache ไม่เรียก Firebase ซ้ำ
+  let n = iidCalls();
+  t.ctx.clearCache();
+  assert.equal(iidCalls(), n, "nothing to fix");
+
+  // ผู้ดูแลพิมพ์ blocked ในชีตเองแล้ว Run clearCache
+  members.getRange(userRow(), STATUS).setValue("blocked");
+  t.ctx.clearCache();
+  assert.ok(t.push.iid.slice(n).some((x) => x.op === "batchRemove" && x.to === "/topics/alerts" && x.tokens.includes(tok)));
+  assert.equal(devices.getRange(2, 4).getValue(), "", "device no longer subscribed");
+  assert.equal(t.call("sync", { session: user }).code, "blocked");
+  // แจ้งเตือนส่วนตัว (ตอบกลับคุณ) ไม่ส่งถึงผู้ถูกระงับ
+  const before = t.push.tokens.length;
+  t.ok("send", { session: admin, text: "รับทราบ", replyTo: mine.id });
+  assert.equal(t.push.tokens.length, before, "no reply push to a blocked member");
+  n = iidCalls();
+  t.ctx.clearCache();
+  assert.equal(iidCalls(), n, "running clearCache again changes nothing");
+
+  // คืนสิทธิ์ในชีต แล้ว Run clearCache: ได้รับแจ้งเตือนอีกครั้ง
+  members.getRange(userRow(), STATUS).setValue("active");
+  t.ctx.clearCache();
+  assert.equal(devices.getRange(2, 4).getValue(), "alerts");
+  t.ok("send", { session: admin, text: "ตอบอีกครั้ง", replyTo: mine.id });
+  assert.equal(t.push.tokens.at(-1).token, tok);
+
+  // ลืม Run clearCache: เมื่อ cache สมาชิกหมดอายุแล้วเขาเปิดแอป ก็หยุดแจ้งเตือนให้เอง
+  members.getRange(userRow(), STATUS).setValue("blocked");
+  t.cache.delete("m:" + USER.email);
+  assert.equal(t.ok("me", { session: user }).me.status, "blocked");
+  assert.equal(devices.getRange(2, 4).getValue(), "");
+
+  // ลบแถวสมาชิกทิ้งในชีต: เครื่องของเขาก็หยุดรับแจ้งเตือน
+  members.getRange(userRow(), STATUS).setValue("active");
+  t.ctx.clearCache();
+  assert.equal(devices.getRange(2, 4).getValue(), "alerts");
+  members.deleteRow(userRow());
+  t.ctx.clearCache();
+  assert.equal(devices.getRange(2, 4).getValue(), "");
+});
+
 test("the bot alert tags the operating อปท. and pushes to everyone", () => {
   const { t, user } = withMembers();
   const tok = "fcm-token-user-" + "z".repeat(40);

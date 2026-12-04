@@ -10,7 +10,9 @@
  *
  * ข้อมูลเก็บใน Google Sheet 3 ชีต: สมาชิก · ข้อความ · อุปกรณ์ (รูปภาพเก็บใน Google Drive)
  *   ชีต "สมาชิก" แก้ด้วยมือได้: status = pending | active | rejected | blocked, role = member | admin
- *   (แก้แล้ว Run clearCache ให้มีผลทันที ไม่อย่างนั้นมีผลภายใน 10 นาที)
+ *   (แก้แล้ว Run clearCache ให้มีผลทันที ไม่อย่างนั้นมีผลภายใน 10 นาที
+ *    ระงับสมาชิกด้วยปุ่ม "ระงับ" ในแอปจะดีที่สุด ถ้าแก้ status ในชีตเอง ต้อง Run clearCache
+ *    เพื่อหยุดการแจ้งเตือนที่เด้งถึงเครื่องของเขาด้วย)
  *   ชีต "ข้อความ" ห้ามลบแถว แทรกแถว หรือเรียงลำดับ (เลขข้อความ = เลขแถว - 1)
  *   ซ่อนข้อความ: ลบในแอป หรือใส่ TRUE ในคอลัมน์ deleted แล้ว Run clearCache
  *   (ลบเนื้อหาออกจริง: ล้างช่อง text และ image ของแถวนั้นด้วย ถ้ามีรูป ลบไฟล์ตามรหัสในช่อง image จากโฟลเดอร์รูป)
@@ -314,6 +316,8 @@ function apiPairCheck_(req) {
 function apiMe_(req, email) {
   var m = getMember_(email);
   if (m) touchMember_(m, false);
+  // ถูกระงับโดยแก้ชีตแล้วไม่ได้ Run clearCache: หยุดการแจ้งเตือนเมื่อเขาเปิดแอป
+  if (m && (m.status === 'blocked' || m.status === 'rejected')) safePush_(function () { syncTopics_(m.email); });
   return { email: email, me: meOut_(m), pending: m && m.role === 'admin' && m.status === 'active' ? pendingCount_() : undefined };
 }
 
@@ -992,9 +996,13 @@ function pushTopic_(topic, data) {
   return true;
 }
 
+// แจ้งเตือนส่วนตัว (ตอบกลับคุณ แท็ก อปท. ฯลฯ) ส่งถึงเฉพาะสมาชิกที่ใช้งานได้ ผู้ถูกระงับไม่ได้รับ
 function pushToEmails_(emails, data) {
   var want = {};
-  emails.forEach(function (e) { want[normEmail_(e)] = true; });
+  emails.forEach(function (e) {
+    var m = getMember_(normEmail_(e));
+    if (m && m.status === 'active') want[m.email] = true;
+  });
   var devices = readRows_('devices').filter(function (d) { return want[normEmail_(d.email)]; });
   return pushToDevices_(devices, data);
 }
@@ -1066,6 +1074,32 @@ function refreshMemberTopics_(m) {
     SpreadsheetApp.flush();
   });
   return topicsOf;
+}
+
+// ให้หัวข้อแจ้งเตือนของทุกอุปกรณ์ตรงกับสถานะในชีตสมาชิก (เช่น ผู้ดูแลแก้ status เป็น blocked ในชีตเอง
+// หรือลบแถวสมาชิกทิ้ง) แก้เฉพาะสมาชิกที่ไม่ตรง เรียกนอก withLock_ คืนจำนวนสมาชิกที่แก้
+function syncTopics_(onlyEmail) {
+  var members = {};
+  readRows_('members').map(fixMember_).forEach(function (m) { members[m.email] = m; });
+  var byEmail = {};
+  readRows_('devices').forEach(function (d) {
+    var e = normEmail_(d.email);
+    if (!onlyEmail || e === onlyEmail) (byEmail[e] = byEmail[e] || []).push(d);
+  });
+  var fixed = 0;
+  Object.keys(byEmail).forEach(function (e) {
+    var m = members[e] || { email: e, status: 'removed' };
+    var want = wantedTopics_(m).slice().sort().join(',');
+    var stale = byEmail[e].some(function (d) { return splitList_(d.topics).sort().join(',') !== want; });
+    if (!stale) return;
+    try {
+      refreshMemberTopics_(m);
+      fixed++;
+    } catch (err) {
+      console.error('ปรับการแจ้งเตือนของ ' + e + ' ไม่สำเร็จ: ' + err);
+    }
+  });
+  return fixed;
 }
 
 // ลงทะเบียนอุปกรณ์รับการแจ้งเตือน (หรือยกเลิกเมื่อออกจากระบบ: remove = true)
@@ -1298,11 +1332,13 @@ function testPushToAdmins() {
   })));
 }
 
-// Run หลังแก้ชีตด้วยมือ (เช่น ใส่ TRUE ในคอลัมน์ deleted) ให้มีผลทันที
-// และลบข้อความต้นฉบับที่ยกมาอ้างในข้อความที่ตอบกลับข้อความที่ถูกซ่อน
+// Run หลังแก้ชีตด้วยมือ (เช่น ใส่ TRUE ในคอลัมน์ deleted หรือแก้ status) ให้มีผลทันที
+// - ลบข้อความต้นฉบับที่ยกมาอ้างในข้อความที่ตอบกลับข้อความที่ถูกซ่อน
+// - ปรับการแจ้งเตือนให้ตรงกับ status (ผู้ถูกระงับในชีตหยุดได้รับแจ้งเตือน คืนสิทธิ์แล้วได้รับอีกครั้ง)
 function clearCache() {
   var keys = ['tail', 'tailMeta', 'pending', 'fcmAccess'];
   var scrubbed = 0;
+  var synced = 0;
   try {
     readRows_('members').forEach(function (m) { keys.push('m:' + normEmail_(m.email)); });
     var hidden = readRows_('messages').filter(function (m) { return isTrue_(m.deleted); })
@@ -1313,5 +1349,10 @@ function clearCache() {
   } finally {
     cache_().removeAll(keys);
   }
-  console.log('ล้าง cache แล้ว' + (scrubbed ? ' · ลบข้อความที่ยกมาอ้างจากข้อความที่ถูกลบแล้ว ' + scrubbed + ' รายการ' : ''));
+  if (prop_('FIREBASE_SERVICE_ACCOUNT')) {
+    try { synced = syncTopics_(); } catch (err) { if (err.code !== 'setup') throw err; }
+  }
+  console.log('ล้าง cache แล้ว' +
+    (scrubbed ? ' · ลบข้อความที่ยกมาอ้างจากข้อความที่ถูกลบแล้ว ' + scrubbed + ' รายการ' : '') +
+    (synced ? ' · ปรับการแจ้งเตือนตามสถานะสมาชิก ' + synced + ' คน' : ''));
 }
