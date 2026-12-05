@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotspot Radar Development Handbook | The Siam Times</title>
+<meta name="description" content="How Hotspot Radar was built: a pocket radar that beeps faster as you near a satellite-detected fire, turns red when a hotspot near you is at a landfill, and never sends your position anywhere. Every development step, setup, settings, troubleshooting and every source file with a copy button.">
+<link rel="alternate" hreflang="en" href="https://thesiamtimes.com/hotspotRadarHandbook.html">
+<link rel="alternate" hreflang="th" href="https://thesiamtimes.com/hotspotRadarHandbookTH.html">
+<link rel="alternate" hreflang="x-default" href="https://thesiamtimes.com/hotspotRadarHandbook.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fireChatHandbook.css">
+<link rel="stylesheet" href="hotspotRadarHandbook.css">
+</head>
+<body>
+
+<div class="site">
+  <div class="wrap">
+    <div class="brandline"><a class="logo" href="index.html">The Siam Times</a><span class="crumb">Handbooks</span></div>
+    <nav class="lang" aria-label="Language"><a href="hotspotRadarHandbook.html" hreflang="en" lang="en" aria-current="page">English</a><a href="hotspotRadarHandbookTH.html" hreflang="th" lang="th">ไทย</a></nav>
+  </div>
+</div>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>Hotspot Radar Development Handbook</h1>
+      <p class="lead">How <b>Hotspot Radar</b> (H-Radar) was built: a pocket radar that puts you at the centre of the screen, plots satellite-detected fire hotspots by distance and direction, beeps faster as you get closer, and turns red when a hotspot near you is at a waste disposal site. Every step from the first version to the current one (December 5, 2026), how to set it up, how it works inside, and every source file with a copy button.</p>
+    </div>
+    <div class="figs">
+      <div><b>17</b><span>pull requests merged <span class="nw">(#41–#123)</span></span></div>
+      <div><b>3,431</b><span>waste disposal sites checked on the phone</span></div>
+      <div class="alert"><b>500 m</b><span>from a landfill turns the screen red</span></div>
+      <div><b>0</b><span>servers that receive your position</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="overview" aria-label="System map">
+  <div class="wrap mapgrid">
+    <div class="arch hr" id="hrArch">
+      <svg id="hrArchSvg" aria-hidden="true"></svg>
+      <div class="node gps" data-n="gps"><b>GPS and compass</b><small>On the phone; your position never leaves it</small></div>
+      <div class="node feed" data-n="feed"><b>Central hotspot feed</b><code>?action=hotspots</code><small>Apps Script that syncs NASA FIRMS (VIIRS) every hour</small></div>
+      <div class="node lf" data-n="lf"><b>Waste disposal sites</b><code>landfill_sites_epo1-16.json</code><small>Plus the newest rows from a Google Sheet</small></div>
+      <div class="node app hub" data-n="app"><b>Hotspot Radar page</b><code>hotspotRadar.html</code><small>One file on GitHub Pages: radar, scan visor, PDF report. Every calculation runs on the phone</small></div>
+      <div class="node wind" data-n="wind"><b>Open-Meteo</b><small>10 m wind at the nearest hotspot</small></div>
+      <div class="node geo" data-n="geo"><b>GISTDA boundaries</b><small>Tambon, amphoe and province of a hotspot; no key</small></div>
+      <div class="node lgd fall" data-n="lgd"><b>Longdo relay</b><code>longdo-proxy.gs</code><small>Only when GISTDA fails; holds the Longdo key</small></div>
+    </div>
+    <ol class="flow">
+      <li><b>Position</b>GPS gives the page your position (and the compass your heading); it is used only on the phone</li>
+      <li><b>Hotspots</b>Every 10 minutes the page downloads Thailand's hotspots from the same feed as Fire Radar</li>
+      <li><b>Landfills</b>The page downloads the disposal sites and marks every hotspot within 500 m of one</li>
+      <li><b>Wind</b>For the nearest hotspot, the page sends that hotspot's coordinates (never yours) to Open-Meteo</li>
+      <li><b>Place names</b>GISTDA names the tambon of the hotspot the scan visor locks on</li>
+      <li><b>Fallback</b>If GISTDA does not answer within 8 seconds, the Longdo relay answers instead</li>
+    </ol>
+  </div>
+</section>
+
+<div class="band" style="padding-top:0">
+  <div class="wrap doc">
+    <nav class="toc" id="toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#files">Files and design choices</a></li>
+        <li><a href="#history">How it was built</a></li>
+        <li><a href="#install">Set it up from scratch</a></li>
+        <li><a href="#settings">Settings in the code</a></li>
+        <li><a href="#update">Updating and further work</a></li>
+        <li><a href="#use">Using the app</a></li>
+        <li><a href="#data">Hotspot data and time rounds</a></li>
+        <li><a href="#landfill">The landfill alert</a></li>
+        <li><a href="#visor">The scan visor</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#limits">Speed and limits</a></li>
+        <li><a href="#tests">Testing</a></li>
+        <li><a href="#trouble">Troubleshooting</a></li>
+        <li><a href="#code">Source code</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="files">
+        <h2 class="sec"><span>1.</span> Files and design choices</h2>
+        <p class="sum">The app is a single web page with no build step and no libraries. GitHub Pages publishes it from this repository. Everything it reads comes from free services; only the Longdo relay is a script of its own in Google Apps Script.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>File in the repository</th><th>Runs on</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="File"><code>hotspotRadar.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The whole app: start screen, radar, controls, data panels, scan visor and PDF report. Its <code>GAS_URL</code>, <code>LANDFILL_SHEET_URL</code> and <code>LONGDO_PROXY_URL</code> point to Apps Script web apps</td></tr>
+              <tr><td data-l="File"><code>hotspotradar-privacy.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">Privacy policy in Thai and English, shared with Fire Radar. Linked from the start screen and the footer, as App Store guideline 5.1.1 asks</td></tr>
+              <tr><td data-l="File"><code>landfill_sites_epo1-16.json</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">3,431 waste disposal sites from Environmental and Pollution Control Offices 1–16, with location, operator, method, area, waste per day and status. Shared with Fire Radar and the LINE landfill alert</td></tr>
+              <tr><td data-l="File"><code>apps-script/longdo-proxy.gs</code></td><td data-l="Runs on">Apps Script, Longdo relay project</td><td data-l="Does">Keeps the Longdo Map key out of the page. Answers address lookups for points in Thailand (and place searches for incident.html), caches answers for 6 hours and stops at a daily limit</td></tr>
+              <tr><td data-l="File"><code>index.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The H-Radar tile in the app grid, and this handbook in the Handbooks section of the front page</td></tr>
+              <tr><td data-l="File"><code>fireRadar.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The sister app, a map. It shares the hotspot feed, the landfill list, the 500 m rule and the place-name cache on the device</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Two services the page reads are not in this repository: the <b>central hotspot feed</b> (an Apps Script web app kept in the <a href="https://github.com/Kietpawpan/hotspot">Kietpawpan/hotspot</a> repository, which also serves Fire Radar and the LINE alert) and the <b>Google Sheet of disposal sites</b>, published as another Apps Script web app.</p>
+        <h3>Why it is built this way</h3>
+        <ol>
+          <li><b>Your position stays on the phone.</b> Distances, directions, the beeps and the 500 m landfill check are all worked out on the device. Outside services receive only the coordinates of a hotspot, which is public satellite data.</li>
+          <li><b>One file, no libraries.</b> The radar is drawn on a canvas and the sounds are made with Web Audio, so the page loads fast on a weak mobile signal near a fire and runs the same in a browser, as a home-screen app, and inside the iPhone and iPad app.</li>
+          <li><b>Same data and rules as Fire Radar and the LINE alert.</b> One hotspot feed, one list of disposal sites and one 500 m rule, so the map, the alert and the radar always agree.</li>
+          <li><b>Sound and one target instead of a map.</b> It is meant for someone walking or driving toward a fire: the beeps speed up as you close in, and the scan visor gives one target with its distance and direction.</li>
+          <li><b>Free services first.</b> GISTDA's boundary layer needs no key, so the Longdo key is used only when GISTDA fails, behind a relay with a daily limit. Open-Meteo, Apps Script and GitHub Pages are free.</li>
+        </ol>
+      </section>
+
+      <section id="history">
+        <h2 class="sec"><span>2.</span> How it was built</h2>
+        <p class="sum">From November 20 to December 5, 2026: 28 commits touched hotspotRadar.html, almost all through pull requests merged into main. Solid circles are code changes; open circles are setup or work done outside this repository.</p>
+        <ol class="tl">
+          <li class="cfg"><h4>Started in the hotspot repository</h4><p>Hotspot Radar and Fire Radar began in <a href="https://github.com/Kietpawpan/hotspot">Kietpawpan/hotspot</a>, reading one Apps Script feed of NASA FIRMS hotspots. The first radar already had you at the centre, hotspots plotted by distance and direction, beeps that speed up as you approach, a SCAN button that cycles ten scan radii from 1 to 1,000 km, heading-up mode with the compass, a demo mode, the 12 and 24 hour windows and a reload every 10 minutes.</p></li>
+          <li><h4>Moved into The Siam Times</h4><p>Copied hotspotRadar.html and fireRadar.html with the files they load: the disposal-site list, thailand.json, manifest3.json and the app icon. Hotspots still come from the same Apps Script feed.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/f100519">f100519</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/41">PR #41</a></p></li>
+          <li><h4>PDF export</h4><p>"📄 ส่งออก PDF" builds an A4 report (position, radius, time window, a north-up radar plot, the hotspots in range with navigation links, and a count by province) and opens the print dialog, where you choose Save as PDF. The browser's print engine keeps Thai vowels and tone marks in place and the text searchable, with no new library.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/be5b5ea">be5b5ea</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/49">PR #49</a></p></li>
+          <li><h4>The scan visor</h4><p>"🥽 แว่นสแกน" opens a full-screen visor that scans, locks onto the nearest hotspot and shows its distance, direction, confidence, detection time, tambon and amphoe, and a navigation link.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/43e6e4e">43e6e4e</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/59">PR #59</a></p></li>
+          <li><h4>Alien-glyph decoding and a 5-second scan</h4><p>Each line of the result starts as fast-changing glyphs and decodes row by row into the real data before the lock.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/08dcf2c">08dcf2c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/60">PR #60</a></p></li>
+          <li><h4>Scouter-style sounds; data panels after the first scan</h4><p>A power-up sweep, beeps that speed up and rise in pitch, chirps while rows decode and a two-tone lock. The status and hotspot list under the radar stay hidden until the visor has locked on and been closed once.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/577db62">577db62</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/61">PR #61</a></p></li>
+          <li><h4>Remember place names on the device</h4><p>Tambon and amphoe names are kept in localStorage (500 most recent hotspots, shared with Fire Radar), so reopening a hotspot does not ask again. A failed lookup is not retried for 5 minutes.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/0582b90">0582b90</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/62">PR #62</a></p></li>
+          <li><h4>Beeps while locked on</h4><p>The long whine was dropped. After the lock, short beeps continue about four times a second, and the arrowhead flashes with each beep, until the visor closes or rescans.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/2d0a0f1">2d0a0f1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/63">PR #63</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c28e6b3">c28e6b3</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/64">PR #64</a></p></li>
+          <li><h4>Wind at the nearest hotspot, and satellite names</h4><p>A blue arrow from the nearest hotspot points where the smoke drifts, with a line such as "ลมตะวันออกเฉียงเหนือ 12 กม./ชม." (named by where the wind comes from, as in Thai forecasts). The visor, list and PDF name the satellite: NOAA-20, NOAA-21 or Suomi NPP.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/af7ed39">af7ed39</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/e3aca11">e3aca11</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/77">PR #77</a></p></li>
+          <li><h4>The Longdo key leaves the page</h4><p>Anyone could copy the key from the page and use up the free allowance. The pages now call <code>apps-script/longdo-proxy.gs</code>, which holds the key in its script properties.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c61e370">c61e370</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/78">PR #78</a></p></li>
+          <li class="cfg"><h4>Deploy the relay</h4><p>A new Longdo key, a new Apps Script project with <code>LONGDO_KEY</code>, then Deploy as a web app, following steps 5–9 of <a href="#install">Set it up from scratch</a>. The /exec URL went into <code>LONGDO_PROXY_URL</code> of hotspotRadar, fireRadar and incident.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/87444c8">87444c8</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/78">PR #78</a></p></li>
+          <li><h4>Place names from GISTDA, Longdo as the fallback</h4><p>GISTDA's tambon boundary layer (Department of Provincial Administration data, whole country, no key) names the tambon, amphoe and province, shortened to the same ต./อ./จ. form Longdo uses. A hotspot within 500 m of another tambon also names that neighbour.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/11c4732">11c4732</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c9c1f9c">c9c1f9c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/80">PR #80</a></p></li>
+          <li><h4>Name the province of a neighbouring tambon</h4><p>A neighbour across a provincial border now carries its province, since it may belong to another regional office.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c06b7a1">c06b7a1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/81">PR #81</a></p></li>
+          <li><h4>List every hotspot in range</h4><p>The 10-item cap is gone. At 500 and 1,000 km the list starts with the 10 nearest and a "แสดงทั้งหมด" (show all) button.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c63d37f">c63d37f</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/36a5d86">36a5d86</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/93">PR #93</a></p></li>
+          <li><h4>Privacy policy for the App Store</h4><p>Added <code>hotspotradar-privacy.html</code> for Hotspot Radar and Fire Radar, and linked it from the start screen and footer. Committed straight to main.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/b925ca9">b925ca9</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/cf38a54">cf38a54</a></p></li>
+          <li><h4>Morning and afternoon rounds</h4><p>The radar opens on "รอบเช้า" (00:00–11:59) or "รอบบ่าย" (12:00–23:59) for the Thai time, the same windows as Fire Radar. Until the new round's satellite pass arrives it shows the previous round and says so.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/024d3a3">024d3a3</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/101">PR #101</a></p></li>
+          <li><h4>Reload when the app comes back</h4><p>iOS pauses timers in the background, so the app kept showing the morning round after the afternoon pass was out. It now reloads as soon as it is visible again, checks the real clock every minute, and gives up on a request after 30 seconds.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/238d1ac">238d1ac</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/109">PR #109</a></p></li>
+          <li><h4>Red screen near a landfill fire</h4><p>When a hotspot near you is within 500 m of a disposal site, the radar and visor turn red and name the local government (อปท.) that runs the site, with its details from the EPO 1–16 database. The alert covers hotspots within 20 km of you whatever the radius.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/4c92b9c">4c92b9c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c2627cb">c2627cb</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/122">PR #122</a></p></li>
+          <li><h4>Also across a wider radius</h4><p>The alert distance is now 20 km or the scan radius, whichever is wider, so a risky site anywhere on screen also turns it red.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/2bfb6d3">2bfb6d3</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/123">PR #123</a></p></li>
+          <li class="cfg"><h4>This handbook</h4><p>Added this handbook in English and Thai, and a second card in the Handbooks section of the front page.</p></li>
+        </ol>
+      </section>
+
+      <section id="install">
+        <h2 class="sec"><span>3.</span> Set it up from scratch</h2>
+        <p class="sum">The page itself needs only GitHub Pages. The Longdo relay needs one Google account and about 15 minutes. The code to paste is in <a href="#code">14. Source code</a>.</p>
+
+        <div class="grp">A. The page</div>
+        <ol class="steps" style="--start:0">
+          <li><h4>Put the files in the repository</h4><p>At the root of the repository, next to index.html, through a pull request merged into main:</p>
+<pre class="cb" data-l="Files"><code>hotspotRadar.html
+hotspotradar-privacy.html
+landfill_sites_epo1-16.json</code></pre></li>
+          <li><h4>Publish over HTTPS</h4><p>On github.com: <span class="path">Settings &gt; Pages</span>, Source: <b>Deploy from a branch</b>, Branch: <b>main</b> / root. Custom domain: the value in the <code>CNAME</code> file, and tick <b>Enforce HTTPS</b>. Browsers give GPS only to pages opened over https://.</p>
+<pre class="cb" data-l="Custom domain"><code>thesiamtimes.com</code></pre></li>
+          <li><h4>Check the hotspot feed</h4><p>Open this URL in a browser. It must return JSON with a <code>points</code> list and an <code>updated</code> time. The feed belongs to the hotspot repository; to use another one, change <code>GAS_URL</code> (hotspotRadar.html, line 696).</p>
+<pre class="cb" data-l="Hotspot feed (GAS_URL)"><code>https://script.google.com/macros/s/AKfycbyJfWRJFtBwsIZecPHZYJda69wXoWdmp1fINaU8-qagZdI7sc8TvB5FzKpGqosbxaUf/exec?action=hotspots</code></pre></li>
+          <li><h4>Check the disposal-site Sheet</h4><p>Open this URL. It must return a JSON list of rows with the same Thai column names as the JSON file. Provinces found in the Sheet replace the same provinces from the file (line 728).</p>
+<pre class="cb" data-l="Disposal sites (LANDFILL_SHEET_URL)"><code>https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec</code></pre></li>
+        </ol>
+
+        <div class="grp">B. Longdo relay (fallback for place names)</div>
+        <ol class="steps" style="--start:4">
+          <li><h4>Create a new Longdo key</h4><p>In the Longdo Map API console, create a new key. The old key is in the site's git history, so it must be replaced, not reused.</p></li>
+          <li><h4>Create the Apps Script project</h4><p>Open <a href="https://script.google.com">script.google.com</a> &gt; <span class="path">New project</span>, name it, for example Longdo relay, paste all of <code>longdo-proxy.gs</code> and save 💾.</p></li>
+          <li><h4>Add the script properties</h4><p><span class="path">Project Settings (gear icon) &gt; Script properties &gt; Add script property</span>:</p>
+<pre class="cb" data-l="Property: the new Longdo key"><code>LONGDO_KEY</code></pre>
+<pre class="cb" data-l="Property (optional): most Longdo calls a day, below your free allowance"><code>DAILY_LIMIT</code></pre>
+<pre class="cb" data-l="Value of DAILY_LIMIT (the default)"><code>3000</code></pre>
+            <div class="note warn">LONGDO_KEY is a secret. Never put it in a page, a chat or the repository.</div></li>
+          <li><h4>Deploy as a web app</h4><p><span class="path">Deploy &gt; New deployment &gt; ⚙️ Web app</span>, Execute as: <b>Me</b>, Who has access: <b>Anyone</b> &gt; Deploy. Copy the URL ending in <code>/exec</code> into this line of hotspotRadar.html (line 2549), and the same constant in fireRadar.html (line 950) and incident.html (line 254). Current value:</p>
+<pre class="cb" data-l="hotspotRadar.html, line 2549"><code>const LONGDO_PROXY_URL = 'https://script.google.com/macros/s/AKfycbyvXn2nf0rcPYYVjdP5D6H8XiJoiiaKU5tkX6xi2pF43X38lqD1yeomDQW19Wgq4tZr/exec';</code></pre></li>
+          <li><h4>Test the relay</h4><p>Add these parameters to the /exec URL and open it. The answer must name a subdistrict, district and province (this point is in Nakhon Ratchasima). After the pages are live, delete the old key in the Longdo console.</p>
+<pre class="cb" data-l="Parameters to add"><code>?action=address&amp;lat=14.9799&amp;lon=102.0978</code></pre></li>
+        </ol>
+
+        <div class="grp">C. Go live</div>
+        <ol class="steps" style="--start:9">
+          <li><h4>Try it on a phone</h4><p>Open the link, press "▶ เริ่มสแกน" (start scan) and allow location. Press "🥽 แว่นสแกน" (scan visor), wait for the lock, then close it. The panels under the radar appear, and the "ข้อมูลดาวเทียม" (satellite data) row must show a point count and an update time.</p>
+<pre class="cb" data-l="App link"><code>https://thesiamtimes.com/hotspotRadar.html</code></pre></li>
+          <li><h4>Try it without GPS</h4><p>On a computer, press "ทดลองด้วยตำแหน่งจำลอง" (try with a simulated location). The app places you about 6 km from a real hotspot and walks you toward it, so the beeps speed up.</p></li>
+          <li><h4>Add it to the home screen</h4><p>On an iPhone or iPad, open the link in Safari &gt; Share &gt; <b>Add to Home Screen</b>. It opens full screen with the H-Radar icon. Heading-up mode asks for Motion &amp; Orientation access the first time "🧭" is pressed.</p></li>
+        </ol>
+      </section>
+
+      <section id="settings">
+        <h2 class="sec"><span>4.</span> Settings in the code</h2>
+        <p class="sum">The page has no settings screen of its own: these constants near the top of the script (from line 694) decide how it behaves. Change them through a pull request.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Constant</th><th>Value</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Constant"><code>GAS_URL</code></td><td data-l="Value">Apps Script /exec</td><td data-l="Does">The central hotspot feed, the same as Fire Radar and the LINE alert</td></tr>
+              <tr><td data-l="Constant"><code>RANGES_KM</code></td><td data-l="Value">1 … 1,000</td><td data-l="Does">The ten scan radii: 1, 2, 5, 10, 20, 50, 100, 200, 500 and 1,000 km. <code>DEFAULT_RANGE_IDX</code> = 3 opens at 10 km</td></tr>
+              <tr><td data-l="Constant"><code>GRID_CELLS_PER_RADIUS</code></td><td data-l="Value">4</td><td data-l="Does">Grid squares from the centre to the edge of the scan circle ("ช่องละ 2.5 กม." at 10 km)</td></tr>
+              <tr><td data-l="Constant"><code>DATA_REFRESH_MS</code></td><td data-l="Value">10 min</td><td data-l="Does">Reload the hotspots when the last load is this old, measured by the real clock</td></tr>
+              <tr><td data-l="Constant"><code>RESUME_RELOAD_MS</code></td><td data-l="Value">1 min</td><td data-l="Does">Coming back to the app after this long reloads at once</td></tr>
+              <tr><td data-l="Constant"><code>FETCH_TIMEOUT_MS</code></td><td data-l="Value">30 s</td><td data-l="Does">A request that hangs (for example while iOS suspends the app) is cancelled</td></tr>
+              <tr><td data-l="Constant"><code>SYNC_STALE_MINUTES</code></td><td data-l="Value">120</td><td data-l="Does">A feed older than this shows its update time in orange</td></tr>
+              <tr><td data-l="Constant"><code>BEAT_IDLE_MS</code> <code>BEAT_FAR_MS</code> <code>BEAT_FAST_MS</code></td><td data-l="Value">1.6 / 1.3 / 0.11 s</td><td data-l="Does">Time between beeps: nothing in range / 30 km or more away / 200 m or closer, on a log scale in between</td></tr>
+              <tr><td data-l="Constant"><code>LANDFILL_RISK_M</code></td><td data-l="Value">500 m</td><td data-l="Does">A hotspot this close to a disposal site is a landfill-fire risk. Keep it the same as fireRadar.html and the LINE alert</td></tr>
+              <tr><td data-l="Constant"><code>LANDFILL_ALERT_KM</code></td><td data-l="Value">20 km</td><td data-l="Does">Smallest alert distance from you; a wider scan radius widens it</td></tr>
+              <tr><td data-l="Constant"><code>LANDFILL_CELL_DEG</code></td><td data-l="Value">0.01°</td><td data-l="Does">Grid for matching sites to hotspots (about 1.1 km, so 9 cells cover 500 m)</td></tr>
+              <tr><td data-l="Constant"><code>LANDFILL_MAX_DRAWN</code></td><td data-l="Value">60</td><td data-l="Does">Most at-risk sites drawn on the radar</td></tr>
+              <tr><td data-l="Constant"><code>WIND_TTL_MS</code></td><td data-l="Value">30 min</td><td data-l="Does">Wind for a hotspot is asked again after this (Open-Meteo updates every 15 minutes)</td></tr>
+              <tr><td data-l="Constant"><code>NEAR_BORDER_M</code></td><td data-l="Value">500 m</td><td data-l="Does">A hotspot this close to another tambon also names it ("ใกล้เขต …")</td></tr>
+              <tr><td data-l="Constant"><code>HS_ADDR_MAX</code></td><td data-l="Value">500</td><td data-l="Does">Hotspot place names kept on the device</td></tr>
+              <tr><td data-l="Constant"><code>VISOR_SCAN_MS</code></td><td data-l="Value">5 s</td><td data-l="Does">Length of a visor scan (1.2 s with reduced motion)</td></tr>
+              <tr><td data-l="Constant"><code>LIST_COLLAPSE_MIN_KM</code></td><td data-l="Value">500 km</td><td data-l="Does">From this radius the list shows the 10 nearest first, with a show-all button</td></tr>
+              <tr><td data-l="Constant"><code>PDF_MAX_ROWS</code></td><td data-l="Value">500</td><td data-l="Does">Most rows in each table of the PDF report</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Script properties of the Longdo relay</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Name</th><th>Comes from</th><th>Secret</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Name"><code>LONGDO_KEY</code></td><td data-l="From">Typed in (step 7)</td><td data-l="Secret">Yes</td></tr>
+              <tr><td data-l="Name"><code>DAILY_LIMIT</code></td><td data-l="From">Typed in, optional (default 3000)</td><td data-l="Secret">No</td></tr>
+              <tr><td data-l="Name"><code>QUOTA</code></td><td data-l="From">Written by the script: today's date (Bangkok time) and calls used. Do not edit</td><td data-l="Secret">No</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>What the page keeps on the device</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>localStorage key</th><th>Holds</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Key"><code>hotspotRadar.v1</code></td><td data-l="Holds">Scan radius, sound on or off, heading-up mode. The time window is deliberately not kept: every visit opens on the current round</td></tr>
+              <tr><td data-l="Key"><code>hotspotAddress.v3</code></td><td data-l="Holds">Up to 500 hotspot coordinates with [tambon, amphoe, near-border note], shared with Fire Radar. Never your own position</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="update">
+        <h2 class="sec"><span>5.</span> Updating and further work</h2>
+        <p class="sum">The page updates itself when a change is merged into main. The Longdo relay must be pasted and deployed as a new version by hand.</p>
+        <h3>5.1 Update the page</h3>
+        <p>Edit the files in the repository, open a pull request and merge it into <code>main</code>. GitHub Pages publishes it in one to two minutes; closing and reopening the app loads the new version.</p>
+        <h3>5.2 Update the Longdo relay</h3>
+        <ol>
+          <li>Press "Copy whole file" for <code>longdo-proxy.gs</code> in <a href="#code">14. Source code</a>.</li>
+          <li>Open the relay project, click in the code, press Ctrl+A then Ctrl+V (⌘A ⌘V on a Mac) &gt; save 💾.</li>
+          <li><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span>. The /exec URL stays the same, so the pages need no change.</li>
+        </ol>
+        <h3>5.3 Development with git</h3>
+        <ol>
+          <li>Start from the latest main:
+<pre class="cb" data-l="bash"><code>git fetch origin main
+git checkout -B hotspotRadar-update origin/main</code></pre></li>
+          <li>Change the code and check it in a browser (see <a href="#tests">12. Testing</a>). Run the repository's tests too, so nothing else breaks:
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre></li>
+          <li>Commit and push:
+<pre class="cb" data-l="bash"><code>git add -A
+git commit -m "hotspotRadar: describe the change"
+git push -u origin hotspotRadar-update</code></pre></li>
+          <li>Open the pull request and merge it, on github.com or with the GitHub REST API:
+<pre class="cb" data-l="bash"><code>gh api -X POST repos/Kietpawpan/TheSiamTimes/pulls \
+  -f title='hotspotRadar: ...' -f head=hotspotRadar-update -f base=main -f body='...'
+gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f merge_method=merge</code></pre></li>
+          <li>If <code>longdo-proxy.gs</code> changed, continue with 5.2.</li>
+        </ol>
+        <h3>5.4 Rules when changing the code</h3>
+        <ul>
+          <li>Never send the user's position anywhere. Outside services get only a hotspot's coordinates. A new service means updating <code>hotspotradar-privacy.html</code> and the footer of the page.</li>
+          <li>Keep <code>LANDFILL_RISK_M</code> the same as in fireRadar.html and <code>apps-script/landfill-fire-line-alert.gs</code>, so the three never disagree.</li>
+          <li>Changing what is stored for a place name means a new key (<code>hotspotAddress.v4</code>) in both hotspotRadar.html and fireRadar.html, removing the old key, as v3 did.</li>
+          <li>Measure time with <code>Date.now()</code>, not by counting timer ticks: iOS pauses timers while the app is in the background.</li>
+          <li>Sound (Web Audio on iOS) and the compass permission can start only from a button press.</li>
+          <li>With reduced motion: no blinking, spinning or sweeps, and a shorter scan.</li>
+          <li>GPS updates many times a minute: rewrite the list only when its content changes.</li>
+        </ul>
+      </section>
+
+      <section id="use">
+        <h2 class="sec"><span>6.</span> Using the app</h2>
+        <p class="sum">The app is in Thai. Below are its controls, with the Thai labels as they appear on screen.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Control</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Control"><b>▶ เริ่มสแกน</b> (start scan)</td><td data-l="Does">Asks for location, turns sound on and keeps the screen awake. "ทดลองด้วยตำแหน่งจำลอง" starts the demo instead</td></tr>
+              <tr><td data-l="Control"><b>SCAN</b> button, or tap the screen</td><td data-l="Does">Next scan radius, back to 1 km after 1,000 km</td></tr>
+              <tr><td data-l="Control"><b>－ ย่อ / ＋ ขยาย</b></td><td data-l="Does">Smaller or larger radius (the − and + keys on a keyboard too). The chip between them shows the radius and the size of one grid square</td></tr>
+              <tr><td data-l="Control"><b>🔊 เสียง</b></td><td data-l="Does">Sound on or off, remembered</td></tr>
+              <tr><td data-l="Control"><b>🧭 หมุนตามทิศ</b></td><td data-l="Does">Heading-up: the radar turns with the phone like a navigation app. Falls back to north-up if no compass answers within 3 seconds</td></tr>
+              <tr><td data-l="Control">Time window</td><td data-l="Does">Morning round, afternoon round, last 12 hours or last 24 hours (see <a href="#data">7</a>)</td></tr>
+              <tr><td data-l="Control"><b>⟳ โหลดข้อมูล</b></td><td data-l="Does">Reload the hotspots now</td></tr>
+              <tr><td data-l="Control"><b>📄 ส่งออก PDF</b></td><td data-l="Does">A4 report of what the radar shows; choose Save as PDF in the print dialog. It contains your coordinates</td></tr>
+              <tr><td data-l="Control"><b>🥽 แว่นสแกน</b></td><td data-l="Does">Scan and lock onto one target (see <a href="#visor">9</a>). Esc closes it</td></tr>
+              <tr><td data-l="Control"><b>นำทาง</b> (navigate)</td><td data-l="Does">Google Maps directions to a hotspot or a disposal site</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>What the screen shows</h3>
+        <ul>
+          <li>You are the red triangle in the centre. It flashes with every beep, and the beeps get faster and higher as the nearest hotspot gets closer.</li>
+          <li>Hotspots are dots coloured by confidence: red high, orange normal, yellow low. N marks north.</li>
+          <li>The blue arrow from the nearest hotspot points where the wind carries the smoke, with the wind's name and speed underneath.</li>
+          <li>Nothing in range: the screen gives the distance and direction of the nearest hotspot outside it.</li>
+          <li>A red screen means a landfill-fire risk (see <a href="#landfill">8</a>).</li>
+        </ul>
+        <p>The status, hotspot count, nearest hotspot, disposal sites and data rows, and the list of hotspots sorted by distance, appear under the radar only after the scan visor has locked on and been closed once, and stay for the rest of the visit.</p>
+      </section>
+
+      <section id="data">
+        <h2 class="sec"><span>7.</span> Hotspot data and time rounds</h2>
+        <p class="sum">The page asks the central feed for every hotspot in Thailand and does the rest on the phone: the time window, distances, the landfill check.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Field of each point</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Field"><code>lat</code> <code>lon</code></td><td data-l="Meaning">Centre of the 375 m VIIRS pixel</td></tr>
+              <tr><td data-l="Field"><code>date</code> <code>time</code></td><td data-l="Meaning">Detection time, UTC (YYYY-MM-DD and HHMM); shown in Thai time</td></tr>
+              <tr><td data-l="Field"><code>confidence</code></td><td data-l="Meaning">h / n / l, or a number: 80 or more is high, 30–79 normal, below 30 low</td></tr>
+              <tr><td data-l="Field"><code>satellite</code></td><td data-l="Meaning">N20 or J1 = NOAA-20, N21 or J2 = NOAA-21, N, NPP or SNPP = Suomi NPP</td></tr>
+              <tr><td data-l="Field"><code>prov</code></td><td data-l="Meaning">Province</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The answer also carries <code>updated</code>, the time the feed last synced with NASA. An answer with <code>error</code>, a network failure or 30 seconds without an answer keeps the data already on screen.</p>
+        <h3>Time windows</h3>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Window</th><th>Shows</th></tr></thead>
+            <tbody>
+              <tr><td>🌅 รอบเช้า (morning round)</td><td>00:00–11:59 Thai time, holding the satellite pass at about 01:00–03:00</td></tr>
+              <tr><td>☀️ รอบบ่าย (afternoon round)</td><td>12:00–23:59 Thai time, holding the pass at about 13:00–15:00</td></tr>
+              <tr><td>🕒 ย้อนหลัง 12 / 24 ชม.</td><td>12 or 24 hours back from the newest point in the data</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>The app opens on the round for the current Thai time and moves to the next one at noon and midnight, until you pick a window yourself.</li>
+          <li>If no point is newer than the start of the current round (it is just after noon and the satellite has not passed yet), it shows the previous round and says "ยังไม่มีข้อมูลรอบบ่าย …" (no afternoon data yet). The next reload switches over by itself.</li>
+          <li>It reloads when the last load is 10 minutes old (checked every minute against the real clock) and whenever the app comes back to the screen after more than a minute.</li>
+        </ul>
+      </section>
+
+      <section id="landfill">
+        <h2 class="sec"><span>8.</span> The landfill alert</h2>
+        <p class="sum">The same rule as Fire Radar and the LINE alert: a hotspot within 500 m of a waste disposal site is a possible landfill fire. The radar adds a distance from you.</p>
+        <h3>When the screen turns red</h3>
+        <p>When at least one hotspot that is both within 500 m of a disposal site and within the <b>alert distance</b> of you: 20 km, or the scan radius if that is wider.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Scan radius</th><th class="c">Alert distance</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td>1–20 km</td><td class="c">20 km</td><td>Zooming in never hides a nearby alert. A risky site off screen is marked on the edge of the circle, in its direction</td></tr>
+              <tr><td>50–1,000 km</td><td class="c">the radius</td><td>A risky site anywhere on screen shows too</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>What changes</h3>
+        <ul>
+          <li>The radar turns red with "⚠ เสี่ยงไฟไหม้สถานที่กำจัดขยะ" (landfill-fire risk), the local government that runs the nearest site and its distance. Each risky site has a dashed circle with a bin.</li>
+          <li>The status row, the disposal-sites row (up to three sites by name) and each hotspot in the list say which site it is near and how far.</li>
+          <li>The scan visor locks onto that hotspot instead of the nearest one and turns red (see <a href="#visor">9</a>).</li>
+          <li>The PDF report gains a landfill-risk section.</li>
+        </ul>
+        <h3>Which local government runs the site</h3>
+        <p>Taken from the operator's name, or from the site's name when a company or community runs it: ทต., ทม., ทน., อบต. and อบจ. short forms, the same in full (เทศบาลตำบล …), or กรุงเทพมหานคร and เมืองพัทยา. When neither names one, the visor shows the operator and notes that the database names no local government.</p>
+        <h3>Where the sites come from</h3>
+        <ol>
+          <li>The page downloads <code>landfill_sites_epo1-16.json</code> from the site (or the hotspot repository on GitHub if that fails) and the Google Sheet at the same time, using whichever arrives first.</li>
+          <li>Provinces in the Sheet replace the same provinces from the file, as in Fire Radar. Rows with the same name and coordinates count once.</li>
+          <li>Sites go into a 0.01° grid, and each hotspot checks only the 9 cells around it. This runs once per download, not on every GPS update.</li>
+          <li>If both fail, the disposal-sites row says so, and the list is downloaded again with the next hotspot reload.</li>
+        </ol>
+      </section>
+
+      <section id="visor">
+        <h2 class="sec"><span>9.</span> The scan visor</h2>
+        <p class="sum">A full-screen visor with a translucent lens. It scans for 5 seconds, decodes its result and locks onto one target. The radar's own beeps pause while it is open.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Time</th><th>Visor shows</th><th>Sound</th></tr></thead>
+            <tbody>
+              <tr><td class="nw">0 s</td><td>INITIALIZING, then SCANNING; the rows are alien glyphs</td><td>Power-up sweep, then beeps that speed up and rise</td></tr>
+              <tr><td class="nw">2.25 s (45%)</td><td>ANALYZING</td><td>Beeps go on</td></tr>
+              <tr><td class="nw">3.5–4.8 s</td><td>DECODING: rows turn into the real data, row by row</td><td>Fast chirps, a click per finished row</td></tr>
+              <tr><td class="nw">5 s</td><td>LOCKED, the lens flashes, the arrow points at the target</td><td>Two-tone lock, then beeps 4 times a second with the arrowhead flashing</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Which target</h3>
+        <ol>
+          <li>A hotspot at a disposal site within the alert distance: the visor turns red and shows "LANDFILL RISK", the local government in large type, the site's name and location, disposal method, tonnes a day, area in rai, its status if not open, how many hotspots are near it and how close, when they were seen, the wind, a link to navigate to the site, and how many other sites are at risk.</li>
+          <li>Otherwise the nearest hotspot in range: distance, direction and bearing, a proximity meter, confidence, detection time and age, the satellite, tambon and amphoe from GISTDA (with "ใกล้เขต …" near a border), the wind, coordinates and a navigation link.</li>
+          <li>Nothing in range: the nearest hotspot anywhere, marked "OUT OF RANGE".</li>
+        </ol>
+        <p>Without a position the visor says NO SIGNAL; without data, NO DATA; with no hotspot in Thailand, CLEAR. While locked it follows your position. "🔄 สแกนใหม่" scans again; "✕ ปิดแว่น" or Esc closes it and the first close after a lock reveals the data panels. With reduced motion the scan takes 1.2 seconds, with no glyphs, blinking or sweeps.</p>
+      </section>
+
+      <section id="privacy">
+        <h2 class="sec"><span>10.</span> Privacy</h2>
+        <p class="sum">No account, no tracking, and no server receives your position. The full policy is at <a href="hotspotradar-privacy.html">hotspotradar-privacy.html</a>.</p>
+        <ul>
+          <li>GPS is read only while the app is open and used only on the phone. It is not saved, not even in localStorage.</li>
+          <li>Open-Meteo receives a hotspot's coordinates rounded to two decimals (about 1 km): the nearest one, and the visor's target. GISTDA and the Longdo relay receive the coordinates of the hotspot the visor locks on.</li>
+          <li>The disposal-site list and the hotspots are downloaded whole; the check against your position happens on the phone.</li>
+          <li>The compass in heading-up mode is used on the phone only.</li>
+          <li>A PDF report is made on the phone and contains your coordinates, so take care when sharing it.</li>
+          <li>The Longdo key lives only in the relay's script properties, never in the page or the repository.</li>
+        </ul>
+      </section>
+
+      <section id="limits">
+        <h2 class="sec"><span>11.</span> Speed and limits</h2>
+        <p class="sum">Everything runs on the phone, so the number of users is limited only by the services it reads.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Part</th><th>Limit</th><th>Effect</th></tr></thead>
+            <tbody>
+              <tr><td>Central hotspot feed</td><td class="nw">Hourly sync</td><td>New satellite data reaches the app up to an hour after NASA FIRMS publishes it; a feed over 2 hours old turns the data row orange</td></tr>
+              <tr><td>Longdo relay</td><td class="nw">3,000 a day</td><td>Only calls that reach Longdo count; answers are cached for 6 hours per point (about 10 m). Past the limit it answers "daily limit reached" until the next day, Bangkok time</td></tr>
+              <tr><td>GISTDA</td><td class="nw">8 s</td><td>No answer in time: ask the Longdo relay. A failed point is not asked again for 5 minutes</td></tr>
+              <tr><td>Open-Meteo</td><td class="nw">30 min</td><td>One request per hotspot (about a 1 km cell) every 30 minutes, up to 100 kept in memory; wind older than 3 hours is not shown</td></tr>
+              <tr><td>Hotspot list</td><td class="nw">500 km+</td><td>Starts with the 10 nearest and a show-all button; smaller radii list everything</td></tr>
+              <tr><td>PDF report</td><td class="nw">500 rows</td><td>Per table; a note says how many were left out</td></tr>
+              <tr><td>Risky sites drawn</td><td class="nw">60</td><td>All are still counted in the data rows and the PDF</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tests">
+        <h2 class="sec"><span>12.</span> Testing</h2>
+        <p class="sum">There are no automated tests for hotspotRadar.html in the repository (the tests in <code>test/</code> cover fireChat and Social Listening). Each change was checked by driving the real page in Chromium with Playwright, in iPad and iPhone emulation.</p>
+        <p>Examples from the commit messages:</p>
+        <ul>
+          <li>The distance and direction the visor locks onto match the panel under the radar, and about 27 sounds play during a scan.</li>
+          <li>Rows are all glyphs until 3.5 s, partly decoded at 3.9 and 4.5 s, and fully decoded at the lock (about 5.1 s).</li>
+          <li>GISTDA and Longdo names matched exactly for 53 of 56 random points; the other 3 lie within 100–750 m of a tambon border. 25% of points fell within 500 m of another tambon.</li>
+          <li>A 200 km PDF report stayed at 4 pages after the satellite column was added.</li>
+        </ul>
+        <h3>Check by hand before merging</h3>
+        <ol>
+          <li>Open the page, press "ทดลองด้วยตำแหน่งจำลอง" and listen: the beeps speed up as the demo walks toward the hotspot.</li>
+          <li>Cycle every radius with SCAN and check the chip and grid squares.</li>
+          <li>Open the visor, wait for the lock, close it: the panels appear, and the list matches the radar.</li>
+          <li>Switch to each time window and check the round shown on the radar and in the data row.</li>
+          <li>Export a PDF and read it in the print preview.</li>
+          <li>In the browser's developer tools, turn on reduced motion and dark colours, and try a 375 px wide phone screen.</li>
+          <li>Look at the console: no errors.</li>
+        </ol>
+      </section>
+
+      <section id="trouble">
+        <h2 class="sec"><span>13.</span> Troubleshooting</h2>
+        <p class="sum">Problems met while building and using it, and their fixes.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Symptom"><b>"ไม่ได้รับอนุญาตให้เข้าถึงตำแหน่ง" (location not allowed)</b></td><td data-l="Cause">Location was refused, or the browser blocked the site</td><td data-l="Fix">Open "วิธีเปิดสิทธิ์ตำแหน่งบนเครื่องนี้" on the notice: it shows the steps for this phone and browser. Then press "ขอสิทธิ์ตำแหน่งอีกครั้ง"</td></tr>
+              <tr><td data-l="Symptom"><b>No location inside LINE or Facebook</b></td><td data-l="Cause">In-app browsers often do not pass location to web pages</td><td data-l="Fix">Tap ⋮ or ⋯ and open in Safari or Chrome</td></tr>
+              <tr><td data-l="Symptom"><b>"การใช้ GPS ต้องเปิดหน้านี้ผ่าน https://"</b></td><td data-l="Cause">The page was opened over http:// or from a file</td><td data-l="Fix">Open it from https://thesiamtimes.com; keep Enforce HTTPS on in GitHub Pages</td></tr>
+              <tr><td data-l="Symptom"><b>"ยังหาตำแหน่ง GPS ไม่ได้" (no GPS fix yet)</b></td><td data-l="Cause">Weak signal indoors</td><td data-l="Fix">Go outside; the app keeps trying. The demo works without GPS</td></tr>
+              <tr><td data-l="Symptom"><b>Heading-up turns itself off</b></td><td data-l="Cause">No compass (most computers), or Motion &amp; Orientation was refused</td><td data-l="Fix">Allow it when asked, or in the browser's site settings, then reload</td></tr>
+              <tr><td data-l="Symptom"><b>No beeps on an iPhone</b></td><td data-l="Cause">Silent switch on, sound off in the app, or no button pressed yet</td><td data-l="Fix">Turn the ringer on, check "🔊 เสียง: เปิด", press any button</td></tr>
+              <tr><td data-l="Symptom"><b>Data row: "โหลดไม่สำเร็จ" or "หมดเวลารอข้อมูล"</b></td><td data-l="Cause">The central feed failed or took over 30 seconds</td><td data-l="Fix">Press "⟳ โหลดข้อมูล". Open the feed URL from step 3 in a browser to see its answer</td></tr>
+              <tr><td data-l="Symptom"><b>Update time in orange, over 2 hours old</b></td><td data-l="Cause">The central feed's hourly sync has not run</td><td data-l="Fix">Fire Radar's "อัปเดตดาวเทียมเดี๋ยวนี้" button asks the feed to sync now; the sync trigger lives in the hotspot repository's backend</td></tr>
+              <tr><td data-l="Symptom"><b>"ยังไม่มีข้อมูลรอบบ่าย …" (no afternoon data yet)</b></td><td data-l="Cause">The afternoon satellite pass has not reached the feed</td><td data-l="Fix">Normal: the morning round is shown until it arrives, then the app switches by itself</td></tr>
+              <tr><td data-l="Symptom"><b>No panels under the radar</b></td><td data-l="Cause">By design</td><td data-l="Fix">Open 🥽, wait for the lock, then close it</td></tr>
+              <tr><td data-l="Symptom"><b>"โหลดรายชื่อสถานที่ไม่สำเร็จ" (site list failed)</b></td><td data-l="Cause">The JSON file and the Sheet both failed</td><td data-l="Fix">It retries with the next hotspot reload. Check that landfill_sites_epo1-16.json is published and the Sheet URL from step 4 answers</td></tr>
+              <tr><td data-l="Symptom"><b>No tambon name in the visor</b></td><td data-l="Cause">GISTDA and the Longdo relay both failed, or the relay reached its daily limit</td><td data-l="Fix">It tries again after 5 minutes. Test the relay (step 9); raise DAILY_LIMIT if Longdo's allowance allows it</td></tr>
+              <tr><td data-l="Symptom"><b>The screen is red but no fire is seen</b></td><td data-l="Cause">A VIIRS pixel is 375 m wide, and the risky site may be up to 20 km away or off screen</td><td data-l="Fix">Open the visor: it names the site and gives a link to navigate there. Check on the ground</td></tr>
+              <tr><td data-l="Symptom"><b>The app showed an old round after being in the background</b></td><td data-l="Cause">An older version relied on timers that iOS pauses</td><td data-l="Fix">Fixed in PR #109; press ⟳ once and update the app</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="code">
+        <h2 class="sec"><span>14.</span> Source code</h2>
+        <p class="sum">Loaded from this site, so it is always the published version. Press "Copy whole file" and paste it over the old code where shown.</p>
+        <div class="files">
+          <div class="file" data-src="hotspotRadar.html"><h4>hotspotRadar.html</h4><p>The whole app, at the root of the repository. Change it through a pull request.</p></div>
+          <div class="file" data-src="apps-script/longdo-proxy.gs"><h4>longdo-proxy.gs</h4><p>The Longdo relay. Paste into its Apps Script project and deploy a new version.</p></div>
+          <div class="file" data-src="hotspotradar-privacy.html"><h4>hotspotradar-privacy.html</h4><p>The privacy policy for Hotspot Radar and Fire Radar, at the root of the repository.</p></div>
+        </div>
+        <p>The disposal-site list is data, not code, so it has no copy button: <a href="https://github.com/Kietpawpan/TheSiamTimes/blob/main/landfill_sites_epo1-16.json">landfill_sites_epo1-16.json on GitHub</a> (1.6 MB, 3,431 rows).</p>
+      </section>
+
+      <p class="sum">This handbook describes Hotspot Radar as of December 5, 2026 (PR #123). When the code changes, update the handbook with it.</p>
+    </main>
+  </div>
+</div>
+
+<footer class="band foot">
+  <div class="wrap">
+    <span>&copy; 2026 The Siam Times</span>
+    <span><a href="index.html">Front page</a> &nbsp;·&nbsp; <a href="hotspotRadar.html">Open Hotspot Radar</a> &nbsp;·&nbsp; <a href="hotspotradar-privacy.html">Privacy policy</a> &nbsp;·&nbsp; <a href="fireChatHandbook.html">fireChat Handbook</a></span>
+  </div>
+</footer>
+
+<a class="fab" href="#toc">Contents</a>
+
+<script src="fireChatHandbook.js"></script>
+<script src="hotspotRadarHandbook.js"></script>
+</body>
+</html>

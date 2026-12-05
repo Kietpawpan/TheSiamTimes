@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือพัฒนาแอป Hotspot Radar | The Siam Times</title>
+<meta name="description" content="Hotspot Radar สร้างขึ้นอย่างไร: เรดาร์พกพาที่ส่งเสียงถี่ขึ้นเมื่อเข้าใกล้จุดความร้อนจากดาวเทียม จอเป็นสีแดงเมื่อจุดความร้อนใกล้ตัวอยู่ที่สถานที่กำจัดขยะ และไม่ส่งตำแหน่งของคุณไปที่ใด ลำดับการพัฒนา วิธีติดตั้ง ค่าตั้งต้น วิธีแก้ปัญหา และโค้ดทุกไฟล์ที่กดคัดลอกได้">
+<link rel="alternate" hreflang="en" href="https://thesiamtimes.com/hotspotRadarHandbook.html">
+<link rel="alternate" hreflang="th" href="https://thesiamtimes.com/hotspotRadarHandbookTH.html">
+<link rel="alternate" hreflang="x-default" href="https://thesiamtimes.com/hotspotRadarHandbook.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fireChatHandbook.css">
+<link rel="stylesheet" href="hotspotRadarHandbook.css">
+</head>
+<body>
+
+<div class="site">
+  <div class="wrap">
+    <div class="brandline"><a class="logo" href="index.html">The Siam Times</a><span class="crumb">คู่มือ</span></div>
+    <nav class="lang" aria-label="ภาษา"><a href="hotspotRadarHandbook.html" hreflang="en" lang="en">English</a><a href="hotspotRadarHandbookTH.html" hreflang="th" lang="th" aria-current="page">ไทย</a></nav>
+  </div>
+</div>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>คู่มือพัฒนาแอป Hotspot Radar</h1>
+      <p class="lead"><b>Hotspot Radar</b> (H-Radar) เรดาร์พกพาที่วางคุณไว้กลางจอ แสดงจุดความร้อนจากดาวเทียมตามระยะทางและทิศทาง ส่งเสียงถี่ขึ้นเมื่อเข้าใกล้ และจอเป็นสีแดงเมื่อจุดความร้อนใกล้ตัวอยู่ที่สถานที่กำจัดขยะ คู่มือนี้เล่าทุกขั้นตั้งแต่รุ่นแรกจนถึงรุ่นปัจจุบัน (5 ธันวาคม 2569) พร้อมวิธีติดตั้ง การทำงานภายใน และโค้ดทุกไฟล์ที่กดคัดลอกได้</p>
+    </div>
+    <div class="figs">
+      <div><b>17</b><span>PR ที่ merge แล้ว <span class="nw">(#41–#123)</span></span></div>
+      <div><b>3,431</b><span>สถานที่กำจัดขยะ ตรวจในเครื่อง</span></div>
+      <div class="alert"><b>500 ม.</b><span>จากสถานที่กำจัดขยะ จอเป็นสีแดง</span></div>
+      <div><b>0</b><span>เซิร์ฟเวอร์ที่ได้รับตำแหน่งของคุณ</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="overview" aria-label="แผนผังระบบ">
+  <div class="wrap mapgrid">
+    <div class="arch hr" id="hrArch">
+      <svg id="hrArchSvg" aria-hidden="true"></svg>
+      <div class="node gps" data-n="gps"><b>GPS และเข็มทิศ</b><small>อยู่ในมือถือ ตำแหน่งของคุณไม่ออกจากเครื่อง</small></div>
+      <div class="node feed" data-n="feed"><b>ระบบจุดความร้อนส่วนกลาง</b><code>?action=hotspots</code><small>Apps Script ซิงก์ NASA FIRMS (VIIRS) ทุกชั่วโมง</small></div>
+      <div class="node lf" data-n="lf"><b>สถานที่กำจัดขยะ</b><code>landfill_sites_epo1-16.json</code><small>รวมกับแถวล่าสุดจาก Google Sheet</small></div>
+      <div class="node app hub" data-n="app"><b>หน้าเว็บ Hotspot Radar</b><code>hotspotRadar.html</code><small>ไฟล์เดียวบน GitHub Pages: เรดาร์ แว่นสแกน รายงาน PDF คำนวณทุกอย่างในมือถือ</small></div>
+      <div class="node wind" data-n="wind"><b>Open-Meteo</b><small>ลมระดับ 10 ม. ที่จุดความร้อนใกล้สุด</small></div>
+      <div class="node geo" data-n="geo"><b>ขอบเขตการปกครอง GISTDA</b><small>ตำบล อำเภอ จังหวัดของจุดความร้อน ไม่ต้องใช้คีย์</small></div>
+      <div class="node lgd fall" data-n="lgd"><b>Longdo relay</b><code>longdo-proxy.gs</code><small>ใช้เมื่อ GISTDA ขัดข้องเท่านั้น เก็บคีย์ Longdo ไว้</small></div>
+    </div>
+    <ol class="flow">
+      <li><b>ตำแหน่ง</b>GPS ให้ตำแหน่ง (และเข็มทิศให้ทิศที่หันไป) แก่หน้าเว็บ ใช้คำนวณในมือถือเท่านั้น</li>
+      <li><b>จุดความร้อน</b>ทุก 10 นาที หน้าเว็บโหลดจุดความร้อนทั่วประเทศจากระบบเดียวกับ Fire Radar</li>
+      <li><b>สถานที่กำจัดขยะ</b>หน้าเว็บโหลดรายชื่อสถานที่ แล้วติดป้ายจุดความร้อนที่ห่างสถานที่ไม่เกิน 500 ม.</li>
+      <li><b>ลม</b>ส่งพิกัดของจุดความร้อนใกล้สุด (ไม่ใช่ของคุณ) ไปถาม Open-Meteo</li>
+      <li><b>ชื่อพื้นที่</b>GISTDA บอกชื่อตำบลของจุดความร้อนที่แว่นสแกนล็อกเป้า</li>
+      <li><b>ตัวสำรอง</b>GISTDA ไม่ตอบใน 8 วินาที จึงถาม Longdo relay แทน</li>
+    </ol>
+  </div>
+</section>
+
+<div class="band" style="padding-top:0">
+  <div class="wrap doc">
+    <nav class="toc" id="toc" aria-label="สารบัญ">
+      <h2>สารบัญ</h2>
+      <ol>
+        <li><a href="#files">ไฟล์และเหตุผลการออกแบบ</a></li>
+        <li><a href="#history">ลำดับการพัฒนา</a></li>
+        <li><a href="#install">ติดตั้งตั้งแต่ศูนย์</a></li>
+        <li><a href="#settings">ค่าตั้งต้นในโค้ด</a></li>
+        <li><a href="#update">อัปเดตและพัฒนาต่อ</a></li>
+        <li><a href="#use">วิธีใช้แอป</a></li>
+        <li><a href="#data">ข้อมูลจุดความร้อนและรอบเวลา</a></li>
+        <li><a href="#landfill">เตือนไฟไหม้สถานที่กำจัดขยะ</a></li>
+        <li><a href="#visor">แว่นสแกน</a></li>
+        <li><a href="#privacy">ความเป็นส่วนตัว</a></li>
+        <li><a href="#limits">ความเร็วและขีดจำกัด</a></li>
+        <li><a href="#tests">การทดสอบ</a></li>
+        <li><a href="#trouble">แก้ปัญหาที่พบบ่อย</a></li>
+        <li><a href="#code">โค้ดทุกไฟล์</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="files">
+        <h2 class="sec"><span>1.</span> ไฟล์และเหตุผลการออกแบบ</h2>
+        <p class="sum">แอปเป็นหน้าเว็บไฟล์เดียว ไม่ต้อง build ไม่ใช้ไลบรารี GitHub Pages เผยแพร่จากคลังโค้ดนี้ ข้อมูลทั้งหมดมาจากบริการฟรี มีเพียง Longdo relay ที่เป็นสคริปต์ของเราเองบน Google Apps Script</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ไฟล์ในคลังโค้ด</th><th>ทำงานที่</th><th>หน้าที่</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ไฟล์"><code>hotspotRadar.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">แอปทั้งหมด: หน้าเริ่มต้น เรดาร์ ปุ่มควบคุม แผงข้อมูล แว่นสแกน และรายงาน PDF (มี <code>GAS_URL</code> <code>LANDFILL_SHEET_URL</code> และ <code>LONGDO_PROXY_URL</code> ชี้ไปเว็บแอป Apps Script)</td></tr>
+              <tr><td data-l="ไฟล์"><code>hotspotradar-privacy.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">นโยบายความเป็นส่วนตัว ภาษาไทยและอังกฤษ ใช้ร่วมกับ Fire Radar ลิงก์จากหน้าเริ่มต้นและท้ายหน้า ตามข้อกำหนด 5.1.1 ของ App Store</td></tr>
+              <tr><td data-l="ไฟล์"><code>landfill_sites_epo1-16.json</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">สถานที่กำจัดขยะ 3,431 แห่งของ สคพ. 1–16 พร้อมที่ตั้ง ผู้ดำเนินการ รูปแบบการกำจัด เนื้อที่ ปริมาณขยะต่อวัน และสถานะ ใช้ร่วมกับ Fire Radar และการแจ้งเตือน LINE</td></tr>
+              <tr><td data-l="ไฟล์"><code>apps-script/longdo-proxy.gs</code></td><td data-l="ทำงานที่">Apps Script โปรเจกต์ Longdo relay</td><td data-l="หน้าที่">เก็บคีย์ Longdo Map ไว้นอกหน้าเว็บ ตอบชื่อที่อยู่ของพิกัดในประเทศไทย (และค้นชื่อสถานที่ให้ incident.html) จำคำตอบ 6 ชั่วโมง และหยุดเมื่อครบโควตารายวัน</td></tr>
+              <tr><td data-l="ไฟล์"><code>index.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">ไอคอน H-Radar ในกลุ่มแอป และคู่มือนี้ในส่วน Handbooks ของหน้าแรก</td></tr>
+              <tr><td data-l="ไฟล์"><code>fireRadar.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">แอปพี่น้อง (แผนที่) ใช้ระบบจุดความร้อน รายชื่อสถานที่กำจัดขยะ เกณฑ์ 500 ม. และที่เก็บชื่อพื้นที่ในเครื่องร่วมกัน</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>มี 2 บริการที่หน้าเว็บอ่านแต่ไม่อยู่ในคลังโค้ดนี้: <b>ระบบจุดความร้อนส่วนกลาง</b> (เว็บแอป Apps Script ที่ดูแลในคลังโค้ด <a href="https://github.com/Kietpawpan/hotspot">Kietpawpan/hotspot</a> ใช้ร่วมกับ Fire Radar และการแจ้งเตือน LINE) และ <b>Google Sheet สถานที่กำจัดขยะ</b> ซึ่งเผยแพร่เป็นเว็บแอป Apps Script อีกตัว</p>
+        <h3>ทำไมออกแบบแบบนี้</h3>
+        <ol>
+          <li><b>ตำแหน่งของคุณอยู่ในมือถือเท่านั้น</b> ระยะทาง ทิศทาง จังหวะเสียง และการตรวจเกณฑ์ 500 ม. คำนวณในเครื่องทั้งหมด บริการภายนอกได้รับเพียงพิกัดของจุดความร้อน ซึ่งเป็นข้อมูลดาวเทียมสาธารณะ</li>
+          <li><b>ไฟล์เดียว ไม่ใช้ไลบรารี</b> วาดเรดาร์บน canvas และสร้างเสียงด้วย Web Audio หน้าเว็บจึงโหลดเร็วแม้สัญญาณมือถืออ่อนใกล้จุดไฟไหม้ และทำงานเหมือนกันทั้งในเบราว์เซอร์ บนหน้าจอโฮม และในแอป iPhone/iPad</li>
+          <li><b>ข้อมูลและเกณฑ์เดียวกับ Fire Radar และการแจ้งเตือน LINE</b> ระบบจุดความร้อนเดียว รายชื่อสถานที่ชุดเดียว และเกณฑ์ 500 ม. เดียวกัน แผนที่ การแจ้งเตือน และเรดาร์จึงบอกตรงกันเสมอ</li>
+          <li><b>ใช้เสียงและเป้าเดียวแทนแผนที่</b> ออกแบบให้คนที่เดินหรือขับรถเข้าหาไฟ ยิ่งใกล้เสียงยิ่งถี่ และแว่นสแกนบอกเป้าเดียวพร้อมระยะและทิศ</li>
+          <li><b>ใช้บริการฟรีก่อน</b> ชั้นขอบเขตตำบลของ GISTDA ไม่ต้องใช้คีย์ คีย์ Longdo จึงใช้เฉพาะเมื่อ GISTDA ขัดข้อง และอยู่หลัง relay ที่มีโควตารายวัน Open-Meteo, Apps Script และ GitHub Pages ใช้ฟรี</li>
+        </ol>
+      </section>
+
+      <section id="history">
+        <h2 class="sec"><span>2.</span> ลำดับการพัฒนา</h2>
+        <p class="sum">ระหว่าง 20 พฤศจิกายน ถึง 5 ธันวาคม 2569 มี 28 commit ที่แก้ hotspotRadar.html เกือบทั้งหมดผ่าน PR แล้ว merge เข้า main (วงกลมทึบ = แก้โค้ด วงกลมโปร่ง = งานตั้งค่าหรืองานนอกคลังโค้ดนี้)</p>
+        <ol class="tl">
+          <li class="cfg"><h4>เริ่มที่คลังโค้ด hotspot</h4><p>Hotspot Radar และ Fire Radar เริ่มสร้างใน <a href="https://github.com/Kietpawpan/hotspot">Kietpawpan/hotspot</a> อ่านจุดความร้อน NASA FIRMS จาก Apps Script ตัวเดียวกัน เรดาร์รุ่นแรกมีครบแล้ว: คุณอยู่กลางจอ จุดความร้อนวางตามระยะและทิศ เสียงถี่ขึ้นเมื่อเข้าใกล้ ปุ่ม SCAN วนรัศมีสแกน 10 ระดับตั้งแต่ 1 ถึง 1,000 กม. โหมดหมุนตามทิศด้วยเข็มทิศ โหมดจำลอง ช่วงเวลา 12 และ 24 ชั่วโมง และโหลดข้อมูลใหม่ทุก 10 นาที</p></li>
+          <li><h4>ย้ายมาที่ The Siam Times</h4><p>คัดลอก hotspotRadar.html และ fireRadar.html พร้อมไฟล์ที่สองหน้านี้โหลด: รายชื่อสถานที่กำจัดขยะ thailand.json manifest3.json และไอคอนแอป จุดความร้อนยังมาจาก Apps Script ตัวเดิม</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/f100519">f100519</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/41">PR #41</a></p></li>
+          <li><h4>ส่งออก PDF</h4><p>ปุ่ม "📄 ส่งออก PDF" สร้างรายงาน A4 (ตำแหน่ง รัศมี ช่วงเวลา ภาพเรดาร์ทิศเหนือขึ้น จุดความร้อนในรัศมีพร้อมลิงก์นำทาง และจำนวนรายจังหวัด) แล้วเปิดหน้าต่างพิมพ์ให้เลือก "บันทึกเป็น PDF" ระบบพิมพ์ของเบราว์เซอร์วางสระและวรรณยุกต์ไทยถูกตำแหน่ง ข้อความใน PDF ค้นหาได้ ไม่ต้องเพิ่มไลบรารี</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/be5b5ea">be5b5ea</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/49">PR #49</a></p></li>
+          <li><h4>แว่นสแกน</h4><p>ปุ่ม "🥽 แว่นสแกน" เปิดแว่นเต็มจอ สแกนแล้วล็อกเป้าจุดความร้อนที่ใกล้ที่สุด บอกระยะ ทิศ ความเชื่อมั่น เวลาที่พบ ตำบลและอำเภอ และลิงก์นำทาง</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/43e6e4e">43e6e4e</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/59">PR #59</a></p></li>
+          <li><h4>ถอดรหัสอักษรต่างดาว สแกน 5 วินาที</h4><p>ทุกแถวของผลสแกนเริ่มเป็นอักษรต่างดาวที่สลับเร็ว แล้วถอดรหัสทีละแถวจนเป็นข้อมูลจริงก่อนล็อกเป้า</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/08dcf2c">08dcf2c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/60">PR #60</a></p></li>
+          <li><h4>เสียงแบบเครื่องวัด และแผงข้อมูลหลังสแกนครั้งแรก</h4><p>เสียงเปิดเครื่อง บี๊ปที่ถี่และแหลมขึ้น เสียงข้อมูลวิ่งระหว่างถอดรหัส และเสียงล็อกเป้าสองโทน แผงสถานะและรายการจุดความร้อนใต้เรดาร์ซ่อนไว้จนกว่าจะสแกนจนล็อกแล้วปิดแว่นหนึ่งครั้ง</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/577db62">577db62</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/61">PR #61</a></p></li>
+          <li><h4>จำชื่อพื้นที่ไว้ในเครื่อง</h4><p>ชื่อตำบลและอำเภอเก็บใน localStorage (500 จุดความร้อนล่าสุด ใช้ร่วมกับ Fire Radar) เปิดจุดเดิมซ้ำจึงไม่ต้องถามใหม่ ค้นไม่สำเร็จจะเว้น 5 นาทีก่อนลองอีก</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/0582b90">0582b90</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/62">PR #62</a></p></li>
+          <li><h4>บี๊ปต่อเนื่องหลังล็อกเป้า</h4><p>ตัดเสียงหวีดยาวออก หลังล็อกเป้าจะบี๊ปสั้น ๆ ราว 4 ครั้งต่อวินาที หัวลูกศรกะพริบตามเสียง จนกว่าจะปิดแว่นหรือสแกนใหม่</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/2d0a0f1">2d0a0f1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/63">PR #63</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c28e6b3">c28e6b3</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/64">PR #64</a></p></li>
+          <li><h4>ลมที่จุดความร้อนใกล้สุด และชื่อดาวเทียม</h4><p>ลูกศรสีน้ำเงินจากจุดความร้อนใกล้สุดชี้ไปทางที่ควันลอยไป พร้อมข้อความ เช่น "ลมตะวันออกเฉียงเหนือ 12 กม./ชม." (เรียกตามทิศที่ลมพัดมาแบบพยากรณ์อากาศไทย) แว่นสแกน รายการ และ PDF บอกชื่อดาวเทียม: NOAA-20, NOAA-21 หรือ Suomi NPP</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/af7ed39">af7ed39</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/e3aca11">e3aca11</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/77">PR #77</a></p></li>
+          <li><h4>เอาคีย์ Longdo ออกจากหน้าเว็บ</h4><p>ใครก็คัดลอกคีย์จากหน้าเว็บไปใช้จนโควตาฟรีหมดได้ หน้าเว็บจึงเรียก <code>apps-script/longdo-proxy.gs</code> แทน ซึ่งเก็บคีย์ไว้ใน Script properties</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c61e370">c61e370</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/78">PR #78</a></p></li>
+          <li class="cfg"><h4>Deploy relay</h4><p>สร้างคีย์ Longdo ใหม่ สร้างโปรเจกต์ Apps Script ใส่ <code>LONGDO_KEY</code> แล้ว Deploy เป็นเว็บแอป ตามส่วน <a href="#install">ติดตั้งตั้งแต่ศูนย์</a> ข้อ 5–9 นำ URL /exec ใส่ <code>LONGDO_PROXY_URL</code> ของ hotspotRadar, fireRadar และ incident</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/87444c8">87444c8</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/78">PR #78</a></p></li>
+          <li><h4>ชื่อพื้นที่จาก GISTDA ใช้ Longdo เป็นตัวสำรอง</h4><p>ชั้นขอบเขตตำบลของ GISTDA (ข้อมูลกรมการปกครอง ทั้งประเทศ ไม่ต้องใช้คีย์) บอกตำบล อำเภอ จังหวัด ย่อเป็น ต./อ./จ. แบบเดียวกับ Longdo จุดความร้อนที่ห่างตำบลอื่นไม่เกิน 500 ม. จะบอกชื่อตำบลข้างเคียงด้วย</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/11c4732">11c4732</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c9c1f9c">c9c1f9c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/80">PR #80</a></p></li>
+          <li><h4>บอกจังหวัดของตำบลข้างเคียง</h4><p>ตำบลข้างเคียงที่อยู่ต่างจังหวัดมีชื่อจังหวัดกำกับ เพราะอาจอยู่ในพื้นที่ของ สคพ. อื่น</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c06b7a1">c06b7a1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/81">PR #81</a></p></li>
+          <li><h4>แสดงจุดความร้อนในรัศมีครบทุกจุด</h4><p>เลิกจำกัดรายการไว้ 10 จุด ที่รัศมี 500 และ 1,000 กม. แสดง 10 จุดใกล้สุดก่อนพร้อมปุ่ม "แสดงทั้งหมด"</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c63d37f">c63d37f</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/36a5d86">36a5d86</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/93">PR #93</a></p></li>
+          <li><h4>นโยบายความเป็นส่วนตัวสำหรับ App Store</h4><p>เพิ่ม <code>hotspotradar-privacy.html</code> ของ Hotspot Radar และ Fire Radar และลิงก์จากหน้าเริ่มต้นและท้ายหน้า commit เข้า main โดยตรง</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/b925ca9">b925ca9</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/cf38a54">cf38a54</a></p></li>
+          <li><h4>รอบเช้าและรอบบ่าย</h4><p>เปิดแอปที่ "รอบเช้า" (00:00–11:59 น.) หรือ "รอบบ่าย" (12:00–23:59 น.) ตามเวลาไทย ช่วงเดียวกับ Fire Radar ถ้าข้อมูลดาวเทียมรอบใหม่ยังไม่มา แสดงรอบก่อนหน้าพร้อมบอกว่ารออยู่</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/024d3a3">024d3a3</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/101">PR #101</a></p></li>
+          <li><h4>โหลดใหม่เมื่อกลับมาที่แอป</h4><p>iOS หยุดตัวจับเวลาของแอปที่อยู่เบื้องหลัง แอปจึงค้างที่รอบเช้าทั้งที่ข้อมูลรอบบ่ายออกแล้ว ตอนนี้โหลดใหม่ทันทีที่กลับมาเห็นจอ ตรวจกับนาฬิกาจริงทุกนาที และยกเลิกคำขอที่ค้างเกิน 30 วินาที</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/238d1ac">238d1ac</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/109">PR #109</a></p></li>
+          <li><h4>จอสีแดงเมื่อเสี่ยงไฟไหม้สถานที่กำจัดขยะ</h4><p>จุดความร้อนใกล้ตัวที่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม. ทำให้จอเรดาร์และแว่นสแกนเป็นสีแดง บอก อปท. ผู้ดำเนินการสถานที่ พร้อมรายละเอียดจากฐานข้อมูล สคพ. 1–16 เตือนจุดความร้อนในระยะ 20 กม. จากคุณเสมอไม่ว่าจะตั้งรัศมีเท่าใด</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/4c92b9c">4c92b9c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c2627cb">c2627cb</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/122">PR #122</a></p></li>
+          <li><h4>เตือนทั้งรัศมีที่ขยายกว้าง</h4><p>ระยะเตือนเป็น 20 กม. หรือรัศมีสแกน แล้วแต่ค่าไหนกว้างกว่า สถานที่เสี่ยงที่ใดก็ตามบนจอจึงทำให้จอเป็นสีแดงด้วย</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/2bfb6d3">2bfb6d3</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/123">PR #123</a></p></li>
+          <li class="cfg"><h4>คู่มือนี้</h4><p>เพิ่มคู่มือฉบับภาษาอังกฤษและภาษาไทย และการ์ดใบที่สองในส่วน Handbooks ของหน้าแรก</p></li>
+        </ol>
+      </section>
+
+      <section id="install">
+        <h2 class="sec"><span>3.</span> ติดตั้งตั้งแต่ศูนย์</h2>
+        <p class="sum">ตัวหน้าเว็บใช้แค่ GitHub Pages ส่วน Longdo relay ใช้บัญชี Google หนึ่งบัญชีและเวลาราว 15 นาที โค้ดที่ต้องวางอยู่ใน <a href="#code">ข้อ 14 โค้ดทุกไฟล์</a></p>
+
+        <div class="grp">ก. หน้าเว็บ</div>
+        <ol class="steps" style="--start:0">
+          <li><h4>วางไฟล์ในคลังโค้ด</h4><p>ไว้ที่ราก คู่กับ index.html ผ่าน PR แล้ว merge เข้า main:</p>
+<pre class="cb" data-l="ไฟล์"><code>hotspotRadar.html
+hotspotradar-privacy.html
+landfill_sites_epo1-16.json</code></pre></li>
+          <li><h4>เผยแพร่ผ่าน HTTPS</h4><p>ใน github.com: <span class="path">Settings &gt; Pages</span> Source: <b>Deploy from a branch</b> Branch: <b>main</b> / root ช่อง Custom domain ใส่ค่าในไฟล์ <code>CNAME</code> และติ๊ก <b>Enforce HTTPS</b> เบราว์เซอร์ให้ใช้ GPS เฉพาะหน้าที่เปิดผ่าน https:// เท่านั้น</p>
+<pre class="cb" data-l="Custom domain"><code>thesiamtimes.com</code></pre></li>
+          <li><h4>ตรวจระบบจุดความร้อน</h4><p>เปิด URL นี้ในเบราว์เซอร์ ต้องได้ JSON ที่มีรายการ <code>points</code> และเวลา <code>updated</code> ระบบนี้เป็นของคลังโค้ด hotspot ถ้าจะใช้ระบบอื่นให้แก้ <code>GAS_URL</code> (hotspotRadar.html บรรทัด 696)</p>
+<pre class="cb" data-l="ระบบจุดความร้อน (GAS_URL)"><code>https://script.google.com/macros/s/AKfycbyJfWRJFtBwsIZecPHZYJda69wXoWdmp1fINaU8-qagZdI7sc8TvB5FzKpGqosbxaUf/exec?action=hotspots</code></pre></li>
+          <li><h4>ตรวจ Sheet สถานที่กำจัดขยะ</h4><p>เปิด URL นี้ ต้องได้รายการแถวแบบ JSON ที่ชื่อคอลัมน์ภาษาไทยตรงกับไฟล์ JSON จังหวัดที่มีใน Sheet จะใช้แทนจังหวัดเดียวกันในไฟล์ (บรรทัด 728)</p>
+<pre class="cb" data-l="สถานที่กำจัดขยะ (LANDFILL_SHEET_URL)"><code>https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec</code></pre></li>
+        </ol>
+
+        <div class="grp">ข. Longdo relay (ตัวสำรองหาชื่อพื้นที่)</div>
+        <ol class="steps" style="--start:4">
+          <li><h4>สร้างคีย์ Longdo ใหม่</h4><p>ในหน้าจัดการ API ของ Longdo Map สร้างคีย์ใหม่ คีย์เก่าอยู่ในประวัติ git ของเว็บแล้ว จึงต้องเปลี่ยน ห้ามใช้ซ้ำ</p></li>
+          <li><h4>สร้างโปรเจกต์ Apps Script</h4><p>เปิด <a href="https://script.google.com">script.google.com</a> &gt; <span class="path">New project</span> ตั้งชื่อ เช่น Longdo relay วางโค้ดทั้งหมดของ <code>longdo-proxy.gs</code> แล้วบันทึก 💾</p></li>
+          <li><h4>ใส่ Script properties</h4><p><span class="path">Project Settings (รูปเฟือง) &gt; Script properties &gt; Add script property</span>:</p>
+<pre class="cb" data-l="Property: คีย์ Longdo ใหม่"><code>LONGDO_KEY</code></pre>
+<pre class="cb" data-l="Property (ไม่ใส่ก็ได้): จำนวนครั้งสูงสุดที่เรียก Longdo ต่อวัน ตั้งให้ต่ำกว่าโควตาฟรี"><code>DAILY_LIMIT</code></pre>
+<pre class="cb" data-l="ค่าของ DAILY_LIMIT (ค่าเริ่มต้น)"><code>3000</code></pre>
+            <div class="note warn">LONGDO_KEY เป็นความลับ ห้ามใส่ในหน้าเว็บ แชท หรือคลังโค้ด</div></li>
+          <li><h4>Deploy เป็นเว็บแอป</h4><p><span class="path">Deploy &gt; New deployment &gt; ⚙️ Web app</span> Execute as: <b>Me</b> Who has access: <b>Anyone</b> &gt; Deploy คัดลอก URL ที่ลงท้าย <code>/exec</code> ไปใส่บรรทัดนี้ของ hotspotRadar.html (บรรทัด 2549) และค่าเดียวกันใน fireRadar.html (บรรทัด 950) และ incident.html (บรรทัด 254) ค่าปัจจุบัน:</p>
+<pre class="cb" data-l="hotspotRadar.html บรรทัด 2549"><code>const LONGDO_PROXY_URL = 'https://script.google.com/macros/s/AKfycbyvXn2nf0rcPYYVjdP5D6H8XiJoiiaKU5tkX6xi2pF43X38lqD1yeomDQW19Wgq4tZr/exec';</code></pre></li>
+          <li><h4>ทดสอบ relay</h4><p>ต่อท้าย URL /exec ด้วยค่านี้แล้วเปิด ต้องได้ชื่อตำบล อำเภอ จังหวัด (จุดนี้อยู่ในนครราชสีมา) เมื่อหน้าเว็บที่แก้แล้วขึ้นจริง ให้ลบคีย์เก่าในหน้าจัดการของ Longdo</p>
+<pre class="cb" data-l="ค่าที่ต่อท้าย"><code>?action=address&amp;lat=14.9799&amp;lon=102.0978</code></pre></li>
+        </ol>
+
+        <div class="grp">ค. เปิดใช้งาน</div>
+        <ol class="steps" style="--start:9">
+          <li><h4>ลองบนมือถือ</h4><p>เปิดลิงก์ กด "▶ เริ่มสแกน" และอนุญาตตำแหน่ง กด "🥽 แว่นสแกน" รอจนล็อกเป้าแล้วปิดแว่น แผงข้อมูลใต้เรดาร์จะแสดง แถว "ข้อมูลดาวเทียม" ต้องมีจำนวนจุดและเวลาอัปเดต</p>
+<pre class="cb" data-l="ลิงก์แอป"><code>https://thesiamtimes.com/hotspotRadar.html</code></pre></li>
+          <li><h4>ลองโดยไม่ใช้ GPS</h4><p>บนคอมพิวเตอร์ กด "ทดลองด้วยตำแหน่งจำลอง" แอปจะวางคุณห่างจุดความร้อนจริงราว 6 กม. แล้วพาเดินเข้าหา เสียงจะถี่ขึ้นเรื่อย ๆ</p></li>
+          <li><h4>เพิ่มไว้ที่หน้าจอโฮม</h4><p>บน iPhone หรือ iPad เปิดลิงก์ใน Safari &gt; แชร์ &gt; <b>เพิ่มไปยังหน้าจอโฮม</b> จะเปิดเต็มจอด้วยไอคอน H-Radar โหมดหมุนตามทิศจะขอสิทธิ์ "การเคลื่อนไหวและการวางแนว" เมื่อกด "🧭" ครั้งแรก</p></li>
+        </ol>
+      </section>
+
+      <section id="settings">
+        <h2 class="sec"><span>4.</span> ค่าตั้งต้นในโค้ด</h2>
+        <p class="sum">แอปไม่มีหน้าตั้งค่าของระบบ ค่าคงที่ช่วงต้นสคริปต์ (ตั้งแต่บรรทัด 694) กำหนดการทำงาน แก้ผ่าน PR</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ค่าคงที่</th><th>ค่า</th><th>ใช้ทำอะไร</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ค่าคงที่"><code>GAS_URL</code></td><td data-l="ค่า">Apps Script /exec</td><td data-l="ใช้ทำ">ระบบจุดความร้อนส่วนกลาง ตัวเดียวกับ Fire Radar และการแจ้งเตือน LINE</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>RANGES_KM</code></td><td data-l="ค่า">1 … 1,000</td><td data-l="ใช้ทำ">รัศมีสแกน 10 ระดับ: 1, 2, 5, 10, 20, 50, 100, 200, 500 และ 1,000 กม. <code>DEFAULT_RANGE_IDX</code> = 3 เปิดที่ 10 กม.</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>GRID_CELLS_PER_RADIUS</code></td><td data-l="ค่า">4</td><td data-l="ใช้ทำ">จำนวนช่องตารางจากกลางจอถึงขอบวงสแกน ("ช่องละ 2.5 กม." ที่ 10 กม.)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>DATA_REFRESH_MS</code></td><td data-l="ค่า">10 นาที</td><td data-l="ใช้ทำ">โหลดจุดความร้อนใหม่เมื่อโหลดครั้งล่าสุดนานเท่านี้ วัดด้วยนาฬิกาจริง</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>RESUME_RELOAD_MS</code></td><td data-l="ค่า">1 นาที</td><td data-l="ใช้ทำ">กลับมาที่แอปหลังผ่านไปนานกว่านี้ โหลดใหม่ทันที</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>FETCH_TIMEOUT_MS</code></td><td data-l="ค่า">30 วินาที</td><td data-l="ใช้ทำ">ยกเลิกคำขอที่ค้าง (เช่น ระหว่าง iOS พักแอป)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>SYNC_STALE_MINUTES</code></td><td data-l="ค่า">120</td><td data-l="ใช้ทำ">ข้อมูลเก่ากว่านี้แสดงเวลาอัปเดตเป็นสีส้ม</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>BEAT_IDLE_MS</code> <code>BEAT_FAR_MS</code> <code>BEAT_FAST_MS</code></td><td data-l="ค่า">1.6 / 1.3 / 0.11 วินาที</td><td data-l="ใช้ทำ">ช่วงห่างระหว่างเสียงบี๊ป: ไม่พบในรัศมี / ห่าง 30 กม. ขึ้นไป / ห่าง 200 ม. หรือน้อยกว่า ระหว่างนั้นไล่แบบลอการิทึม</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>LANDFILL_RISK_M</code></td><td data-l="ค่า">500 ม.</td><td data-l="ใช้ทำ">จุดความร้อนที่ห่างสถานที่กำจัดขยะไม่เกินนี้ถือว่าเสี่ยงไฟไหม้ ต้องตรงกับ fireRadar.html และการแจ้งเตือน LINE</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>LANDFILL_ALERT_KM</code></td><td data-l="ค่า">20 กม.</td><td data-l="ใช้ทำ">ระยะเตือนขั้นต่ำจากตัวคุณ รัศมีสแกนที่กว้างกว่าจะขยายระยะนี้</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>LANDFILL_CELL_DEG</code></td><td data-l="ค่า">0.01°</td><td data-l="ใช้ทำ">ช่องตารางจับคู่สถานที่กับจุดความร้อน (ราว 1.1 กม. ตรวจ 9 ช่องจึงครอบคลุม 500 ม.)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>LANDFILL_MAX_DRAWN</code></td><td data-l="ค่า">60</td><td data-l="ใช้ทำ">จำนวนสถานที่เสี่ยงสูงสุดที่วาดบนเรดาร์</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>WIND_TTL_MS</code></td><td data-l="ค่า">30 นาที</td><td data-l="ใช้ทำ">ถามลมของจุดเดิมใหม่หลังนานเท่านี้ (Open-Meteo อัปเดตทุก 15 นาที)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>NEAR_BORDER_M</code></td><td data-l="ค่า">500 ม.</td><td data-l="ใช้ทำ">จุดความร้อนที่ห่างตำบลอื่นไม่เกินนี้จะบอกชื่อตำบลนั้นด้วย ("ใกล้เขต …")</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>HS_ADDR_MAX</code></td><td data-l="ค่า">500</td><td data-l="ใช้ทำ">จำนวนชื่อพื้นที่ของจุดความร้อนที่เก็บไว้ในเครื่อง</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>VISOR_SCAN_MS</code></td><td data-l="ค่า">5 วินาที</td><td data-l="ใช้ทำ">ความยาวการสแกนของแว่น (1.2 วินาทีเมื่อตั้งลดการเคลื่อนไหว)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>LIST_COLLAPSE_MIN_KM</code></td><td data-l="ค่า">500 กม.</td><td data-l="ใช้ทำ">ตั้งแต่รัศมีนี้ รายการแสดง 10 จุดใกล้สุดก่อน พร้อมปุ่มแสดงทั้งหมด</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>PDF_MAX_ROWS</code></td><td data-l="ค่า">500</td><td data-l="ใช้ทำ">จำนวนแถวสูงสุดในแต่ละตารางของรายงาน PDF</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Script properties ของ Longdo relay</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ชื่อ</th><th>ได้มาจาก</th><th>ความลับ</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ชื่อ"><code>LONGDO_KEY</code></td><td data-l="ได้จาก">พิมพ์เอง (ข้อ 7)</td><td data-l="ลับ">ใช่</td></tr>
+              <tr><td data-l="ชื่อ"><code>DAILY_LIMIT</code></td><td data-l="ได้จาก">พิมพ์เอง ไม่ใส่ก็ได้ (ค่าเริ่มต้น 3000)</td><td data-l="ลับ">ไม่</td></tr>
+              <tr><td data-l="ชื่อ"><code>QUOTA</code></td><td data-l="ได้จาก">สคริปต์เขียนเอง: วันที่ (เวลากรุงเทพฯ) และจำนวนครั้งที่ใช้ไป ห้ามแก้</td><td data-l="ลับ">ไม่</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>สิ่งที่หน้าเว็บเก็บไว้ในเครื่อง</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>คีย์ localStorage</th><th>เก็บอะไร</th></tr></thead>
+            <tbody>
+              <tr><td data-l="คีย์"><code>hotspotRadar.v1</code></td><td data-l="เก็บ">รัศมีสแกน เปิดหรือปิดเสียง โหมดหมุนตามทิศ ไม่เก็บช่วงเวลาโดยตั้งใจ ทุกครั้งที่เปิดจึงเริ่มที่รอบปัจจุบัน</td></tr>
+              <tr><td data-l="คีย์"><code>hotspotAddress.v3</code></td><td data-l="เก็บ">พิกัดจุดความร้อนสูงสุด 500 จุด พร้อม [ตำบล, อำเภอ, ข้อความใกล้เขต] ใช้ร่วมกับ Fire Radar ไม่เก็บตำแหน่งของคุณ</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="update">
+        <h2 class="sec"><span>5.</span> อัปเดตและพัฒนาต่อ</h2>
+        <p class="sum">หน้าเว็บอัปเดตเองเมื่อ merge เข้า main ส่วน Longdo relay ต้องวางโค้ดและ Deploy เวอร์ชันใหม่เอง</p>
+        <h3>5.1 อัปเดตหน้าเว็บ</h3>
+        <p>แก้ไฟล์ในคลังโค้ด เปิด PR แล้ว merge เข้า <code>main</code> GitHub Pages เผยแพร่ภายใน 1–2 นาที ปิดแล้วเปิดแอปใหม่ก็ได้รุ่นใหม่</p>
+        <h3>5.2 อัปเดต Longdo relay</h3>
+        <ol>
+          <li>กด "คัดลอกทั้งไฟล์" ของ <code>longdo-proxy.gs</code> ใน <a href="#code">ข้อ 14 โค้ดทุกไฟล์</a></li>
+          <li>เปิดโปรเจกต์ relay คลิกในโค้ด กด Ctrl+A แล้ว Ctrl+V (Mac: ⌘A ⌘V) &gt; บันทึก 💾</li>
+          <li><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span> URL /exec เดิม หน้าเว็บจึงไม่ต้องแก้</li>
+        </ol>
+        <h3>5.3 พัฒนาด้วย git</h3>
+        <ol>
+          <li>เริ่มจาก main ล่าสุด:
+<pre class="cb" data-l="bash"><code>git fetch origin main
+git checkout -B hotspotRadar-update origin/main</code></pre></li>
+          <li>แก้โค้ดแล้วตรวจในเบราว์เซอร์ (ดู <a href="#tests">ข้อ 12 การทดสอบ</a>) และรันชุดทดสอบของคลังโค้ด เพื่อให้แน่ใจว่าส่วนอื่นไม่เสีย:
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre></li>
+          <li>Commit และ push:
+<pre class="cb" data-l="bash"><code>git add -A
+git commit -m "hotspotRadar: describe the change"
+git push -u origin hotspotRadar-update</code></pre></li>
+          <li>เปิด PR แล้ว merge ใน github.com หรือด้วย GitHub REST API:
+<pre class="cb" data-l="bash"><code>gh api -X POST repos/Kietpawpan/TheSiamTimes/pulls \
+  -f title='hotspotRadar: ...' -f head=hotspotRadar-update -f base=main -f body='...'
+gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f merge_method=merge</code></pre></li>
+          <li>ถ้าแก้ <code>longdo-proxy.gs</code> ทำต่อตามข้อ 5.2</li>
+        </ol>
+        <h3>5.4 กติกาเมื่อแก้โค้ด</h3>
+        <ul>
+          <li>ห้ามส่งตำแหน่งของผู้ใช้ไปที่ใด บริการภายนอกได้เพียงพิกัดของจุดความร้อน ถ้าเพิ่มบริการใหม่ ต้องแก้ <code>hotspotradar-privacy.html</code> และข้อความท้ายหน้าแอปด้วย</li>
+          <li><code>LANDFILL_RISK_M</code> ต้องเท่ากับใน fireRadar.html และ <code>apps-script/landfill-fire-line-alert.gs</code> ทั้งสามจะได้ไม่ขัดกัน</li>
+          <li>ถ้าเปลี่ยนรูปแบบข้อมูลชื่อพื้นที่ที่เก็บในเครื่อง ต้องใช้คีย์ใหม่ (<code>hotspotAddress.v4</code>) ทั้งใน hotspotRadar.html และ fireRadar.html และลบคีย์เก่า แบบที่ v3 ทำ</li>
+          <li>วัดเวลาด้วย <code>Date.now()</code> อย่านับจากจำนวนครั้งที่ตัวจับเวลาทำงาน เพราะ iOS หยุดตัวจับเวลาเมื่อแอปอยู่เบื้องหลัง</li>
+          <li>เสียง (Web Audio บน iOS) และการขอสิทธิ์เข็มทิศ เริ่มได้จากการกดปุ่มเท่านั้น</li>
+          <li>เมื่อผู้ใช้ตั้งลดการเคลื่อนไหว: ไม่กะพริบ ไม่หมุน ไม่กวาด และสแกนสั้นลง</li>
+          <li>GPS อัปเดตหลายครั้งต่อนาที เขียนรายการใหม่เฉพาะเมื่อเนื้อหาเปลี่ยนจริง</li>
+        </ul>
+      </section>
+
+      <section id="use">
+        <h2 class="sec"><span>6.</span> วิธีใช้แอป</h2>
+        <p class="sum">ปุ่มทั้งหมดของแอป ตามที่เห็นบนจอ</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ปุ่ม</th><th>ใช้ทำอะไร</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ปุ่ม"><b>▶ เริ่มสแกน</b></td><td data-l="ใช้ทำ">ขอสิทธิ์ตำแหน่ง เปิดเสียง และกันจอดับ ส่วน "ทดลองด้วยตำแหน่งจำลอง" เริ่มโหมดจำลองแทน</td></tr>
+              <tr><td data-l="ปุ่ม">ปุ่ม <b>SCAN</b> หรือแตะจอ</td><td data-l="ใช้ทำ">เปลี่ยนเป็นรัศมีถัดไป ครบ 1,000 กม. แล้ววนกลับ 1 กม.</td></tr>
+              <tr><td data-l="ปุ่ม"><b>－ ย่อ / ＋ ขยาย</b></td><td data-l="ใช้ทำ">ลดหรือเพิ่มรัศมี (บนแป้นพิมพ์ใช้ปุ่ม − และ + ได้) ช่องระหว่างปุ่มบอกรัศมีและขนาดช่องตาราง</td></tr>
+              <tr><td data-l="ปุ่ม"><b>🔊 เสียง</b></td><td data-l="ใช้ทำ">เปิดหรือปิดเสียง จำไว้ในเครื่อง</td></tr>
+              <tr><td data-l="ปุ่ม"><b>🧭 หมุนตามทิศ</b></td><td data-l="ใช้ทำ">หมุนเรดาร์ตามทิศที่มือถือหันไปแบบระบบนำทาง ถ้าเข็มทิศไม่ตอบใน 3 วินาทีจะกลับเป็นทิศเหนือขึ้น</td></tr>
+              <tr><td data-l="ปุ่ม">ช่วงเวลา</td><td data-l="ใช้ทำ">รอบเช้า รอบบ่าย ย้อนหลัง 12 ชม. หรือ 24 ชม. (ดู <a href="#data">ข้อ 7</a>)</td></tr>
+              <tr><td data-l="ปุ่ม"><b>⟳ โหลดข้อมูล</b></td><td data-l="ใช้ทำ">โหลดจุดความร้อนใหม่เดี๋ยวนี้</td></tr>
+              <tr><td data-l="ปุ่ม"><b>📄 ส่งออก PDF</b></td><td data-l="ใช้ทำ">รายงาน A4 ของสิ่งที่เรดาร์แสดง เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์ มีพิกัดของคุณอยู่ในรายงาน</td></tr>
+              <tr><td data-l="ปุ่ม"><b>🥽 แว่นสแกน</b></td><td data-l="ใช้ทำ">สแกนแล้วล็อกเป้าเดียว (ดู <a href="#visor">ข้อ 9</a>) กด Esc เพื่อปิด</td></tr>
+              <tr><td data-l="ปุ่ม"><b>นำทาง</b></td><td data-l="ใช้ทำ">เส้นทาง Google Maps ไปยังจุดความร้อนหรือสถานที่กำจัดขยะ</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>สิ่งที่เห็นบนจอ</h3>
+        <ul>
+          <li>คุณคือสามเหลี่ยมสีแดงกลางจอ กะพริบทุกครั้งที่บี๊ป ยิ่งจุดความร้อนใกล้สุดอยู่ใกล้ เสียงยิ่งถี่และแหลมขึ้น</li>
+          <li>จุดความร้อนมีสีตามความเชื่อมั่น: แดง = สูง ส้ม = ปกติ เหลือง = ต่ำ ตัว N คือทิศเหนือ</li>
+          <li>ลูกศรสีน้ำเงินจากจุดความร้อนใกล้สุดชี้ไปทางที่ลมพาควันไป ใต้ลูกศรบอกชื่อลมและความเร็ว</li>
+          <li>ไม่พบในรัศมี: จอบอกระยะและทิศของจุดความร้อนใกล้สุดที่อยู่นอกรัศมี</li>
+          <li>จอสีแดง = เสี่ยงไฟไหม้สถานที่กำจัดขยะ (ดู <a href="#landfill">ข้อ 8</a>)</li>
+        </ul>
+        <p>แถวสถานะ จำนวนจุดในรัศมี จุดใกล้สุด สถานที่กำจัดขยะ ข้อมูลดาวเทียม และรายการจุดความร้อนเรียงตามระยะทาง จะแสดงใต้เรดาร์หลังสแกนด้วยแว่นจนล็อกเป้าแล้วปิดแว่นหนึ่งครั้ง และแสดงต่อไปจนปิดหน้า</p>
+      </section>
+
+      <section id="data">
+        <h2 class="sec"><span>7.</span> ข้อมูลจุดความร้อนและรอบเวลา</h2>
+        <p class="sum">หน้าเว็บขอจุดความร้อนทั้งประเทศจากระบบส่วนกลาง ที่เหลือทำในมือถือ: กรองช่วงเวลา คำนวณระยะ และตรวจสถานที่กำจัดขยะ</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ข้อมูลของแต่ละจุด</th><th>ความหมาย</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ข้อมูล"><code>lat</code> <code>lon</code></td><td data-l="ความหมาย">กึ่งกลางช่องภาพ VIIRS ขนาด 375 ม.</td></tr>
+              <tr><td data-l="ข้อมูล"><code>date</code> <code>time</code></td><td data-l="ความหมาย">เวลาที่ตรวจพบ เป็นเวลา UTC (YYYY-MM-DD และ HHMM) แอปแสดงเป็นเวลาไทย</td></tr>
+              <tr><td data-l="ข้อมูล"><code>confidence</code></td><td data-l="ความหมาย">h / n / l หรือตัวเลข: 80 ขึ้นไป = สูง 30–79 = ปกติ ต่ำกว่า 30 = ต่ำ</td></tr>
+              <tr><td data-l="ข้อมูล"><code>satellite</code></td><td data-l="ความหมาย">N20 หรือ J1 = NOAA-20, N21 หรือ J2 = NOAA-21, N, NPP หรือ SNPP = Suomi NPP</td></tr>
+              <tr><td data-l="ข้อมูล"><code>prov</code></td><td data-l="ความหมาย">จังหวัด</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>คำตอบมี <code>updated</code> คือเวลาที่ระบบซิงก์กับ NASA ล่าสุด ถ้าได้ <code>error</code> เครือข่ายขัดข้อง หรือไม่ตอบใน 30 วินาที แอปใช้ข้อมูลเดิมที่แสดงอยู่ต่อไป</p>
+        <h3>ช่วงเวลา</h3>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>ช่วงเวลา</th><th>แสดง</th></tr></thead>
+            <tbody>
+              <tr><td>🌅 รอบเช้า</td><td>00:00–11:59 น. เวลาไทย มีดาวเทียมผ่านราวตี 1–3</td></tr>
+              <tr><td>☀️ รอบบ่าย</td><td>12:00–23:59 น. เวลาไทย มีดาวเทียมผ่านราวบ่ายโมงถึงบ่ายสาม</td></tr>
+              <tr><td>🕒 ย้อนหลัง 12 / 24 ชม.</td><td>ย้อนหลัง 12 หรือ 24 ชั่วโมงจากจุดล่าสุดในข้อมูล</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>แอปเปิดที่รอบตามเวลาไทยขณะนั้น และเปลี่ยนรอบเองเมื่อผ่านเที่ยงวันและเที่ยงคืน จนกว่าผู้ใช้จะเลือกช่วงเวลาเอง</li>
+          <li>ถ้ายังไม่มีจุดใดใหม่กว่าเวลาเริ่มรอบปัจจุบัน (เช่น เพิ่งเที่ยงแต่ดาวเทียมยังไม่ผ่าน) แอปแสดงรอบก่อนหน้าพร้อมข้อความ "ยังไม่มีข้อมูลรอบบ่าย …" โหลดรอบถัดไปได้ก็เปลี่ยนให้เอง</li>
+          <li>โหลดใหม่เมื่อโหลดครั้งล่าสุดผ่านไป 10 นาที (ตรวจกับนาฬิกาจริงทุกนาที) และทุกครั้งที่กลับมาที่แอปหลังผ่านไปเกิน 1 นาที</li>
+        </ul>
+      </section>
+
+      <section id="landfill">
+        <h2 class="sec"><span>8.</span> เตือนไฟไหม้สถานที่กำจัดขยะ</h2>
+        <p class="sum">เกณฑ์เดียวกับ Fire Radar และการแจ้งเตือน LINE: จุดความร้อนที่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม. อาจเป็นไฟไหม้สถานที่ เรดาร์เพิ่มเงื่อนไขระยะจากตัวคุณ</p>
+        <h3>เมื่อไรจอเป็นสีแดง</h3>
+        <p>เมื่อมีจุดความร้อนอย่างน้อยหนึ่งจุดที่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม. และอยู่ใน<b>ระยะเตือน</b>จากตัวคุณ คือ 20 กม. หรือรัศมีสแกนถ้ากว้างกว่า</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>รัศมีสแกน</th><th class="c">ระยะเตือน</th><th>เหตุผล</th></tr></thead>
+            <tbody>
+              <tr><td>1–20 กม.</td><td class="c">20 กม.</td><td>ซูมเข้าแล้วคำเตือนใกล้ตัวไม่หาย สถานที่เสี่ยงที่อยู่นอกจอจะปักไว้ที่ขอบวงตามทิศของสถานที่</td></tr>
+              <tr><td>50–1,000 กม.</td><td class="c">เท่ารัศมี</td><td>สถานที่เสี่ยงที่ใดก็ตามบนจอก็เตือนด้วย</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>อะไรเปลี่ยนบ้าง</h3>
+        <ul>
+          <li>จอเรดาร์เป็นสีแดง มีป้าย "⚠ เสี่ยงไฟไหม้สถานที่กำจัดขยะ" พร้อม อปท. ผู้ดำเนินการสถานที่ที่ใกล้ที่สุดและระยะ สถานที่เสี่ยงแต่ละแห่งมีวงเส้นประและรูปถังขยะ</li>
+          <li>แถวสถานะ แถวสถานที่กำจัดขยะ (บอกชื่อได้ถึง 3 แห่ง) และจุดความร้อนแต่ละจุดในรายการ บอกว่าใกล้สถานที่ใดและห่างเท่าไร</li>
+          <li>แว่นสแกนล็อกเป้าจุดนั้นแทนจุดที่ใกล้ที่สุด และเป็นสีแดง (ดู <a href="#visor">ข้อ 9</a>)</li>
+          <li>รายงาน PDF มีส่วนความเสี่ยงไฟไหม้สถานที่กำจัดขยะเพิ่มขึ้น</li>
+        </ul>
+        <h3>อปท. ใดเป็นผู้ดำเนินการ</h3>
+        <p>อ่านจากชื่อผู้ดำเนินการ หรือจากชื่อสถานที่เมื่อเอกชนหรือชุมชนเป็นผู้ดำเนินการ: ชื่อย่อ ทต. ทม. ทน. อบต. อบจ. ชื่อเต็ม (เทศบาลตำบล …) หรือกรุงเทพมหานครและเมืองพัทยา ถ้าไม่พบทั้งสองที่ แว่นสแกนแสดงชื่อผู้ดำเนินการและบอกว่าฐานข้อมูลไม่ระบุ อปท.</p>
+        <h3>รายชื่อสถานที่มาจากไหน</h3>
+        <ol>
+          <li>หน้าเว็บโหลด <code>landfill_sites_epo1-16.json</code> จากเว็บ (ถ้าไม่ได้ ใช้ไฟล์ในคลังโค้ด hotspot บน GitHub) และ Google Sheet พร้อมกัน แหล่งไหนมาก่อนใช้ก่อน</li>
+          <li>จังหวัดที่มีใน Sheet ใช้แทนจังหวัดเดียวกันในไฟล์ แบบเดียวกับ Fire Radar แถวที่ชื่อและพิกัดซ้ำกันนับเป็นแห่งเดียว</li>
+          <li>สถานที่ถูกจัดลงตาราง 0.01° จุดความร้อนแต่ละจุดตรวจเพียง 9 ช่องรอบตัว คำนวณครั้งเดียวต่อการโหลด ไม่คำนวณใหม่ทุกครั้งที่ GPS ขยับ</li>
+          <li>ถ้าโหลดไม่ได้ทั้งสองแหล่ง แถวสถานที่กำจัดขยะจะบอก และโหลดรายชื่อใหม่พร้อมการโหลดจุดความร้อนรอบถัดไป</li>
+        </ol>
+      </section>
+
+      <section id="visor">
+        <h2 class="sec"><span>9.</span> แว่นสแกน</h2>
+        <p class="sum">แว่นเต็มจอพร้อมเลนส์โปร่งแสง สแกน 5 วินาที ถอดรหัสผล แล้วล็อกเป้าเดียว ระหว่างเปิดแว่น เสียงเรดาร์จะหยุด</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>เวลา</th><th>แว่นแสดง</th><th>เสียง</th></tr></thead>
+            <tbody>
+              <tr><td class="nw">0 วินาที</td><td>INITIALIZING แล้ว SCANNING แถวข้อมูลเป็นอักษรต่างดาว</td><td>เสียงเปิดเครื่อง ตามด้วยบี๊ปที่ถี่และแหลมขึ้น</td></tr>
+              <tr><td class="nw">2.25 วินาที (45%)</td><td>ANALYZING</td><td>บี๊ปต่อ</td></tr>
+              <tr><td class="nw">3.5–4.8 วินาที</td><td>DECODING แถวข้อมูลกลายเป็นข้อมูลจริงทีละแถว</td><td>เสียงข้อมูลวิ่งรัว คลิกเมื่อถอดรหัสเสร็จแต่ละแถว</td></tr>
+              <tr><td class="nw">5 วินาที</td><td>LOCKED เลนส์แฟลช ลูกศรชี้เป้า</td><td>เสียงล็อกสองโทน แล้วบี๊ป 4 ครั้งต่อวินาทีพร้อมหัวลูกศรกะพริบ</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>ล็อกเป้าอะไร</h3>
+        <ol>
+          <li>จุดความร้อนที่สถานที่กำจัดขยะในระยะเตือน: แว่นเป็นสีแดง แสดง "LANDFILL RISK" ชื่อ อปท. ตัวใหญ่ ชื่อและที่ตั้งสถานที่ รูปแบบการกำจัด ตันต่อวัน เนื้อที่ (ไร่) สถานะถ้าไม่ใช่ "เปิดดำเนินงาน" จำนวนจุดความร้อนใกล้สถานที่และระยะ เวลาที่พบ ลม ลิงก์นำทางไปสถานที่ และจำนวนสถานที่เสี่ยงอื่น</li>
+          <li>ไม่เช่นนั้น จุดความร้อนใกล้สุดในรัศมี: ระยะ ทิศและมุม มาตรวัดความใกล้ ความเชื่อมั่น เวลาที่พบและผ่านมานานเท่าไร ดาวเทียม ตำบลและอำเภอจาก GISTDA (มี "ใกล้เขต …" เมื่อใกล้เส้นแบ่งเขต) ลม พิกัด และลิงก์นำทาง</li>
+          <li>ไม่พบในรัศมี: จุดความร้อนใกล้สุดทั้งหมด กำกับ "OUT OF RANGE"</li>
+        </ol>
+        <p>ไม่มีตำแหน่ง แว่นขึ้น NO SIGNAL ไม่มีข้อมูล ขึ้น NO DATA ไม่มีจุดความร้อนในประเทศไทย ขึ้น CLEAR ระหว่างล็อกเป้า ผลจะตามตำแหน่งของคุณ "🔄 สแกนใหม่" สแกนอีกครั้ง "✕ ปิดแว่น" หรือ Esc ปิดแว่น และการปิดครั้งแรกหลังล็อกเป้าจะเปิดแผงข้อมูลใต้เรดาร์ เมื่อตั้งลดการเคลื่อนไหว การสแกนใช้ 1.2 วินาที ไม่มีอักษรต่างดาว ไม่กะพริบ ไม่กวาด</p>
+      </section>
+
+      <section id="privacy">
+        <h2 class="sec"><span>10.</span> ความเป็นส่วนตัว</h2>
+        <p class="sum">ไม่มีบัญชี ไม่ติดตาม และไม่มีเซิร์ฟเวอร์ใดได้รับตำแหน่งของคุณ นโยบายฉบับเต็มอยู่ที่ <a href="hotspotradar-privacy.html">hotspotradar-privacy.html</a></p>
+        <ul>
+          <li>อ่าน GPS เฉพาะขณะเปิดแอป และใช้ในมือถือเท่านั้น ไม่บันทึกแม้แต่ใน localStorage</li>
+          <li>Open-Meteo ได้รับพิกัดของจุดความร้อนปัดเป็นทศนิยม 2 ตำแหน่ง (ราว 1 กม.): จุดใกล้สุดและเป้าของแว่นสแกน GISTDA และ Longdo relay ได้รับพิกัดของจุดความร้อนที่แว่นล็อกเป้า</li>
+          <li>รายชื่อสถานที่กำจัดขยะและจุดความร้อนโหลดมาทั้งชุด การเทียบกับตำแหน่งของคุณทำในมือถือ</li>
+          <li>เข็มทิศในโหมดหมุนตามทิศใช้ในมือถือเท่านั้น</li>
+          <li>รายงาน PDF สร้างในมือถือและมีพิกัดของคุณ ควรระวังเมื่อส่งต่อ</li>
+          <li>คีย์ Longdo อยู่ใน Script properties ของ relay เท่านั้น ไม่อยู่ในหน้าเว็บหรือคลังโค้ด</li>
+        </ul>
+      </section>
+
+      <section id="limits">
+        <h2 class="sec"><span>11.</span> ความเร็วและขีดจำกัด</h2>
+        <p class="sum">ทุกอย่างทำงานในมือถือ จำนวนผู้ใช้จึงจำกัดเพียงโดยบริการที่แอปอ่าน</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>ส่วน</th><th>ขีดจำกัด</th><th>ผล</th></tr></thead>
+            <tbody>
+              <tr><td>ระบบจุดความร้อนส่วนกลาง</td><td class="nw">ซิงก์ทุกชั่วโมง</td><td>ข้อมูลดาวเทียมใหม่มาถึงแอปภายในราว 1 ชั่วโมงหลัง NASA FIRMS เผยแพร่ ข้อมูลเก่ากว่า 2 ชั่วโมงทำให้แถวข้อมูลเป็นสีส้ม</td></tr>
+              <tr><td>Longdo relay</td><td class="nw">3,000 ครั้ง/วัน</td><td>นับเฉพาะครั้งที่ถึง Longdo จริง คำตอบจำไว้ 6 ชั่วโมงต่อพิกัด (ราว 10 ม.) เกินโควตาจะตอบ "daily limit reached" จนถึงวันใหม่ตามเวลากรุงเทพฯ</td></tr>
+              <tr><td>GISTDA</td><td class="nw">8 วินาที</td><td>ไม่ตอบในเวลา ถาม Longdo relay แทน พิกัดที่ค้นไม่สำเร็จจะไม่ถามซ้ำ 5 นาที</td></tr>
+              <tr><td>Open-Meteo</td><td class="nw">30 นาที</td><td>ถามครั้งเดียวต่อจุด (ช่องราว 1 กม.) ทุก 30 นาที จำในหน่วยความจำได้ 100 จุด ค่าลมเก่ากว่า 3 ชั่วโมงไม่แสดง</td></tr>
+              <tr><td>รายการจุดความร้อน</td><td class="nw">500 กม. ขึ้นไป</td><td>แสดง 10 จุดใกล้สุดก่อนพร้อมปุ่มแสดงทั้งหมด รัศมีที่เล็กกว่าแสดงครบ</td></tr>
+              <tr><td>รายงาน PDF</td><td class="nw">500 แถว</td><td>ต่อตาราง มีหมายเหตุบอกจำนวนที่ไม่ได้แสดง</td></tr>
+              <tr><td>สถานที่เสี่ยงที่วาด</td><td class="nw">60 แห่ง</td><td>ยังนับครบในแถวข้อมูลและ PDF</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tests">
+        <h2 class="sec"><span>12.</span> การทดสอบ</h2>
+        <p class="sum">ในคลังโค้ดยังไม่มีทดสอบอัตโนมัติของ hotspotRadar.html (ชุดทดสอบใน <code>test/</code> ครอบคลุม fireChat และ Social Listening) ทุกการแก้ไขตรวจด้วยการสั่งหน้าเว็บจริงใน Chromium ผ่าน Playwright โดยจำลอง iPad และ iPhone</p>
+        <p>ตัวอย่างจากข้อความ commit:</p>
+        <ul>
+          <li>ระยะและทิศที่แว่นล็อกเป้าตรงกับแผงใต้เรดาร์ และการสแกนหนึ่งครั้งมีเสียงราว 27 เสียง</li>
+          <li>แถวข้อมูลเป็นอักษรต่างดาวทั้งหมดจนถึง 3.5 วินาที ถอดรหัสบางส่วนที่ 3.9 และ 4.5 วินาที และครบตอนล็อกเป้า (ราว 5.1 วินาที)</li>
+          <li>ชื่อจาก GISTDA กับ Longdo ตรงกันทุกตัวอักษร 53 จาก 56 จุดสุ่ม อีก 3 จุดอยู่ห่างเส้นแบ่งเขตตำบล 100–750 ม. และ 25% ของจุดอยู่ห่างตำบลอื่นไม่เกิน 500 ม.</li>
+          <li>รายงาน PDF รัศมี 200 กม. ยังยาว 4 หน้าเท่าเดิมหลังเพิ่มคอลัมน์ดาวเทียม</li>
+        </ul>
+        <h3>ตรวจด้วยมือก่อน merge</h3>
+        <ol>
+          <li>เปิดหน้า กด "ทดลองด้วยตำแหน่งจำลอง" แล้วฟัง: เสียงถี่ขึ้นเมื่อโหมดจำลองเดินเข้าหาจุดความร้อน</li>
+          <li>กด SCAN วนทุกรัศมี ดูช่องรัศมีและช่องตาราง</li>
+          <li>เปิดแว่น รอล็อกเป้า แล้วปิด: แผงข้อมูลแสดง และรายการตรงกับเรดาร์</li>
+          <li>เปลี่ยนทุกช่วงเวลา ดูรอบที่แสดงบนเรดาร์และในแถวข้อมูล</li>
+          <li>ส่งออก PDF แล้วอ่านในหน้าตัวอย่างก่อนพิมพ์</li>
+          <li>ในเครื่องมือนักพัฒนาของเบราว์เซอร์ เปิดลดการเคลื่อนไหวและโหมดสีเข้ม และลองจอกว้าง 375 px</li>
+          <li>ดู console: ต้องไม่มี error</li>
+        </ol>
+      </section>
+
+      <section id="trouble">
+        <h2 class="sec"><span>13.</span> แก้ปัญหาที่พบบ่อย</h2>
+        <p class="sum">ปัญหาที่พบระหว่างสร้างและใช้งาน และวิธีแก้</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>อาการ</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+            <tbody>
+              <tr><td data-l="อาการ"><b>"ไม่ได้รับอนุญาตให้เข้าถึงตำแหน่ง"</b></td><td data-l="สาเหตุ">ปฏิเสธสิทธิ์ตำแหน่ง หรือเบราว์เซอร์บล็อกเว็บไว้</td><td data-l="วิธีแก้">เปิด "วิธีเปิดสิทธิ์ตำแหน่งบนเครื่องนี้" ในกล่องแจ้งเตือน จะมีขั้นตอนของมือถือและเบราว์เซอร์ที่ใช้อยู่ แล้วกด "ขอสิทธิ์ตำแหน่งอีกครั้ง"</td></tr>
+              <tr><td data-l="อาการ"><b>ไม่ได้ตำแหน่งเมื่อเปิดใน LINE หรือ Facebook</b></td><td data-l="สาเหตุ">เบราว์เซอร์ในแอปมักไม่ส่งตำแหน่งให้หน้าเว็บ</td><td data-l="วิธีแก้">แตะ ⋮ หรือ ⋯ แล้วเปิดใน Safari หรือ Chrome</td></tr>
+              <tr><td data-l="อาการ"><b>"การใช้ GPS ต้องเปิดหน้านี้ผ่าน https://"</b></td><td data-l="สาเหตุ">เปิดผ่าน http:// หรือเปิดจากไฟล์</td><td data-l="วิธีแก้">เปิดจาก https://thesiamtimes.com และเปิด Enforce HTTPS ใน GitHub Pages ไว้</td></tr>
+              <tr><td data-l="อาการ"><b>"ยังหาตำแหน่ง GPS ไม่ได้"</b></td><td data-l="สาเหตุ">สัญญาณอ่อนในอาคาร</td><td data-l="วิธีแก้">ออกไปที่โล่ง แอปพยายามต่อเอง โหมดจำลองใช้ได้โดยไม่ต้องมี GPS</td></tr>
+              <tr><td data-l="อาการ"><b>โหมดหมุนตามทิศปิดเอง</b></td><td data-l="สาเหตุ">ไม่มีเข็มทิศ (คอมพิวเตอร์ส่วนใหญ่) หรือไม่ได้อนุญาต "การเคลื่อนไหวและการวางแนว"</td><td data-l="วิธีแก้">อนุญาตเมื่อถูกถาม หรือในการตั้งค่าเว็บไซต์ของเบราว์เซอร์ แล้วรีเฟรช</td></tr>
+              <tr><td data-l="อาการ"><b>iPhone ไม่มีเสียงบี๊ป</b></td><td data-l="สาเหตุ">เปิดโหมดเงียบ ปิดเสียงในแอป หรือยังไม่ได้กดปุ่มใด</td><td data-l="วิธีแก้">ปิดโหมดเงียบ ตรวจว่า "🔊 เสียง: เปิด" แล้วกดปุ่มใดก็ได้</td></tr>
+              <tr><td data-l="อาการ"><b>แถวข้อมูล "โหลดไม่สำเร็จ" หรือ "หมดเวลารอข้อมูล"</b></td><td data-l="สาเหตุ">ระบบส่วนกลางขัดข้องหรือตอบช้าเกิน 30 วินาที</td><td data-l="วิธีแก้">กด "⟳ โหลดข้อมูล" และเปิด URL ระบบจุดความร้อนในข้อ 3 ด้วยเบราว์เซอร์เพื่อดูคำตอบ</td></tr>
+              <tr><td data-l="อาการ"><b>เวลาอัปเดตเป็นสีส้ม เก่ากว่า 2 ชั่วโมง</b></td><td data-l="สาเหตุ">ระบบส่วนกลางไม่ได้ซิงก์รายชั่วโมง</td><td data-l="วิธีแก้">ปุ่ม "อัปเดตดาวเทียมเดี๋ยวนี้" ใน Fire Radar สั่งให้ระบบซิงก์ทันที ส่วนตัวตั้งเวลาซิงก์อยู่ในระบบหลังบ้านของคลังโค้ด hotspot</td></tr>
+              <tr><td data-l="อาการ"><b>"ยังไม่มีข้อมูลรอบบ่าย …"</b></td><td data-l="สาเหตุ">ข้อมูลดาวเทียมรอบบ่ายยังมาไม่ถึงระบบส่วนกลาง</td><td data-l="วิธีแก้">ปกติ: แสดงรอบเช้าไปก่อน มาถึงแล้วแอปเปลี่ยนให้เอง</td></tr>
+              <tr><td data-l="อาการ"><b>ไม่มีแผงข้อมูลใต้เรดาร์</b></td><td data-l="สาเหตุ">ออกแบบไว้แบบนี้</td><td data-l="วิธีแก้">เปิด 🥽 รอล็อกเป้า แล้วปิดแว่น</td></tr>
+              <tr><td data-l="อาการ"><b>"โหลดรายชื่อสถานที่ไม่สำเร็จ"</b></td><td data-l="สาเหตุ">โหลดไม่ได้ทั้งไฟล์ JSON และ Sheet</td><td data-l="วิธีแก้">แอปลองใหม่พร้อมการโหลดจุดความร้อนรอบถัดไป ตรวจว่า landfill_sites_epo1-16.json เผยแพร่อยู่ และ URL ของ Sheet ในข้อ 4 ตอบได้</td></tr>
+              <tr><td data-l="อาการ"><b>แว่นสแกนไม่มีชื่อตำบล</b></td><td data-l="สาเหตุ">GISTDA และ Longdo relay ขัดข้องทั้งคู่ หรือ relay ครบโควตารายวัน</td><td data-l="วิธีแก้">แอปลองใหม่หลัง 5 นาที ทดสอบ relay (ข้อ 9) และเพิ่ม DAILY_LIMIT ถ้าโควตาของ Longdo พอ</td></tr>
+              <tr><td data-l="อาการ"><b>จอเป็นสีแดงแต่มองไม่เห็นไฟ</b></td><td data-l="สาเหตุ">ช่องภาพ VIIRS กว้าง 375 ม. และสถานที่เสี่ยงอาจอยู่ไกลถึง 20 กม. หรืออยู่นอกจอ</td><td data-l="วิธีแก้">เปิดแว่นสแกน จะบอกชื่อสถานที่และมีลิงก์นำทางไป แล้วตรวจสอบในพื้นที่</td></tr>
+              <tr><td data-l="อาการ"><b>แอปแสดงรอบเก่าหลังอยู่เบื้องหลัง</b></td><td data-l="สาเหตุ">รุ่นเก่าพึ่งตัวจับเวลาที่ iOS หยุดไว้</td><td data-l="วิธีแก้">แก้แล้วใน PR #109 กด ⟳ หนึ่งครั้งและอัปเดตแอป</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="code">
+        <h2 class="sec"><span>14.</span> โค้ดทุกไฟล์</h2>
+        <p class="sum">โหลดจากเว็บนี้โดยตรง จึงเป็นรุ่นที่เผยแพร่อยู่เสมอ กด "คัดลอกทั้งไฟล์" แล้ววางทับโค้ดเดิมตามที่ระบุ</p>
+        <div class="files">
+          <div class="file" data-src="hotspotRadar.html"><h4>hotspotRadar.html</h4><p>แอปทั้งหมด อยู่ที่รากของคลังโค้ด แก้ผ่าน PR</p></div>
+          <div class="file" data-src="apps-script/longdo-proxy.gs"><h4>longdo-proxy.gs</h4><p>Longdo relay วางในโปรเจกต์ Apps Script ของ relay แล้ว Deploy เวอร์ชันใหม่</p></div>
+          <div class="file" data-src="hotspotradar-privacy.html"><h4>hotspotradar-privacy.html</h4><p>นโยบายความเป็นส่วนตัวของ Hotspot Radar และ Fire Radar อยู่ที่รากของคลังโค้ด</p></div>
+        </div>
+        <p>รายชื่อสถานที่กำจัดขยะเป็นข้อมูล ไม่ใช่โค้ด จึงไม่มีปุ่มคัดลอก: <a href="https://github.com/Kietpawpan/TheSiamTimes/blob/main/landfill_sites_epo1-16.json">landfill_sites_epo1-16.json บน GitHub</a> (1.6 MB, 3,431 แถว)</p>
+      </section>
+
+      <p class="sum">คู่มือนี้อธิบาย Hotspot Radar ณ วันที่ 5 ธันวาคม 2569 (PR #123) เมื่อแก้โค้ด ให้แก้คู่มือนี้ไปพร้อมกัน</p>
+    </main>
+  </div>
+</div>
+
+<footer class="band foot">
+  <div class="wrap">
+    <span>&copy; 2026 The Siam Times</span>
+    <span><a href="index.html">หน้าแรก</a> &nbsp;·&nbsp; <a href="hotspotRadar.html">เปิด Hotspot Radar</a> &nbsp;·&nbsp; <a href="hotspotradar-privacy.html">นโยบายความเป็นส่วนตัว</a> &nbsp;·&nbsp; <a href="fireChatHandbookTH.html">คู่มือ fireChat</a></span>
+  </div>
+</footer>
+
+<a class="fab" href="#toc">สารบัญ</a>
+
+<script src="fireChatHandbook.js"></script>
+<script src="hotspotRadarHandbook.js"></script>
+</body>
+</html>
