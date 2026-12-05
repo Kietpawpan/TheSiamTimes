@@ -147,6 +147,11 @@
             box-shadow: 0 0 0 3px #1d221e, 0 0 0 6px #6c7479, 0 2px 8px 6px rgba(0, 0, 0, 0.35);
             cursor: pointer;
         }
+        /* พบจุดความร้อนในรัศมี 500 ม. ของสถานที่กำจัดขยะ: จอเป็นสีแดง (สีจอวาดใน canvas ส่วนนี้คือขอบและแสงเรือง) */
+        .screen-wrap.alert {
+            background: #b8382c;
+            box-shadow: 0 0 0 3px #2a0d0b, 0 0 0 6px #6c7479, 0 2px 8px 6px rgba(0, 0, 0, 0.35), 0 0 26px 8px rgba(255, 40, 30, 0.45);
+        }
         .screen-wrap canvas { display: block; width: 100%; height: 100%; }
         .glass {
             position: absolute;
@@ -293,6 +298,7 @@
         .hs-item .dist { font-weight: 700; font-variant-numeric: tabular-nums; }
         .hs-item .sub { font-size: 12px; color: var(--muted); }
         .hs-item .nw, .empty .nw { white-space: nowrap; }
+        .hs-item .lf { font-size: 12px; color: #ff8a80; font-weight: 700; }
         .hs-item a {
             color: #0b1f08;
             background: var(--accent);
@@ -462,8 +468,51 @@
             .visor-main { font-size: clamp(11px, 3.4vw, 14px); }
         }
         .visor-actions .btn { flex: 1; min-height: 46px; font-size: 15px; }
+
+        /* แว่นสแกนสีแดง: ล็อกเป้าจุดความร้อนในรัศมี 500 ม. ของสถานที่กำจัดขยะ */
+        .visor-overlay.alert {
+            background:
+                repeating-linear-gradient(0deg, rgba(255, 110, 100, 0.06) 0 1px, transparent 1px 4px),
+                radial-gradient(circle at 50% 40%, #3d0907, #0b0202 70%);
+            background-color: #0b0202;
+        }
+        .visor-lens.alert {
+            border-color: #3a1210;
+            background:
+                radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.16), transparent 40%),
+                linear-gradient(155deg, rgba(255, 96, 84, 0.34), rgba(205, 34, 24, 0.22) 60%, rgba(115, 10, 8, 0.32));
+            box-shadow: 0 0 30px rgba(255, 70, 60, 0.4), inset 0 0 34px rgba(255, 80, 70, 0.38), 0 14px 40px rgba(0, 0, 0, 0.7);
+            color: #ffd6ce; text-shadow: 0 0 6px rgba(255, 90, 80, 0.85);
+        }
+        .visor-lens.alert.locked { animation: visor-alarm 1.2s ease-in-out infinite; }
+        .visor-lens.alert.locked.flash { animation: visor-flash-alert 0.18s steps(1) 4, visor-alarm 1.2s ease-in-out 0.72s infinite; }
+        @keyframes visor-flash-alert { 50% { background-color: rgba(255, 90, 80, 0.45); box-shadow: 0 0 70px rgba(255, 60, 50, 0.9), inset 0 0 60px rgba(255, 90, 80, 0.75); } }
+        @keyframes visor-alarm { 50% { box-shadow: 0 0 52px rgba(255, 50, 40, 0.75), inset 0 0 48px rgba(255, 70, 60, 0.55), 0 14px 40px rgba(0, 0, 0, 0.7); } }
+        .visor-lens.alert .visor-grid {
+            background-image: linear-gradient(rgba(255, 150, 140, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 150, 140, 0.2) 1px, transparent 1px);
+        }
+        .visor-lens.alert .visor-sweep { background: linear-gradient(180deg, transparent, rgba(255, 150, 140, 0.34), transparent); }
+        .visor-lens.alert .visor-reticle .ring { stroke: rgba(255, 165, 155, 0.8); }
+        .visor-lens.alert .visor-reticle .ticks { stroke: rgba(255, 165, 155, 0.75); }
+        .visor-lens.alert .visor-reticle .brackets path { stroke: #ffd6ce; }
+        .visor-lens.alert .visor-reticle .dot { fill: #ffd6ce; }
+        .visor-lens.alert .visor-main .big { color: #fff2ee; }
+        .visor-lens.alert .visor-meter i { border-color: rgba(255, 195, 185, 0.6); }
+        .visor-lens.alert .visor-meter i.on { background: #ffd6ce; box-shadow: 0 0 6px rgba(255, 140, 130, 0.9); }
+        .visor-lens.alert .visor-meter i.on.hot { background: #ff5a4f; border-color: #ff5a4f; box-shadow: 0 0 6px rgba(255, 70, 60, 0.95); }
+        .visor-main .lf-alert {
+            display: inline-block; font-weight: 800; color: #fff2ee; font-size: 0.95em;
+            background: rgba(200, 20, 12, 0.55); border: 1px solid rgba(255, 150, 140, 0.7); border-radius: 4px; padding: 0 5px;
+            animation: visor-blink 0.8s steps(1) infinite;
+        }
+        .visor-main .lao { font-size: 1.15em; color: #ffef6b; }
+        /* รายละเอียดสถานที่อาจยาวกว่าเลนส์: เลื่อนดูได้ (ไม่แสดงแถบเลื่อน) */
+        .visor-lens.alert .visor-main { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+        .visor-lens.alert .visor-main::-webkit-scrollbar { display: none; }
+        .visor-lens.alert .visor-data { display: none; } /* ให้ที่กับรายละเอียดสถานที่ */
         @media (prefers-reduced-motion: reduce) {
-            .visor-overlay, .visor-sweep, .visor-reticle .brackets, #visorMode.blink, .visor-lens.flash { animation: none !important; }
+            .visor-overlay, .visor-sweep, .visor-reticle .brackets, #visorMode.blink, .visor-lens.flash,
+            .visor-lens.alert.locked, .visor-main .lf-alert { animation: none !important; }
         }
 
         /* ---------- รายงาน PDF (สร้างเมื่อกดปุ่มส่งออก แสดงเฉพาะตอนพิมพ์/บันทึกเป็น PDF) ---------- */
@@ -572,6 +621,7 @@
             <div class="stat-row"><span class="k">ตำแหน่งของคุณ</span><span class="v" id="statPos">-</span></div>
             <div class="stat-row"><span class="k">จุดความร้อนในรัศมี</span><span class="v" id="statCount">-</span></div>
             <div class="stat-row"><span class="k">ใกล้ที่สุด</span><span class="v" id="statNearest">-</span></div>
+            <div class="stat-row"><span class="k">สถานที่กำจัดขยะ</span><span class="v" id="statLandfill">-</span></div>
             <div class="stat-row"><span class="k">ข้อมูลดาวเทียม</span><span class="v" id="statData">กำลังโหลด…</span></div>
         </div>
 
@@ -588,7 +638,10 @@
         <footer>
             ยิ่งเข้าใกล้จุดความร้อน ไฟสามเหลี่ยมจะกะพริบและเสียงสัญญาณจะถี่ขึ้น<br>
             ลูกศรสีน้ำเงินที่จุดใกล้สุดชี้ไปทางที่ลมพัดไป (ทางที่ควันลอยไป) ส่วนชื่อลมเรียกตามทิศที่ลมพัดมา<br>
+            จอเรดาร์และแว่นสแกนเป็นสีแดงเมื่อจุดความร้อนในระยะ 20 กม. จากคุณอยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม. (เกณฑ์ 500 ม. เดียวกับ Fire Radar)
+            แว่นสแกนจะบอกว่าเป็นสถานที่ของ อปท. ใด<br>
             ข้อมูลจุดความร้อน: NASA FIRMS (VIIRS) ผ่านระบบ <a href="fireRadar.html">Fire Radar</a> (เฉพาะในประเทศไทย)
+            · สถานที่กำจัดขยะ: ฐานข้อมูลสถานที่กำจัดขยะมูลฝอย สคพ. 1–16 ชุดเดียวกับ Fire Radar
             · ลมผิวพื้น (10 ม.) บริเวณจุดความร้อนใกล้สุด: Open-Meteo (ส่งเฉพาะพิกัดของจุดความร้อน)
             · ชื่อตำบล/อำเภอของจุดความร้อน: ข้อมูลเขตการปกครอง <a href="https://www.gistda.or.th/" target="_blank" rel="noopener">GISTDA</a> (ส่งเฉพาะพิกัดของจุดความร้อน)
             · ตำแหน่ง GPS ใช้ในเครื่องของคุณเท่านั้น ไม่ส่งไปยังเซิร์ฟเวอร์ (ไฟล์ PDF ที่คุณส่งออกเองจะมีพิกัดของคุณ)<br>
@@ -669,6 +722,16 @@
         const WIND_CALM_KMH = 1;                   // ต่ำกว่านี้ถือว่าลมสงบ ไม่วาดลูกศร
         const WIND_COLOR = 'rgba(16, 58, 150, 0.95)';
 
+        // สถานที่กำจัดขยะ: ไฟล์ทั้งประเทศ (สคพ. 1–16) + Google Sheet ชุดเดียวกับ fireRadar.html
+        // (จังหวัดที่มีใน Sheet ใช้ข้อมูลจาก Sheet แทนไฟล์ เหมือน fireRadar) ดาวน์โหลดเฉพาะรายชื่อสถานที่ ไม่ส่งตำแหน่งของผู้ใช้
+        const LANDFILL_FILES = ['landfill_sites_epo1-16.json', 'https://raw.githubusercontent.com/Kietpawpan/hotspot/refs/heads/main/landfill_sites_epo1-16.json'];
+        const LANDFILL_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec';
+        const LANDFILL_RISK_M = 500;   // จุดความร้อนห่างสถานที่ไม่เกินนี้ = เสี่ยงไฟไหม้ (เกณฑ์เดียวกับ fireRadar.html และการแจ้งเตือน LINE)
+        const LANDFILL_CELL_DEG = 0.01; // ช่องตารางค้นหา (~1.1 กม. > 500 ม.) ตรวจแค่ 9 ช่องรอบจุดความร้อน
+        const LANDFILL_ALERT_KM = 20;  // เตือนเฉพาะจุดความร้อนที่อยู่ห่างผู้ใช้ไม่เกินเท่านี้ ไม่ขึ้นกับรัศมีสแกน
+                                       // (ขยายรัศมีกว้างไม่ทำให้จอแดงตลอด และซูมเข้าก็ไม่ทำให้คำเตือนหาย)
+        const LANDFILL_MAX_DRAWN = 60; // วาดหมุดสถานที่เสี่ยงบนจอไม่เกินเท่านี้
+
         const STORE_KEY = 'hotspotRadar.v1';
 
         // ===================== สถานะ =====================
@@ -689,6 +752,8 @@
             hits: [],           // จุดในรัศมีสแกน (เรียงใกล้ → ไกล)
             nearest: null,      // จุดใกล้สุดในรัศมี
             nearestAny: null,   // จุดใกล้สุดทั้งหมด (อาจอยู่นอกรัศมี)
+            landfill: { status: 'loading', sites: [], grid: new Map() }, // status: loading | ok | error
+            lfRisks: [],        // สถานที่กำจัดขยะที่มีจุดความร้อนในระยะ 20 กม. จากผู้ใช้อยู่ห่างไม่เกิน 500 ม. (เรียงตามระยะจุดความร้อนจากผู้ใช้)
             interval: BEAT_IDLE_MS,
             lastBeat: -1e9,
             nextBeat: 0,
@@ -888,6 +953,7 @@
                 if (data && data.error) throw new Error(data.error);
                 const raw = Array.isArray(data && data.points) ? data.points : [];
                 state.allPoints = raw.map(parsePoint).filter(Boolean);
+                tagLandfillRisk(state.allPoints);
                 state.updated = data && data.updated ? new Date(data.updated) : new Date();
                 if (isNaN(state.updated.getTime())) state.updated = null;
                 state.dataStatus = 'ok';
@@ -903,7 +969,184 @@
                 loading = false;
                 $('reloadBtn').disabled = false;
                 recompute();
+                if (state.landfill.status === 'error') loadLandfills(); // โหลดรายชื่อสถานที่ไม่สำเร็จรอบก่อน: ลองใหม่พร้อมกัน
             }
+        }
+
+        // ===================== สถานที่กำจัดขยะ =====================
+        // หาจุดความร้อนที่อยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม. แล้วติดรายชื่อสถานที่ไว้ที่จุดนั้น (pt.lf)
+        // คำนวณครั้งเดียวเมื่อได้ข้อมูลจุดความร้อนหรือรายชื่อสถานที่ใหม่ ไม่ต้องคำนวณใหม่ทุกครั้งที่ GPS ขยับ
+        // ชื่อ อปท. แบบย่อ: ทต./ทม./ทน./อบต./อบจ. แบบเต็ม (เทศบาลตำบล…) หรือ กรุงเทพมหานคร/เมืองพัทยา
+        const LAO_ABBR_RE = /(อบจ|อบต|ทน|ทม|ทต)\.\s*([^\s()*,/]+)/;
+        const LAO_FULL_RE = /(องค์การบริหารส่วนจังหวัด|องค์การบริหารส่วนตำบล|เทศบาลนคร|เทศบาลเมือง|เทศบาลตำบล)\s*([^\s()*,/]+)/;
+        const LAO_SPECIAL_RE = /กรุงเทพมหานคร|เมืองพัทยา/;
+        const LAO_FULL_ABBR = { 'องค์การบริหารส่วนจังหวัด': 'อบจ.', 'องค์การบริหารส่วนตำบล': 'อบต.', 'เทศบาลนคร': 'ทน.', 'เทศบาลเมือง': 'ทม.', 'เทศบาลตำบล': 'ทต.' };
+        function laoIn(text) {
+            const t = String(text || '');
+            let m = t.match(LAO_ABBR_RE);
+            if (m) return m[1] + '.' + m[2];
+            m = t.match(LAO_FULL_RE);
+            if (m) return LAO_FULL_ABBR[m[1]] + m[2];
+            m = t.match(LAO_SPECIAL_RE);
+            return m ? m[0] : '';
+        }
+        // อปท. ของสถานที่: ปกติคือ "ชื่อผู้ดำเนินการ" ถ้าผู้ดำเนินการเป็นเอกชน/ชุมชน ใช้ชื่อ อปท. ในชื่อผู้ดำเนินการหรือชื่อสถานที่
+        // เช่น "สถานที่กำจัดขยะมูลฝอย ทม.แม่โจ้" ดำเนินการโดย หจก. หรือ "… บริษัท … (อบต.บ้านตาล)" ไม่พบ = '' (เอกชนที่ไม่ระบุ อปท.)
+        function siteLao(operator, name) { return laoIn(operator) || laoIn(name); }
+
+        function landfillText(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+        function toLandfillSite(r) {
+            const lat = parseFloat(r['ละติจูด']), lon = parseFloat(r['ลองจิจูด']);
+            if (!isFinite(lat) || !isFinite(lon)) return null;
+            const name = landfillText(r['ชื่อสถานที่']) || 'สถานที่กำจัดขยะ (ไม่ระบุชื่อ)';
+            const operator = landfillText(r['ชื่อผู้ดำเนินการ']);
+            return {
+                lat, lon, name, operator,
+                lao: siteLao(operator, name),
+                province: landfillText(r['จังหวัด']),
+                address: landfillText(r['ที่ตั้ง']),
+                method: landfillText(r['รูปแบบการกำจัด']),
+                status: landfillText(r['สถานะการดำเนินงานในปัจจุบัน']),
+                area: parseFloat(r['เนื้อที่ (ไร่)']),
+                waste: parseFloat(r['ปริมาณขยะ (ตัน/วัน)'])
+            };
+        }
+        // แถวจากไฟล์ JSON ({ columns, rows } หรืออาร์เรย์ของออบเจกต์) หรือจาก Sheet (อาร์เรย์ของออบเจกต์)
+        function landfillRowsOf(data) {
+            if (Array.isArray(data)) return data;
+            if (data && Array.isArray(data.columns) && Array.isArray(data.rows)) {
+                return data.rows.map(r => Object.fromEntries(data.columns.map((c, i) => [c, r[i]])));
+            }
+            return null;
+        }
+
+        const landfillSrc = { file: null, sheet: null, fileDone: false, sheetDone: false, loading: false };
+        function applyLandfillRows() {
+            const file = landfillSrc.file || [], sheet = landfillSrc.sheet || [];
+            let rows;
+            if (!file.length) rows = sheet;
+            else if (sheet.length) { // จังหวัดที่มีใน Sheet ใช้ข้อมูลจาก Sheet (ข้อมูลล่าสุด) แทนไฟล์ แบบเดียวกับ fireRadar.html
+                const inSheet = new Set(sheet.map(r => landfillText(r['จังหวัด'])).filter(Boolean));
+                rows = sheet.concat(file.filter(r => !inSheet.has(landfillText(r['จังหวัด']))));
+            } else rows = file;
+
+            const seen = new Set(), sites = [], grid = new Map();
+            rows.forEach(r => {
+                const s = r && toLandfillSite(r);
+                if (!s) return;
+                const k = s.name + '|' + s.lat + '|' + s.lon; // แถวซ้ำ (ชื่อและพิกัดเดียวกัน) นับเป็นแห่งเดียว
+                if (seen.has(k)) return;
+                seen.add(k);
+                sites.push(s);
+                const ck = Math.floor(s.lat / LANDFILL_CELL_DEG) + ':' + Math.floor(s.lon / LANDFILL_CELL_DEG);
+                if (!grid.has(ck)) grid.set(ck, []);
+                grid.get(ck).push(s);
+            });
+            const done = landfillSrc.fileDone && landfillSrc.sheetDone;
+            state.landfill = { status: sites.length ? 'ok' : done ? 'error' : 'loading', sites, grid };
+            tagLandfillRisk(state.allPoints);
+            recompute();
+        }
+
+        function tagLandfillRisk(points) {
+            const grid = state.landfill.grid;
+            points.forEach(p => {
+                p.lf = null;
+                if (!grid.size) return;
+                const ci = Math.floor(p.lat / LANDFILL_CELL_DEG), cj = Math.floor(p.lon / LANDFILL_CELL_DEG);
+                for (let di = -1; di <= 1; di++) {
+                    for (let dj = -1; dj <= 1; dj++) {
+                        const cell = grid.get((ci + di) + ':' + (cj + dj));
+                        if (!cell) continue;
+                        cell.forEach(site => {
+                            const m = distBearing(site.lat, site.lon, p.lat, p.lon).d * 1000;
+                            if (m <= LANDFILL_RISK_M) (p.lf || (p.lf = [])).push({ site, m });
+                        });
+                    }
+                }
+                if (p.lf) p.lf.sort((a, b) => a.m - b.m);
+            });
+        }
+
+        function fetchJsonTimeout(url, opts) {
+            const ctrl = 'AbortController' in window ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : 0;
+            return fetch(url, Object.assign({ signal: ctrl ? ctrl.signal : undefined }, opts))
+                .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+                .finally(() => clearTimeout(timer));
+        }
+        // โหลดไฟล์และ Sheet พร้อมกัน แหล่งไหนมาก่อนใช้ก่อน (Sheet ผ่าน Google Apps Script อาจช้า ไม่ต้องรอ)
+        function loadLandfills() {
+            if (landfillSrc.loading) return;
+            landfillSrc.loading = true;
+            landfillSrc.fileDone = landfillSrc.sheetDone = false;
+            if (state.landfill.status === 'error') { state.landfill.status = 'loading'; renderInfo(); }
+            const loadFile = async () => {
+                for (const url of LANDFILL_FILES) {
+                    try {
+                        const rows = landfillRowsOf(await fetchJsonTimeout(url, { cache: 'no-cache' }));
+                        if (rows && rows.length) return rows;
+                    } catch (e) { console.warn('โหลดไฟล์สถานที่กำจัดขยะไม่สำเร็จ', url, e); }
+                }
+                return null;
+            };
+            const loadSheet = () => fetchJsonTimeout(LANDFILL_SHEET_URL)
+                .then(landfillRowsOf)
+                .catch(e => { console.warn('โหลดสถานที่กำจัดขยะจาก Google Sheet ไม่สำเร็จ', e); return null; });
+            const file = loadFile().then(rows => {
+                if (rows) landfillSrc.file = rows;
+                landfillSrc.fileDone = true;
+                applyLandfillRows();
+            });
+            const sheet = loadSheet().then(rows => {
+                if (rows && rows.length) landfillSrc.sheet = rows;
+                landfillSrc.sheetDone = true;
+                applyLandfillRows();
+            });
+            Promise.all([file, sheet]).finally(() => { landfillSrc.loading = false; });
+        }
+
+        // สถานที่ที่มีจุดความร้อน (ในระยะ 20 กม. จากผู้ใช้) อยู่ห่างไม่เกิน 500 ม. (hits เรียงใกล้ → ไกลแล้ว จุดแรกของแต่ละแห่งจึงใกล้ผู้ใช้ที่สุด)
+        function findLandfillRisks(hits, pos) {
+            const bySite = new Map();
+            hits.forEach(h => {
+                if (!h.pt.lf) return;
+                h.pt.lf.forEach(({ site, m }) => {
+                    let e = bySite.get(site);
+                    if (!e) bySite.set(site, e = { site, hit: h, hits: [], nearM: Infinity, latest: null });
+                    e.hits.push(h);
+                    if (m < e.nearM) e.nearM = m;
+                    if (h.pt.time && (!e.latest || h.pt.time > e.latest)) e.latest = h.pt.time;
+                });
+            });
+            const list = Array.from(bySite.values());
+            list.forEach(e => { const db = distBearing(pos.lat, pos.lon, e.site.lat, e.site.lon); e.d = db.d; e.brg = db.brg; });
+            return list.sort((a, b) => a.hit.d - b.hit.d || a.nearM - b.nearM);
+        }
+
+        // ชื่อสั้นสำหรับหน้าจอ: อปท. (ไม่มีให้ใช้ชื่อผู้ดำเนินการ/ชื่อสถานที่)
+        function landfillOwner(site) { return site.lao || site.operator || site.name; }
+        // ที่ตั้งจากฐานข้อมูล เติมจังหวัดถ้าในช่องที่ตั้งไม่มี
+        function landfillAddress(site) {
+            const a = site.address, p = site.province;
+            if (!p) return a;
+            if (a.indexOf(p) >= 0) return a;
+            return (a ? a + ' ' : '') + (p === 'กรุงเทพมหานคร' ? p : 'จ.' + p);
+        }
+        // ชื่อสถานที่ถ้าบอกมากกว่าชื่อ อปท. (เช่น มี "หมู่ 3" หรือเป็นชื่อเอกชน) ไม่เช่นนั้น ''
+        function landfillExtraName(site) {
+            const rest = site.name.replace(/^สถานที่กำจัดขยะมูลฝอย\s*/, '').trim();
+            return rest && rest !== site.lao ? site.name : '';
+        }
+        // รายละเอียดจากฐานข้อมูล: รูปแบบการกำจัด · ปริมาณขยะ · เนื้อที่ · สถานะ (ถ้าไม่ใช่ "เปิดดำเนินงาน")
+        function landfillFacts(site) {
+            const n = v => Number(v).toLocaleString('th-TH', { maximumFractionDigits: v < 10 ? 1 : 0 });
+            return [
+                site.method,
+                site.waste > 0 ? n(site.waste) + ' ตัน/วัน' : '',
+                site.area > 0 ? n(site.area) + ' ไร่' : '',
+                site.status && site.status !== 'เปิดดำเนินงาน' ? site.status : ''
+            ].filter(Boolean);
         }
 
         // โหลดใหม่เมื่อข้อมูลเก่ากว่า maxAgeMs โดยวัดด้วยนาฬิกาจริง (Date.now)
@@ -925,6 +1168,7 @@
                 state.hits = [];
                 state.nearest = null;
                 state.nearestAny = null;
+                state.lfRisks = [];
             } else {
                 const all = new Array(state.points.length);
                 for (let i = 0; i < state.points.length; i++) {
@@ -939,7 +1183,11 @@
                 while (n < all.length && all[n].d <= r) n++;
                 state.hits = all.slice(0, n);
                 state.nearest = state.hits[0] || null;
+                let k = 0;
+                while (k < all.length && all[k].d <= LANDFILL_ALERT_KM) k++;
+                state.lfRisks = findLandfillRisks(all.slice(0, k), p);
             }
+            setScreenTheme(state.lfRisks.length ? 'alert' : 'normal');
             dotsDirty = true;
             updateBeatInterval();
             ensureWind();
@@ -968,8 +1216,13 @@
         // จำผลไว้ต่อพิกัด จุดใกล้สุดเปลี่ยนไปแล้วกลับมาที่เดิมจึงไม่ต้องถามซ้ำ
         const windCache = new Map(); // "lat,lon" → { data: { speed (กม./ชม.), dir (องศาที่ลมพัดมา) }, at, loading, failedAt }
         function windKey(pt) { return pt.lat.toFixed(2) + ',' + pt.lon.toFixed(2); }
+        // จุดใกล้สุด (แสดงบนจอเรดาร์) และเป้าของแว่นสแกน (จุดความร้อนใกล้สถานที่กำจัดขยะ ถ้ามี)
         function ensureWind() {
-            const tg = state.nearest || state.nearestAny;
+            const a = state.nearest || state.nearestAny, b = visorTarget();
+            ensureWindAt(a);
+            if (b && b !== a) ensureWindAt(b);
+        }
+        function ensureWindAt(tg) {
             if (!tg) return;
             const key = windKey(tg.pt), now = Date.now();
             let rec = windCache.get(key);
@@ -1341,6 +1594,32 @@
         });
 
         // ===================== การวาดหน้าจอ =====================
+        // สีจอ: เขียว (ปกติ) / แดง (จุดความร้อนในระยะ 20 กม. จากผู้ใช้อยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม.)
+        // ink/label/halo เป็นค่า RGB ใช้กับความโปร่งใสต่าง ๆ ผ่าน rgba()
+        const SCREEN_THEMES = {
+            normal: {
+                bg: ['#c9f3ac', '#9ad982', '#4f9b46'], scan: 'rgba(0, 50, 0, 0.05)',
+                grid: 'rgba(24, 74, 24, 0.5)', axis: 'rgba(18, 64, 18, 0.7)', ring: 'rgba(14, 56, 14, 0.55)', tick: 'rgba(14, 56, 14, 0.75)',
+                ink: [12, 52, 12], label: [10, 44, 10], halo: [214, 246, 196], glow: 'rgba(230, 255, 220, 0.95)',
+                north: 'rgba(160, 20, 20, 0.92)', dist: 'rgba(110, 10, 10, 0.95)'
+            },
+            alert: {
+                bg: ['#ffe0da', '#f7a397', '#b9392d'], scan: 'rgba(70, 0, 0, 0.06)',
+                grid: 'rgba(112, 18, 12, 0.42)', axis: 'rgba(100, 12, 8, 0.62)', ring: 'rgba(92, 8, 6, 0.6)', tick: 'rgba(92, 8, 6, 0.75)',
+                ink: [70, 6, 4], label: [66, 6, 4], halo: [255, 230, 225], glow: 'rgba(255, 238, 234, 0.95)',
+                north: 'rgba(80, 0, 0, 0.95)', dist: 'rgba(70, 0, 0, 0.95)'
+            }
+        };
+        let screenTheme = 'normal';
+        function pal() { return SCREEN_THEMES[screenTheme]; }
+        function rgba(c, a) { return 'rgba(' + c[0] + ', ' + c[1] + ', ' + c[2] + ', ' + a + ')'; }
+        function setScreenTheme(name) {
+            if (name === screenTheme) return;
+            screenTheme = name;
+            $('screenWrap').classList.toggle('alert', name === 'alert');
+            if (canvas.width) buildBackground(); // พื้นจอและตารางวาดเก็บไว้ จึงต้องวาดใหม่ด้วยสีใหม่
+        }
+
         function resize() {
             const rect = canvas.getBoundingClientRect();
             dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -1364,15 +1643,16 @@
             g.arc(c, c, R, 0, Math.PI * 2);
             g.clip();
 
+            const P = pal();
             const grad = g.createRadialGradient(c * 0.86, c * 0.8, R * 0.05, c, c, R);
-            grad.addColorStop(0, '#c9f3ac');
-            grad.addColorStop(0.5, '#9ad982');
-            grad.addColorStop(1, '#4f9b46');
+            grad.addColorStop(0, P.bg[0]);
+            grad.addColorStop(0.5, P.bg[1]);
+            grad.addColorStop(1, P.bg[2]);
             g.fillStyle = grad;
             g.fillRect(0, 0, S, S);
 
             // เส้นสแกนไลน์แบบจอ LCD
-            g.fillStyle = 'rgba(0, 50, 0, 0.05)';
+            g.fillStyle = P.scan;
             const step = Math.max(2, Math.round(3 * dpr));
             for (let y = 0; y < S; y += step) g.fillRect(0, y, S, Math.max(1, Math.round(dpr)));
             g.restore();
@@ -1387,12 +1667,13 @@
             gridLayer.width = gridLayer.height = S;
             const g = gridLayer.getContext('2d');
             const c = S / 2, R = S / 2, Rp = R * PLOT_RATIO, u = S / 400;
+            const P = pal();
             g.save();
 
             // ตาราง
             const sp = Rp / GRID_CELLS_PER_RADIUS;
             const n = Math.ceil(R / sp) + 1;
-            g.strokeStyle = 'rgba(24, 74, 24, 0.5)';
+            g.strokeStyle = P.grid;
             g.lineWidth = Math.max(1, 1.1 * u);
             g.beginPath();
             for (let i = -n; i <= n; i++) {
@@ -1404,7 +1685,7 @@
             g.stroke();
 
             // แกนกลาง
-            g.strokeStyle = 'rgba(18, 64, 18, 0.7)';
+            g.strokeStyle = P.axis;
             g.lineWidth = Math.max(1.2, 1.8 * u);
             g.beginPath();
             g.moveTo(c, 0); g.lineTo(c, S);
@@ -1413,7 +1694,7 @@
 
             // เส้นขอบเขตการสแกน
             g.setLineDash([6 * u, 5 * u]);
-            g.strokeStyle = 'rgba(14, 56, 14, 0.55)';
+            g.strokeStyle = P.ring;
             g.lineWidth = Math.max(1, 1.4 * u);
             g.beginPath();
             g.arc(c, c, Rp, 0, Math.PI * 2);
@@ -1421,7 +1702,7 @@
             g.setLineDash([]);
 
             // ขีดบอกทิศ
-            g.strokeStyle = 'rgba(14, 56, 14, 0.75)';
+            g.strokeStyle = P.tick;
             g.lineWidth = Math.max(1, 1.6 * u);
             for (let a = 0; a < 360; a += 15) {
                 const len = a % 90 === 0 ? 12 * u : a % 45 === 0 ? 8 * u : 4.5 * u;
@@ -1502,7 +1783,7 @@
         function drawArrow(x1, y1, x2, y2, head, width, color, glow) {
             const a = Math.atan2(y2 - y1, x2 - x1);
             ctx.save();
-            ctx.shadowColor = 'rgba(230, 255, 220, 0.95)';
+            ctx.shadowColor = pal().glow;
             ctx.shadowBlur = glow;
             ctx.strokeStyle = ctx.fillStyle = color;
             ctx.lineWidth = width;
@@ -1526,9 +1807,9 @@
             const w = wv.data;
             const text = windLine(wv);
             const withArrow = !!(w && w.speed >= WIND_CALM_KMH);
-            const halo = 'rgba(214, 246, 196, 0.7)';
+            const halo = rgba(pal().halo, 0.7);
             const y1 = msgY + 24 * u, y2 = msgY + 41 * u;
-            drawText('ลมบริเวณจุดความร้อนใกล้สุด', c, y1, 10.5 * u, 'rgba(10, 44, 10, 0.9)', 'center', 600);
+            drawText('ลมบริเวณจุดความร้อนใกล้สุด', c, y1, 10.5 * u, rgba(pal().label, 0.9), 'center', 600);
 
             // ย่ออักษรลงถ้ายาวเกินความกว้างของจอวงกลมที่ระดับนั้น
             const fontOf = px => '700 ' + px + 'px system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", Tahoma, sans-serif';
@@ -1548,10 +1829,68 @@
             drawText(text, x0 + iw, y2, fs, WIND_COLOR, 'left', 700, halo);
         }
 
+        // สถานที่กำจัดขยะที่เสี่ยง: วงประ 500 ม. รอบสถานที่ (เล็กสุดพอให้เห็น) + ถังขยะตรงกลาง วาดใต้จุดความร้อน
+        // สถานที่นอกขอบเขตสแกน (ซูมเข้าเหลือรัศมีเล็กกว่า 20 กม.): วางถังขยะไว้ที่ขอบเขตสแกนตามทิศของสถานที่ ไม่วาดวง
+        function drawLandfillMarks(c, R, Rp, u, range, pulse) {
+            const list = state.lfRisks.slice(0, LANDFILL_MAX_DRAWN);
+            if (!list.length) return;
+            ctx.save();
+            for (let i = list.length - 1; i >= 0; i--) {
+                const e = list[i];
+                const rr = (e.d / range) * Rp;
+                const off = rr > Rp;
+                const [x, y] = screenXY(c, off ? Rp : rr, e.brg);
+                const br = off ? 11 * u : Math.max(11 * u, (LANDFILL_RISK_M / 1000 / range) * Rp);
+                ctx.beginPath();
+                ctx.arc(x, y, br, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(150, 0, 0,' + (0.1 + 0.12 * pulse).toFixed(3) + ')';
+                ctx.fill();
+                ctx.setLineDash([4 * u, 3 * u]);
+                ctx.lineWidth = Math.max(1, 1.5 * u);
+                ctx.strokeStyle = 'rgba(90, 0, 0, 0.85)';
+                ctx.stroke();
+                ctx.setLineDash([]);
+                // ถังขยะ: ตัวถังสี่เหลี่ยมคางหมู + ฝา
+                ctx.lineWidth = Math.max(1, 1.3 * u);
+                ctx.strokeStyle = 'rgba(60, 0, 0, 0.95)';
+                ctx.fillStyle = 'rgba(255, 246, 240, 0.95)';
+                ctx.beginPath();
+                ctx.moveTo(x - 4.2 * u, y - 2.5 * u);
+                ctx.lineTo(x + 4.2 * u, y - 2.5 * u);
+                ctx.lineTo(x + 3.2 * u, y + 5.5 * u);
+                ctx.lineTo(x - 3.2 * u, y + 5.5 * u);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.rect(x - 5.5 * u, y - 5.5 * u, 11 * u, 2.2 * u);
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // ป้ายบนจอ ย่ออักษรลงถ้ายาวเกินความกว้างของจอวงกลมที่ระดับนั้น คืนค่าความสูงที่ใช้
+        function drawPill(text, c, y, R, u, size, bg, fg) {
+            const fontOf = px => '700 ' + px + 'px system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", Tahoma, sans-serif';
+            const edge = Math.abs(y - c) + size * 0.9;
+            const room = 2 * Math.sqrt(Math.max(0, (R - 10 * u) ** 2 - edge * edge)) - 14 * u;
+            ctx.font = fontOf(size);
+            const fs = size * Math.max(0.5, Math.min(1, room / ctx.measureText(text).width));
+            ctx.font = fontOf(fs);
+            const w = ctx.measureText(text).width + 14 * u, h = fs + 8 * u;
+            ctx.fillStyle = bg;
+            roundRect(c - w / 2, y - h / 2, w, h, h / 2);
+            ctx.fill();
+            drawText(text, c, y, fs, fg);
+            return h;
+        }
+
         function draw(now) {
             const S = canvas.width;
             if (!S) return;
             const c = S / 2, R = S / 2, Rp = R * PLOT_RATIO, u = S / 400;
+            const P = pal();
             const range = rangeKm();
             const sinceBeat = now - state.lastBeat;
             const lit = sinceBeat < Math.min(230, state.interval * 0.5);
@@ -1582,6 +1921,9 @@
                     ctx.stroke();
                 }
             }
+
+            // สถานที่กำจัดขยะที่มีจุดความร้อนในรัศมี 500 ม.
+            drawLandfillMarks(c, R, Rp, u, range, pulse);
 
             // จุดความร้อนในรัศมี: ใช้เลเยอร์ที่วาดเก็บไว้ (วาดใหม่เฉพาะเมื่อตำแหน่ง/รัศมี/ข้อมูลเปลี่ยน)
             // แต่ละเฟรมแค่ปรับความสว่างให้กะพริบ จึงลื่นแม้มีหลายพันจุดที่รัศมี 1000 กม.
@@ -1653,7 +1995,7 @@
             // อักษรทิศ N E S W (ตำแหน่งหมุนตามทิศ แต่ตัวอักษรตั้งตรงอ่านง่าย)
             [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([label, b]) => {
                 const [lx, ly] = screenXY(c, R - 24 * u, b);
-                drawText(label, lx, ly, (label === 'N' ? 15 : 12.5) * u, label === 'N' ? 'rgba(160, 20, 20, 0.92)' : 'rgba(12, 52, 12, 0.85)');
+                drawText(label, lx, ly, (label === 'N' ? 15 : 12.5) * u, label === 'N' ? P.north : rgba(P.ink, 0.85));
             });
 
             // โหมดหมุนตามทิศ: ขีดชี้ทิศที่ด้านบนเครื่องหันไป (ตรึงไว้ด้านบนจอ) + ป้ายบอกทิศ
@@ -1669,10 +2011,21 @@
                 const hd = state.compass == null ? 'กำลังอ่านเข็มทิศ…' : 'หันไป ' + dirName(state.compass) + ' ' + Math.round(state.compass) + '°';
                 ctx.font = '700 ' + (11 * u) + 'px system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", Tahoma, sans-serif';
                 const hw = ctx.measureText(hd).width + 16 * u;
-                ctx.fillStyle = 'rgba(214, 246, 196, 0.85)';
+                ctx.fillStyle = rgba(P.halo, 0.85);
                 roundRect(c - hw / 2, topY - 9.5 * u, hw, 19 * u, 9.5 * u);
                 ctx.fill();
-                drawText(hd, c, topY, 11 * u, 'rgba(12, 52, 12, 0.95)');
+                drawText(hd, c, topY, 11 * u, rgba(P.ink, 0.95));
+                topY += 22 * u;
+            }
+            // เตือนความเสี่ยงไฟไหม้สถานที่กำจัดขยะ: ชื่อ อปท. ของแห่งที่ใกล้สุด (+ จำนวนแห่งอื่น)
+            if (state.lfRisks.length) {
+                const e = state.lfRisks[0], more = state.lfRisks.length - 1;
+                const blink = 0.72 + 0.28 * pulse;
+                drawPill('⚠ เสี่ยงไฟไหม้สถานที่กำจัดขยะ', c, topY, R, u, 11 * u, 'rgba(150, 8, 4,' + (0.92 * blink).toFixed(3) + ')', '#fff4f1');
+                topY += 22 * u;
+                const who = landfillOwner(e.site) + (e.site.province ? ' จ.' + e.site.province : '') + ' · ' + fmtDist(e.hit.d) +
+                    (more ? ' · อีก ' + more + ' แห่ง' : '');
+                drawPill(who, c, topY, R, u, 11 * u, rgba(P.halo, 0.85), rgba(P.ink, 0.98));
                 topY += 22 * u;
             }
             // ป้ายรอบข้อมูลที่แสดงอยู่ เช่น "รอบบ่าย 1 ธ.ค." (รอบที่ต้องการยังไม่มีข้อมูล: บอกว่ากำลังรอรอบใหม่)
@@ -1681,10 +2034,10 @@
                 const rl = windowLabel() + (waiting ? ' · รอข้อมูล' + (roundKind(state.shown.start) === 'morning' ? 'รอบบ่าย' : 'รอบเช้า') : '');
                 ctx.font = '700 ' + (10.5 * u) + 'px system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", Tahoma, sans-serif';
                 const rw = ctx.measureText(rl).width + 14 * u;
-                ctx.fillStyle = 'rgba(214, 246, 196, 0.7)';
+                ctx.fillStyle = rgba(P.halo, 0.7);
                 roundRect(c - rw / 2, topY - 9 * u, rw, 18 * u, 9 * u);
                 ctx.fill();
-                drawText(rl, c, topY, 10.5 * u, waiting ? 'rgba(120, 40, 0, 0.95)' : 'rgba(12, 52, 12, 0.9)');
+                drawText(rl, c, topY, 10.5 * u, waiting ? 'rgba(120, 40, 0, 0.95)' : rgba(P.ink, 0.9));
                 topY += 21 * u;
             }
             if (state.demo) drawText('โหมดจำลอง', c, topY, 11 * u, 'rgba(120, 40, 0, 0.85)');
@@ -1727,12 +2080,12 @@
             if (msg) {
                 ctx.font = '700 ' + (12.5 * u) + 'px system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", Tahoma, sans-serif';
                 const w = ctx.measureText(msg).width + 18 * u;
-                ctx.fillStyle = 'rgba(214, 246, 196, 0.72)';
+                ctx.fillStyle = rgba(P.halo, 0.72);
                 roundRect(c - w / 2, msgY - 11 * u, w, 22 * u, 11 * u);
                 ctx.fill();
-                drawText(msg, c, msgY, 12.5 * u, 'rgba(12, 52, 12, 0.95)');
+                drawText(msg, c, msgY, 12.5 * u, rgba(P.ink, 0.95));
             } else if (state.nearest) {
-                drawText(fmtDist(state.nearest.d), c, msgY, 15 * u, 'rgba(110, 10, 10, 0.95)');
+                drawText(fmtDist(state.nearest.d), c, msgY, 15 * u, P.dist);
             }
             if (wv) drawWindInfo(c, msgY, u, R, wv);
 
@@ -1776,6 +2129,7 @@
             else if (state.gpsStatus === 'searching') statusText = 'กำลังค้นหา GPS…';
             else if (state.gpsStatus === 'denied') { statusText = 'ไม่ได้รับสิทธิ์ตำแหน่ง'; statusCls = 'warn'; }
             else if (state.gpsStatus === 'unsupported' || (state.gpsStatus === 'error' && !state.pos)) { statusText = 'ไม่มีสัญญาณ GPS'; statusCls = 'warn'; }
+            else if (state.lfRisks.length) { statusText = '🚨 เสี่ยงไฟไหม้สถานที่กำจัดขยะ'; statusCls = 'hot'; }
             else if (state.nearest) { statusText = '⚠️ ตรวจพบจุดความร้อน'; statusCls = 'hot'; }
             else { statusText = 'กำลังสแกน · ไม่พบในรัศมี'; statusCls = 'ok'; }
             st.textContent = statusText;
@@ -1796,6 +2150,19 @@
                 nr.className = 'v ' + (state.nearest ? 'hot' : '');
             } else { nr.textContent = '-'; nr.className = 'v'; }
 
+            // สถานที่กำจัดขยะที่มีจุดความร้อนในรัศมี 500 ม. (เฉพาะจุดความร้อนในระยะ 20 กม. จากผู้ใช้)
+            const lfEl = $('statLandfill');
+            const lfn = state.lfRisks.length;
+            if (state.landfill.status === 'loading' && !state.landfill.sites.length) { lfEl.textContent = 'กำลังโหลดรายชื่อ…'; lfEl.className = 'v'; }
+            else if (state.landfill.status === 'error') { lfEl.textContent = 'โหลดรายชื่อสถานที่ไม่สำเร็จ'; lfEl.className = 'v warn'; }
+            else if (!state.pos || state.dataStatus !== 'ok') { lfEl.textContent = '-'; lfEl.className = 'v'; }
+            else if (lfn) {
+                lfEl.textContent = '🚨 ' + lfn + ' แห่งมีจุดความร้อนห่างไม่เกิน ' + LANDFILL_RISK_M + ' ม. (ในระยะ ' + LANDFILL_ALERT_KM + ' กม. จากคุณ): ' +
+                    state.lfRisks.slice(0, 3).map(e => landfillOwner(e.site) + (e.site.province ? ' จ.' + e.site.province : '')).join(', ') +
+                    (lfn > 3 ? ' และอีก ' + (lfn - 3) + ' แห่ง' : '');
+                lfEl.className = 'v hot';
+            } else { lfEl.textContent = 'ไม่พบจุดเสี่ยงในระยะ ' + LANDFILL_ALERT_KM + ' กม. จากคุณ'; lfEl.className = 'v ok'; }
+
             const sd = $('statData');
             if (state.dataStatus === 'loading') { sd.textContent = 'กำลังโหลด…'; sd.className = 'v'; }
             else if (state.dataStatus === 'error') { sd.textContent = 'โหลดไม่สำเร็จ (' + state.dataError + ')'; sd.className = 'v warn'; }
@@ -1812,6 +2179,7 @@
             const wv = windView(state.nearest || state.nearestAny);
             canvas.setAttribute('aria-label', 'หน้าจอเรดาร์ รัศมี ' + fmtRange(rangeKm()) + '. ' +
                 (state.nearest ? 'พบ ' + state.hits.length + ' จุด ใกล้สุด ' + fmtDist(state.nearest.d) + ' ทิศ' + dirName(state.nearest.brg) : 'ไม่พบจุดความร้อนในรัศมี') +
+                (state.lfRisks.length ? '. จอสีแดง: เสี่ยงไฟไหม้สถานที่กำจัดขยะ ' + state.lfRisks.length + ' แห่ง ใกล้สุดของ ' + landfillOwner(state.lfRisks[0].site) : '') +
                 (wv && wv.data ? '. บริเวณจุดความร้อนใกล้สุด ' + windText(wv.data) : ''));
 
             renderList();
@@ -1851,10 +2219,13 @@
                 // แต่ละส่วนไม่ตัดกลางข้อความ (เช่น "ดาวเทียม NOAA-20") ขึ้นบรรทัดใหม่ได้เฉพาะที่ " · "
                 const sub = [p.prov ? 'จ.' + p.prov : '', when, p.sat ? 'ดาวเทียม ' + p.sat : '', CONF_LABEL[p.conf]]
                     .filter(Boolean).map(t => '<span class="nw">' + esc(t) + '</span>').join(' · ');
+                // จุดที่อยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม.: บอกสถานที่ของ อปท. ใด (แห่งที่ใกล้ที่สุด)
+                const lf = p.lf ? '<div class="lf">🚨 ห่างสถานที่กำจัดขยะ <span class="nw">' + esc(landfillOwner(p.lf[0].site)) + '</span> ' +
+                    Math.round(p.lf[0].m) + ' ม.' + (p.lf.length > 1 ? ' (และอีก ' + (p.lf.length - 1) + ' แห่ง)' : '') + '</div>' : '';
                 return '<li class="hs-item">' +
                     '<span class="dot" style="background:' + CONF_COLOR[p.conf] + ';color:' + CONF_COLOR[p.conf] + '"></span>' +
                     '<div class="main"><div class="dist">' + esc(fmtDist(h.d)) + ' · ทิศ' + esc(dirName(h.brg)) + '</div>' +
-                    '<div class="sub">' + sub + '</div></div>' +
+                    '<div class="sub">' + sub + '</div>' + lf + '</div>' +
                     '<a href="' + esc(nav) + '" target="_blank" rel="noopener">นำทาง</a>' +
                     '</li>';
             }).join('') + (collapsible
@@ -1991,6 +2362,12 @@
             [['N', c, pad - 7], ['E', size - pad + 9, c + 4], ['S', c, size - pad + 16], ['W', pad - 9, c + 4]].forEach(t => {
                 s += '<text x="' + t[1] + '" y="' + t[2] + '" font-size="11" font-weight="700" fill="#374151" text-anchor="middle">' + t[0] + '</text>';
             });
+            // สถานที่กำจัดขยะที่มีจุดความร้อนในรัศมี 500 ม.: สี่เหลี่ยมขอบแดง (วาดใต้จุดความร้อน)
+            state.lfRisks.forEach(e => {
+                const r = R * Math.min(1, e.d / range), a = e.brg * toRad;
+                const x = c + r * Math.sin(a), y = c - r * Math.cos(a);
+                s += '<rect x="' + f1(x - 6) + '" y="' + f1(y - 6) + '" width="12" height="12" rx="2" fill="#fee2e2" stroke="#7f1d1d" stroke-width="1.6"/>';
+            });
             // วาดจุดไกลก่อน จุดใกล้ทับด้านบน
             state.hits.slice().reverse().forEach(h => {
                 const r = R * Math.min(1, h.d / range), a = h.brg * toRad;
@@ -2053,7 +2430,32 @@
                     '<span><i class="pdf-sw" style="background:#2563eb"></i>ตำแหน่งของคุณ</span>' +
                     ['h', 'n', 'l'].map(k => '<span><i class="pdf-sw" style="background:' + CONF_COLOR[k] + '"></i>' + CONF_LABEL[k] + '</span>').join('') +
                     '<span><i class="pdf-sw" style="background:#fff;border:2px solid #b91c1c"></i>จุดใกล้ที่สุด</span>' +
+                    (state.lfRisks.length ? '<span><i class="pdf-sw" style="background:#fee2e2;border:2px solid #7f1d1d;border-radius:2px"></i>สถานที่กำจัดขยะที่เสี่ยง</span>' : '') +
                     '</div><div class="pdf-note" style="text-align:center">ทิศเหนืออยู่ด้านบน · วงละ ' + esc(fmtRange(range / GRID_CELLS_PER_RADIUS)) + '</div>';
+
+                // สถานที่กำจัดขยะที่มีจุดความร้อน (ในระยะ 20 กม. จากผู้ใช้) อยู่ห่างไม่เกิน 500 ม.
+                const lfr = state.lfRisks;
+                h += '<h2>ความเสี่ยงไฟไหม้สถานที่กำจัดขยะ (จุดความร้อนห่างไม่เกิน ' + LANDFILL_RISK_M + ' ม. ในระยะ ' + LANDFILL_ALERT_KM + ' กม. จากตำแหน่งนี้)</h2>';
+                if (state.landfill.status !== 'ok') {
+                    h += '<p>' + (state.landfill.status === 'loading' ? 'ยังโหลดรายชื่อสถานที่กำจัดขยะไม่เสร็จ' : 'โหลดรายชื่อสถานที่กำจัดขยะไม่สำเร็จ') + ' จึงยังตรวจความเสี่ยงไม่ได้</p>';
+                } else if (lfr.length) {
+                    h += '<div class="pdf-alert">🚨 พบจุดความร้อนในระยะ ' + LANDFILL_ALERT_KM + ' กม. อยู่ห่างสถานที่กำจัดขยะไม่เกิน ' + LANDFILL_RISK_M + ' ม. ' + fmtNum(lfr.length) + ' แห่ง ควรประสาน อปท. ผู้รับผิดชอบตรวจสอบในพื้นที่</div>';
+                    h += '<table class="pdf-table"><thead><tr><th class="num">#</th><th>อปท. / ผู้ดำเนินการ</th><th>สถานที่และที่ตั้ง</th><th>รูปแบบ · สถานะ</th><th class="num">จุดความร้อน</th><th class="num">ใกล้สุดจากสถานที่</th><th class="num">ห่างจากคุณ</th><th></th></tr></thead><tbody>' +
+                        lfr.slice(0, PDF_MAX_ROWS).map((e, i) => {
+                            const st = e.site;
+                            return '<tr><td class="num">' + (i + 1) + '</td>' +
+                                '<td><b>' + esc(st.lao || '-') + '</b>' + (st.operator && st.operator !== st.lao ? '<br>' + esc(st.operator) : '') + '</td>' +
+                                '<td>' + esc(st.name) + '<br><span style="color:#4b5563">' + esc(landfillAddress(st)) + '</span></td>' +
+                                '<td>' + esc(landfillFacts(st).join(' · ') || '-') + '</td>' +
+                                '<td class="num">' + fmtNum(e.hits.length) + '</td>' +
+                                '<td class="num">' + fmtNum(Math.round(e.nearM)) + ' ม.</td>' +
+                                '<td class="num">' + esc(fmtDist(e.d)) + '<br>' + esc(dirName(e.brg)) + '</td>' +
+                                '<td><a href="' + esc(navUrl(st.lat, st.lon)) + '">นำทาง</a></td></tr>';
+                        }).join('') + '</tbody></table>';
+                    if (lfr.length > PDF_MAX_ROWS) h += '<div class="pdf-note">แสดง ' + PDF_MAX_ROWS + ' แห่งแรก จากทั้งหมด ' + fmtNum(lfr.length) + ' แห่ง</div>';
+                } else {
+                    h += '<p>ไม่พบจุดความร้อนในระยะ ' + LANDFILL_ALERT_KM + ' กม. ที่อยู่ห่างสถานที่กำจัดขยะไม่เกิน ' + LANDFILL_RISK_M + ' ม. (ตรวจจาก ' + fmtNum(state.landfill.sites.length) + ' แห่งทั่วประเทศ)</p>';
+                }
 
                 h += '<h2>จุดความร้อนในรัศมี ' + esc(fmtRange(range)) + ' (เรียงตามระยะทาง)</h2>';
                 if (hits.length) {
@@ -2097,6 +2499,7 @@
             }
 
             h += '<div class="pdf-footer">ที่มา: จุดความร้อนจากดาวเทียม NASA FIRMS (VIIRS) ผ่านระบบ Fire Radar (เฉพาะในประเทศไทย) · ' +
+                'สถานที่กำจัดขยะมูลฝอยและ อปท. ผู้ดำเนินการจากฐานข้อมูล สคพ. 1–16 ชุดเดียวกับ Fire Radar · ' +
                 'ระยะทางและทิศคำนวณจากตำแหน่งในรายงานนี้ · เวลาในรายงานเป็นเวลาประเทศไทย · ' +
                 'จุดความร้อนคือตำแหน่งที่ดาวเทียมตรวจพบความร้อนผิดปกติ ไม่ใช่ไฟที่ยืนยันแล้วเสมอไป' +
                 (pos ? ' · รายงานนี้มีพิกัดตำแหน่งของคุณ โปรดระวังเมื่อแชร์ไฟล์' : '') + '</div>';
@@ -2254,9 +2657,12 @@
             clearInterval(visor.beat);
             const arrow = $('visorArrow');
             const blink = !reducedMotion();
+            let n = 0;
             visor.beat = setInterval(() => {
                 if (!visor.open || !visor.locked) return;
-                tone(2200, 0.05, 0.06, 'square');
+                // เสี่ยงไฟไหม้สถานที่กำจัดขยะ: บี๊ปสลับสองเสียงแบบสัญญาณเตือนภัย
+                if (state.lfRisks.length) tone(n++ % 2 ? 1450 : 1950, 0.07, 0.07, 'square');
+                else tone(2200, 0.05, 0.06, 'square');
                 if (!blink) return;
                 arrow.classList.add('beating', 'ping');
                 setTimeout(() => arrow.classList.remove('ping'), VISOR_ARROW_FLASH_MS);
@@ -2264,7 +2670,12 @@
         }
 
         // ---------- ข้อมูลเป้า ----------
-        function visorTarget() { return state.nearest || state.nearestAny || null; }
+        // มีจุดความร้อนในระยะ 20 กม. จากผู้ใช้อยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม.: ล็อกเป้าจุดนั้นก่อน (แห่งที่ใกล้ผู้ใช้ที่สุด)
+        // ไม่เช่นนั้นล็อกจุดความร้อนที่ใกล้ที่สุด
+        function visorTarget() {
+            const lf = state.lfRisks[0];
+            return lf ? lf.hit : state.nearest || state.nearestAny || null;
+        }
         // ---------- ชื่อตำบล/อำเภอของจุดความร้อน (GISTDA สำรองด้วย Longdo Map) ----------
         // ถามครั้งเดียวต่อพิกัด แล้วจำผลไว้ในเครื่อง (localStorage ใช้ร่วมกับ fireRadar.html เก็บ 500 พิกัดล่าสุด)
         // เปิดดูจุดเดิมซ้ำหรือเปิดแอพใหม่จึงไม่ต้องถามซ้ำ ส่งเฉพาะพิกัดของจุดความร้อน ไม่ใช่ตำแหน่งของผู้ใช้
@@ -2352,6 +2763,53 @@
             return h + '</div>';
         }
 
+        // ลมบริเวณจุด tg: ลูกศรชี้ไปทางที่ลมพัดไป (ทางที่ควันลอยไป) อ้างอิงทิศเดียวกับลูกศรชี้เป้า
+        function visorWindHtml(tg) {
+            const wv = windView(tg), w = wv && wv.data;
+            if (!wv) return '';
+            const up = state.headingUp && state.compass != null ? state.compass : 0;
+            return '<span class="wind">💨 ' +
+                (w && w.speed >= WIND_CALM_KMH ? '<span class="wind-arrow" aria-hidden="true" style="transform:rotate(' +
+                    Math.round(w.dir + 180 - up) + 'deg)">↑</span> ' : '') +
+                esc(windLine(wv)).replace(/\d+ กม\.\/ชม\.$/, '<span class="nw">$&</span>') + '</span><br>'; // ไม่ตัดบรรทัดกลาง "12 กม./ชม."
+        }
+        // ความใกล้ 0 → 1 ของระยะ d (กม.) สเกลเดียวกับจังหวะเสียงเรดาร์
+        function proximityAt(d) {
+            const t = Math.min(1, Math.log(Math.max(d, BEAT_NEAR_KM) / BEAT_NEAR_KM) / Math.log(BEAT_FAR_KM / BEAT_NEAR_KM));
+            return 1 - (BEAT_FAR_MS - BEAT_FAST_MS) * t / (BEAT_IDLE_MS - BEAT_FAST_MS);
+        }
+
+        // ผลสแกนเมื่อจุดความร้อนอยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม.: สถานที่ของ อปท. ใด พร้อมรายละเอียดจากฐานข้อมูล
+        function visorLandfillContent(e) {
+            const s = e.site, h = e.hit;
+            const owner = s.lao
+                ? '<span class="lbl">อปท.</span> <b class="lao">' + esc(s.lao) + '</b>' +
+                  (s.operator && s.operator !== s.lao ? ' <span class="lbl">· ดำเนินการโดย</span> ' + esc(s.operator) : '')
+                : '<span class="lbl">ผู้ดำเนินการ</span> <b class="lao">' + esc(s.operator || s.name) + '</b> <span class="lbl">(ฐานข้อมูลไม่ระบุ อปท.)</span>';
+            const extra = landfillExtraName(s), facts = landfillFacts(s), addr = landfillAddress(s);
+            const others = state.lfRisks.slice(1);
+            return {
+                mode: 'LANDFILL RISK',
+                alert: true,
+                target: h,
+                html: '<div class="visor-head"><span class="lf-alert">🚨 เสี่ยงไฟไหม้สถานที่กำจัดขยะ</span>' +
+                    '<span class="big">' + esc(fmtDist(h.d)) + '</span>' +
+                    'ทิศ' + esc(dirName(h.brg)) + ' ' + Math.round(h.brg) + '°' +
+                    visorMeter(proximityAt(h.d), true) + '</div>' +
+                    owner + '<br>' +
+                    (extra ? '<span class="lbl">สถานที่</span> ' + esc(extra) + '<br>' : '') +
+                    (addr ? '<span class="lbl">ที่ตั้ง</span> ' + esc(addr) + '<br>' : '') +
+                    (facts.length ? facts.map(t => '<span class="nw">' + esc(t) + '</span>').join(' · ') + '<br>' : '') +
+                    '<span class="warn">🔥 ' + e.hits.length + ' จุด ห่างสถานที่ <span class="nw">' + Math.round(e.nearM) + ' ม.</span></span>' +
+                    (e.latest ? ' · <span class="lbl">พบ</span> <span class="nw">' + esc(fmtThai(e.latest)) + '</span> (' + esc(fmtAgo(e.latest)) + ')' : '') + '<br>' +
+                    visorWindHtml(h) +
+                    '<a href="' + esc(navUrl(s.lat, s.lon)) + '" target="_blank" rel="noopener">นำทางไปสถานที่ ›</a>' +
+                    ' · <span class="lbl">ในรัศมี ' + esc(fmtRange(rangeKm())) + ':</span> ' + state.hits.length + ' จุด' +
+                    (others.length ? '<br><span class="lbl">เสี่ยงอีก ' + others.length + ' แห่ง:</span> ' +
+                        others.slice(0, 2).map(o => esc(landfillOwner(o.site))).join(', ') + (others.length > 2 ? ' …' : '') : '')
+            };
+        }
+
         // เนื้อหาผลสแกน (ใช้ทั้งตอนถอดรหัสและตอนล็อก)
         function visorContent() {
             const tg = visorTarget();
@@ -2364,15 +2822,10 @@
             if (!tg) {
                 return { mode: 'CLEAR', target: null, html: '<span class="lbl">ผลการสแกน</span><span class="big">0</span>ไม่พบจุดความร้อนในประเทศไทย<br>' + esc(windowLabel()) + (state.shown && state.shown.waiting ? '<br>' + esc(waitingText()) : '') };
             }
+            if (state.lfRisks.length) return visorLandfillContent(state.lfRisks[0]);
             const p = tg.pt, inRange = !!state.nearest;
             const addr = visorAddrNow(p), near = visorNearNow(p);
-            // ลมบริเวณจุดนี้: ลูกศรชี้ไปทางที่ลมพัดไป (ทางที่ควันลอยไป) อ้างอิงทิศเดียวกับลูกศรชี้เป้า
-            const wv = windView(tg), w = wv && wv.data;
-            const up = state.headingUp && state.compass != null ? state.compass : 0;
-            const windHtml = wv ? '<span class="wind">💨 ' +
-                (w && w.speed >= WIND_CALM_KMH ? '<span class="wind-arrow" aria-hidden="true" style="transform:rotate(' +
-                    Math.round(w.dir + 180 - up) + 'deg)">↑</span> ' : '') +
-                esc(windLine(wv)).replace(/\d+ กม\.\/ชม\.$/, '<span class="nw">$&</span>') + '</span><br>' : ''; // ไม่ตัดบรรทัดกลาง "12 กม./ชม."
+            const windHtml = visorWindHtml(tg);
             return {
                 mode: inRange ? 'LOCKED' : 'LOCKED · OUT OF RANGE',
                 target: tg,
@@ -2395,8 +2848,15 @@
             if (!visor.open || !visor.locked) return;
             const c = visorContent();
             $('visorMode').textContent = c.mode;
-            $('visorMain').innerHTML = c.html;
-            if (c.target) {
+            const main = $('visorMain'), top = main.scrollTop; // GPS อัปเดตแล้ววาดใหม่: คงตำแหน่งที่เลื่อนดูไว้
+            main.innerHTML = c.html;
+            main.scrollTop = top;
+            // แว่นเป็นสีแดงตลอดที่เป้าอยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม. (กลับเป็นสีเขียวเองเมื่อพ้นเงื่อนไข)
+            $('visorLens').classList.toggle('alert', !!c.alert);
+            $('visorOverlay').classList.toggle('alert', !!c.alert);
+            $('visorData').textContent = 'SRC  NASA FIRMS VIIRS\n' + 'RNG  ' + fmtRange(rangeKm()) + ' · ' + windowCode() + '\n' +
+                'PTS  ' + (state.dataStatus === 'ok' ? state.points.length : '-');
+            if (c.target && !c.alert) {
                 const p = c.target.pt;
                 if (!visorAddrNow(p)) {
                     visorAddress(p).then(a => {
@@ -2467,7 +2927,12 @@
             lens.classList.add('flash');
             $('visorMode').classList.remove('blink');
             const tg = state.pos && state.dataStatus === 'ok' ? visorTarget() : null;
-            if (tg) {
+            if (tg && state.lfRisks.length) {
+                // เสี่ยงไฟไหม้สถานที่กำจัดขยะ: เสียงเตือนภัยสลับสูง-ต่ำ แล้วบี๊ปต่อเนื่อง
+                [0, 160, 320, 480].forEach((t, i) => visorLater(() => tone(i % 2 ? 1300 : 1950, 0.13, 0.1, 'square'), t));
+                visorLater(visorStartLockBeeps, 700);
+                if (navigator.vibrate) navigator.vibrate([120, 60, 120, 60, 240]);
+            } else if (tg) {
                 tone(1760, 0.08, 0.09, 'square');
                 visorLater(() => tone(2640, 0.18, 0.09, 'square'), 110);
                 visorLater(visorStartLockBeeps, 300); // ต่อด้วยบี๊ปต่อเนื่อง
@@ -2475,8 +2940,6 @@
             } else {
                 sweepTone(520, 180, 0.4, 0.06, 'sawtooth');
             }
-            $('visorData').textContent = 'SRC  NASA FIRMS VIIRS\n' + 'RNG  ' + fmtRange(rangeKm()) + ' · ' + windowCode() + '\n' +
-                'PTS  ' + (state.dataStatus === 'ok' ? state.points.length : '-');
             renderVisor();
         }
 
@@ -2485,7 +2948,8 @@
             visorStopTimers();
             visor.locked = false;
             const lens = $('visorLens');
-            lens.classList.remove('locked', 'flash');
+            lens.classList.remove('locked', 'flash', 'alert'); // สแกนด้วยสีเขียว แล้วเปลี่ยนเป็นสีแดงตอนล็อกถ้าพบความเสี่ยง
+            $('visorOverlay').classList.remove('alert');
             const mode = $('visorMode');
             mode.textContent = 'INITIALIZING';
             mode.classList.add('blink');
@@ -2495,7 +2959,8 @@
             const T = fast ? 1200 : VISOR_SCAN_MS;
             const decodeFrom = T * 0.7, decodeTo = T * 0.96;
             const tg = visorTarget();
-            if (tg) visorAddress(tg.pt).catch(() => { /* ค้นไม่ได้ก็ข้าม */ }); // ค้นชื่อพื้นที่ระหว่างสแกน
+            // ค้นชื่อพื้นที่ระหว่างสแกน (เป้าใกล้สถานที่กำจัดขยะใช้ที่ตั้งจากฐานข้อมูลสถานที่ ไม่ต้องค้น)
+            if (tg && !state.lfRisks.length) visorAddress(tg.pt).catch(() => { /* ค้นไม่ได้ก็ข้าม */ });
             ensureWind(); // ข้อมูลลมของเป้า (ใช้ค่าที่จำไว้ถ้ายังใหม่)
 
             // แถวข้อมูลเริ่มเป็นอักษรต่างดาวทั้งหมด (รูปทรงเดียวกับผลจริง)
@@ -2584,6 +3049,7 @@
         updateCompassUI();
         renderInfo();
         loadHotspots();
+        loadLandfills();
         setInterval(() => reloadIfOlderThan(DATA_REFRESH_MS), 60000); // ตรวจทุกนาที โหลดใหม่เมื่อครบ 10 นาทีตามนาฬิกาจริง
         setInterval(renderInfo, 30000); // อัปเดตข้อความ "x นาทีที่แล้ว"
         setInterval(followClock, 60000); // เปลี่ยนรอบเช้า/บ่ายเมื่อผ่านเที่ยงวัน/เที่ยงคืน
