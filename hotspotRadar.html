@@ -638,7 +638,7 @@
         <footer>
             ยิ่งเข้าใกล้จุดความร้อน ไฟสามเหลี่ยมจะกะพริบและเสียงสัญญาณจะถี่ขึ้น<br>
             ลูกศรสีน้ำเงินที่จุดใกล้สุดชี้ไปทางที่ลมพัดไป (ทางที่ควันลอยไป) ส่วนชื่อลมเรียกตามทิศที่ลมพัดมา<br>
-            จอเรดาร์และแว่นสแกนเป็นสีแดงเมื่อจุดความร้อนในรัศมีสแกนอยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม. (เกณฑ์เดียวกับ Fire Radar)
+            จอเรดาร์และแว่นสแกนเป็นสีแดงเมื่อจุดความร้อนในระยะ 20 กม. จากคุณอยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม. (เกณฑ์ 500 ม. เดียวกับ Fire Radar)
             แว่นสแกนจะบอกว่าเป็นสถานที่ของ อปท. ใด<br>
             ข้อมูลจุดความร้อน: NASA FIRMS (VIIRS) ผ่านระบบ <a href="fireRadar.html">Fire Radar</a> (เฉพาะในประเทศไทย)
             · สถานที่กำจัดขยะ: ฐานข้อมูลสถานที่กำจัดขยะมูลฝอย สคพ. 1–16 ชุดเดียวกับ Fire Radar
@@ -728,7 +728,9 @@
         const LANDFILL_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec';
         const LANDFILL_RISK_M = 500;   // จุดความร้อนห่างสถานที่ไม่เกินนี้ = เสี่ยงไฟไหม้ (เกณฑ์เดียวกับ fireRadar.html และการแจ้งเตือน LINE)
         const LANDFILL_CELL_DEG = 0.01; // ช่องตารางค้นหา (~1.1 กม. > 500 ม.) ตรวจแค่ 9 ช่องรอบจุดความร้อน
-        const LANDFILL_MAX_DRAWN = 60; // วาดหมุดสถานที่เสี่ยงบนจอไม่เกินเท่านี้ (รัศมีกว้างอาจมีหลายสิบแห่ง)
+        const LANDFILL_ALERT_KM = 20;  // เตือนเฉพาะจุดความร้อนที่อยู่ห่างผู้ใช้ไม่เกินเท่านี้ ไม่ขึ้นกับรัศมีสแกน
+                                       // (ขยายรัศมีกว้างไม่ทำให้จอแดงตลอด และซูมเข้าก็ไม่ทำให้คำเตือนหาย)
+        const LANDFILL_MAX_DRAWN = 60; // วาดหมุดสถานที่เสี่ยงบนจอไม่เกินเท่านี้
 
         const STORE_KEY = 'hotspotRadar.v1';
 
@@ -751,7 +753,7 @@
             nearest: null,      // จุดใกล้สุดในรัศมี
             nearestAny: null,   // จุดใกล้สุดทั้งหมด (อาจอยู่นอกรัศมี)
             landfill: { status: 'loading', sites: [], grid: new Map() }, // status: loading | ok | error
-            lfRisks: [],        // สถานที่กำจัดขยะที่มีจุดความร้อนในรัศมีสแกนอยู่ห่างไม่เกิน 500 ม. (เรียงตามระยะจุดความร้อนจากผู้ใช้)
+            lfRisks: [],        // สถานที่กำจัดขยะที่มีจุดความร้อนในระยะ 20 กม. จากผู้ใช้อยู่ห่างไม่เกิน 500 ม. (เรียงตามระยะจุดความร้อนจากผู้ใช้)
             interval: BEAT_IDLE_MS,
             lastBeat: -1e9,
             nextBeat: 0,
@@ -1104,7 +1106,7 @@
             Promise.all([file, sheet]).finally(() => { landfillSrc.loading = false; });
         }
 
-        // สถานที่ที่มีจุดความร้อนในรัศมีสแกนอยู่ห่างไม่เกิน 500 ม. (hits เรียงใกล้ → ไกลแล้ว จุดแรกของแต่ละแห่งจึงใกล้ผู้ใช้ที่สุด)
+        // สถานที่ที่มีจุดความร้อน (ในระยะ 20 กม. จากผู้ใช้) อยู่ห่างไม่เกิน 500 ม. (hits เรียงใกล้ → ไกลแล้ว จุดแรกของแต่ละแห่งจึงใกล้ผู้ใช้ที่สุด)
         function findLandfillRisks(hits, pos) {
             const bySite = new Map();
             hits.forEach(h => {
@@ -1181,7 +1183,9 @@
                 while (n < all.length && all[n].d <= r) n++;
                 state.hits = all.slice(0, n);
                 state.nearest = state.hits[0] || null;
-                state.lfRisks = findLandfillRisks(state.hits, p);
+                let k = 0;
+                while (k < all.length && all[k].d <= LANDFILL_ALERT_KM) k++;
+                state.lfRisks = findLandfillRisks(all.slice(0, k), p);
             }
             setScreenTheme(state.lfRisks.length ? 'alert' : 'normal');
             dotsDirty = true;
@@ -1590,7 +1594,7 @@
         });
 
         // ===================== การวาดหน้าจอ =====================
-        // สีจอ: เขียว (ปกติ) / แดง (จุดความร้อนในรัศมีสแกนอยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม.)
+        // สีจอ: เขียว (ปกติ) / แดง (จุดความร้อนในระยะ 20 กม. จากผู้ใช้อยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม.)
         // ink/label/halo เป็นค่า RGB ใช้กับความโปร่งใสต่าง ๆ ผ่าน rgba()
         const SCREEN_THEMES = {
             normal: {
@@ -1826,6 +1830,7 @@
         }
 
         // สถานที่กำจัดขยะที่เสี่ยง: วงประ 500 ม. รอบสถานที่ (เล็กสุดพอให้เห็น) + ถังขยะตรงกลาง วาดใต้จุดความร้อน
+        // สถานที่นอกขอบเขตสแกน (ซูมเข้าเหลือรัศมีเล็กกว่า 20 กม.): วางถังขยะไว้ที่ขอบเขตสแกนตามทิศของสถานที่ ไม่วาดวง
         function drawLandfillMarks(c, R, Rp, u, range, pulse) {
             const list = state.lfRisks.slice(0, LANDFILL_MAX_DRAWN);
             if (!list.length) return;
@@ -1833,9 +1838,9 @@
             for (let i = list.length - 1; i >= 0; i--) {
                 const e = list[i];
                 const rr = (e.d / range) * Rp;
-                if (rr > R + 20 * u) continue;
-                const [x, y] = screenXY(c, rr, e.brg);
-                const br = Math.max(11 * u, (LANDFILL_RISK_M / 1000 / range) * Rp);
+                const off = rr > Rp;
+                const [x, y] = screenXY(c, off ? Rp : rr, e.brg);
+                const br = off ? 11 * u : Math.max(11 * u, (LANDFILL_RISK_M / 1000 / range) * Rp);
                 ctx.beginPath();
                 ctx.arc(x, y, br, 0, Math.PI * 2);
                 ctx.fillStyle = 'rgba(150, 0, 0,' + (0.1 + 0.12 * pulse).toFixed(3) + ')';
@@ -2018,7 +2023,8 @@
                 const blink = 0.72 + 0.28 * pulse;
                 drawPill('⚠ เสี่ยงไฟไหม้สถานที่กำจัดขยะ', c, topY, R, u, 11 * u, 'rgba(150, 8, 4,' + (0.92 * blink).toFixed(3) + ')', '#fff4f1');
                 topY += 22 * u;
-                const who = landfillOwner(e.site) + (e.site.province ? ' จ.' + e.site.province : '') + (more ? ' · อีก ' + more + ' แห่ง' : '');
+                const who = landfillOwner(e.site) + (e.site.province ? ' จ.' + e.site.province : '') + ' · ' + fmtDist(e.hit.d) +
+                    (more ? ' · อีก ' + more + ' แห่ง' : '');
                 drawPill(who, c, topY, R, u, 11 * u, rgba(P.halo, 0.85), rgba(P.ink, 0.98));
                 topY += 22 * u;
             }
@@ -2144,18 +2150,18 @@
                 nr.className = 'v ' + (state.nearest ? 'hot' : '');
             } else { nr.textContent = '-'; nr.className = 'v'; }
 
-            // สถานที่กำจัดขยะที่มีจุดความร้อนในรัศมี 500 ม. (เฉพาะจุดความร้อนในรัศมีสแกน)
+            // สถานที่กำจัดขยะที่มีจุดความร้อนในรัศมี 500 ม. (เฉพาะจุดความร้อนในระยะ 20 กม. จากผู้ใช้)
             const lfEl = $('statLandfill');
             const lfn = state.lfRisks.length;
             if (state.landfill.status === 'loading' && !state.landfill.sites.length) { lfEl.textContent = 'กำลังโหลดรายชื่อ…'; lfEl.className = 'v'; }
             else if (state.landfill.status === 'error') { lfEl.textContent = 'โหลดรายชื่อสถานที่ไม่สำเร็จ'; lfEl.className = 'v warn'; }
             else if (!state.pos || state.dataStatus !== 'ok') { lfEl.textContent = '-'; lfEl.className = 'v'; }
             else if (lfn) {
-                lfEl.textContent = '🚨 ' + lfn + ' แห่งมีจุดความร้อนในรัศมี ' + LANDFILL_RISK_M + ' ม.: ' +
+                lfEl.textContent = '🚨 ' + lfn + ' แห่งมีจุดความร้อนห่างไม่เกิน ' + LANDFILL_RISK_M + ' ม. (ในระยะ ' + LANDFILL_ALERT_KM + ' กม. จากคุณ): ' +
                     state.lfRisks.slice(0, 3).map(e => landfillOwner(e.site) + (e.site.province ? ' จ.' + e.site.province : '')).join(', ') +
                     (lfn > 3 ? ' และอีก ' + (lfn - 3) + ' แห่ง' : '');
                 lfEl.className = 'v hot';
-            } else { lfEl.textContent = 'ไม่พบจุดความร้อนในรัศมี ' + LANDFILL_RISK_M + ' ม.'; lfEl.className = 'v ok'; }
+            } else { lfEl.textContent = 'ไม่พบจุดเสี่ยงในระยะ ' + LANDFILL_ALERT_KM + ' กม. จากคุณ'; lfEl.className = 'v ok'; }
 
             const sd = $('statData');
             if (state.dataStatus === 'loading') { sd.textContent = 'กำลังโหลด…'; sd.className = 'v'; }
@@ -2427,13 +2433,13 @@
                     (state.lfRisks.length ? '<span><i class="pdf-sw" style="background:#fee2e2;border:2px solid #7f1d1d;border-radius:2px"></i>สถานที่กำจัดขยะที่เสี่ยง</span>' : '') +
                     '</div><div class="pdf-note" style="text-align:center">ทิศเหนืออยู่ด้านบน · วงละ ' + esc(fmtRange(range / GRID_CELLS_PER_RADIUS)) + '</div>';
 
-                // สถานที่กำจัดขยะที่มีจุดความร้อน (ในรัศมีสแกน) อยู่ห่างไม่เกิน 500 ม.
+                // สถานที่กำจัดขยะที่มีจุดความร้อน (ในระยะ 20 กม. จากผู้ใช้) อยู่ห่างไม่เกิน 500 ม.
                 const lfr = state.lfRisks;
-                h += '<h2>ความเสี่ยงไฟไหม้สถานที่กำจัดขยะ (จุดความร้อนห่างไม่เกิน ' + LANDFILL_RISK_M + ' ม.)</h2>';
+                h += '<h2>ความเสี่ยงไฟไหม้สถานที่กำจัดขยะ (จุดความร้อนห่างไม่เกิน ' + LANDFILL_RISK_M + ' ม. ในระยะ ' + LANDFILL_ALERT_KM + ' กม. จากตำแหน่งนี้)</h2>';
                 if (state.landfill.status !== 'ok') {
                     h += '<p>' + (state.landfill.status === 'loading' ? 'ยังโหลดรายชื่อสถานที่กำจัดขยะไม่เสร็จ' : 'โหลดรายชื่อสถานที่กำจัดขยะไม่สำเร็จ') + ' จึงยังตรวจความเสี่ยงไม่ได้</p>';
                 } else if (lfr.length) {
-                    h += '<div class="pdf-alert">🚨 พบจุดความร้อนในรัศมีสแกนอยู่ห่างสถานที่กำจัดขยะไม่เกิน ' + LANDFILL_RISK_M + ' ม. ' + fmtNum(lfr.length) + ' แห่ง ควรประสาน อปท. ผู้รับผิดชอบตรวจสอบในพื้นที่</div>';
+                    h += '<div class="pdf-alert">🚨 พบจุดความร้อนในระยะ ' + LANDFILL_ALERT_KM + ' กม. อยู่ห่างสถานที่กำจัดขยะไม่เกิน ' + LANDFILL_RISK_M + ' ม. ' + fmtNum(lfr.length) + ' แห่ง ควรประสาน อปท. ผู้รับผิดชอบตรวจสอบในพื้นที่</div>';
                     h += '<table class="pdf-table"><thead><tr><th class="num">#</th><th>อปท. / ผู้ดำเนินการ</th><th>สถานที่และที่ตั้ง</th><th>รูปแบบ · สถานะ</th><th class="num">จุดความร้อน</th><th class="num">ใกล้สุดจากสถานที่</th><th class="num">ห่างจากคุณ</th><th></th></tr></thead><tbody>' +
                         lfr.slice(0, PDF_MAX_ROWS).map((e, i) => {
                             const st = e.site;
@@ -2448,7 +2454,7 @@
                         }).join('') + '</tbody></table>';
                     if (lfr.length > PDF_MAX_ROWS) h += '<div class="pdf-note">แสดง ' + PDF_MAX_ROWS + ' แห่งแรก จากทั้งหมด ' + fmtNum(lfr.length) + ' แห่ง</div>';
                 } else {
-                    h += '<p>ไม่พบจุดความร้อนในรัศมีสแกนที่อยู่ห่างสถานที่กำจัดขยะไม่เกิน ' + LANDFILL_RISK_M + ' ม. (ตรวจจาก ' + fmtNum(state.landfill.sites.length) + ' แห่งทั่วประเทศ)</p>';
+                    h += '<p>ไม่พบจุดความร้อนในระยะ ' + LANDFILL_ALERT_KM + ' กม. ที่อยู่ห่างสถานที่กำจัดขยะไม่เกิน ' + LANDFILL_RISK_M + ' ม. (ตรวจจาก ' + fmtNum(state.landfill.sites.length) + ' แห่งทั่วประเทศ)</p>';
                 }
 
                 h += '<h2>จุดความร้อนในรัศมี ' + esc(fmtRange(range)) + ' (เรียงตามระยะทาง)</h2>';
@@ -2664,7 +2670,7 @@
         }
 
         // ---------- ข้อมูลเป้า ----------
-        // มีจุดความร้อนในรัศมีสแกนอยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม.: ล็อกเป้าจุดนั้นก่อน (แห่งที่ใกล้ผู้ใช้ที่สุด)
+        // มีจุดความร้อนในระยะ 20 กม. จากผู้ใช้อยู่ห่างสถานที่กำจัดขยะไม่เกิน 500 ม.: ล็อกเป้าจุดนั้นก่อน (แห่งที่ใกล้ผู้ใช้ที่สุด)
         // ไม่เช่นนั้นล็อกจุดความร้อนที่ใกล้ที่สุด
         function visorTarget() {
             const lf = state.lfRisks[0];
