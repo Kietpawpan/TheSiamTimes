@@ -35,11 +35,20 @@
   .mail{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
   .mail a{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;word-break:break-all}
   .mail .bad{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;color:var(--warn)}
-  .copy{font-size:12px;padding:3px 8px}
+  .copy{font-size:15px;font-weight:600;padding:6px 14px;border:0;border-radius:6px;background:var(--link);color:#fff;min-height:36px}
+  .copy:hover{background:#24506f}
+  .copy.done{background:var(--ok)}
+  .copy.alt{background:#fff;color:var(--link);border:1px solid var(--link)}
+  .copy.alt:hover{background:#eef4f8}
+  .copy.alt.done{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .actions{margin-top:8px}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:15px;opacity:0;pointer-events:none;transition:.2s;z-index:20}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .note{font-size:12px;color:var(--warn)}
   .id{float:right;font-size:12px;color:#999}
   mark{background:#fff2a8;padding:0}
   #more{display:block;margin:14px auto;padding:10px 22px}
+  #more[hidden]{display:none}
   .empty{text-align:center;color:var(--muted);padding:40px 0}
   footer{max-width:1000px;margin:24px auto 0;padding:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
   footer h3{font-size:15px;color:var(--ink);margin:0 0 6px}
@@ -86,6 +95,7 @@
   <p>เครื่องมือค้นหาจัดทำโดย <a href="/">The Siam Times</a> ทำงานในเบราว์เซอร์ทั้งหมด ไม่เก็บคำค้นหาของผู้ใช้</p>
 </footer>
 
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){
   const SRC = 'https://gdcatalog.go.th/dataset/gdpublish-digi-018/resource/d1efd34d-17dc-462d-95dc-123ff4100e4f';
@@ -129,7 +139,7 @@
     if (!raw) return '<span class="note">ไม่มีข้อมูลอีเมลในต้นฉบับ</span>';
     return raw.split(/\s*[,;]\s*/).filter(Boolean).map(e => {
       if (EMAIL_RE.test(e)) return '<a href="mailto:' + esc(e) + '">' + highlight(e) + '</a>' +
-        '<button class="copy" type="button" data-copy="' + esc(e) + '">คัดลอก</button>';
+        '<button class="copy" type="button" data-copy="' + esc(e) + '" data-label="📋 คัดลอกอีเมล" aria-label="คัดลอกอีเมล ' + esc(e) + '">📋 คัดลอกอีเมล</button>';
       return '<span class="bad">' + esc(e) + '</span><span class="note">รูปแบบอีเมลในต้นฉบับอาจไม่ถูกต้อง</span>';
     }).join('');
   }
@@ -140,6 +150,7 @@
       '<h2>' + highlight(r.agency) + '</h2>' +
       '<div class="tags">' + [r.type, r.subtype, r.ministry, loc].filter(Boolean).map(x => '<span>' + highlight(x) + '</span>').join('') + '</div>' +
       '<div class="mail">' + emails(r.email) + '</div>' +
+      (r.email ? '<div class="actions"><button class="copy alt" type="button" data-copy="' + esc(r.agency + '\n' + r.email.split(/\s*[,;]\s*/).filter(Boolean).join(', ')) + '" data-label="คัดลอกชื่อหน่วยงาน + อีเมล">คัดลอกชื่อหน่วยงาน + อีเมล</button></div>' : '') +
       '<div class="src">ที่มา: <a href="' + SRC + '" target="_blank" rel="noopener">gdcatalog.go.th ชุดข้อมูล digi_018</a> (รหัสแถว ' + esc(r.id) + ')</div>' +
       '</article>';
   }
@@ -180,8 +191,27 @@
   $('reset').addEventListener('click', () => { q.value = ''; [fType, fSub, fProv, fMin].forEach(el => el.value = ''); search(); q.focus(); });
   list.addEventListener('click', e => {
     const b = e.target.closest('[data-copy]'); if (!b) return;
-    navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'คัดลอกแล้ว ✓'; setTimeout(() => b.textContent = 'คัดลอก', 1500); });
+    copyText(b.dataset.copy).then(() => {
+      b.textContent = '✓ คัดลอกแล้ว'; b.classList.add('done'); toast('คัดลอกแล้ว: ' + b.dataset.copy.replace(/\n/g, ' — '));
+      setTimeout(() => { b.textContent = b.dataset.label; b.classList.remove('done'); }, 1500);
+    }).catch(() => toast('คัดลอกไม่สำเร็จ โปรดเลือกข้อความแล้วคัดลอกเอง'));
   });
+
+  function copyText(text){
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise((ok, fail) => {   // fallback for older browsers / non-https
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? ok() : fail(); } catch (err) { fail(err); }
+      ta.remove();
+    });
+  }
+  let toastTimer;
+  function toast(msg){
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
 
   fetch('data.json').then(r => r.json()).then(d => {
     const L = d.lookup, F = d.fields;
