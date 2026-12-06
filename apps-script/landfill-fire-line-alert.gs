@@ -54,7 +54,7 @@
  *   สคริปต์จะไม่ถือว่าแจ้งแล้ว และลองใหม่รอบถัดไป (จุดที่เก่ากว่า ALERT_MAX_AGE_HOURS จะไม่แจ้ง)
  *
  * ข้อมูลจุดความร้อนส่วนกลางค้าง: ปกติระบบส่วนกลางซิงก์ NASA เองทุกชั่วโมง ถ้าข้อมูลเก่ากว่า FEED_STALE_MINUTES
- *   สคริปต์จะสั่งซิงก์เอง (แบบเดียวกับปุ่ม "อัปเดตดาวเทียมเดี๋ยวนี้" บน fireRadar) และถ้าโหลดไม่สำเร็จจะลองใหม่
+ *   สคริปต์จะสั่งซิงก์เอง (?action=force_sync_nasa) และถ้าโหลดไม่สำเร็จจะลองใหม่
  *   จึงไม่ต้องรอให้มีคนเปิดหน้าแผนที่ ถ้าใน log ขึ้น "ข้อมูลส่วนกลางค้าง" บ่อย ให้ตรวจทริกเกอร์ซิงก์ของระบบส่วนกลาง
  *
  * ไม่ได้รับแจ้งเตือนทั้งที่เห็นจุดความร้อนใกล้สถานที่กำจัดขยะบนแผนที่: Run diagnoseNoAlert แล้วดู Execution log
@@ -79,7 +79,7 @@
 // ============================================================
 // แหล่งข้อมูลชุดเดียวกับ fireRadar.html (gasWebappUrl, landfillStaticFile, landfillGasUrl)
 var HOTSPOT_FEED_URL = 'https://script.google.com/macros/s/AKfycbyJfWRJFtBwsIZecPHZYJda69wXoWdmp1fINaU8-qagZdI7sc8TvB5FzKpGqosbxaUf/exec?action=hotspots';
-// ปุ่ม "อัปเดตดาวเทียมเดี๋ยวนี้" บน fireRadar.html เรียก URL นี้
+// สั่งระบบส่วนกลางซิงก์ NASA ทันที (ระบบส่วนกลางยอมให้สั่งไม่บ่อยกว่า 10 นาทีครั้ง)
 var HOTSPOT_SYNC_URL = HOTSPOT_FEED_URL.replace('action=hotspots', 'action=force_sync_nasa');
 var FEED_STALE_MINUTES = 90;      // ระบบส่วนกลางซิงก์ทุกชั่วโมง (เวลาทริกเกอร์คลาดได้หลายนาที) เก่ากว่านี้ = พลาดอย่างน้อย 1 รอบ สคริปต์สั่งซิงก์เอง
 var FEED_TRIES = 3;               // โหลดจุดความร้อนไม่สำเร็จ (เช่น รอนานเกินระหว่างระบบส่วนกลางซิงก์) ลองใหม่ได้อีก 2 ครั้ง
@@ -344,14 +344,14 @@ function fetchJson_(url) {
 }
 
 // จุดความร้อนจากระบบส่วนกลาง ถ้าข้อมูลค้างเกิน FEED_STALE_MINUTES ให้สั่งซิงก์ NASA แล้วโหลดใหม่
-// ไม่ต้องพึ่งให้มีคนเปิด fireRadar หรือกดปุ่มอัปเดตดาวเทียม
+// ไม่ต้องพึ่งให้มีคนเปิด fireRadar
 function loadHotspots_() {
   var feed = readFeed_();
   var age = feedAgeMinutes_(feed);
   if (age === null || age <= FEED_STALE_MINUTES) return feed;
 
   console.warn('ข้อมูลส่วนกลางค้าง: ' + feedSyncText_(feed) + ' (เกิน ' + FEED_STALE_MINUTES + ' นาที) ' +
-    'สั่งซิงก์ NASA แบบเดียวกับปุ่ม "อัปเดตดาวเทียมเดี๋ยวนี้"');
+    'สั่งซิงก์ NASA');
   try {
     var r = fetchJson_(HOTSPOT_SYNC_URL);
     if (r && r.error) console.warn('ระบบส่วนกลางตอบ: ' + r.error);
