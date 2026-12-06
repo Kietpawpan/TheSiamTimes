@@ -715,20 +715,39 @@ function setupDailyExactTrigger() {
   });
 
   var now = new Date();
+  var failed = [];
   function at_(h, m, handler) {
     var when = new Date();
     when.setHours(h, m, 0, 0);
-    if (when > now) ScriptApp.newTrigger(handler).timeBased().at(when).create(); // ข้ามเวลาที่ผ่านไปแล้ว
+    if (when <= now) return; // ข้ามเวลาที่ผ่านไปแล้ว
+    // เซิร์ฟเวอร์ Google ตอบ "We're sorry, a server error occurred" เป็นครั้งคราว
+    // ลองใหม่ได้ 3 ครั้ง ถ้ายังไม่ได้ให้ข้ามไปสร้างตัวถัดไป (เดิมหยุดทั้งฟังก์ชัน ตัวที่เหลือของวันนั้นจึงไม่ถูกสร้าง)
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
+        ScriptApp.newTrigger(handler).timeBased().at(when).create();
+        return;
+      } catch (err) {
+        if (attempt === 3) {
+          failed.push(handler + ' ' + h + ':' + ('0' + m).slice(-2) + ' (' + err.message + ')');
+          return;
+        }
+        Utilities.sleep(5000 * attempt);
+      }
+    }
   }
 
-  // ดึงพิกัดจาก NASA มาพักไว้ในชีต
-  at_(7, 15, 'fetchAndCacheNasaHotspots');
-  at_(17, 0, 'fetchAndCacheNasaHotspots');
-  // บันทึกค่าฝุ่นรอบ 07.00 น. (รันซ้ำเผื่อ Air4Thai ออกค่าช้า)
+  // บันทึกค่าฝุ่นรอบ 07.00 น. ก่อน เพราะสำคัญที่สุด (รันซ้ำเผื่อ Air4Thai ออกค่าช้า)
+  // ถ้าซิงก์ NASA รอบเช้ายังไม่สำเร็จ updateDailyPM25 จะซิงก์เอง
   at_(7, 20, 'updateDailyPM25');
   at_(7, 40, 'updateDailyPM25');
   at_(8, 0, 'updateDailyPM25');
   at_(8, 30, 'updateDailyPM25');
+  // ดึงพิกัดจาก NASA มาพักไว้ในชีต
+  at_(7, 15, 'fetchAndCacheNasaHotspots');
+  at_(17, 0, 'fetchAndCacheNasaHotspots');
+
+  // ตัวที่สร้างได้ยังทำงานตามปกติ แต่แจ้งเป็น error ให้ Google ส่งอีเมลบอก
+  if (failed.length) throw new Error('ตั้งทริกเกอร์ไม่สำเร็จ: ' + failed.join(' | '));
 }
 
 function createMidnightTrigger() {
