@@ -3,10 +3,10 @@
 // ส่งแถวของหน้าชีตเป็น JSON: [{ "ชื่อคอลัมน์": "ค่า", ... }, ...] เฉพาะแถวที่มีละติจูดและลองจิจูด
 //
 // ผู้ใช้ (ลิงก์ลงท้าย ...GWKZ/exec):
-//   fireRadar.html            ทุกครั้งที่เปิดแผนที่
-//   apps-script/landfill-fire-line-alert.gs  การแจ้งเตือน LINE
 //   apps-script/maps11-backend.gs            รอบละครั้งตอนซิงก์ เพื่อเผยแพร่สำเนา landfill-sheet.json
-//                                            ขึ้น GitHub Pages ให้ hotspotRadar อ่าน
+//                                            ขึ้น GitHub Pages ให้ hotspotRadar และ fireRadar อ่าน
+//   apps-script/landfill-fire-line-alert.gs  การแจ้งเตือน LINE
+//   hotspotRadar.html, fireRadar.html        เฉพาะเมื่อโหลดสำเนาบน GitHub Pages ไม่ได้
 //
 // GET (ไม่มีพารามิเตอร์)   หน้าชีต DEFAULT_SHEET
 // GET ?sheet=ชื่อหน้าชีต     หน้าชีตอื่น ไม่พบจะตอบ {"error": "ไม่พบหน้าชีต: ..."}

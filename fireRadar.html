@@ -945,6 +945,14 @@
 
         const gasWebappUrl = 'https://script.google.com/macros/s/AKfycbyJfWRJFtBwsIZecPHZYJda69wXoWdmp1fINaU8-qagZdI7sc8TvB5FzKpGqosbxaUf/exec';
         const landfillGasUrl = 'https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec';
+        // จุดความร้อนและสำเนา Sheet สถานที่กำจัดขยะ: อ่านไฟล์ที่ MAPS11 Backend (apps-script/maps11-backend.gs) เผยแพร่ขึ้น
+        // GitHub Pages ทุกครั้งที่ซิงก์ ผู้ใช้กี่คนก็ไม่ใช้โควตา Google Apps Script (ค่าเดียวกับ hotspotRadar.html)
+        // gasWebappUrl และ landfillGasUrl เป็นทางสำรองเมื่อโหลดไฟล์ไม่ได้หรือไฟล์ค้าง
+        const FEED_BASE = 'https://kietpawpan.github.io/hotspot-feed/';
+        const FEED_TIMEOUT_MS = 15 * 1000;
+        const FEED_STALE_MINUTES = 75;              // ระบบส่วนกลางซิงก์ทุก 30 นาที ไฟล์เก่ากว่านี้ = การเผยแพร่อาจขัดข้อง
+        const GAS_RECHECK_MS = 30 * 60 * 1000;      // ไฟล์ค้าง: ถาม Apps Script ไม่เกิน 30 นาทีครั้ง
+        const GAS_TIMEOUT_MS = 60 * 1000;           // ช่วงเผาหนัก Apps Script ตอบข้อมูลราว 2 MB
         // Longdo place-name lookups go through our Apps Script relay (apps-script/longdo-proxy.gs),
         // which holds the Longdo key, so the key is not in this page
         const LONGDO_PROXY_URL = 'https://script.google.com/macros/s/AKfycbyvXn2nf0rcPYYVjdP5D6H8XiJoiiaKU5tkX6xi2pF43X38lqD1yeomDQW19Wgq4tZr/exec';
@@ -2155,19 +2163,58 @@ if (primarySource && primarySource.features) {
         // อัปเดตข้อความ "x นาทีที่แล้ว" ทุก 1 นาที
         setInterval(renderLastSync, 60000);
 
+        // ===================== แหล่งจุดความร้อน =====================
+        // อ่าน hotspots.json บน GitHub Pages ก่อน (ไฟล์ไม่เปลี่ยน เบราว์เซอร์ได้ 304 กลับมา ไม่ต้องโหลดซ้ำ)
+        // ถาม Apps Script เมื่อโหลดไฟล์ไม่ได้ หรือไฟล์เก่าเกิน FEED_STALE_MINUTES (ไม่เกิน GAS_RECHECK_MS ครั้ง)
+        // และแสดงชุดที่ใหม่กว่าเสมอ ข้อมูลบนจอจึงไม่ย้อนกลับไปเป็นชุดเก่า
+        let gasCheckedAt = 0;
+        let gasLast = null;
+        function hotspotPayload(data) {
+            if (data && data.error) throw new Error(data.error);
+            if (!data || !Array.isArray(data.points)) throw new Error('ข้อมูลจุดความร้อนผิดรูปแบบ');
+            return data;
+        }
+        function payloadAgeMin(data) {
+            const t = Date.parse(data && data.updated);
+            return isNaN(t) ? Infinity : (Date.now() - t) / 60000;
+        }
+        function newerPayload(a, b) {
+            if (!a) return b;
+            if (!b) return a;
+            return payloadAgeMin(b) < payloadAgeMin(a) ? b : a;
+        }
+        // fromGas = true: ข้ามไฟล์ ถาม Apps Script ตรง (หลังกด "อัปเดตดาวเทียมเดี๋ยวนี้" ไฟล์บน GitHub Pages ยังไม่ทันอัปเดต)
+        async function fetchHotspotData(fromGas) {
+            let feed = null;
+            if (!fromGas) {
+                try {
+                    feed = hotspotPayload(await fetchJsonWithTimeout(FEED_BASE + 'hotspots.json', FEED_TIMEOUT_MS, { cache: 'no-cache' }));
+                } catch (err) {
+                    console.warn('โหลดไฟล์จุดความร้อนไม่สำเร็จ ใช้ Apps Script แทน', err);
+                }
+            }
+            const known = newerPayload(feed, gasLast);
+            if (feed && (payloadAgeMin(known) <= FEED_STALE_MINUTES || Date.now() - gasCheckedAt < GAS_RECHECK_MS)) return known;
+            gasCheckedAt = Date.now();
+            try {
+                gasLast = hotspotPayload(await fetchJsonWithTimeout(gasWebappUrl + '?action=hotspots', GAS_TIMEOUT_MS, { cache: 'no-store' }));
+                return newerPayload(known, gasLast);
+            } catch (err) {
+                if (known) return known;
+                throw err;
+            }
+        }
+
         // quiet = โหลดซ้ำเบื้องหลังระหว่างรอข้อมูลรอบใหม่: ไม่เปลี่ยนข้อความสถานะ ไม่แจ้งเตือน และถ้าล้มเหลวคงข้อมูลเดิมไว้
-        function fetchNasaData(quiet) {
+        function fetchNasaData(quiet, fromGas) {
             let statusEl = document.getElementById('lastUpdateDisplay');
             if (statusEl && !quiet) statusEl.innerHTML = `<span style="color:#0284c7;">กำลังดึงข้อมูลและตรวจสอบพิกัดเชิงพื้นที่...</span>`;
             
             let overlayStatus = document.getElementById('loadingStatusText');
             if (overlayStatus) overlayStatus.innerText = `FETCHING HOTSPOTS FROM DATABASE...`;
 
-            fetch(gasWebappUrl + "?action=hotspots")
-                .then(res => res.json())
+            fetchHotspotData(fromGas)
                 .then(data => {
-                    if (data.error) throw new Error(data.error);
-
                     rawHotspotPoints = Array.isArray(data.points) ? data.points : [];
                     lastSyncIso = data.updated || null;
                     renderLastSync();
@@ -2182,7 +2229,7 @@ if (primarySource && primarySource.features) {
                     if (!quiet) showToast("ประมวลผลข้อมูลสำเร็จ", "success");
                 })
                 .catch(error => {
-                    console.error('เกิดข้อผิดพลาดในการดึงข้อมูลจาก GAS', error);
+                    console.error('เกิดข้อผิดพลาดในการดึงข้อมูลจุดความร้อน', error);
                     if (quiet) return;
                     document.getElementById('lastUpdateDisplay').innerText = "เกิดข้อผิดพลาดในการเชื่อมต่อข้อมูลส่วนกลาง";
                     let loadingOverlay = document.getElementById('loadingOverlay');
@@ -2214,7 +2261,19 @@ if (primarySource && primarySource.features) {
             return [];
         }
 
+        // Sheet: อ่านสำเนาที่ MAPS11 Backend เผยแพร่ไว้บน GitHub Pages ก่อน โหลดไม่ได้จึงถาม Apps Script
         async function loadSheetLandfillRows() {
+            try {
+                const data = await fetchJsonWithTimeout(FEED_BASE + 'landfill-sheet.json', FEED_TIMEOUT_MS, { cache: 'no-cache' });
+                const rows = Array.isArray(data) ? data
+                    : (data && Array.isArray(data.columns) && Array.isArray(data.rows))
+                        ? data.rows.map(r => Object.fromEntries(data.columns.map((c, i) => [c, r[i]])))
+                        : null;
+                if (rows && rows.length) return rows;
+                throw new Error('ข้อมูลผิดรูปแบบ');
+            } catch (e) {
+                console.warn('โหลดสำเนา Sheet สถานที่กำจัดขยะไม่สำเร็จ ใช้ Apps Script แทน', e);
+            }
             try {
                 const res = await fetch(landfillGasUrl);
                 const data = await res.json();
@@ -2846,7 +2905,7 @@ if (primarySource && primarySource.features) {
                 .then(data => {
                     if (data.error) throw new Error(data.error);
                     showToast("ดึงข้อมูลดาวเทียม NASA ล่าสุดสำเร็จ! กำลังประมวลผลใหม่...", "success");
-                    fetchNasaData();
+                    fetchNasaData(false, true); // ไฟล์บน GitHub Pages ใช้เวลาราว 1 นาทีกว่าจะอัปเดต จึงอ่านจาก Apps Script ตรง
                 })
                 .catch(err => {
                     console.error(err);
@@ -3031,11 +3090,11 @@ if (primarySource && primarySource.features) {
             return out.length ? out : null;
         }
 
-        async function fetchJsonWithTimeout(url, ms) {
+        async function fetchJsonWithTimeout(url, ms, opts) {
             const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
             const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
             try {
-                const res = await fetch(url, ctrl ? { signal: ctrl.signal } : {});
+                const res = await fetch(url, Object.assign({}, opts, ctrl ? { signal: ctrl.signal } : {}));
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 return await res.json();
             } finally {

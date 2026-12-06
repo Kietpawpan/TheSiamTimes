@@ -96,9 +96,9 @@
               <tr><td data-l="File"><code>landfill_sites_epo1-16.json</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">3,431 waste disposal sites from Environmental and Pollution Control Offices 1–16, with location, operator, method, area, waste per day and status. Shared with Fire Radar and the LINE landfill alert</td></tr>
               <tr><td data-l="File"><code>apps-script/longdo-proxy.gs</code></td><td data-l="Runs on">Apps Script, Longdo relay project</td><td data-l="Does">Keeps the Longdo Map key out of the page. Answers address lookups for points in Thailand (and place searches for incident.html), caches answers for 6 hours and stops at a daily limit</td></tr>
               <tr><td data-l="File"><code>apps-script/maps11-backend.gs</code></td><td data-l="Runs on">Apps Script, MAPS11 Backend project</td><td data-l="Does">The central hotspot feed, shared with Fire Radar and the LINE alert. Every 30 minutes it fetches NASA FIRMS hotspots for Thailand, names their provinces and keeps them in a Google Sheet and a cache. After each sync it publishes <code>hotspots.json</code> and <code>landfill-sheet.json</code> to GitHub Pages (section 7 of the file)</td></tr>
-              <tr><td data-l="File"><code>apps-script/landfill-sheet.gs</code></td><td data-l="Runs on">Apps Script, bound to the disposal-site Google Sheet</td><td data-l="Does">Serves the Sheet's rows as JSON to the central feed, Fire Radar and the LINE alert. Keeps each answer for 10 minutes; typing in the Sheet clears it at once</td></tr>
+              <tr><td data-l="File"><code>apps-script/landfill-sheet.gs</code></td><td data-l="Runs on">Apps Script, bound to the disposal-site Google Sheet</td><td data-l="Does">Serves the Sheet's rows as JSON to the central feed, which publishes the copy both radars read, and to the LINE alert. The radars ask it only when the copy fails. Keeps each answer for 10 minutes; typing in the Sheet clears it at once</td></tr>
               <tr><td data-l="File"><code>index.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The H-Radar tile in the app grid, and this handbook in the Handbooks section of the front page</td></tr>
-              <tr><td data-l="File"><code>fireRadar.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The sister app, a map. It shares the hotspot feed, the landfill list, the 500 m rule and the place-name cache on the device</td></tr>
+              <tr><td data-l="File"><code>fireRadar.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The sister app, a map. It reads the same files on GitHub Pages with the same Apps Script fallback, and shares the landfill list, the 500 m rule and the place-name cache on the device</td></tr>
             </tbody>
           </table>
         </div>
@@ -191,7 +191,7 @@ landfill_sites_epo1-16.json</code></pre></li>
           <li><h4>Check the files</h4><p>After about a minute, open both URLs. Each must return JSON.</p>
 <pre class="cb" data-l="Hotspots"><code>https://kietpawpan.github.io/hotspot-feed/hotspots.json</code></pre>
 <pre class="cb" data-l="Copy of the disposal-site Sheet"><code>https://kietpawpan.github.io/hotspot-feed/landfill-sheet.json</code></pre></li>
-          <li><h4>Deploy a new version</h4><p><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span>. The sync trigger runs the saved code at once, so every sync from now on publishes the files; the web app that Fire Radar, the LINE alert and the fallback call needs the new version. If the project has no trigger yet, run <code>setupTrigger</code> once.</p></li>
+          <li><h4>Deploy a new version</h4><p><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span>. The sync trigger runs the saved code at once, so every sync from now on publishes the files; the web app that the LINE alert, Fire Radar's update button and PM2.5 layer, and the fallback call needs the new version. If the project has no trigger yet, run <code>setupTrigger</code> once.</p></li>
         </ol>
 
         <div class="grp">D. Go live</div>
@@ -305,7 +305,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
         <ul>
           <li>Never send the user's position anywhere. Outside services get only a hotspot's coordinates. A new service means updating <code>hotspotradar-privacy.html</code> and the footer of the page.</li>
           <li>Keep <code>LANDFILL_RISK_M</code> the same as in fireRadar.html and <code>apps-script/landfill-fire-line-alert.gs</code>, so the three never disagree.</li>
-          <li>Keep <code>hotspots.json</code> the same shape as <code>?action=hotspots</code> (<code>counts</code>, <code>points</code>, <code>updated</code>): the page reads whichever answers, and Fire Radar and the LINE alert still call the web app.</li>
+          <li>Keep <code>hotspots.json</code> the same shape as <code>?action=hotspots</code> (<code>counts</code>, <code>points</code>, <code>updated</code>): both radars read whichever answers, and the LINE alert still calls the web app.</li>
           <li>Changing what is stored for a place name means a new key (<code>hotspotAddress.v4</code>) in both hotspotRadar.html and fireRadar.html, removing the old key, as v3 did.</li>
           <li>Measure time with <code>Date.now()</code>, not by counting timer ticks: iOS pauses timers while the app is in the background.</li>
           <li>Sound (Web Audio on iOS) and the compass permission can start only from a button press.</li>
@@ -463,7 +463,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
             <tbody>
               <tr><td>Central hotspot feed</td><td class="nw">Every 30 min</td><td>New satellite data reaches the app up to about 40 minutes after NASA FIRMS publishes it: the next sync, about a minute for GitHub Pages, then the app's next 10-minute reload. A feed over 2 hours old turns the data row orange</td></tr>
               <tr><td>Hotspot file on GitHub Pages</td><td class="nw">100 GB a month</td><td>GitHub's soft bandwidth limit for a Pages site. At the peak of the burning season (about 15,000 points) the file is about 230 KB compressed, and an unchanged file costs only a short "not modified" answer. Past the limit GitHub may ask by email to reduce traffic</td></tr>
-              <tr><td>Apps Script (fallback)</td><td class="nw">Owner's quota</td><td>Asked only when the file fails or is old, and answered from a cache. Counts against the daily quota of the Google account that runs the feed, which Fire Radar and the LINE alert share</td></tr>
+              <tr><td>Apps Script (fallback)</td><td class="nw">Owner's quota</td><td>Asked only when the file fails or is old, and answered from a cache. Counts against the daily quota of the Google account that runs the feed, which the LINE alert and Fire Radar's update button and PM2.5 layer share</td></tr>
               <tr><td>Longdo relay</td><td class="nw">3,000 a day</td><td>Only calls that reach Longdo count; answers are cached for 6 hours per point (about 10 m). Past the limit it answers "daily limit reached" until the next day, Bangkok time</td></tr>
               <tr><td>GISTDA</td><td class="nw">8 s</td><td>No answer in time: ask the Longdo relay. A failed point is not asked again for 5 minutes</td></tr>
               <tr><td>Open-Meteo</td><td class="nw">30 min</td><td>One request per hotspot (about a 1 km cell) every 30 minutes, up to 100 kept in memory; wind older than 3 hours is not shown</td></tr>
