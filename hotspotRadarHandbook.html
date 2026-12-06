@@ -96,12 +96,13 @@
               <tr><td data-l="File"><code>landfill_sites_epo1-16.json</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">3,431 waste disposal sites from Environmental and Pollution Control Offices 1–16, with location, operator, method, area, waste per day and status. Shared with Fire Radar and the LINE landfill alert</td></tr>
               <tr><td data-l="File"><code>apps-script/longdo-proxy.gs</code></td><td data-l="Runs on">Apps Script, Longdo relay project</td><td data-l="Does">Keeps the Longdo Map key out of the page. Answers address lookups for points in Thailand (and place searches for incident.html), caches answers for 6 hours and stops at a daily limit</td></tr>
               <tr><td data-l="File"><code>apps-script/maps11-backend.gs</code></td><td data-l="Runs on">Apps Script, MAPS11 Backend project</td><td data-l="Does">The central hotspot feed, shared with Fire Radar and the LINE alert. Every 30 minutes it fetches NASA FIRMS hotspots for Thailand, names their provinces and keeps them in a Google Sheet and a cache. After each sync it publishes <code>hotspots.json</code> and <code>landfill-sheet.json</code> to GitHub Pages (section 7 of the file)</td></tr>
+              <tr><td data-l="File"><code>apps-script/landfill-sheet.gs</code></td><td data-l="Runs on">Apps Script, bound to the disposal-site Google Sheet</td><td data-l="Does">Serves the Sheet's rows as JSON to the central feed, Fire Radar and the LINE alert. Keeps each answer for 10 minutes; typing in the Sheet clears it at once</td></tr>
               <tr><td data-l="File"><code>index.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The H-Radar tile in the app grid, and this handbook in the Handbooks section of the front page</td></tr>
               <tr><td data-l="File"><code>fireRadar.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The sister app, a map. It shares the hotspot feed, the landfill list, the 500 m rule and the place-name cache on the device</td></tr>
             </tbody>
           </table>
         </div>
-        <p>Outside this repository: the <b>feed repository</b> <a href="https://github.com/Kietpawpan/hotspot-feed">Kietpawpan/hotspot-feed</a>, written only by the central feed (each sync replaces its files, so never edit them by hand); the deployed Apps Script projects with their script properties (the MAPS11 Backend project also holds a PM2.5 file that is not in the repository); and the <b>Google Sheet of disposal sites</b>, published as another Apps Script web app whose code is not in the repository. The central feed began in the <a href="https://github.com/Kietpawpan/hotspot">Kietpawpan/hotspot</a> repository; <code>apps-script/maps11-backend.gs</code> is the version deployed now.</p>
+        <p>Outside this repository: the <b>feed repository</b> <a href="https://github.com/Kietpawpan/hotspot-feed">Kietpawpan/hotspot-feed</a>, written only by the central feed (each sync replaces its files, so never edit them by hand); the deployed Apps Script projects with their script properties (the MAPS11 Backend project also holds a PM2.5 file that is not in the repository); and the <b>Google Sheet of disposal sites</b> itself, published by the web app in <code>apps-script/landfill-sheet.gs</code>. The central feed began in the <a href="https://github.com/Kietpawpan/hotspot">Kietpawpan/hotspot</a> repository; <code>apps-script/maps11-backend.gs</code> is the version deployed now.</p>
         <h3>Why it is built this way</h3>
         <ol>
           <li><b>Your position stays on the phone.</b> Distances, directions, the beeps and the 500 m landfill check are all worked out on the device. Outside services receive only the coordinates of a hotspot, which is public satellite data.</li>
@@ -276,10 +277,10 @@ landfill_sites_epo1-16.json</code></pre></li>
         <p class="sum">The page updates itself when a change is merged into main. The Longdo relay and the central feed must be pasted and deployed as a new version by hand.</p>
         <h3>5.1 Update the page</h3>
         <p>Edit the files in the repository, open a pull request and merge it into <code>main</code>. GitHub Pages publishes it in one to two minutes; closing and reopening the app loads the new version.</p>
-        <h3>5.2 Update the Longdo relay or the central feed</h3>
+        <h3>5.2 Update an Apps Script project</h3>
         <ol>
-          <li>Press "Copy whole file" for <code>longdo-proxy.gs</code> or <code>maps11-backend.gs</code> in <a href="#code">14. Source code</a>.</li>
-          <li>Open its project (for the central feed, the main file, not the PM2.5 file), click in the code, press Ctrl+A then Ctrl+V (⌘A ⌘V on a Mac) &gt; save 💾.</li>
+          <li>Press "Copy whole file" for <code>longdo-proxy.gs</code>, <code>maps11-backend.gs</code> or <code>landfill-sheet.gs</code> in <a href="#code">14. Source code</a>.</li>
+          <li>Open its project (for the central feed, the main file, not the PM2.5 file; for the disposal-site Sheet, open the Sheet &gt; Extensions &gt; Apps Script), click in the code, press Ctrl+A then Ctrl+V (⌘A ⌘V on a Mac) &gt; save 💾.</li>
           <li><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span>. The /exec URL stays the same, so the pages need no change.</li>
           <li>For the central feed, run <code>publishFeedNow</code> once to check that publishing still works. The sync trigger already runs the saved code.</li>
         </ol>
@@ -298,7 +299,7 @@ git push -u origin hotspotRadar-update</code></pre></li>
 <pre class="cb" data-l="bash"><code>gh api -X POST repos/Kietpawpan/TheSiamTimes/pulls \
   -f title='hotspotRadar: ...' -f head=hotspotRadar-update -f base=main -f body='...'
 gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f merge_method=merge</code></pre></li>
-          <li>If <code>longdo-proxy.gs</code> or <code>maps11-backend.gs</code> changed, continue with 5.2.</li>
+          <li>If a file in <code>apps-script/</code> changed, continue with 5.2.</li>
         </ol>
         <h3>5.4 Rules when changing the code</h3>
         <ul>
@@ -531,6 +532,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
           <div class="file" data-src="hotspotRadar.html"><h4>hotspotRadar.html</h4><p>The whole app, at the root of the repository. Change it through a pull request.</p></div>
           <div class="file" data-src="apps-script/longdo-proxy.gs"><h4>longdo-proxy.gs</h4><p>The Longdo relay. Paste into its Apps Script project and deploy a new version.</p></div>
           <div class="file" data-src="apps-script/maps11-backend.gs"><h4>maps11-backend.gs</h4><p>The central hotspot feed. Paste over the main file of the MAPS11 Backend project (not its PM2.5 file) and deploy a new version.</p></div>
+          <div class="file" data-src="apps-script/landfill-sheet.gs"><h4>landfill-sheet.gs</h4><p>The disposal-site Sheet's web app. Open the Sheet &gt; Extensions &gt; Apps Script, paste over the code and deploy a new version.</p></div>
           <div class="file" data-src="hotspotradar-privacy.html"><h4>hotspotradar-privacy.html</h4><p>The privacy policy for Hotspot Radar and Fire Radar, at the root of the repository.</p></div>
         </div>
         <p>The disposal-site list is data, not code, so it has no copy button: <a href="https://github.com/Kietpawpan/TheSiamTimes/blob/main/landfill_sites_epo1-16.json">landfill_sites_epo1-16.json on GitHub</a> (1.6 MB, 3,431 rows).</p>
