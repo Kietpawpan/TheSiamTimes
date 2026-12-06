@@ -43,7 +43,7 @@
     <div class="arch hr" id="hrArch">
       <svg id="hrArchSvg" aria-hidden="true"></svg>
       <div class="node gps" data-n="gps"><b>GPS and compass</b><small>On the phone; your position never leaves it</small></div>
-      <div class="node feed" data-n="feed"><b>Central hotspot feed</b><code>?action=hotspots</code><small>Apps Script that syncs NASA FIRMS (VIIRS) every hour</small></div>
+      <div class="node feed" data-n="feed"><b>Central hotspot feed</b><code>?action=hotspots</code><small>Apps Script that syncs NASA FIRMS (VIIRS) every 30 minutes and publishes a copy to GitHub Pages</small></div>
       <div class="node lf" data-n="lf"><b>Waste disposal sites</b><code>landfill_sites_epo1-16.json</code><small>Plus the newest rows from a Google Sheet</small></div>
       <div class="node app hub" data-n="app"><b>Hotspot Radar page</b><code>hotspotRadar.html</code><small>One file on GitHub Pages: radar, scan visor, PDF report. Every calculation runs on the phone</small></div>
       <div class="node wind" data-n="wind"><b>Open-Meteo</b><small>10 m wind at the nearest hotspot</small></div>
@@ -91,7 +91,7 @@
           <table class="stack">
             <thead><tr><th>File in the repository</th><th>Runs on</th><th>What it does</th></tr></thead>
             <tbody>
-              <tr><td data-l="File"><code>hotspotRadar.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The whole app: start screen, radar, controls, data panels, scan visor and PDF report. Its <code>GAS_URL</code>, <code>LANDFILL_SHEET_URL</code> and <code>LONGDO_PROXY_URL</code> point to Apps Script web apps</td></tr>
+              <tr><td data-l="File"><code>hotspotRadar.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The whole app: start screen, radar, controls, data panels, scan visor and PDF report. It reads hotspots and the disposal-site Sheet from files under <code>FEED_BASE</code> (GitHub Pages). <code>GAS_URL</code> and <code>LANDFILL_SHEET_URL</code> point to the Apps Script web apps behind those files and are used only as fallbacks; <code>LONGDO_PROXY_URL</code> points to the Longdo relay</td></tr>
               <tr><td data-l="File"><code>hotspotradar-privacy.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">Privacy policy in Thai and English, shared with Fire Radar. Linked from the start screen and the footer, as App Store guideline 5.1.1 asks</td></tr>
               <tr><td data-l="File"><code>landfill_sites_epo1-16.json</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">3,431 waste disposal sites from Environmental and Pollution Control Offices 1–16, with location, operator, method, area, waste per day and status. Shared with Fire Radar and the LINE landfill alert</td></tr>
               <tr><td data-l="File"><code>apps-script/longdo-proxy.gs</code></td><td data-l="Runs on">Apps Script, Longdo relay project</td><td data-l="Does">Keeps the Longdo Map key out of the page. Answers address lookups for points in Thailand (and place searches for incident.html), caches answers for 6 hours and stops at a daily limit</td></tr>
@@ -150,7 +150,8 @@ hotspotradar-privacy.html
 landfill_sites_epo1-16.json</code></pre></li>
           <li><h4>Publish over HTTPS</h4><p>On github.com: <span class="path">Settings &gt; Pages</span>, Source: <b>Deploy from a branch</b>, Branch: <b>main</b> / root. Custom domain: the value in the <code>CNAME</code> file, and tick <b>Enforce HTTPS</b>. Browsers give GPS only to pages opened over https://.</p>
 <pre class="cb" data-l="Custom domain"><code>thesiamtimes.com</code></pre></li>
-          <li><h4>Check the hotspot feed</h4><p>Open this URL in a browser. It must return JSON with a <code>points</code> list and an <code>updated</code> time. The feed belongs to the hotspot repository; to use another one, change <code>GAS_URL</code> (hotspotRadar.html, line 696).</p>
+          <li><h4>Check the hotspot feed</h4><p>Open these URLs in a browser. Both must return JSON with a <code>points</code> list and an <code>updated</code> time. The app reads the file on GitHub Pages, which the central feed publishes after each sync (<code>apps-script/maps11-backend.gs</code>, section 7), and asks the Apps Script URL only when the file cannot be loaded or is more than 75 minutes old. To use other sources, change <code>FEED_BASE</code> and <code>GAS_URL</code> in hotspotRadar.html.</p>
+<pre class="cb" data-l="Hotspot file (FEED_BASE)"><code>https://kietpawpan.github.io/hotspot-feed/hotspots.json</code></pre>
 <pre class="cb" data-l="Hotspot feed (GAS_URL)"><code>https://script.google.com/macros/s/AKfycbyJfWRJFtBwsIZecPHZYJda69wXoWdmp1fINaU8-qagZdI7sc8TvB5FzKpGqosbxaUf/exec?action=hotspots</code></pre></li>
           <li><h4>Check the disposal-site Sheet</h4><p>Open this URL. It must return a JSON list of rows with the same Thai column names as the JSON file. Provinces found in the Sheet replace the same provinces from the file (line 728).</p>
 <pre class="cb" data-l="Disposal sites (LANDFILL_SHEET_URL)"><code>https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec</code></pre></li>
@@ -187,7 +188,8 @@ landfill_sites_epo1-16.json</code></pre></li>
           <table class="stack">
             <thead><tr><th>Constant</th><th>Value</th><th>What it does</th></tr></thead>
             <tbody>
-              <tr><td data-l="Constant"><code>GAS_URL</code></td><td data-l="Value">Apps Script /exec</td><td data-l="Does">The central hotspot feed, the same as Fire Radar and the LINE alert</td></tr>
+              <tr><td data-l="Constant"><code>FEED_BASE</code></td><td data-l="Value">GitHub Pages folder</td><td data-l="Does">Where the app reads <code>hotspots.json</code> and <code>landfill-sheet.json</code>, published by the central feed after each sync, so users do not use the Apps Script quota</td></tr>
+              <tr><td data-l="Constant"><code>GAS_URL</code></td><td data-l="Value">Apps Script /exec</td><td data-l="Does">The central hotspot feed, the same as Fire Radar and the LINE alert. Used when the file under <code>FEED_BASE</code> cannot be loaded or is more than 75 minutes old</td></tr>
               <tr><td data-l="Constant"><code>RANGES_KM</code></td><td data-l="Value">1 … 1,000</td><td data-l="Does">The ten scan radii: 1, 2, 5, 10, 20, 50, 100, 200, 500 and 1,000 km. <code>DEFAULT_RANGE_IDX</code> = 3 opens at 10 km</td></tr>
               <tr><td data-l="Constant"><code>GRID_CELLS_PER_RADIUS</code></td><td data-l="Value">4</td><td data-l="Does">Grid squares from the centre to the edge of the scan circle ("ช่องละ 2.5 กม." at 10 km)</td></tr>
               <tr><td data-l="Constant"><code>DATA_REFRESH_MS</code></td><td data-l="Value">10 min</td><td data-l="Does">Reload the hotspots when the last load is this old, measured by the real clock</td></tr>

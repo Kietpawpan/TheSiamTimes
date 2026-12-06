@@ -3,7 +3,7 @@
  *
  * สคริปต์เดียวทำทุกอย่างที่หน้าเว็บต้องการ:
  *   GET  (ไม่มี action)          ข้อมูลรายวันจากชีต "ข้อมูลรายวัน"
- *   GET  ?action=live_pm25       ค่า PM2.5 รายชั่วโมงล่าสุดจาก Air4Thai
+ *   GET  ?action=live_pm25       ค่า PM2.5 รายชั่วโมงล่าสุดจาก Air4Thai (แคช 10 นาที)
  *   GET  ?action=hotspots        จุดความร้อน 24 ชม. (จำนวน 4 จังหวัด + พิกัดทุกจุดในกรอบ + สถานะการซิงก์)
  *   GET  ?action=force_sync_nasa ดึงจุดความร้อนจาก NASA ทันที (เว้นอย่างน้อย 5 นาทีต่อครั้ง)
  *   GET  ?action=water_stations | waste_sites | pig_farms   GeoJSON สำหรับแผนที่
@@ -98,6 +98,26 @@ function json_(obj) {
 // ============================================================
 // 1. PM2.5 แบบ Real-time จาก Air4Thai
 // ============================================================
+// หน้าเว็บ (PM2570.html, incident.html) ถามทุกครั้งที่เปิด แต่ Air4Thai ออกค่าใหม่ชั่วโมงละครั้ง
+// จึงจำคำตอบไว้ 10 นาที ค่าที่เห็นช้ากว่า Air4Thai ไม่เกิน 10 นาที และไม่เปลือง URL Fetch ตามจำนวนผู้เปิด
+// ถ้า Air4Thai ขัดข้องทั้งหมด จำผลว่าขัดข้องไว้แค่ 1 นาที แล้วลองใหม่
+var LIVE_PM25_CACHE_KEY = 'live_pm25';
+var LIVE_PM25_CACHE_SECONDS = 600;
+var LIVE_PM25_RETRY_SECONDS = 60;
+
+function getLivePM25Cached_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get(LIVE_PM25_CACHE_KEY);
+  if (hit) return JSON.parse(hit);
+  var live = getLivePM25Data();
+  var gotAny = TARGET_PROVINCES.some(function (prov) { return live[prov] !== 'Error'; });
+  try {
+    cache.put(LIVE_PM25_CACHE_KEY, JSON.stringify(live), gotAny ? LIVE_PM25_CACHE_SECONDS : LIVE_PM25_RETRY_SECONDS);
+  } catch (err) { /* แคชไม่ได้ก็ยังตอบได้ */ }
+  return live;
+}
+
+// ดึงจาก Air4Thai ตรงทุกครั้ง (checkSetup ใช้ตัวนี้เพื่อทดสอบการเชื่อมต่อจริง)
 function getLivePM25Data() {
   var livePM25 = {};
   try {
@@ -379,7 +399,7 @@ function doGet(e) {
   var action = e && e.parameter ? e.parameter.action : '';
   try {
     if (action === 'hotspots') return getCachedHotspots();
-    if (action === 'live_pm25') return json_(getLivePM25Data());
+    if (action === 'live_pm25') return json_(getLivePM25Cached_());
     if (action === 'water_stations') return getWaterStationsJson();
     if (action === 'waste_sites') return getWasteSitesJson();
     if (action === 'pig_farms') return getPigFarmsJson();
@@ -695,20 +715,39 @@ function setupDailyExactTrigger() {
   });
 
   var now = new Date();
+  var failed = [];
   function at_(h, m, handler) {
     var when = new Date();
     when.setHours(h, m, 0, 0);
-    if (when > now) ScriptApp.newTrigger(handler).timeBased().at(when).create(); // ข้ามเวลาที่ผ่านไปแล้ว
+    if (when <= now) return; // ข้ามเวลาที่ผ่านไปแล้ว
+    // เซิร์ฟเวอร์ Google ตอบ "We're sorry, a server error occurred" เป็นครั้งคราว
+    // ลองใหม่ได้ 3 ครั้ง ถ้ายังไม่ได้ให้ข้ามไปสร้างตัวถัดไป (เดิมหยุดทั้งฟังก์ชัน ตัวที่เหลือของวันนั้นจึงไม่ถูกสร้าง)
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
+        ScriptApp.newTrigger(handler).timeBased().at(when).create();
+        return;
+      } catch (err) {
+        if (attempt === 3) {
+          failed.push(handler + ' ' + h + ':' + ('0' + m).slice(-2) + ' (' + err.message + ')');
+          return;
+        }
+        Utilities.sleep(5000 * attempt);
+      }
+    }
   }
 
-  // ดึงพิกัดจาก NASA มาพักไว้ในชีต
-  at_(7, 15, 'fetchAndCacheNasaHotspots');
-  at_(17, 0, 'fetchAndCacheNasaHotspots');
-  // บันทึกค่าฝุ่นรอบ 07.00 น. (รันซ้ำเผื่อ Air4Thai ออกค่าช้า)
+  // บันทึกค่าฝุ่นรอบ 07.00 น. ก่อน เพราะสำคัญที่สุด (รันซ้ำเผื่อ Air4Thai ออกค่าช้า)
+  // ถ้าซิงก์ NASA รอบเช้ายังไม่สำเร็จ updateDailyPM25 จะซิงก์เอง
   at_(7, 20, 'updateDailyPM25');
   at_(7, 40, 'updateDailyPM25');
   at_(8, 0, 'updateDailyPM25');
   at_(8, 30, 'updateDailyPM25');
+  // ดึงพิกัดจาก NASA มาพักไว้ในชีต
+  at_(7, 15, 'fetchAndCacheNasaHotspots');
+  at_(17, 0, 'fetchAndCacheNasaHotspots');
+
+  // ตัวที่สร้างได้ยังทำงานตามปกติ แต่แจ้งเป็น error ให้ Google ส่งอีเมลบอก
+  if (failed.length) throw new Error('ตั้งทริกเกอร์ไม่สำเร็จ: ' + failed.join(' | '));
 }
 
 function createMidnightTrigger() {
