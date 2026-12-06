@@ -468,7 +468,7 @@ function scheduledSync() {
 //   GITHUB_TOKEN  fine-grained token เลือกเฉพาะ repo ข้อมูล สิทธิ์ Contents: Read and write อย่างเดียว
 //   GITHUB_REPO   เช่น Kietpawpan/hotspot-feed (repo สาธารณะ เปิด GitHub Pages จาก branch main)
 //   GITHUB_BRANCH ไม่ใส่ = main
-var LANDFILL_SHEET_SOURCE = 'https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec';
+var LANDFILL_SHEET_SOURCE = 'https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec'; // โค้ดอยู่ใน apps-script/landfill-sheet.gs
 var GITHUB_API = 'https://api.github.com/repos/';
 
 // คืน true เมื่อเผยแพร่แล้ว false เมื่อยังไม่ได้ตั้งค่า ผิดพลาดจะ throw
