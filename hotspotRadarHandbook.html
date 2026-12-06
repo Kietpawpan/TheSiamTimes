@@ -27,10 +27,10 @@
   <div class="wrap">
     <div>
       <h1>Hotspot Radar Development Handbook</h1>
-      <p class="lead">How <b>Hotspot Radar</b> (H-Radar) was built: a pocket radar that puts you at the centre of the screen, plots satellite-detected fire hotspots by distance and direction, beeps faster as you get closer, and turns red when a hotspot near you is at a waste disposal site. Every step from the first version to the current one (December 5, 2026), how to set it up, how it works inside, and every source file with a copy button.</p>
+      <p class="lead">How <b>Hotspot Radar</b> (H-Radar) was built: a pocket radar that puts you at the centre of the screen, plots satellite-detected fire hotspots by distance and direction, beeps faster as you get closer, and turns red when a hotspot near you is at a waste disposal site. Every step from the first version to the current one (December 6, 2026), how to set it up, how it works inside, and every source file with a copy button.</p>
     </div>
     <div class="figs">
-      <div><b>17</b><span>pull requests merged <span class="nw">(#41–#123)</span></span></div>
+      <div><b>18</b><span>pull requests merged <span class="nw">(#41–#133)</span></span></div>
       <div><b>3,431</b><span>waste disposal sites checked on the phone</span></div>
       <div class="alert"><b>500 m</b><span>from a landfill turns the screen red</span></div>
       <div><b>0</b><span>servers that receive your position</span></div>
@@ -43,7 +43,7 @@
     <div class="arch hr" id="hrArch">
       <svg id="hrArchSvg" aria-hidden="true"></svg>
       <div class="node gps" data-n="gps"><b>GPS and compass</b><small>On the phone; your position never leaves it</small></div>
-      <div class="node feed" data-n="feed"><b>Central hotspot feed</b><code>?action=hotspots</code><small>Apps Script that syncs NASA FIRMS (VIIRS) every 30 minutes and publishes a copy to GitHub Pages</small></div>
+      <div class="node feed" data-n="feed"><b>Central hotspot feed</b><code>hotspots.json</code><small>Apps Script syncs NASA FIRMS (VIIRS) every 30 minutes and publishes this file to GitHub Pages; the web app is the fallback</small></div>
       <div class="node lf" data-n="lf"><b>Waste disposal sites</b><code>landfill_sites_epo1-16.json</code><small>Plus the newest rows from a Google Sheet</small></div>
       <div class="node app hub" data-n="app"><b>Hotspot Radar page</b><code>hotspotRadar.html</code><small>One file on GitHub Pages: radar, scan visor, PDF report. Every calculation runs on the phone</small></div>
       <div class="node wind" data-n="wind"><b>Open-Meteo</b><small>10 m wind at the nearest hotspot</small></div>
@@ -52,7 +52,7 @@
     </div>
     <ol class="flow">
       <li><b>Position</b>GPS gives the page your position (and the compass your heading); it is used only on the phone</li>
-      <li><b>Hotspots</b>Every 10 minutes the page downloads Thailand's hotspots from the same feed as Fire Radar</li>
+      <li><b>Hotspots</b>Every 10 minutes the page checks the file of Thailand's hotspots on GitHub Pages, published by the same feed as Fire Radar; it asks the feed's Apps Script only when the file fails or is old</li>
       <li><b>Landfills</b>The page downloads the disposal sites and marks every hotspot within 500 m of one</li>
       <li><b>Wind</b>For the nearest hotspot, the page sends that hotspot's coordinates (never yours) to Open-Meteo</li>
       <li><b>Place names</b>GISTDA names the tambon of the hotspot the scan visor locks on</li>
@@ -86,7 +86,7 @@
     <main>
       <section id="files">
         <h2 class="sec"><span>1.</span> Files and design choices</h2>
-        <p class="sum">The app is a single web page with no build step and no libraries. GitHub Pages publishes it from this repository. Everything it reads comes from free services; only the Longdo relay is a script of its own in Google Apps Script.</p>
+        <p class="sum">The app is a single web page with no build step and no libraries. GitHub Pages publishes it from this repository. Everything it reads comes from free services. The two Google Apps Script projects behind it, the central hotspot feed and the Longdo relay, keep their code in <code>apps-script/</code>.</p>
         <div class="scroll">
           <table class="stack">
             <thead><tr><th>File in the repository</th><th>Runs on</th><th>What it does</th></tr></thead>
@@ -95,12 +95,13 @@
               <tr><td data-l="File"><code>hotspotradar-privacy.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">Privacy policy in Thai and English, shared with Fire Radar. Linked from the start screen and the footer, as App Store guideline 5.1.1 asks</td></tr>
               <tr><td data-l="File"><code>landfill_sites_epo1-16.json</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">3,431 waste disposal sites from Environmental and Pollution Control Offices 1–16, with location, operator, method, area, waste per day and status. Shared with Fire Radar and the LINE landfill alert</td></tr>
               <tr><td data-l="File"><code>apps-script/longdo-proxy.gs</code></td><td data-l="Runs on">Apps Script, Longdo relay project</td><td data-l="Does">Keeps the Longdo Map key out of the page. Answers address lookups for points in Thailand (and place searches for incident.html), caches answers for 6 hours and stops at a daily limit</td></tr>
+              <tr><td data-l="File"><code>apps-script/maps11-backend.gs</code></td><td data-l="Runs on">Apps Script, MAPS11 Backend project</td><td data-l="Does">The central hotspot feed, shared with Fire Radar and the LINE alert. Every 30 minutes it fetches NASA FIRMS hotspots for Thailand, names their provinces and keeps them in a Google Sheet and a cache. After each sync it publishes <code>hotspots.json</code> and <code>landfill-sheet.json</code> to GitHub Pages (section 7 of the file)</td></tr>
               <tr><td data-l="File"><code>index.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The H-Radar tile in the app grid, and this handbook in the Handbooks section of the front page</td></tr>
               <tr><td data-l="File"><code>fireRadar.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The sister app, a map. It shares the hotspot feed, the landfill list, the 500 m rule and the place-name cache on the device</td></tr>
             </tbody>
           </table>
         </div>
-        <p>Two services the page reads are not in this repository: the <b>central hotspot feed</b> (an Apps Script web app kept in the <a href="https://github.com/Kietpawpan/hotspot">Kietpawpan/hotspot</a> repository, which also serves Fire Radar and the LINE alert) and the <b>Google Sheet of disposal sites</b>, published as another Apps Script web app.</p>
+        <p>Outside this repository: the <b>feed repository</b> <a href="https://github.com/Kietpawpan/hotspot-feed">Kietpawpan/hotspot-feed</a>, written only by the central feed (each sync replaces its files, so never edit them by hand); the deployed Apps Script projects with their script properties (the MAPS11 Backend project also holds a PM2.5 file that is not in the repository); and the <b>Google Sheet of disposal sites</b>, published as another Apps Script web app whose code is not in the repository. The central feed began in the <a href="https://github.com/Kietpawpan/hotspot">Kietpawpan/hotspot</a> repository; <code>apps-script/maps11-backend.gs</code> is the version deployed now.</p>
         <h3>Why it is built this way</h3>
         <ol>
           <li><b>Your position stays on the phone.</b> Distances, directions, the beeps and the 500 m landfill check are all worked out on the device. Outside services receive only the coordinates of a hotspot, which is public satellite data.</li>
@@ -108,12 +109,13 @@
           <li><b>Same data and rules as Fire Radar and the LINE alert.</b> One hotspot feed, one list of disposal sites and one 500 m rule, so the map, the alert and the radar always agree.</li>
           <li><b>Sound and one target instead of a map.</b> It is meant for someone walking or driving toward a fire: the beeps speed up as you close in, and the scan visor gives one target with its distance and direction.</li>
           <li><b>Free services first.</b> GISTDA's boundary layer needs no key, so the Longdo key is used only when GISTDA fails, behind a relay with a daily limit. Open-Meteo, Apps Script and GitHub Pages are free.</li>
+          <li><b>One copy for every user.</b> Every phone reads the same files on GitHub Pages, and an unchanged file answers with a short "not modified". However many local governments use the app, the Google account that runs the feed does the same work: one sync every 30 minutes.</li>
         </ol>
       </section>
 
       <section id="history">
         <h2 class="sec"><span>2.</span> How it was built</h2>
-        <p class="sum">From November 20 to December 5, 2026: 28 commits touched hotspotRadar.html, almost all through pull requests merged into main. Solid circles are code changes; open circles are setup or work done outside this repository.</p>
+        <p class="sum">From November 20 to December 6, 2026: 29 commits touched hotspotRadar.html, almost all through pull requests merged into main. Solid circles are code changes; open circles are setup or work done outside this repository.</p>
         <ol class="tl">
           <li class="cfg"><h4>Started in the hotspot repository</h4><p>Hotspot Radar and Fire Radar began in <a href="https://github.com/Kietpawpan/hotspot">Kietpawpan/hotspot</a>, reading one Apps Script feed of NASA FIRMS hotspots. The first radar already had you at the centre, hotspots plotted by distance and direction, beeps that speed up as you approach, a SCAN button that cycles ten scan radii from 1 to 1,000 km, heading-up mode with the compass, a demo mode, the 12 and 24 hour windows and a reload every 10 minutes.</p></li>
           <li><h4>Moved into The Siam Times</h4><p>Copied hotspotRadar.html and fireRadar.html with the files they load: the disposal-site list, thailand.json, manifest3.json and the app icon. Hotspots still come from the same Apps Script feed.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/f100519">f100519</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/41">PR #41</a></p></li>
@@ -135,12 +137,13 @@
           <li><h4>Red screen near a landfill fire</h4><p>When a hotspot near you is within 500 m of a disposal site, the radar and visor turn red and name the local government (อปท.) that runs the site, with its details from the EPO 1–16 database. The alert covers hotspots within 20 km of you whatever the radius.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/4c92b9c">4c92b9c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c2627cb">c2627cb</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/122">PR #122</a></p></li>
           <li><h4>Also across a wider radius</h4><p>The alert distance is now 20 km or the scan radius, whichever is wider, so a risky site anywhere on screen also turns it red.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/2bfb6d3">2bfb6d3</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/123">PR #123</a></p></li>
           <li class="cfg"><h4>This handbook</h4><p>Added this handbook in English and Thai, and a second card in the Handbooks section of the front page.</p></li>
+          <li><h4>Hotspots from GitHub Pages</h4><p>With every local government (อปท.) asked to use the app, a call to Apps Script from every phone could use up the daily quota of the Google account that runs the feed. The central feed now publishes <code>hotspots.json</code>, and the disposal-site Sheet as <code>landfill-sheet.json</code>, to the <code>hotspot-feed</code> repository after each sync, and answers <code>?action=hotspots</code> from a cache instead of the Sheet. The page reads the files and asks Apps Script only when a file fails or is more than 75 minutes old.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/1960b9f">1960b9f</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/0b1118d">0b1118d</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/133">PR #133</a></p></li>
         </ol>
       </section>
 
       <section id="install">
         <h2 class="sec"><span>3.</span> Set it up from scratch</h2>
-        <p class="sum">The page itself needs only GitHub Pages. The Longdo relay needs one Google account and about 15 minutes. The code to paste is in <a href="#code">14. Source code</a>.</p>
+        <p class="sum">The page itself needs only GitHub Pages. The Longdo relay needs one Google account and about 15 minutes, and publishing the hotspot file a second GitHub repository and a token, about 15 minutes more. The code to paste is in <a href="#code">14. Source code</a>.</p>
 
         <div class="grp">A. The page</div>
         <ol class="steps" style="--start:0">
@@ -150,10 +153,10 @@ hotspotradar-privacy.html
 landfill_sites_epo1-16.json</code></pre></li>
           <li><h4>Publish over HTTPS</h4><p>On github.com: <span class="path">Settings &gt; Pages</span>, Source: <b>Deploy from a branch</b>, Branch: <b>main</b> / root. Custom domain: the value in the <code>CNAME</code> file, and tick <b>Enforce HTTPS</b>. Browsers give GPS only to pages opened over https://.</p>
 <pre class="cb" data-l="Custom domain"><code>thesiamtimes.com</code></pre></li>
-          <li><h4>Check the hotspot feed</h4><p>Open these URLs in a browser. Both must return JSON with a <code>points</code> list and an <code>updated</code> time. The app reads the file on GitHub Pages, which the central feed publishes after each sync (<code>apps-script/maps11-backend.gs</code>, section 7), and asks the Apps Script URL only when the file cannot be loaded or is more than 75 minutes old. To use other sources, change <code>FEED_BASE</code> and <code>GAS_URL</code> in hotspotRadar.html.</p>
+          <li><h4>Check the hotspot feed</h4><p>Open these URLs in a browser. Both must return JSON with a <code>points</code> list and an <code>updated</code> time. The app reads the file on GitHub Pages, which the central feed publishes after each sync (<code>apps-script/maps11-backend.gs</code>, section 7), and asks the Apps Script URL only when the file cannot be loaded or is more than 75 minutes old. To use other sources, change <code>FEED_BASE</code> and <code>GAS_URL</code> in hotspotRadar.html. The file exists once part C is done; until then the app uses the Apps Script URL.</p>
 <pre class="cb" data-l="Hotspot file (FEED_BASE)"><code>https://kietpawpan.github.io/hotspot-feed/hotspots.json</code></pre>
 <pre class="cb" data-l="Hotspot feed (GAS_URL)"><code>https://script.google.com/macros/s/AKfycbyJfWRJFtBwsIZecPHZYJda69wXoWdmp1fINaU8-qagZdI7sc8TvB5FzKpGqosbxaUf/exec?action=hotspots</code></pre></li>
-          <li><h4>Check the disposal-site Sheet</h4><p>Open this URL. It must return a JSON list of rows with the same Thai column names as the JSON file. Provinces found in the Sheet replace the same provinces from the file (line 728).</p>
+          <li><h4>Check the disposal-site Sheet</h4><p>Open this URL. It must return a JSON list of rows with the same Thai column names as the JSON file. Provinces found in the Sheet replace the same provinces from the file (line 734). The app first reads the copy the central feed publishes, <code>landfill-sheet.json</code> under <code>FEED_BASE</code>, and asks this URL only when the copy fails.</p>
 <pre class="cb" data-l="Disposal sites (LANDFILL_SHEET_URL)"><code>https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec</code></pre></li>
         </ol>
 
@@ -166,14 +169,32 @@ landfill_sites_epo1-16.json</code></pre></li>
 <pre class="cb" data-l="Property (optional): most Longdo calls a day, below your free allowance"><code>DAILY_LIMIT</code></pre>
 <pre class="cb" data-l="Value of DAILY_LIMIT (the default)"><code>3000</code></pre>
             <div class="note warn">LONGDO_KEY is a secret. Never put it in a page, a chat or the repository.</div></li>
-          <li><h4>Deploy as a web app</h4><p><span class="path">Deploy &gt; New deployment &gt; ⚙️ Web app</span>, Execute as: <b>Me</b>, Who has access: <b>Anyone</b> &gt; Deploy. Copy the URL ending in <code>/exec</code> into this line of hotspotRadar.html (line 2549), and the same constant in fireRadar.html (line 950) and incident.html (line 371). Current value:</p>
-<pre class="cb" data-l="hotspotRadar.html, line 2549"><code>const LONGDO_PROXY_URL = 'https://script.google.com/macros/s/AKfycbyvXn2nf0rcPYYVjdP5D6H8XiJoiiaKU5tkX6xi2pF43X38lqD1yeomDQW19Wgq4tZr/exec';</code></pre></li>
+          <li><h4>Deploy as a web app</h4><p><span class="path">Deploy &gt; New deployment &gt; ⚙️ Web app</span>, Execute as: <b>Me</b>, Who has access: <b>Anyone</b> &gt; Deploy. Copy the URL ending in <code>/exec</code> into this line of hotspotRadar.html (line 2592), and the same constant in fireRadar.html (line 950) and incident.html (line 371). Current value:</p>
+<pre class="cb" data-l="hotspotRadar.html, line 2592"><code>const LONGDO_PROXY_URL = 'https://script.google.com/macros/s/AKfycbyvXn2nf0rcPYYVjdP5D6H8XiJoiiaKU5tkX6xi2pF43X38lqD1yeomDQW19Wgq4tZr/exec';</code></pre></li>
           <li><h4>Test the relay</h4><p>Add these parameters to the /exec URL and open it. The answer must name a subdistrict, district and province (this point is in Nakhon Ratchasima). After the pages are live, delete the old key in the Longdo console.</p>
 <pre class="cb" data-l="Parameters to add"><code>?action=address&amp;lat=14.9799&amp;lon=102.0978</code></pre></li>
         </ol>
 
-        <div class="grp">C. Go live</div>
+        <div class="grp">C. Hotspot file on GitHub Pages</div>
         <ol class="steps" style="--start:9">
+          <li><h4>Create the feed repository</h4><p>On github.com: <span class="path">New repository</span>, name <b>hotspot-feed</b>, <b>Public</b>, tick <b>Add a README file</b> &gt; Create. Then in that repository: <span class="path">Settings &gt; Pages</span>, Source: <b>Deploy from a branch</b>, Branch: <b>main</b> / root. Another name works if <code>GITHUB_REPO</code> and <code>FEED_BASE</code> change with it.</p>
+<pre class="cb" data-l="Repository"><code>Kietpawpan/hotspot-feed</code></pre></li>
+          <li><h4>Create a token</h4><p><span class="path">Settings &gt; Developer settings &gt; Personal access tokens &gt; Fine-grained tokens &gt; Generate new token</span>. Repository access: <b>Only select repositories</b> &gt; hotspot-feed. Permissions: <span class="path">Repositories &gt; Add permissions &gt; Contents</span>, Access: <b>Read and write</b> (Metadata, read-only, is added by itself). Expiration: about a year; GitHub emails before it ends. Copy the token, which starts with <code>github_pat_</code>: it is shown only once.</p></li>
+          <li><h4>Add the script properties</h4><p>In the MAPS11 Backend project, the one behind <code>GAS_URL</code>: <span class="path">Project Settings (gear icon) &gt; Script properties &gt; Add script property</span>:</p>
+<pre class="cb" data-l="Property: the token from step 11"><code>GITHUB_TOKEN</code></pre>
+<pre class="cb" data-l="Property: the feed repository"><code>GITHUB_REPO</code></pre>
+<pre class="cb" data-l="Value of GITHUB_REPO"><code>Kietpawpan/hotspot-feed</code></pre>
+            <div class="note warn">GITHUB_TOKEN is a secret: with it anyone can publish false hotspots. Never put it in a page, a chat, a screenshot or the repository. If it leaks, delete it on GitHub and make a new one.</div></li>
+          <li><h4>Paste the code and publish once</h4><p>Paste all of <code>maps11-backend.gs</code> over the project's main file (leave its PM2.5 file alone) and save 💾. Choose <code>publishFeedNow</code> in the function list &gt; Run. It publishes the latest data without asking NASA again. The execution log must end with:</p>
+<pre class="cb" data-l="Execution log"><code>เผยแพร่ขึ้น Kietpawpan/hotspot-feed แล้ว: .nojekyll, hotspots.json, landfill-sheet.json</code></pre></li>
+          <li><h4>Check the files</h4><p>After about a minute, open both URLs. Each must return JSON.</p>
+<pre class="cb" data-l="Hotspots"><code>https://kietpawpan.github.io/hotspot-feed/hotspots.json</code></pre>
+<pre class="cb" data-l="Copy of the disposal-site Sheet"><code>https://kietpawpan.github.io/hotspot-feed/landfill-sheet.json</code></pre></li>
+          <li><h4>Deploy a new version</h4><p><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span>. The sync trigger runs the saved code at once, so every sync from now on publishes the files; the web app that Fire Radar, the LINE alert and the fallback call needs the new version. If the project has no trigger yet, run <code>setupTrigger</code> once.</p></li>
+        </ol>
+
+        <div class="grp">D. Go live</div>
+        <ol class="steps" style="--start:15">
           <li><h4>Try it on a phone</h4><p>Open the link, press "▶ เริ่มสแกน" (start scan) and allow location. Press "🥽 แว่นสแกน" (scan visor), wait for the lock, then close it. The panels under the radar appear, and the "ข้อมูลดาวเทียม" (satellite data) row must show a point count and an update time.</p>
 <pre class="cb" data-l="App link"><code>https://thesiamtimes.com/hotspotRadar.html</code></pre></li>
           <li><h4>Try it without GPS</h4><p>On a computer, press "ทดลองด้วยตำแหน่งจำลอง" (try with a simulated location). The app places you about 6 km from a real hotspot and walks you toward it, so the beeps speed up.</p></li>
@@ -190,6 +211,9 @@ landfill_sites_epo1-16.json</code></pre></li>
             <tbody>
               <tr><td data-l="Constant"><code>FEED_BASE</code></td><td data-l="Value">GitHub Pages folder</td><td data-l="Does">Where the app reads <code>hotspots.json</code> and <code>landfill-sheet.json</code>, published by the central feed after each sync, so users do not use the Apps Script quota</td></tr>
               <tr><td data-l="Constant"><code>GAS_URL</code></td><td data-l="Value">Apps Script /exec</td><td data-l="Does">The central hotspot feed, the same as Fire Radar and the LINE alert. Used when the file under <code>FEED_BASE</code> cannot be loaded or is more than 75 minutes old</td></tr>
+              <tr><td data-l="Constant"><code>FEED_TIMEOUT_MS</code></td><td data-l="Value">15 s</td><td data-l="Does">How long to wait for a file under <code>FEED_BASE</code> before asking <code>GAS_URL</code></td></tr>
+              <tr><td data-l="Constant"><code>FEED_STALE_MINUTES</code></td><td data-l="Value">75</td><td data-l="Does">A file older than this means publishing may have stopped: the app also asks <code>GAS_URL</code> and shows whichever is newer</td></tr>
+              <tr><td data-l="Constant"><code>GAS_RECHECK_MS</code></td><td data-l="Value">30 min</td><td data-l="Does">While the file stays old, <code>GAS_URL</code> is asked at most this often</td></tr>
               <tr><td data-l="Constant"><code>RANGES_KM</code></td><td data-l="Value">1 … 1,000</td><td data-l="Does">The ten scan radii: 1, 2, 5, 10, 20, 50, 100, 200, 500 and 1,000 km. <code>DEFAULT_RANGE_IDX</code> = 3 opens at 10 km</td></tr>
               <tr><td data-l="Constant"><code>GRID_CELLS_PER_RADIUS</code></td><td data-l="Value">4</td><td data-l="Does">Grid squares from the centre to the edge of the scan circle ("ช่องละ 2.5 กม." at 10 km)</td></tr>
               <tr><td data-l="Constant"><code>DATA_REFRESH_MS</code></td><td data-l="Value">10 min</td><td data-l="Does">Reload the hotspots when the last load is this old, measured by the real clock</td></tr>
@@ -221,6 +245,20 @@ landfill_sites_epo1-16.json</code></pre></li>
             </tbody>
           </table>
         </div>
+        <h3>Script properties of the central feed</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Name</th><th>Comes from</th><th>Secret</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Name"><code>NASA_API_KEY</code></td><td data-l="From">The NASA FIRMS map key</td><td data-l="Secret">Yes</td></tr>
+              <tr><td data-l="Name"><code>HOTSPOT_SHEET_ID</code></td><td data-l="From">ID of the Google Sheet that keeps the hotspots</td><td data-l="Secret">No</td></tr>
+              <tr><td data-l="Name"><code>GITHUB_TOKEN</code></td><td data-l="From">Typed in (step 12). Without it nothing is published, and the page uses Apps Script</td><td data-l="Secret">Yes</td></tr>
+              <tr><td data-l="Name"><code>GITHUB_REPO</code></td><td data-l="From">Typed in (step 12): <code>Kietpawpan/hotspot-feed</code></td><td data-l="Secret">No</td></tr>
+              <tr><td data-l="Name"><code>GITHUB_BRANCH</code></td><td data-l="From">Typed in, optional (default <code>main</code>)</td><td data-l="Secret">No</td></tr>
+              <tr><td data-l="Name"><code>LAST_SYNC</code></td><td data-l="From">Written by the script: time of the last NASA sync, sent as <code>updated</code>. Do not edit</td><td data-l="Secret">No</td></tr>
+            </tbody>
+          </table>
+        </div>
         <h3>What the page keeps on the device</h3>
         <div class="scroll">
           <table class="stack">
@@ -235,14 +273,15 @@ landfill_sites_epo1-16.json</code></pre></li>
 
       <section id="update">
         <h2 class="sec"><span>5.</span> Updating and further work</h2>
-        <p class="sum">The page updates itself when a change is merged into main. The Longdo relay must be pasted and deployed as a new version by hand.</p>
+        <p class="sum">The page updates itself when a change is merged into main. The Longdo relay and the central feed must be pasted and deployed as a new version by hand.</p>
         <h3>5.1 Update the page</h3>
         <p>Edit the files in the repository, open a pull request and merge it into <code>main</code>. GitHub Pages publishes it in one to two minutes; closing and reopening the app loads the new version.</p>
-        <h3>5.2 Update the Longdo relay</h3>
+        <h3>5.2 Update the Longdo relay or the central feed</h3>
         <ol>
-          <li>Press "Copy whole file" for <code>longdo-proxy.gs</code> in <a href="#code">14. Source code</a>.</li>
-          <li>Open the relay project, click in the code, press Ctrl+A then Ctrl+V (⌘A ⌘V on a Mac) &gt; save 💾.</li>
+          <li>Press "Copy whole file" for <code>longdo-proxy.gs</code> or <code>maps11-backend.gs</code> in <a href="#code">14. Source code</a>.</li>
+          <li>Open its project (for the central feed, the main file, not the PM2.5 file), click in the code, press Ctrl+A then Ctrl+V (⌘A ⌘V on a Mac) &gt; save 💾.</li>
           <li><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span>. The /exec URL stays the same, so the pages need no change.</li>
+          <li>For the central feed, run <code>publishFeedNow</code> once to check that publishing still works. The sync trigger already runs the saved code.</li>
         </ol>
         <h3>5.3 Development with git</h3>
         <ol>
@@ -259,12 +298,13 @@ git push -u origin hotspotRadar-update</code></pre></li>
 <pre class="cb" data-l="bash"><code>gh api -X POST repos/Kietpawpan/TheSiamTimes/pulls \
   -f title='hotspotRadar: ...' -f head=hotspotRadar-update -f base=main -f body='...'
 gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f merge_method=merge</code></pre></li>
-          <li>If <code>longdo-proxy.gs</code> changed, continue with 5.2.</li>
+          <li>If <code>longdo-proxy.gs</code> or <code>maps11-backend.gs</code> changed, continue with 5.2.</li>
         </ol>
         <h3>5.4 Rules when changing the code</h3>
         <ul>
           <li>Never send the user's position anywhere. Outside services get only a hotspot's coordinates. A new service means updating <code>hotspotradar-privacy.html</code> and the footer of the page.</li>
           <li>Keep <code>LANDFILL_RISK_M</code> the same as in fireRadar.html and <code>apps-script/landfill-fire-line-alert.gs</code>, so the three never disagree.</li>
+          <li>Keep <code>hotspots.json</code> the same shape as <code>?action=hotspots</code> (<code>counts</code>, <code>points</code>, <code>updated</code>): the page reads whichever answers, and Fire Radar and the LINE alert still call the web app.</li>
           <li>Changing what is stored for a place name means a new key (<code>hotspotAddress.v4</code>) in both hotspotRadar.html and fireRadar.html, removing the old key, as v3 did.</li>
           <li>Measure time with <code>Date.now()</code>, not by counting timer ticks: iOS pauses timers while the app is in the background.</li>
           <li>Sound (Web Audio on iOS) and the compass permission can start only from a button press.</li>
@@ -306,7 +346,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
 
       <section id="data">
         <h2 class="sec"><span>7.</span> Hotspot data and time rounds</h2>
-        <p class="sum">The page asks the central feed for every hotspot in Thailand and does the rest on the phone: the time window, distances, the landfill check.</p>
+        <p class="sum">The page reads every hotspot in Thailand from the central feed's file on GitHub Pages and does the rest on the phone: the time window, distances, the landfill check.</p>
         <div class="scroll">
           <table class="stack">
             <thead><tr><th>Field of each point</th><th>Meaning</th></tr></thead>
@@ -319,7 +359,14 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
             </tbody>
           </table>
         </div>
-        <p>The answer also carries <code>updated</code>, the time the feed last synced with NASA. An answer with <code>error</code>, a network failure or 30 seconds without an answer keeps the data already on screen.</p>
+        <p>The answer also carries <code>updated</code>, the time the feed last synced with NASA.</p>
+        <h3>Where the page gets them</h3>
+        <ol>
+          <li>It downloads <code>hotspots.json</code> under <code>FEED_BASE</code> and asks the browser to check for a newer copy. An unchanged file answers with a short "not modified", so most reloads download almost nothing.</li>
+          <li>If the file cannot be used (no answer in 15 seconds, a network error, or a body with <code>error</code>), it asks <code>GAS_URL?action=hotspots</code> instead, waiting up to 30 seconds.</li>
+          <li>If the file is more than 75 minutes old, publishing may have stopped, so it also asks <code>GAS_URL</code>, at most once every 30 minutes.</li>
+          <li>It shows whichever copy is newer, so the screen never goes back to older data. If both fail, the data already on screen stays.</li>
+        </ol>
         <h3>Time windows</h3>
         <div class="scroll">
           <table>
@@ -363,7 +410,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
         <p>Taken from the operator's name, or from the site's name when a company or community runs it: ทต., ทม., ทน., อบต. and อบจ. short forms, the same in full (เทศบาลตำบล …), or กรุงเทพมหานคร and เมืองพัทยา. When neither names one, the visor shows the operator and notes that the database names no local government.</p>
         <h3>Where the sites come from</h3>
         <ol>
-          <li>The page downloads <code>landfill_sites_epo1-16.json</code> from the site (or the hotspot repository on GitHub if that fails) and the Google Sheet at the same time, using whichever arrives first.</li>
+          <li>The page downloads <code>landfill_sites_epo1-16.json</code> from the site (or the hotspot repository on GitHub if that fails) and the Google Sheet at the same time, using whichever arrives first. The Sheet comes from <code>landfill-sheet.json</code> under <code>FEED_BASE</code>, a copy the central feed publishes with each sync, so a change in the Sheet shows within about 30 minutes; the Sheet's Apps Script is asked only when the copy fails.</li>
           <li>Provinces in the Sheet replace the same provinces from the file, as in Fire Radar. Rows with the same name and coordinates count once.</li>
           <li>Sites go into a 0.01° grid, and each hotspot checks only the 9 cells around it. This runs once per download, not on every GPS update.</li>
           <li>If both fail, the disposal-sites row says so, and the list is downloaded again with the next hotspot reload.</li>
@@ -399,10 +446,10 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
         <ul>
           <li>GPS is read only while the app is open and used only on the phone. It is not saved, not even in localStorage.</li>
           <li>Open-Meteo receives a hotspot's coordinates rounded to two decimals (about 1 km): the nearest one, and the visor's target. GISTDA and the Longdo relay receive the coordinates of the hotspot the visor locks on.</li>
-          <li>The disposal-site list and the hotspots are downloaded whole; the check against your position happens on the phone.</li>
+          <li>The disposal-site list and the hotspots are downloaded whole, from GitHub Pages (Apps Script as the fallback); the check against your position happens on the phone.</li>
           <li>The compass in heading-up mode is used on the phone only.</li>
           <li>A PDF report is made on the phone and contains your coordinates, so take care when sharing it.</li>
-          <li>The Longdo key lives only in the relay's script properties, never in the page or the repository.</li>
+          <li>The Longdo key and the GitHub token live only in script properties, never in the page or the repository.</li>
         </ul>
       </section>
 
@@ -413,7 +460,9 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
           <table>
             <thead><tr><th>Part</th><th>Limit</th><th>Effect</th></tr></thead>
             <tbody>
-              <tr><td>Central hotspot feed</td><td class="nw">Hourly sync</td><td>New satellite data reaches the app up to an hour after NASA FIRMS publishes it; a feed over 2 hours old turns the data row orange</td></tr>
+              <tr><td>Central hotspot feed</td><td class="nw">Every 30 min</td><td>New satellite data reaches the app up to about 40 minutes after NASA FIRMS publishes it: the next sync, about a minute for GitHub Pages, then the app's next 10-minute reload. A feed over 2 hours old turns the data row orange</td></tr>
+              <tr><td>Hotspot file on GitHub Pages</td><td class="nw">100 GB a month</td><td>GitHub's soft bandwidth limit for a Pages site. At the peak of the burning season (about 15,000 points) the file is about 230 KB compressed, and an unchanged file costs only a short "not modified" answer. Past the limit GitHub may ask by email to reduce traffic</td></tr>
+              <tr><td>Apps Script (fallback)</td><td class="nw">Owner's quota</td><td>Asked only when the file fails or is old, and answered from a cache. Counts against the daily quota of the Google account that runs the feed, which Fire Radar and the LINE alert share</td></tr>
               <tr><td>Longdo relay</td><td class="nw">3,000 a day</td><td>Only calls that reach Longdo count; answers are cached for 6 hours per point (about 10 m). Past the limit it answers "daily limit reached" until the next day, Bangkok time</td></tr>
               <tr><td>GISTDA</td><td class="nw">8 s</td><td>No answer in time: ask the Longdo relay. A failed point is not asked again for 5 minutes</td></tr>
               <tr><td>Open-Meteo</td><td class="nw">30 min</td><td>One request per hotspot (about a 1 km cell) every 30 minutes, up to 100 kept in memory; wind older than 3 hours is not shown</td></tr>
@@ -434,6 +483,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
           <li>Rows are all glyphs until 3.5 s, partly decoded at 3.9 and 4.5 s, and fully decoded at the lock (about 5.1 s).</li>
           <li>GISTDA and Longdo names matched exactly for 53 of 56 random points; the other 3 lie within 100–750 m of a tambon border. 25% of points fell within 500 m of another tambon.</li>
           <li>A 200 km PDF report stayed at 4 pages after the satellite column was added.</li>
+          <li>Reading from GitHub Pages, with the file and Apps Script mocked in Chromium, behaved as designed in 7 cases: a fresh file, no file (404), an old file, Apps Script down, both down, a file holding an error, and the file failing partway through a visit.</li>
         </ul>
         <h3>Check by hand before merging</h3>
         <ol>
@@ -460,8 +510,9 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
               <tr><td data-l="Symptom"><b>"ยังหาตำแหน่ง GPS ไม่ได้" (no GPS fix yet)</b></td><td data-l="Cause">Weak signal indoors</td><td data-l="Fix">Go outside; the app keeps trying. The demo works without GPS</td></tr>
               <tr><td data-l="Symptom"><b>Heading-up turns itself off</b></td><td data-l="Cause">No compass (most computers), or Motion &amp; Orientation was refused</td><td data-l="Fix">Allow it when asked, or in the browser's site settings, then reload</td></tr>
               <tr><td data-l="Symptom"><b>No beeps on an iPhone</b></td><td data-l="Cause">Silent switch on, sound off in the app, or no button pressed yet</td><td data-l="Fix">Turn the ringer on, check "🔊 เสียง: เปิด", press any button</td></tr>
-              <tr><td data-l="Symptom"><b>Data row: "โหลดไม่สำเร็จ" or "หมดเวลารอข้อมูล"</b></td><td data-l="Cause">The central feed failed or took over 30 seconds</td><td data-l="Fix">Press "⟳ โหลดข้อมูล". Open the feed URL from step 3 in a browser to see its answer</td></tr>
-              <tr><td data-l="Symptom"><b>Update time in orange, over 2 hours old</b></td><td data-l="Cause">The central feed's hourly sync has not run</td><td data-l="Fix">Fire Radar's "อัปเดตดาวเทียมเดี๋ยวนี้" button asks the feed to sync now; the sync trigger lives in the hotspot repository's backend</td></tr>
+              <tr><td data-l="Symptom"><b>Data row: "โหลดไม่สำเร็จ" or "หมดเวลารอข้อมูล"</b></td><td data-l="Cause">Both the file on GitHub Pages and the central feed failed or took too long</td><td data-l="Fix">Press "⟳ โหลดข้อมูล". Open both URLs from step 3 in a browser to see their answers</td></tr>
+              <tr><td data-l="Symptom"><b>Update time in orange, over 2 hours old</b></td><td data-l="Cause">The central feed's sync has not run</td><td data-l="Fix">Fire Radar's "อัปเดตดาวเทียมเดี๋ยวนี้" button asks the feed to sync now. The sync trigger is set by <code>setupTrigger</code> in <code>apps-script/maps11-backend.gs</code>; check its runs under Executions in the Apps Script project</td></tr>
+              <tr><td data-l="Symptom"><b>hotspots.json is missing or older than <code>?action=hotspots</code></b></td><td data-l="Cause">Publishing failed: the token expired or was deleted, a script property is missing, or Pages is off</td><td data-l="Fix">Google emails the owner "ซิงก์ NASA สำเร็จ แต่เผยแพร่ไฟล์ขึ้น GitHub ไม่สำเร็จ: …" with GitHub's reason. Make a new token (step 11), put it in <code>GITHUB_TOKEN</code> and run <code>publishFeedNow</code>. Meanwhile the page uses Apps Script by itself</td></tr>
               <tr><td data-l="Symptom"><b>"ยังไม่มีข้อมูลรอบบ่าย …" (no afternoon data yet)</b></td><td data-l="Cause">The afternoon satellite pass has not reached the feed</td><td data-l="Fix">Normal: the morning round is shown until it arrives, then the app switches by itself</td></tr>
               <tr><td data-l="Symptom"><b>No panels under the radar</b></td><td data-l="Cause">By design</td><td data-l="Fix">Open 🥽, wait for the lock, then close it</td></tr>
               <tr><td data-l="Symptom"><b>"โหลดรายชื่อสถานที่ไม่สำเร็จ" (site list failed)</b></td><td data-l="Cause">The JSON file and the Sheet both failed</td><td data-l="Fix">It retries with the next hotspot reload. Check that landfill_sites_epo1-16.json is published and the Sheet URL from step 4 answers</td></tr>
@@ -479,12 +530,13 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f mer
         <div class="files">
           <div class="file" data-src="hotspotRadar.html"><h4>hotspotRadar.html</h4><p>The whole app, at the root of the repository. Change it through a pull request.</p></div>
           <div class="file" data-src="apps-script/longdo-proxy.gs"><h4>longdo-proxy.gs</h4><p>The Longdo relay. Paste into its Apps Script project and deploy a new version.</p></div>
+          <div class="file" data-src="apps-script/maps11-backend.gs"><h4>maps11-backend.gs</h4><p>The central hotspot feed. Paste over the main file of the MAPS11 Backend project (not its PM2.5 file) and deploy a new version.</p></div>
           <div class="file" data-src="hotspotradar-privacy.html"><h4>hotspotradar-privacy.html</h4><p>The privacy policy for Hotspot Radar and Fire Radar, at the root of the repository.</p></div>
         </div>
         <p>The disposal-site list is data, not code, so it has no copy button: <a href="https://github.com/Kietpawpan/TheSiamTimes/blob/main/landfill_sites_epo1-16.json">landfill_sites_epo1-16.json on GitHub</a> (1.6 MB, 3,431 rows).</p>
       </section>
 
-      <p class="sum">This handbook describes Hotspot Radar as of December 5, 2026 (PR #123). When the code changes, update the handbook with it.</p>
+      <p class="sum">This handbook describes Hotspot Radar as of December 6, 2026 (PR #133). When the code changes, update the handbook with it.</p>
     </main>
   </div>
 </div>
