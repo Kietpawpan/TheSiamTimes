@@ -218,7 +218,7 @@
                         </table>
                     </div>
                     <div style="font-size: 11.5px; color: #64748b; margin-top: 8px; line-height: 1.9;">
-                        <span class="lvl-chip lvl-exceed">12</span> เกินค่ามาตรฐาน (มาตรฐานเป็นค่าเฉลี่ยตามเวลาที่ระบุ ใช้เพื่อเฝ้าระวัง) &nbsp;
+                        <span class="lvl-chip lvl-exceed">12</span> เกินค่ามาตรฐาน (ประกาศ กก.วล. เรื่อง มาตรฐานคุณภาพอากาศในบรรยากาศโดยทั่วไป พ.ศ. 2569 ค่าเฉลี่ยตามเวลาที่ระบุ ใช้เพื่อเฝ้าระวัง) &nbsp;
                         <span class="lvl-chip lvl-aegl2">12</span> เกิน AEGL-2 &nbsp;
                         <span class="lvl-chip lvl-aegl3">12</span> เกิน AEGL-3 (เกณฑ์สัมผัสเฉียบพลัน 60 นาที ของ US EPA) &nbsp;
                         <span class="lvl-chip lvl-incomparable">12</span> หน่วยต่างจากเกณฑ์และแปลงไม่ได้<br>
@@ -463,18 +463,21 @@
         }
 
         // ---------- เกณฑ์อ้างอิงและการแปลงหน่วย ----------
-        // std = มาตรฐานคุณภาพอากาศในบรรยากาศโดยทั่วไป (ประกาศ กก.วล.) ค่าเฉลี่ยตามเวลาที่ระบุ ใช้เทียบเพื่อเฝ้าระวัง
-        //       (ค่า NO2 120 ppb และ TSP 200 μg/m³ ตามฉบับปรับปรุง ควรตรวจค่าทั้งหมดกับประกาศฉบับที่บังคับใช้)
+        // std = ประกาศคณะกรรมการสิ่งแวดล้อมแห่งชาติ เรื่อง กำหนดมาตรฐานคุณภาพอากาศในบรรยากาศโดยทั่วไป พ.ศ. ๒๕๖๙
+        //       (ราชกิจจานุเบกษา เล่ม ๑๔๓ ตอนพิเศษ ๒๐ ง ลงวันที่ ๒๑ มกราคม ๒๕๖๙ ใช้แทนฉบับที่ ๑๐ ๑๒ ๒๑ ๒๔ ๒๘ ๓๓ และฉบับ PM2.5 ปี ๒๕๖๕)
+        //       ใช้ค่าเฉลี่ยช่วงสั้นที่สุดของแต่ละสาร เพราะใกล้กับค่าวัดชั่วขณะที่สุด ยังเป็นการเทียบเพื่อเฝ้าระวัง ไม่ใช่การตัดสินว่าผิดมาตรฐาน
+        //       ค่าก๊าซคำนวณที่ 25 °C 1 atm ตามข้อ ๕ ของประกาศ (ตรงกับ MOLAR_VOLUME_L ด้านล่าง)
+        // stdMore = ค่าเฉลี่ยช่วงอื่นในประกาศเดียวกัน แสดงเป็นข้อมูลอ้างอิง ไม่ใช้ตัดสินสีในตาราง
         // mw  = มวลโมเลกุล (g/mol) ใช้แปลง ppm ↔ mg/m³ ที่ 25 °C 1 atm
         // aegl = [AEGL-1, AEGL-2, AEGL-3] สัมผัส 60 นาที หน่วย ppm (US EPA, null = ไม่กำหนด) เกณฑ์ที่ใช้ตัดสินใจในเหตุฉุกเฉิน
         const defaultHazardsConfig = {
-            "SO<sub>2</sub>": { unit: "ppb", std: "100 ppb (1 ชม.)", mw: 64.07, aegl: [0.20, 0.75, 30] },
-            "NO<sub>2</sub>": { unit: "ppb", std: "120 ppb (1 ชม.)", mw: 46.01, aegl: [0.50, 12, 20] },
-            "CO": { unit: "ppm", std: "30 ppm (1 ชม.)", mw: 28.01, aegl: [null, 83, 330] },
-            "O<sub>3</sub>": { unit: "ppb", std: "100 ppb (1 ชม.)", mw: 48.00 },
-            "TSP": { unit: "μg/m³", std: "200 μg/m³ (24 ชม.)" },
-            "PM<sub>10</sub>": { unit: "μg/m³", std: "100 μg/m³ (24 ชม.)" },
-            "PM<sub>2.5</sub>": { unit: "μg/m³", std: "37.5 μg/m³ (24 ชม.)" },
+            "SO<sub>2</sub>": { unit: "ppb", std: "100 ppb (1 ชม.)", stdMore: "50 ppb (24 ชม.)", mw: 64.07, aegl: [0.20, 0.75, 30] },
+            "NO<sub>2</sub>": { unit: "ppb", std: "120 ppb (1 ชม.)", stdMore: "30 ppb (1 ปี)", mw: 46.01, aegl: [0.50, 12, 20] },
+            "CO": { unit: "ppm", std: "30 ppm (1 ชม.)", stdMore: "9 ppm (8 ชม.)", mw: 28.01, aegl: [null, 83, 330] },
+            "O<sub>3</sub>": { unit: "ppb", std: "100 ppb (1 ชม.)", stdMore: "70 ppb (8 ชม.)", mw: 48.00 },
+            "TSP": { unit: "μg/m³", std: "200 μg/m³ (24 ชม.)", stdMore: "80 μg/m³ (1 ปี)" },
+            "PM<sub>10</sub>": { unit: "μg/m³", std: "100 μg/m³ (24 ชม.)", stdMore: "50 μg/m³ (1 ปี)" },
+            "PM<sub>2.5</sub>": { unit: "μg/m³", std: "37.5 μg/m³ (24 ชม.)", stdMore: "15 μg/m³ (1 ปี)" },
             "Pb": { unit: "μg/m³", std: "1 μg/m³ (1 เดือน)" },
             "VOCs": { unit: "ppm", std: "-" },
             "Cl<sub>2</sub>": { unit: "ppm", std: "-", mw: 70.90, aegl: [0.50, 2.0, 20] },
@@ -1188,13 +1191,14 @@
                 if (!hasStd && !cfg.aegl) return;
                 stdMapHtml += `<div style="border-bottom: 1px dotted #cbd5e1; padding: 5px 0;"><b>${hazard}</b>`;
                 if (hasStd) stdMapHtml += `: ${escapeHtml(data.std)}`;
+                if (hasStd && cfg.stdMore) stdMapHtml += ` <span style="color:#94a3b8;">· ${escapeHtml(cfg.stdMore)}</span>`;
                 if (cfg.aegl) stdMapHtml += `<div style="font-size: 11.5px; color:#991b1b;">AEGL-1/2/3 (60 นาที): ${aeglText(cfg)}</div>`;
                 stdMapHtml += '</div>';
             });
 
             if (stdMapHtml) {
                 stdPopupContent.innerHTML = stdMapHtml +
-                    '<div style="font-size: 11px; color:#94a3b8; margin-top: 6px; line-height: 1.4;">มาตรฐานเป็นค่าเฉลี่ยตามเวลาที่ระบุ ใช้เฝ้าระวัง · AEGL = เกณฑ์สัมผัสเฉียบพลันของ US EPA ใช้ประกอบการตัดสินใจอพยพ</div>';
+                    '<div style="font-size: 11px; color:#94a3b8; margin-top: 6px; line-height: 1.4;">มาตรฐานตามประกาศ กก.วล. พ.ศ. 2569 (ราชกิจจานุเบกษา 21 ม.ค. 2569) เป็นค่าเฉลี่ยตามเวลาที่ระบุ ใช้เฝ้าระวัง · AEGL = เกณฑ์สัมผัสเฉียบพลันของ US EPA ใช้ประกอบการตัดสินใจอพยพ</div>';
                 stdPopupEl.style.display = 'block';
             } else {
                 stdPopupEl.style.display = 'none';
@@ -1759,7 +1763,7 @@
                     if (aeglOver.length) lines.push(`🚨 เกินเกณฑ์ฉุกเฉิน (AEGL 60 นาที): ${aeglOver.join(', ')}`);
                     if (over.length) lines.push(`❗ เกินค่ามาตรฐาน/AEGL-1: ${over.join(', ')}`);
                     if (incomparable.length) lines.push(`⚠️ หน่วยต่างจากเกณฑ์ เทียบไม่ได้: ${incomparable.join(', ')}`);
-                    lines.push('หมายเหตุ: ค่าตรวจวัดเป็นค่าชั่วขณะ ส่วนค่ามาตรฐานเป็นค่าเฉลี่ยตามเวลาที่ระบุ ใช้เพื่อเฝ้าระวัง');
+                    lines.push('หมายเหตุ: ค่าตรวจวัดเป็นค่าชั่วขณะ ส่วนค่ามาตรฐาน (ประกาศ กก.วล. พ.ศ. 2569) เป็นค่าเฉลี่ยตามเวลาที่ระบุ ใช้เพื่อเฝ้าระวัง');
                 }
             }
 
