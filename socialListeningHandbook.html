@@ -154,8 +154,19 @@ test/social-listening.test.js</code></pre></li>
 
         <div class="grp">B. The RSS relay</div>
         <ol class="steps" style="--start:3">
-          <li><h4>Make the relay key</h4><p>A long random password that the relay will ask for. In any browser, open the developer tools and run this in the Console; it prints 48 random characters. Treat it like a password: it goes in the relay's Script properties and to the officers, never in the page's code, the repository or a chat group.</p>
-<pre class="cb" data-l="Console"><code>Array.from(crypto.getRandomValues(new Uint8Array(24)), b =&gt; b.toString(16).padStart(2, '0')).join('')</code></pre></li>
+          <li><h4>Make the relay key</h4><p>A long random password that the relay will ask for. Treat it like a password: it goes in the relay's Script properties and to the officers, never in the page's code, the repository or a chat group.</p>
+            <p><b>On a computer:</b> open the browser's developer tools (Chrome or Edge on Windows: F12; Chrome on a Mac: ⌘⌥J), go to the Console, paste this and press Enter. It prints 48 random characters. If Chrome warns about pasting, type <code>allow pasting</code> first.</p>
+<pre class="cb" data-l="Console"><code>Array.from(crypto.getRandomValues(new Uint8Array(24)), b =&gt; b.toString(16).padStart(2, '0')).join('')</code></pre>
+            <p><b>On an iPad or phone</b>, where Safari has no Console of its own, make the key in the relay's Apps Script project instead:</p>
+            <ol>
+              <li>Open the relay's project at <a href="https://script.google.com">script.google.com</a>, paste this function at the end of the code and save 💾.</li>
+              <li>Choose <code>makeKey</code> in the function menu at the top and press <b>Run</b>. Allow access if Google asks.</li>
+              <li>Copy the 64-character key from the Execution log at the bottom. It is made from Google's random UUIDs.</li>
+              <li>Delete the function and save again, before deploying.</li>
+            </ol>
+<pre class="cb" data-l="iPad: a temporary function in the relay project"><code>function makeKey() {
+  Logger.log(Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''));
+}</code></pre></li>
           <li><h4>Put the code and the key in the relay project</h4><p>Open the relay's project at <a href="https://script.google.com">script.google.com</a> (for a new relay: <span class="path">New project</span>, named for example News relay). Replace its code with the whole of <code>apps-script/social-listening-relay.gs</code> (press "Copy whole file" in <a href="#code">16. Source code</a>) and save 💾. Then <span class="path">Project Settings (gear icon) &gt; Script properties &gt; Add script property</span>:</p>
 <pre class="cb" data-l="Property: the key from step 4"><code>RELAY_KEY</code></pre>
             <div class="note warn">Until <code>RELAY_KEY</code> is set, the new relay refuses every request.</div></li>
@@ -165,7 +176,7 @@ test/social-listening.test.js</code></pre></li>
           <li><h4>Give the officers the key</h4><p>In the app, press "ใส่รหัสดึงข่าว" (enter relay key) in the header, paste the key into "รหัสดึงข่าว" and press "บันทึกการตั้งค่า" (save). The browser keeps it until it is removed there, so each computer needs it once. The PM2.5 cards load as soon as it is saved.</p></li>
           <li><h4>Check the relay</h4><p>Open this URL with the key in place of <code>YOUR_KEY</code>. It asks the relay for a Google News search for "Korat" and must return JSON with <code>"status":"success"</code> and the feed's XML in <code>content</code>. Without the key it must return <code>"code":"unauthorized"</code>.</p>
 <pre class="cb" data-l="Relay test"><code>https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec?key=YOUR_KEY&amp;url=https%3A%2F%2Fnews.google.com%2Frss%2Fsearch%3Fq%3DKorat%26hl%3Dth%26gl%3DTH%26ceid%3DTH%3Ath</code></pre>
-            <p>Or, on the app's page with the key saved, open the browser's developer tools and run this in the Console; it should print the start of an RSS feed:</p>
+            <p>On an iPad this URL is the whole check: open it in Safari. On a computer you can also open the app's page with the key saved, open the developer tools and run this in the Console; it should print the start of an RSS feed:</p>
 <pre class="cb" data-l="Console"><code>fetchRssXmlWithFallback('https://news.google.com/rss/search?q=โคราช&amp;hl=th&amp;gl=TH&amp;ceid=TH:th').then(r =&gt; console.log(r &amp;&amp; r.content.slice(0, 300)))</code></pre></li>
         </ol>
 

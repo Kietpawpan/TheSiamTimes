@@ -154,8 +154,19 @@ test/social-listening.test.js</code></pre></li>
 
         <div class="grp">ข. RSS relay</div>
         <ol class="steps" style="--start:3">
-          <li><h4>สร้างรหัส relay</h4><p>รหัสผ่านแบบสุ่มยาว ๆ ที่ relay จะขอดู ในเบราว์เซอร์ใดก็ได้ เปิดเครื่องมือนักพัฒนา แล้วรันคำสั่งนี้ใน Console จะได้ตัวอักษรสุ่ม 48 ตัว ดูแลเหมือนรหัสผ่าน: ใส่ไว้ใน Script properties ของ relay และให้เจ้าหน้าที่เท่านั้น ห้ามใส่ในโค้ดของหน้าเว็บ คลังโค้ด หรือกลุ่มแชท</p>
-<pre class="cb" data-l="Console"><code>Array.from(crypto.getRandomValues(new Uint8Array(24)), b =&gt; b.toString(16).padStart(2, '0')).join('')</code></pre></li>
+          <li><h4>สร้างรหัส relay</h4><p>รหัสผ่านแบบสุ่มยาว ๆ ที่ relay จะขอดู ดูแลเหมือนรหัสผ่าน: ใส่ไว้ใน Script properties ของ relay และให้เจ้าหน้าที่เท่านั้น ห้ามใส่ในโค้ดของหน้าเว็บ คลังโค้ด หรือกลุ่มแชท</p>
+            <p><b>บนคอมพิวเตอร์:</b> เปิดเครื่องมือนักพัฒนาของเบราว์เซอร์ (Chrome หรือ Edge บน Windows: F12, Chrome บน Mac: ⌘⌥J) ไปที่แท็บ Console วางคำสั่งนี้แล้วกด Enter จะได้ตัวอักษรสุ่ม 48 ตัว ถ้า Chrome เตือนเรื่องการวางโค้ด ให้พิมพ์ <code>allow pasting</code> ก่อน</p>
+<pre class="cb" data-l="Console"><code>Array.from(crypto.getRandomValues(new Uint8Array(24)), b =&gt; b.toString(16).padStart(2, '0')).join('')</code></pre>
+            <p><b>บน iPad หรือมือถือ</b> ซึ่ง Safari ไม่มี Console ในตัว ให้สร้างรหัสในโปรเจกต์ Apps Script ของ relay แทน:</p>
+            <ol>
+              <li>เปิดโปรเจกต์ของ relay ที่ <a href="https://script.google.com">script.google.com</a> วางฟังก์ชันนี้ต่อท้ายโค้ด แล้วบันทึก 💾</li>
+              <li>เลือก <code>makeKey</code> ในเมนูฟังก์ชันด้านบน แล้วกด <b>Run</b> ถ้า Google ขอสิทธิ์ ให้กดอนุญาต</li>
+              <li>คัดลอกรหัสยาว 64 ตัวจาก Execution log ด้านล่าง รหัสนี้สร้างจาก UUID แบบสุ่มของ Google</li>
+              <li>ลบฟังก์ชันออกแล้วบันทึกอีกครั้ง ก่อน Deploy</li>
+            </ol>
+<pre class="cb" data-l="iPad: ฟังก์ชันชั่วคราวในโปรเจกต์ relay"><code>function makeKey() {
+  Logger.log(Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''));
+}</code></pre></li>
           <li><h4>ใส่โค้ดและรหัสในโปรเจกต์ relay</h4><p>เปิดโปรเจกต์ของ relay ที่ <a href="https://script.google.com">script.google.com</a> (relay ใหม่: <span class="path">New project</span> ตั้งชื่อ เช่น News relay) แทนที่โค้ดด้วย <code>apps-script/social-listening-relay.gs</code> ทั้งไฟล์ (กด "คัดลอกทั้งไฟล์" ใน<a href="#code">ข้อ 16 โค้ดทุกไฟล์</a>) แล้วบันทึก 💾 จากนั้น <span class="path">Project Settings (รูปเฟือง) &gt; Script properties &gt; Add script property</span>:</p>
 <pre class="cb" data-l="Property: รหัสจากข้อ 4"><code>RELAY_KEY</code></pre>
             <div class="note warn">ถ้ายังไม่ได้ใส่ <code>RELAY_KEY</code> relay ตัวใหม่จะปฏิเสธทุกคำขอ</div></li>
@@ -165,7 +176,7 @@ test/social-listening.test.js</code></pre></li>
           <li><h4>ให้รหัสแก่เจ้าหน้าที่</h4><p>ในแอปกด "ใส่รหัสดึงข่าว" ที่ส่วนหัว วางรหัสในช่อง "รหัสดึงข่าว" แล้วกด "บันทึกการตั้งค่า" เบราว์เซอร์จะเก็บไว้จนกว่าจะลบในหน้าเดียวกัน แต่ละเครื่องจึงใส่ครั้งเดียว การ์ด PM2.5 โหลดทันทีที่บันทึก</p></li>
           <li><h4>ตรวจ relay</h4><p>เปิด URL นี้โดยใส่รหัสแทน <code>YOUR_KEY</code> เป็นการขอให้ relay ค้น Google News คำว่า "Korat" ต้องได้ JSON ที่มี <code>"status":"success"</code> และ XML ของฟีดอยู่ใน <code>content</code> ถ้าไม่ใส่รหัสต้องได้ <code>"code":"unauthorized"</code></p>
 <pre class="cb" data-l="ทดสอบ relay"><code>https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec?key=YOUR_KEY&amp;url=https%3A%2F%2Fnews.google.com%2Frss%2Fsearch%3Fq%3DKorat%26hl%3Dth%26gl%3DTH%26ceid%3DTH%3Ath</code></pre>
-            <p>หรือในหน้าแอปที่บันทึกรหัสแล้ว เปิดเครื่องมือนักพัฒนาของเบราว์เซอร์ แล้วรันคำสั่งนี้ใน Console ต้องพิมพ์ส่วนต้นของฟีด RSS ออกมา:</p>
+            <p>บน iPad เปิด URL นี้ใน Safari ก็ตรวจครบแล้ว บนคอมพิวเตอร์ตรวจเพิ่มได้อีกทาง: เปิดหน้าแอปที่บันทึกรหัสแล้ว เปิดเครื่องมือนักพัฒนา แล้วรันคำสั่งนี้ใน Console ต้องพิมพ์ส่วนต้นของฟีด RSS ออกมา:</p>
 <pre class="cb" data-l="Console"><code>fetchRssXmlWithFallback('https://news.google.com/rss/search?q=โคราช&amp;hl=th&amp;gl=TH&amp;ceid=TH:th').then(r =&gt; console.log(r &amp;&amp; r.content.slice(0, 300)))</code></pre></li>
         </ol>
 
