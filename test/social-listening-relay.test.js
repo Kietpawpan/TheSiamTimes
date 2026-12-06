@@ -40,6 +40,15 @@ test("a missing or wrong key is refused before anything is fetched", () => {
   assert.equal(t.fetches.length, 0);
 });
 
+// incident.html checks a key this way before printing its report or saving and loading files.
+test("a key check with no url: the right key gets bad_request, a wrong one unauthorized, nothing is fetched", () => {
+  const t = relay();
+  assert.equal(t.get({ key: KEY }).code, "bad_request");
+  assert.equal(t.get({ key: "wrong" }).code, "unauthorized");
+  assert.equal(t.get({}).code, "unauthorized");
+  assert.equal(t.fetches.length, 0);
+});
+
 test("with the key, Google News RSS comes back in the shape the page reads", () => {
   const t = relay();
   const r = t.get({ url: NEWS, key: KEY });

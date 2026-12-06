@@ -34,6 +34,11 @@
  *           upstream        the site answered with an HTTP error, e.g. 429 when asked too often
  *           fetch_failed    the site could not be reached
  * Apps Script always answers HTTP 200, so the page reads "status", never the HTTP code.
+ *
+ * incident.html uses the same key to unlock printing its report and saving or loading files.
+ * It checks a key by calling ?key=<key> with no url: "bad_request" means the key is right,
+ * "unauthorized" that it is wrong. Nothing is fetched. So keep the key check before the url
+ * check, and changing RELAY_KEY locks incident.html too.
  */
 
 var ALLOWED_HOSTS = ['news.google.com', 'air4thai.pcd.go.th'];
