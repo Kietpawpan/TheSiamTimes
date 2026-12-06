@@ -576,6 +576,7 @@ function updateDownloadLinkClean() {
   
 updateDownloadLinkClean();
 
+// TMD API ผ่าน Apps Script ตัวเดียวกับชั้นอัตราการระบายอากาศของ fireRadar.html ตอบจากแคชเมื่อพิกัดเดิมในชั่วโมงเดิม (apps-script/tmd-weather-cache.gs)
 const GAS_WEATHER_PROXY = 'https://script.google.com/macros/s/AKfycbxwoNT9sKWRIz2jGIqN44-71pjnMVyeV_ofNx0jDodMfMITcbCyw81Vsxw9rAURiRtDuw/exec';
 
 function getWeatherCondition(condCode) {
