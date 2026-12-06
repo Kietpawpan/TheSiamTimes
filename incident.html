@@ -4,19 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MAPS 11 - Incident Command</title>
-    
+
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="MAPS 11">
     <link rel="apple-touch-icon" sizes="180x180" href="https://raw.githubusercontent.com/Kietpawpan/hotspot/main/img/EPO11App.png?v=2026">
-    
-    <link rel="manifest" href="manifest2.json">
+
+    <link rel="manifest" href="manifest-incident.json">
     <meta name="theme-color" content="#4a148c">
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
-    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js" integrity="sha384-82q0nm29xZzIo5BMtDYnh2/NxeO6FoaK1S/0nF84w3cEsqbBfun3JdMyDVYWfVY5" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
-    
+
     <style>
         body { font-family: sans-serif; background-color: #f3f4f6; padding: 20px; }
         .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
@@ -33,13 +31,13 @@
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
-        #map { 
-            height: 80vh; 
-            width: 100%; 
-            border-radius: 8px; 
-            z-index: 10; 
+        #map {
+            height: 80vh;
+            width: 100%;
+            border-radius: 8px;
+            z-index: 10;
         }
-        
+
         .legend-wrapper { background: white; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); display: flex; flex-direction: column; width: 280px; }
         .legend-header { background: #4a148c; color: white; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px; display: flex; justify-content: space-between; align-items: center; user-select: none; transition: background-color 0.2s; }
         .legend-header:hover { background: #3b0f70; }
@@ -47,7 +45,7 @@
         .legend-box { padding: 10px 15px; font-size: 14px; line-height: 1.6; max-height: 450px; overflow-y: auto; width: 100%; box-sizing: border-box; }
         .legend-title { font-weight: bold; margin-bottom: 5px; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 10px; }
         .legend-title:first-child { margin-top: 0; }
-        
+
         #toast-container { position: fixed; top: 20px; right: 20px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; }
         .toast { min-width: 280px; padding: 12px 20px; border-radius: 8px; color: white; font-size: 15px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); display: flex; align-items: center; opacity: 0; transform: translateX(100%); animation: slideIn 0.3s forwards; }
         .toast.success { background-color: #16a34a; }
@@ -56,50 +54,61 @@
         .toast.info { background-color: #2563eb; }
         @keyframes slideIn { to { opacity: 1; transform: translateX(0); } }
         @keyframes fadeOut { to { opacity: 0; transform: translateX(100%); } }
-        
-        @media (max-width: 600px) { .legend-wrapper { width: 180px; } .legend-header { font-size: 12px; padding: 6px 10px; } .legend-box { font-size: 12px; padding: 8px 10px; width: 160px; } #map { height: 550px; } }
 
+        /* กล่องสรุปจุดเกิดเหตุบนแผนที่: แตะหัวกล่องเพื่อพับ/กาง */
         .incident-dashboard {
             background: white;
-            padding: 15px;
+            padding: 12px;
             border-radius: 8px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.3);
             border-left: 5px solid #e11d48;
             width: 270px;
-            max-height: 80vh;
-            overflow-y: auto;
             pointer-events: auto;
-            position: relative; 
+            font-size: 14px;
         }
+        .dash-head { background-color: #e11d48; color: white; padding: 6px 8px; border-radius: 4px; text-align: center; line-height: 1.4; cursor: pointer; user-select: none; display: flex; align-items: center; gap: 6px; }
+        .dash-head b { flex: 1; }
+        .dash-body { margin-top: 8px; max-height: 55vh; overflow-y: auto; }
+        .incident-dashboard.collapsed .dash-body { display: none; }
+        .caret::after { content: '▼'; font-size: 11px; }
+        .collapsed .caret::after { content: '▲'; }
+        .dash-note { font-size: 11px; color: #64748b; margin-top: 4px; line-height: 1.4; }
 
-        .hidden-dashboard { display: none; }
-        
-        .close-dashboard-btn {
-            position: absolute;
-            top: 0;
-            right: 0;
-            width: 40px; 
-            height: 40px;
-            background-color: transparent; 
-            z-index: 1000;
-            cursor: default; 
-        }
+        /* กล่องเกณฑ์อ้างอิงบนแผนที่ */
+        .std-panel { background: rgba(255, 255, 255, 0.96); border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.25); border-left: 4px solid #0284c7; min-width: 200px; max-width: 280px; pointer-events: auto; }
+        .std-head { font-weight: bold; color: #0284c7; font-size: 14px; padding: 8px 12px; cursor: pointer; user-select: none; display: flex; justify-content: space-between; gap: 8px; }
+        .std-body { padding: 0 12px 10px; font-size: 12.5px; line-height: 1.6; color: #475569; max-height: 45vh; overflow-y: auto; }
+        .std-panel.collapsed .std-body { display: none; }
 
-        /* Styles for Standard Values Popup on Map */
-        #std-popup {
-            position: absolute;
-            top: 80px;
-            right: 15px;
-            z-index: 1000;
-            background: rgba(255, 255, 255, 0.95);
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
-            border-left: 4px solid #0284c7;
-            display: none;
-            min-width: 200px;
-            pointer-events: auto;
-            backdrop-filter: blur(4px);
+        /* ระดับผลตรวจวัดเทียบเกณฑ์ */
+        .meas-num { width: 52px; text-align: center; border: 1px solid #ccc; border-radius: 4px; padding: 3px 2px; }
+        .lvl-exceed { color: #dc2626 !important; font-weight: bold; border-color: #ef4444 !important; background-color: #fef2f2 !important; }
+        .lvl-aegl2 { color: #fff !important; font-weight: bold; border-color: #991b1b !important; background-color: #dc2626 !important; }
+        .lvl-aegl3 { color: #fff !important; font-weight: bold; border-color: #450a0a !important; background-color: #7f1d1d !important; }
+        .lvl-incomparable { border: 2px dashed #f59e0b !important; background-color: #fffbeb !important; }
+        .lvl-chip { display: inline-block; padding: 0 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 11px; }
+
+        /* ป้ายระยะบนวงรัศมี */
+        .ring-label span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; background: rgba(255,255,255,0.85); color: #1e3a8a; font-size: 11px; font-weight: bold; padding: 0 4px; border-radius: 4px; }
+
+        .pick-btn { display: block; width: 100%; margin-top: 10px; padding: 8px 0; background-color: #e11d48; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+
+        @media (max-width: 600px) {
+            body { padding: 6px; }
+            .container { padding: 10px; }
+            .control-panel { padding: 8px; }
+            #incidentContainer { padding: 10px !important; }
+            .legend-wrapper { width: 180px; }
+            .legend-header { font-size: 12px; padding: 6px 10px; }
+            .legend-box { font-size: 12px; padding: 8px 10px; width: 180px; }
+            #map { height: 72vh; min-height: 420px; }
+            .incident-dashboard { width: auto; max-width: calc(100vw - 120px); padding: 8px; font-size: 13px; }
+            .dash-body { max-height: 40vh; }
+            .incident-dashboard.collapsed .dash-head b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+            .std-panel { min-width: 0; max-width: 200px; }
+            .std-head { font-size: 12px; padding: 6px 10px; }
+            #toast-container { left: 10px; right: 10px; top: 10px; }
+            .toast { min-width: 0; }
         }
     </style>
 </head>
@@ -109,38 +118,40 @@
 
         <h2>MAPS 11 Professional</h2>
         <div class="subtitle">ระบบผู้บัญชาการเหตุการณ์ (Incident Commander Mode)</div>
-          
+
         <div class="control-panel">
             <div id="incidentContainer" style="display: flex; flex-direction: column; gap: 12px; background-color: #fff1f2; padding: 15px; border-radius: 8px; border: 1px solid #fda4af;">
-                
+
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #fda4af;">
-                    <label style="font-size: 14px; font-weight: bold; color: #0284c7;">🔍 ค้นหาสถานที่:</label>
-                    <input type="text" id="searchPlaceInput" placeholder="พิมพ์ชื่อสถานที่ หรือวางลิงก์แผนที่..." style="padding: 8px; border: 1px solid #7dd3fc; border-radius: 6px; flex: 1; min-width: 150px;">
+                    <label for="searchPlaceInput" style="font-size: 14px; font-weight: bold; color: #0284c7;">🔍 ค้นหาสถานที่:</label>
+                    <input type="text" id="searchPlaceInput" placeholder="ชื่อสถานที่ / พิกัด / ลิงก์ Google Maps" style="padding: 8px; border: 1px solid #7dd3fc; border-radius: 6px; flex: 1; min-width: 150px;">
                     <button id="searchPlaceBtn" style="padding: 8px 15px; background-color: #0284c7; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; box-shadow: 0 2px 4px rgba(2, 132, 199, 0.3);">ค้นหาพิกัด</button>
                 </div>
 
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                    <label style="font-size: 16px; font-weight: bold; color: #be123c;">🚨 จุดเกิดเหตุด่วน:</label>
+                    <label for="incidentName" style="font-size: 16px; font-weight: bold; color: #be123c;">🚨 จุดเกิดเหตุด่วน:</label>
                     <input type="text" id="incidentName" placeholder="ชื่อเหตุการณ์" style="padding: 8px; border: 1px solid #fda4af; border-radius: 6px; flex: 1; min-width: 150px;">
-                    <input type="number" id="latInput" placeholder="Lat" style="padding: 8px; border: 1px solid #fda4af; border-radius: 6px; width: 90px;">
-                    <input type="number" id="lonInput" placeholder="Lon" style="padding: 8px; border: 1px solid #fda4af; border-radius: 6px; width: 90px;">
-                    
+                    <input type="number" id="latInput" placeholder="Lat" aria-label="ละติจูด" step="any" inputmode="decimal" style="padding: 8px; border: 1px solid #fda4af; border-radius: 6px; width: 90px;">
+                    <input type="number" id="lonInput" placeholder="Lon" aria-label="ลองจิจูด" step="any" inputmode="decimal" style="padding: 8px; border: 1px solid #fda4af; border-radius: 6px; width: 90px;">
+
                     <button id="dropPinBtn" style="padding: 8px 15px; background-color: #e11d48; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; box-shadow: 0 2px 4px rgba(225,29,72,0.3);">📍 ปักหมุด</button>
                     <button id="editPinBtn" style="padding: 8px 12px; background-color: #f59e0b; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">✏️ แก้ไข</button>
                     <button id="clearPinBtn" style="padding: 8px 12px; background-color: #64748b; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">🗑️ ล้าง</button>
                 </div>
 
                 <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap; background-color: white; padding: 10px 15px; border-radius: 6px; border: 1px solid #fecdd3;">
-                    <div style="display: flex; gap: 5px; align-items: center;">
-                        <label style="font-size: 14px; font-weight: bold; color: #be123c;">🕒 วันเวลา:</label>
+                    <div style="display: flex; gap: 5px; align-items: center; flex-wrap: wrap;">
+                        <label for="incidentDate" style="font-size: 14px; font-weight: bold; color: #be123c;">🕒 วันเวลาเกิดเหตุ:</label>
                         <input type="date" id="incidentDate" style="padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-                        <input type="time" id="incidentTime" style="padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+                        <input type="time" id="incidentTime" aria-label="เวลาเกิดเหตุ" style="padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
                     </div>
 
-                    <div style="display: flex; gap: 5px; align-items: center; border-left: 2px solid #e2e8f0; padding-left: 15px;">
-                        <label style="font-size: 14px; font-weight: bold; color: #be123c;">💨 ทิศลม:</label>
-                        <input type="number" id="manualWindDir" placeholder="องศา (0-360)" min="0" max="360" style="padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; width: 90px; font-size: 13px;">
-                        <button id="updateWindBtn" style="padding: 6px 10px; background-color: #0284c7; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px;">🔄 ปรับ</button>
+                    <div style="display: flex; gap: 5px; align-items: center; flex-wrap: wrap; border-left: 2px solid #e2e8f0; padding-left: 15px;">
+                        <label for="manualWindDir" style="font-size: 14px; font-weight: bold; color: #be123c;">💨 ลม:</label>
+                        <input type="number" id="manualWindDir" placeholder="มาจากทิศ (°)" min="0" max="360" step="any" inputmode="decimal" title="ทิศที่ลมพัดมา 0–360° (0 = จากทิศเหนือ, 90 = จากทิศตะวันออก)" style="padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; width: 105px; font-size: 13px;">
+                        <input type="number" id="manualWindSpeed" placeholder="กม./ชม." min="0" step="any" inputmode="decimal" aria-label="ความเร็วลม กิโลเมตรต่อชั่วโมง" title="ความเร็วลม (กม./ชม.)" style="padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; width: 80px; font-size: 13px;">
+                        <button id="updateWindBtn" title="ใช้ทิศและความเร็วลมที่กรอก (เช่น วัดได้ที่หน้างาน)" style="padding: 6px 10px; background-color: #0284c7; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px;">✔️ ใช้ค่าที่กรอก</button>
+                        <button id="modelWindBtn" title="ดึงลมจากแบบจำลอง Open-Meteo ใหม่ แทนค่าที่กรอก" style="padding: 6px 10px; background-color: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px;">☁️ แบบจำลอง</button>
                     </div>
 
                     <div style="display: flex; gap: 12px; align-items: center; border-left: 2px solid #e2e8f0; padding-left: 15px;">
@@ -148,7 +159,7 @@
                             <input type="checkbox" id="togglePlumeBtn" checked style="margin-right: 5px; width: 16px; height: 16px; accent-color: #64748b;"> แสดงควัน
                         </label>
                         <label style="display: flex; align-items: center; cursor: pointer; font-size: 14px; color: #475569; font-weight: bold;">
-                            <input type="checkbox" id="toggleRadiusBtn" checked style="margin-right: 5px; width: 16px; height: 16px; accent-color: #ef4444;" onchange="updateRadiiVisibility()"> แสดงรัศมี
+                            <input type="checkbox" id="toggleRadiusBtn" checked style="margin-right: 5px; width: 16px; height: 16px; accent-color: #1e40af;" onchange="updateRadiiVisibility()"> แสดงรัศมี
                         </label>
                     </div>
                 </div>
@@ -164,13 +175,15 @@
                     <label style="font-size: 13px; cursor: pointer;"><input type="checkbox" id="pm25Checkbox" name="hazard" value="PM<sub>2.5</sub>" onchange="handlePM25Toggle(this)"> PM<sub>2.5</sub></label>
                     <label style="font-size: 13px; cursor: pointer;"><input type="checkbox" name="hazard" value="Pb" onchange="updateMeasurementTable()"> Pb</label>
                 </div>
-                
+
                 <div style="width: 100%; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 5px;">
                     <label style="font-size: 14px; font-weight: bold; color: #be123c;">สารเคมีอื่นๆ (ฉุกเฉิน):</label>
                     <label style="font-size: 13px; cursor: pointer;"><input type="checkbox" name="hazard" value="VOCs" onchange="updateMeasurementTable()"> VOCs</label>
                     <label style="font-size: 13px; cursor: pointer;"><input type="checkbox" name="hazard" value="Cl<sub>2</sub>" onchange="updateMeasurementTable()"> Cl<sub>2</sub></label>
+                    <label style="font-size: 13px; cursor: pointer;"><input type="checkbox" name="hazard" value="NH<sub>3</sub>" onchange="updateMeasurementTable()"> NH<sub>3</sub></label>
+                    <label style="font-size: 13px; cursor: pointer;"><input type="checkbox" name="hazard" value="H<sub>2</sub>S" onchange="updateMeasurementTable()"> H<sub>2</sub>S</label>
                     <div style="display: flex; align-items: center; gap: 5px;">
-                        <input type="text" id="customHazardName" placeholder="ระบุสารอื่นๆ..." style="padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; width: 110px;">
+                        <input type="text" id="customHazardName" placeholder="ระบุสารอื่นๆ..." aria-label="ชื่อสารอื่น" style="padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; width: 110px;">
                         <button type="button" onclick="addCustomHazard()" style="padding: 4px 8px; background: #be123c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">+ เพิ่มสาร</button>
                     </div>
                 </div>
@@ -180,13 +193,13 @@
                         <input type="checkbox" id="toggleStdBtn" checked style="margin-right: 5px; accent-color: #0284c7;" onchange="updateMeasurementTable()"> แสดง/แก้ไขค่ามาตรฐานในตาราง
                     </label>
                     <label style="display: flex; align-items: center; cursor: pointer; font-size: 13px; color: #0284c7; font-weight: bold;">
-                        <input type="checkbox" id="toggleMapStdBtn" checked style="margin-right: 5px; accent-color: #0284c7;" onchange="updateMapPopupOnly()"> แสดงค่ามาตรฐานบนแผนที่
+                        <input type="checkbox" id="toggleMapStdBtn" checked style="margin-right: 5px; accent-color: #0284c7;" onchange="updateMapPopupOnly()"> แสดงเกณฑ์อ้างอิงบนแผนที่
                     </label>
                 </div>
 
                 <div id="measurementContainer" style="width: 100%; display: none; margin-top: 5px; padding-top: 10px; border-top: 1px dashed #fda4af;">
-                    <label style="font-size: 14px; font-weight: bold; color: #be123c; margin-bottom: 5px; display: block;">📊 ผลการตรวจวัดมลพิษภาคสนาม:</label>
-                    
+                    <label style="font-size: 14px; font-weight: bold; color: #be123c; margin-bottom: 5px; display: block;">📊 ผลการตรวจวัดมลพิษภาคสนาม (ระยะจากจุดเกิดเหตุ):</label>
+
                     <datalist id="unit-options">
                         <option value="ppm"></option>
                         <option value="ppb"></option>
@@ -204,23 +217,32 @@
                             </tbody>
                         </table>
                     </div>
+                    <div style="font-size: 11.5px; color: #64748b; margin-top: 8px; line-height: 1.9;">
+                        <span class="lvl-chip lvl-exceed">12</span> เกินค่ามาตรฐาน (ประกาศ กก.วล. เรื่อง มาตรฐานคุณภาพอากาศในบรรยากาศโดยทั่วไป พ.ศ. 2569 ค่าเฉลี่ยตามเวลาที่ระบุ ใช้เพื่อเฝ้าระวัง) &nbsp;
+                        <span class="lvl-chip lvl-aegl2">12</span> เกิน AEGL-2 &nbsp;
+                        <span class="lvl-chip lvl-aegl3">12</span> เกิน AEGL-3 (เกณฑ์สัมผัสเฉียบพลัน 60 นาที ของ US EPA) &nbsp;
+                        <span class="lvl-chip lvl-incomparable">12</span> หน่วยต่างจากเกณฑ์และแปลงไม่ได้<br>
+                        ระบบแปลงหน่วย ppm / ppb / mg/m³ / μg/m³ ก่อนเทียบให้เอง (ที่ 25 °C) · พิมพ์หน่วยกำกับในช่องค่ามาตรฐานได้ เช่น "0.1 ppm (1 ชม.)"
+                    </div>
                 </div>
 
                 <div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; margin-top: 5px; padding-top: 15px; border-top: 2px solid #ffe4e6;">
-                    <span style="font-size: 13px; color: #94a3b8; margin-right: auto;">เครื่องมือจัดการและส่งออกรายงาน:</span>
-                    
+                    <span style="font-size: 13px; color: #94a3b8;">เครื่องมือจัดการและส่งออกรายงาน:</span>
+                    <input type="text" id="reporterName" placeholder="ชื่อผู้รายงาน" aria-label="ชื่อผู้รายงาน" title="ใส่ในท้ายรายงาน LINE และจำไว้ในเครื่องนี้" style="padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; width: 140px;">
+                    <span id="autosaveStatus" style="font-size: 12px; color: #94a3b8; margin-right: auto;"></span>
+
                     <input type="file" id="loadJsonInput" accept=".json" style="display: none;" onchange="loadIncidentData(event)">
                     <button onclick="saveIncidentData()" style="padding: 8px 14px; background-color: #0f766e; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(15,118,110,0.3);">💾 บันทึกไฟล์ข้อมูล</button>
                     <button onclick="document.getElementById('loadJsonInput').click()" style="padding: 8px 14px; background-color: #d97706; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(217,119,6,0.3);">📂 โหลดไฟล์ข้อมูล</button>
-                    
+
                     <button onclick="openGoogleMaps()" style="padding: 8px 14px; background-color: #10b981; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(16,185,129,0.3);">🗺️ แผนที่ Google Maps</button>
                     <button onclick="copyIncidentReport()" style="padding: 8px 14px; background-color: #8b5cf6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(139,92,246,0.3);">📋 คัดลอกข้อความลง LINE</button>
                     <button onclick="exportIncidentImage()" style="padding: 8px 14px; background-color: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(59,130,246,0.3);">📷 บันทึกภาพหน้าจอ</button>
                 </div>
 
-            </div>        
-        </div>       
-        
+            </div>
+        </div>
+
         <div id="map-wrapper">
             <div id="loadingOverlay">
                 <div class="maps-logo-text">MAPS 11</div>
@@ -230,24 +252,16 @@
             </div>
             <div id="map"></div>
 
-            <!-- Popup แสดงค่ามาตรฐานบนแผนที่ -->
-            <div id="std-popup">
-                <div style="font-weight: bold; color: #0284c7; margin-bottom: 8px; font-size: 14px;">📋 ค่ามาตรฐานมลพิษ</div>
-                <div id="std-popup-content" style="font-size: 12.5px; line-height: 1.6; color: #475569;">
-                    <!-- เนื้อหาจะถูกแทรกผ่าน JS -->
-                </div>
-            </div>
-
             <div id="pm25-remark" style="display: none; margin-top: 15px; padding: 15px; background-color: #f0fdf4; border-left: 4px solid #16a34a; border-radius: 8px; font-size: 14px; color: #166534; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
                 <b>📌 หมายเหตุการประเมินฝุ่นละออง (PM<sub>2.5</sub>) พื้นหลัง:</b>
                 <div id="pm25-remark-content" style="margin-top: 8px;">กำลังรอข้อมูล...</div>
             </div>
         </div>
 
-    </div> 
+    </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
-    
+
     <script>
         // Longdo place-name lookups go through our Apps Script relay (apps-script/longdo-proxy.gs),
         // which holds the Longdo key, so the key is not in this page
@@ -264,18 +278,23 @@
         // ระยะที่ถือว่าใกล้เส้นแบ่งเขตตำบล: ดาวเทียม VIIRS ตรวจเป็นช่องกว้าง 375 ม. พิกัดจุดความร้อนจึงคลาดได้ราวนี้
         // และเส้นขอบเขตของ GISTDA กับ Longdo ต่างกันได้หลายร้อยเมตร จุดในระยะนี้จึงบอกไม่ได้แน่ชัดว่าอยู่ตำบลไหน
         const NEAR_BORDER_M = 500;
+        function timeoutSignal(ms) {
+            return typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined;
+        }
+        function fetchJson(url, ms = 10000) {
+            return fetch(url, { signal: timeoutSignal(ms) })
+                .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); });
+        }
         function gistdaTambons(lat, lon, extra) {
             const params = new URLSearchParams(Object.assign({
                 geometry: lon + ',' + lat, geometryType: 'esriGeometryPoint', inSR: '4326',
                 spatialRel: 'esriSpatialRelIntersects', outFields: 'T_Name_T,A_Name_T,P_Name_T,Admin_code',
                 returnGeometry: 'false', f: 'json'
             }, extra));
-            const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined;
             // GISTDA ใช้คำเต็ม (ตำบล/อำเภอ/จังหวัด) ส่วน Longdo ใช้คำย่อ (ต./อ./จ.) จึงแปลงให้เหมือน Longdo
             // หน้าจอและผลที่จำไว้ในเครื่องจึงแสดงเหมือนเดิม (แขวง/เขต/กรุงเทพมหานคร เหมือนกันอยู่แล้ว)
             const shorten = (s, full, abbr) => String(s || '').trim().replace(new RegExp('^' + full), abbr);
-            return fetch(GISTDA_TAMBON_URL + '?' + params, { signal })
-                .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+            return fetchJson(GISTDA_TAMBON_URL + '?' + params, 8000)
                 .then(d => {
                     if (!d || !Array.isArray(d.features)) throw new Error((d && d.error && d.error.message) || 'GISTDA ตอบผิดรูปแบบ');
                     return d.features.map(f => {
@@ -291,16 +310,19 @@
                 .then(list => {
                     const t = list[0];
                     if (!t) return { subdistrict: '', district: '', province: '' };
-                    const out = { subdistrict: t.subdistrict, district: t.district, province: t.province };
+                    const out = { code: t.code, subdistrict: t.subdistrict, district: t.district, province: t.province };
                     if (!around) return out;
-                    const same = n => t.code ? n.code === t.code : n.subdistrict === t.subdistrict && n.district === t.district;
                     return around.then(near => {
-                        if (near) out.nearby = near.filter(n => !same(n)).map(n => ({ subdistrict: n.subdistrict, district: n.district, province: n.province }));
+                        if (near) out.nearby = near.filter(n => !sameArea(n, t)).map(n => ({ subdistrict: n.subdistrict, district: n.district, province: n.province }));
                         return out;
                     });
                 })
-                .catch(() => fetch(LONGDO_PROXY_URL + '?action=address&lat=' + lat + '&lon=' + lon)
-                    .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); }));
+                .catch(() => fetchJson(LONGDO_PROXY_URL + '?action=address&lat=' + lat + '&lon=' + lon));
+        }
+        // ตำบลเดียวกันไหม: เทียบรหัสเขตปกครองถ้ามีทั้งคู่ ไม่งั้นเทียบชื่อตำบล+อำเภอ
+        function sameArea(a, b) {
+            if (!a || !b) return false;
+            return a.code && b.code ? a.code === b.code : a.subdistrict === b.subdistrict && a.district === b.district;
         }
         // "ใกล้เขต ต.ข, ต.ค อ.ง จ.จ" จากผลของ fetchAdminArea หรือ '' ถ้าไม่ใกล้เขต
         // ใส่ชื่ออำเภอเมื่อต่างจากอำเภอของจุดนั้น และชื่อจังหวัดเมื่อต่างจังหวัด (ตำบลข้างเคียงอาจอยู่ในพื้นที่ของ สคพ. อื่น)
@@ -313,13 +335,41 @@
                     (otherProv ? ' ' + n.province : '');
             }).join(', ');
         }
-        const addressCache = {};
+        function hasArea(d) { return !!(d && (d.subdistrict || d.district || d.province)); }
+        function locationText(d) {
+            if (!hasArea(d)) return 'ไม่พบข้อมูลพื้นที่ (อาจอยู่นอกประเทศไทย)';
+            const near = formatNearby(d, d.nearby);
+            return [d.subdistrict, d.district, d.province].filter(Boolean).join(' ') + (near ? ` (${near})` : '');
+        }
+
+        const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
+        const OPEN_METEO_ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive';
+        const OPEN_METEO_AQ_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
+        const GAS_LIVE_PM25_PROXY = 'https://script.google.com/macros/s/AKfycby2OvLen-3AxfZH2mJ9f-63DClvUT5RuSbbNDuD1_T6SqStLKDYKVapnPOVj_ir_ogj-Q/exec';
+        const HTML2CANVAS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+        const HTML2CANVAS_SRI = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H';
         const geojsonBoundariesUrl = 'https://raw.githubusercontent.com/Kietpawpan/hotspot/refs/heads/main/MAPS11_boundary_highres4K.json';
         const targetKeywords = ["Nakhon Ratchasima", "Chaiyaphum", "Buri Ram", "Surin"];
+        // จังหวัดที่ relay ค่าฝุ่นมีสถานี Air4Thai (ตรงกับ TARGET_PROVINCES ใน apps-script/pm25-backend.gs)
+        const EPO11_PROVINCES = ['นครราชสีมา', 'ชัยภูมิ', 'บุรีรัมย์', 'สุรินทร์'];
+
+        // บันทึกงานค้างไว้ในเครื่องทุกครั้งที่แก้ไข: มือถือมักโหลดหน้าใหม่เมื่อสลับไปแอป LINE แล้วกลับมา
+        const STORAGE_KEY = 'maps11-incident-autosave';
+        const REPORTER_KEY = 'maps11-incident-reporter';
+
+        const DIST_KEYS = ['d05', 'd10', 'd15', 'd20'];
+        const DEFAULT_DISTANCES = { d05: 0.5, d10: 1.0, d15: 1.5, d20: 2.0 };
+        const PLUME_KM = 5;              // ความยาวกรวยควัน (ภาพประกอบทิศทาง ไม่ใช่แบบจำลองการแพร่กระจาย)
+        const CALM_KMH = 1;              // ลมไม่เกินนี้ถือว่าลมสงบ ไม่วาดกรวย
+        const KEEP_MANUAL_WIND_KM = 2;   // ปักหมุดใหม่ห่างจากเดิมไม่เกินนี้ ยังใช้ลมที่กรอกเองต่อ
+        const RING_COLOR = '#1e40af';
+        const isNarrow = () => window.matchMedia('(max-width: 600px)').matches;
+
         let dashboardControl = null;
-        
-        // ตัวแปรเก็บค่าตั้งต้นของรัศมี เพื่อให้ปักหมุดทำงานได้ทันทีแม้ยังไม่แสดงตาราง
-        let currentDistances = { d05: 0.5, d10: 1.0, d15: 1.5, d20: 2.0 };
+        let autosaveTimer = null;
+        let restoring = false;   // กำลังกู้คืน/โหลดไฟล์: ยังไม่บันทึกอัตโนมัติจนกว่าจะเสร็จ
+        // ระยะจุดเก็บตัวอย่าง (กม.): ที่เดียวที่เก็บค่านี้ ช่องในหัวตาราง วงรัศมี คำอธิบาย และรายงานอ่านจากที่นี่
+        let currentDistances = { ...DEFAULT_DISTANCES };
 
         function escapeHtml(s) {
             return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -327,42 +377,199 @@
         function unescapeHtml(s) {
             return String(s).replace(/&(amp|lt|gt|quot|#39);/g, (m, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[e]));
         }
-
-        // ฟังก์ชันตรวจสอบว่าค่าที่ตรวจวัดเกินค่ามาตรฐานหรือไม่
-        function isExceedingStandard(val, stdStr) {
-            if (val === '' || val === null || val === undefined || !stdStr || stdStr === '-') return false;
-            const numVal = parseFloat(val);
-            if (isNaN(numVal)) return false;
-            const stdMatch = String(stdStr).match(/(\d+(\.\d+)?)/);
-            if (!stdMatch) return false;
-            const stdVal = parseFloat(stdMatch[1]);
-            return !isNaN(stdVal) && numVal > stdVal;
+        function fmtKm(v) { return String(Math.round(Number(v) * 1000) / 1000); }
+        function fmtNum(v) { return String(Math.round(Number(v) * 10) / 10); }
+        function fmtThaiDate(d) { return d.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }); }
+        function fmtThaiTime(d) { return d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.'; }
+        function pad2(n) { return String(n).padStart(2, '0'); }
+        function localDateStr(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+        // "2026-12-06T10:45" (เวลาท้องถิ่นจาก Open-Meteo) -> "6 ธ.ค. 2569 10:45 น."
+        function fmtIsoLocal(s) {
+            const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+            if (!m) return '';
+            const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+            return `${fmtThaiDate(d)} ${m[4]}:${m[5]} น.`;
         }
 
-        // ฟังก์ชันเปลี่ยนสีช่องกรอกข้อมูลในตารางเมื่อเกินค่ามาตรฐาน
-        function applyExceedInputStyle(inputEl, val, stdStr) {
-            if (!inputEl) return;
-            if (isExceedingStandard(val, stdStr)) {
-                inputEl.style.color = '#dc2626';
-                inputEl.style.fontWeight = 'bold';
-                inputEl.style.borderColor = '#ef4444';
-                inputEl.style.backgroundColor = '#fef2f2';
-            } else {
-                inputEl.style.color = '';
-                inputEl.style.fontWeight = '';
-                inputEl.style.borderColor = '#ccc';
-                inputEl.style.backgroundColor = '';
+        // จุดปลายทางเมื่อเดินจาก (lat, lon) ไป km กิโลเมตรตามทิศ bearing (องศาจากทิศเหนือ ตามเข็มนาฬิกา) บนทรงกลม
+        function destinationPoint(lat, lon, km, bearingDeg) {
+            const R = 6371.0088, rad = Math.PI / 180;
+            const d = km / R, b = bearingDeg * rad, p1 = lat * rad, l1 = lon * rad;
+            const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+            const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+            return [p2 / rad, ((l2 / rad) + 540) % 360 - 180];
+        }
+        function distanceKm(a, b) {
+            const rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+            return 2 * 6371.0088 * Math.asin(Math.sqrt(h));
+        }
+
+        // ---------- ลม ----------
+        const TH_DIRS = ['เหนือ', 'ตะวันออกเฉียงเหนือ', 'ตะวันออก', 'ตะวันออกเฉียงใต้', 'ใต้', 'ตะวันตกเฉียงใต้', 'ตะวันตก', 'ตะวันตกเฉียงเหนือ'];
+        function normDeg(deg) { return ((Number(deg) % 360) + 360) % 360; }
+        function thDir(deg) { return TH_DIRS[Math.round(normDeg(deg) / 45) % 8]; }
+        function isCalm(w) { return !!w && w.speed != null && w.speed <= CALM_KMH; }
+        // ทิศลมตามหลักอุตุนิยมวิทยาคือทิศที่ลม "พัดมา" จึงเขียนเป็นประโยคให้ผู้รับรายงานไม่สับสน
+        function windSentence(w) {
+            if (!w || w.dir == null) return '-';
+            if (isCalm(w)) return 'ลมสงบ ทิศทางลมไม่แน่นอน';
+            return `ลมพัดจากทิศ${thDir(w.dir)} (${Math.round(w.dir)}°) → ควันลอยไปทาง${thDir(w.dir + 180)}`;
+        }
+        function windSpeedText(w) { return w && w.speed != null ? `${fmtNum(w.speed)} กม./ชม.` : 'ไม่ทราบ'; }
+        function windSourceText(w) {
+            if (!w) return '';
+            const model = 'แบบจำลอง Open-Meteo' + (w.modelTime ? ` ณ ${fmtIsoLocal(w.modelTime)}` : '');
+            const src = s => s === 'manual' ? 'กรอกเอง' : s === 'model' ? model : 'ไม่ทราบ';
+            if (w.dirSource === w.speedSource || w.speed == null) return src(w.dirSource);
+            return `ทิศ: ${src(w.dirSource)} · ความเร็ว: ${src(w.speedSource)}`;
+        }
+        // ลมอ่อนเปลี่ยนทิศบ่อย จึงวาดกรวยกว้างขึ้น (ค่าประมาณเพื่อสื่อความไม่แน่นอน ไม่ได้มาจากแบบจำลอง)
+        function plumeSpread(speed) {
+            if (speed == null || isNaN(speed)) return 60;
+            if (speed < 5) return 90;
+            if (speed < 10) return 60;
+            return 40;
+        }
+        // เวลาที่ต้องการข้อมูลลม: null = ลมปัจจุบัน (ไม่ได้กรอกวันเวลา หรือห่างจากตอนนี้ไม่เกิน 90 นาที)
+        function windTargetTime(inc) {
+            const now = new Date();
+            if (!inc.time && (!inc.date || inc.date === localDateStr(now))) return null;
+            const t = inc.date ? new Date(...inc.date.split('-').map((v, i) => i === 1 ? v - 1 : +v)) : new Date(now);
+            if (inc.time) { const [hh, mm] = inc.time.split(':').map(Number); t.setHours(hh, mm, 0, 0); }
+            else t.setHours(12, 0, 0, 0);
+            return Math.abs(t - now) <= 90 * 60000 ? null : t;
+        }
+        // ลม 10 ม. จาก Open-Meteo (กม./ชม., ทิศที่ลมพัดมา) เวลาท้องถิ่นไทย
+        // อดีตไม่เกิน 90 วันใช้ API พยากรณ์ (เก็บย้อนหลัง 92 วัน) เก่ากว่านั้นใช้ API ข้อมูลย้อนหลัง
+        function fetchModelWind(lat, lon, target) {
+            const base = `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&timezone=Asia%2FBangkok`;
+            if (!target) {
+                return fetchJson(`${OPEN_METEO_URL}?${base}&current=wind_speed_10m,wind_direction_10m`).then(d => {
+                    const c = d && d.current;
+                    if (!c || c.wind_direction_10m == null || c.wind_speed_10m == null) throw new Error('ไม่มีข้อมูลลม');
+                    return { dir: normDeg(c.wind_direction_10m), speed: Number(c.wind_speed_10m), time: c.time };
+                });
             }
+            const day = localDateStr(target), hour = `${day}T${pad2(target.getHours())}:00`;
+            const url = (Date.now() - target) / 864e5 > 90
+                ? `${OPEN_METEO_ARCHIVE_URL}?${base}&hourly=wind_speed_10m,wind_direction_10m&start_date=${day}&end_date=${day}`
+                : `${OPEN_METEO_URL}?${base}&hourly=wind_speed_10m,wind_direction_10m&start_hour=${hour}&end_hour=${hour}`;
+            return fetchJson(url).then(d => {
+                const h = d && d.hourly, i = h && Array.isArray(h.time) ? h.time.indexOf(hour) : -1;
+                if (i < 0 || h.wind_direction_10m[i] == null || h.wind_speed_10m[i] == null) throw new Error('ไม่มีข้อมูลลมช่วงเวลานั้น');
+                return { dir: normDeg(h.wind_direction_10m[i]), speed: Number(h.wind_speed_10m[i]), time: hour };
+            });
+        }
+
+        // ---------- เกณฑ์อ้างอิงและการแปลงหน่วย ----------
+        // std = ประกาศคณะกรรมการสิ่งแวดล้อมแห่งชาติ เรื่อง กำหนดมาตรฐานคุณภาพอากาศในบรรยากาศโดยทั่วไป พ.ศ. ๒๕๖๙
+        //       (ราชกิจจานุเบกษา เล่ม ๑๔๓ ตอนพิเศษ ๒๐ ง ลงวันที่ ๒๑ มกราคม ๒๕๖๙ ใช้แทนฉบับที่ ๑๐ ๑๒ ๒๑ ๒๔ ๒๘ ๓๓ และฉบับ PM2.5 ปี ๒๕๖๕)
+        //       ใช้ค่าเฉลี่ยช่วงสั้นที่สุดของแต่ละสาร เพราะใกล้กับค่าวัดชั่วขณะที่สุด ยังเป็นการเทียบเพื่อเฝ้าระวัง ไม่ใช่การตัดสินว่าผิดมาตรฐาน
+        //       ค่าก๊าซคำนวณที่ 25 °C 1 atm ตามข้อ ๕ ของประกาศ (ตรงกับ MOLAR_VOLUME_L ด้านล่าง)
+        // stdMore = ค่าเฉลี่ยช่วงอื่นในประกาศเดียวกัน แสดงเป็นข้อมูลอ้างอิง ไม่ใช้ตัดสินสีในตาราง
+        // mw  = มวลโมเลกุล (g/mol) ใช้แปลง ppm ↔ mg/m³ ที่ 25 °C 1 atm
+        // aegl = [AEGL-1, AEGL-2, AEGL-3] สัมผัส 60 นาที หน่วย ppm (US EPA, null = ไม่กำหนด) เกณฑ์ที่ใช้ตัดสินใจในเหตุฉุกเฉิน
+        const defaultHazardsConfig = {
+            "SO<sub>2</sub>": { unit: "ppb", std: "100 ppb (1 ชม.)", stdMore: "50 ppb (24 ชม.)", mw: 64.07, aegl: [0.20, 0.75, 30] },
+            "NO<sub>2</sub>": { unit: "ppb", std: "120 ppb (1 ชม.)", stdMore: "30 ppb (1 ปี)", mw: 46.01, aegl: [0.50, 12, 20] },
+            "CO": { unit: "ppm", std: "30 ppm (1 ชม.)", stdMore: "9 ppm (8 ชม.)", mw: 28.01, aegl: [null, 83, 330] },
+            "O<sub>3</sub>": { unit: "ppb", std: "100 ppb (1 ชม.)", stdMore: "70 ppb (8 ชม.)", mw: 48.00 },
+            "TSP": { unit: "μg/m³", std: "200 μg/m³ (24 ชม.)", stdMore: "80 μg/m³ (1 ปี)" },
+            "PM<sub>10</sub>": { unit: "μg/m³", std: "100 μg/m³ (24 ชม.)", stdMore: "50 μg/m³ (1 ปี)" },
+            "PM<sub>2.5</sub>": { unit: "μg/m³", std: "37.5 μg/m³ (24 ชม.)", stdMore: "15 μg/m³ (1 ปี)" },
+            "Pb": { unit: "μg/m³", std: "1 μg/m³ (1 เดือน)" },
+            "VOCs": { unit: "ppm", std: "-" },
+            "Cl<sub>2</sub>": { unit: "ppm", std: "-", mw: 70.90, aegl: [0.50, 2.0, 20] },
+            "NH<sub>3</sub>": { unit: "ppm", std: "-", mw: 17.03, aegl: [30, 160, 1100] },
+            "H<sub>2</sub>S": { unit: "ppm", std: "-", mw: 34.08, aegl: [0.51, 27, 50] }
+        };
+        const MOLAR_VOLUME_L = 24.45;
+        function normUnit(u) {
+            const s = String(u || '').toLowerCase().replace(/\s+/g, '').replace(/[µμ]/g, 'u').replace(/³/g, '3');
+            return { 'ppm': 'ppm', 'ppb': 'ppb', 'mg/m3': 'mg/m3', 'ug/m3': 'ug/m3', '%lel': '%lel' }[s] || null;
+        }
+        // แปลงหน่วยความเข้มข้น คืน NaN ถ้าแปลงไม่ได้ (ไม่รู้จักหน่วย หรือต้องใช้มวลโมเลกุลแต่ไม่มี เช่น VOCs ฝุ่น %LEL)
+        function convertUnit(v, from, to, mw) {
+            if (!from || !to) return NaN;
+            if (from === to) return v;
+            const ratio = { 'ppm': 1, 'ppb': 1e-3 }, mass = { 'mg/m3': 1, 'ug/m3': 1e-3 };
+            let ppm, mg;
+            if (from in ratio) ppm = v * ratio[from]; else if (from in mass) mg = v * mass[from]; else return NaN;
+            if (to in ratio) {
+                if (ppm === undefined) { if (!mw) return NaN; ppm = mg * MOLAR_VOLUME_L / mw; }
+                return ppm / ratio[to];
+            }
+            if (to in mass) {
+                if (mg === undefined) { if (!mw) return NaN; mg = ppm * mw / MOLAR_VOLUME_L; }
+                return mg / mass[to];
+            }
+            return NaN;
+        }
+        const UNIT_IN_TEXT = /(ppm|ppb|mg\s*\/\s*m(?:3|³)|[µμu]g\s*\/\s*m(?:3|³)|%\s*lel)/i;
+        function parseStd(stdStr, fallbackUnit) {
+            const s = String(stdStr || '').trim();
+            if (!s || s === '-') return null;
+            const m = s.match(/(\d+(?:\.\d+)?)/);
+            if (!m) return null;
+            const u = s.match(UNIT_IN_TEXT);
+            return { value: parseFloat(m[1]), unit: normUnit(u ? u[1] : fallbackUnit) };
+        }
+        // เกินเกณฑ์ไหม เผื่อเศษทศนิยมจากการแปลงหน่วย (0.1 ppm = 100 ppb ไม่นับว่าเกิน)
+        function exceeds(v, limit) { return v - limit > 1e-9 * Math.max(1, Math.abs(limit)); }
+        // หน่วยของค่ามาตรฐานเมื่อไม่ได้พิมพ์หน่วยกำกับ: หน่วยตั้งต้นของสารนั้น ไม่ใช่หน่วยที่ผู้ใช้เปลี่ยนในช่องหน่วย
+        function stdUnitOf(h) {
+            const data = measurementData[h] || {};
+            return data.stdUnit || (defaultHazardsConfig[h] && defaultHazardsConfig[h].unit) || data.unit;
+        }
+        function assessValue(h, raw) {
+            const data = measurementData[h];
+            if (!data || raw === '' || raw === null || raw === undefined) return null;
+            const v = parseFloat(raw);
+            if (isNaN(v)) return null;
+            const cfg = defaultHazardsConfig[h] || {};
+            const mu = normUnit(data.unit);
+            const out = { std: null, aegl: 0, incomparable: false };
+            const std = parseStd(data.std, stdUnitOf(h));
+            if (std) {
+                const c = convertUnit(v, mu, std.unit, cfg.mw);
+                if (isNaN(c)) out.incomparable = true; else out.std = exceeds(c, std.value) ? 'exceed' : 'ok';
+            }
+            if (cfg.aegl) {
+                const ppm = convertUnit(v, mu, 'ppm', cfg.mw);
+                if (isNaN(ppm)) out.incomparable = true;
+                else for (let i = 2; i >= 0; i--) if (cfg.aegl[i] != null && exceeds(ppm, cfg.aegl[i])) { out.aegl = i + 1; break; }
+            }
+            return out;
+        }
+        function levelClass(a) {
+            if (!a) return '';
+            if (a.aegl >= 3) return 'lvl-aegl3';
+            if (a.aegl === 2) return 'lvl-aegl2';
+            if (a.aegl === 1 || a.std === 'exceed') return 'lvl-exceed';
+            if (a.incomparable) return 'lvl-incomparable';
+            return '';
+        }
+        function levelTitle(a) {
+            if (!a) return '';
+            const parts = [];
+            if (a.std === 'exceed') parts.push('เกินค่ามาตรฐาน');
+            if (a.aegl) parts.push(`เกิน AEGL-${a.aegl} (60 นาที)`);
+            if (a.incomparable) parts.push('หน่วยต่างจากเกณฑ์และแปลงไม่ได้');
+            return parts.join(' · ');
+        }
+        function aeglText(cfg) {
+            return cfg.aegl.map(v => v == null ? '–' : String(v)).join(' / ') + ' ppm';
         }
 
         document.getElementById('customHazardName').addEventListener('input', function(e) {
             const cursorPosition = this.selectionStart;
             const textBeforeCursor = this.value.substring(0, cursorPosition);
-            
+
             if (textBeforeCursor.endsWith('<sub>')) {
                 this.value = textBeforeCursor + '</sub>' + this.value.substring(cursorPosition);
                 this.setSelectionRange(cursorPosition, cursorPosition);
-            } 
+            }
             else if (textBeforeCursor.endsWith('<sup>')) {
                 this.value = textBeforeCursor + '</sup>' + this.value.substring(cursorPosition);
                 this.setSelectionRange(cursorPosition, cursorPosition);
@@ -384,17 +591,17 @@
             setTimeout(() => {
                 toast.style.animation = 'fadeOut 0.3s forwards';
                 setTimeout(() => { toast.remove(); }, 300);
-            }, 3000);
+            }, type === 'error' || type === 'warning' ? 5000 : 3000);
         }
-                  
+
         const map = L.map('map', {
             wheelPxPerZoomLevel: 120,
             zoomSnap: 0.1,
             zoomDelta: 0.2,
-            preferCanvas: true 
+            preferCanvas: true
         }).setView([15.2, 102.5], 8);
 
-        const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 18,
             attribution: '© OpenStreetMap | EPO11'
         });
@@ -422,11 +629,6 @@
 
         const layerControl = L.control.layers(baseMaps, overlayMaps).addTo(map);
 
-        // ตั้งค่า Event ป้องกันการทำงานทับซ้อนกับแผนที่สำหรับกล่องมาตรฐาน
-        const stdPopupEl = document.getElementById('std-popup');
-        L.DomEvent.disableClickPropagation(stdPopupEl);
-        L.DomEvent.disableScrollPropagation(stdPopupEl);
-
         fetch(geojsonBoundariesUrl)
             .then(res => res.json())
             .then(data => {
@@ -437,22 +639,38 @@
                         return targetKeywords.some(keyword => propStr.includes(keyword));
                     })
                 };
-                
+
                 const boundaryLayer = L.geoJSON(boundaryGeoJSON, {
+                    interactive: false,
                     style: {
-                        color: "#4a148c", 
-                        weight: 4,         
-                        opacity: 1,        
+                        color: "#4a148c",
+                        weight: 4,
+                        opacity: 1,
                         fillOpacity: 0.05,
                         dashArray: '5 5'
                     }
                 }).addTo(map);
 
-                if (boundaryGeoJSON.features.length > 0) {
+                // ถ้าปักหมุดแล้ว (เช่น กู้คืนงานที่ค้างไว้) ไม่ซูมออกไปทั้งพื้นที่
+                if (boundaryGeoJSON.features.length > 0 && !currentIncidentData) {
                     map.fitBounds(boundaryLayer.getBounds());
                 }
             })
             .catch(err => console.error('ไม่สามารถโหลดข้อมูลขอบเขตจังหวัดได้', err));
+
+        // ---------- กล่องเกณฑ์อ้างอิงบนแผนที่ (มุมขวาบน ใต้ปุ่มเลือกชั้นข้อมูล) ----------
+        const stdControl = L.control({ position: 'topright' });
+        stdControl.onAdd = function () {
+            const div = L.DomUtil.create('div', 'std-panel' + (isNarrow() ? ' collapsed' : ''));
+            div.id = 'std-popup';
+            div.style.display = 'none';
+            div.innerHTML = '<div class="std-head"><span>📋 เกณฑ์อ้างอิง</span><span class="caret"></span></div><div class="std-body" id="std-popup-content"></div>';
+            div.querySelector('.std-head').addEventListener('click', () => div.classList.toggle('collapsed'));
+            L.DomEvent.disableClickPropagation(div);
+            L.DomEvent.disableScrollPropagation(div);
+            return div;
+        };
+        stdControl.addTo(map);
 
         const dynamicLegendControl = L.control({position: 'bottomright'});
         dynamicLegendControl.onAdd = function (map) {
@@ -460,11 +678,13 @@
             L.DomEvent.disableClickPropagation(wrapper);
             L.DomEvent.disableScrollPropagation(wrapper);
 
-            const header = L.DomUtil.create('div', 'legend-header open', wrapper);
-            header.innerHTML = '<span>📋 คำอธิบายสัญลักษณ์</span><span id="legend-toggle-icon">▼</span>';
-            
+            const startOpen = !isNarrow();
+            const header = L.DomUtil.create('div', 'legend-header' + (startOpen ? ' open' : ''), wrapper);
+            header.innerHTML = `<span>📋 คำอธิบายสัญลักษณ์</span><span id="legend-toggle-icon">${startOpen ? '▼' : '▲'}</span>`;
+
             const content = L.DomUtil.create('div', 'legend-box', wrapper);
             content.id = 'dynamic-legend';
+            if (!startOpen) content.style.display = 'none';
 
             header.onclick = function() {
                 if (content.style.display === 'none') {
@@ -485,23 +705,22 @@
             const legendDiv = document.getElementById('dynamic-legend');
             if (!legendDiv) return;
 
-            const d05 = document.getElementById('dist05') ? document.getElementById('dist05').value : currentDistances.d05;
-            const d10 = document.getElementById('dist10') ? document.getElementById('dist10').value : currentDistances.d10;
-            const d15 = document.getElementById('dist15') ? document.getElementById('dist15').value : currentDistances.d15;
-            const d20 = document.getElementById('dist20') ? document.getElementById('dist20').value : currentDistances.d20;
-
             if (activeLayers.size === 0) {
                 legendDiv.innerHTML = '<div style="color:#64748b; text-align:center;">ไม่ได้เลือกข้อมูลแสดงผล</div>';
                 return;
             }
 
+            const kms = DIST_KEYS.map(k => fmtKm(currentDistances[k]));
             let html = '';
-            if (activeLayers.has("จุดเกิดเหตุด่วน (🚨)") && currentIncidentData && document.getElementById('toggleRadiusBtn').checked) {
-                html += '<div class="legend-title">🚨 รัศมีจุดเกิดเหตุ</div>';
-                html += `<div><span style="display:inline-block; width:15px; border-top:3px dashed #ef4444; margin-right:5px; vertical-align:middle;"></span> ระยะ ${d05} กิโลเมตร</div>`;
-                html += `<div><span style="display:inline-block; width:15px; border-top:3px dashed #f97316; margin-right:5px; vertical-align:middle;"></span> ระยะ ${d10} กิโลเมตร</div>`;
-                html += `<div><span style="display:inline-block; width:15px; border-top:3px dashed #eab308; margin-right:5px; vertical-align:middle;"></span> ระยะ ${d15} กิโลเมตร</div>`;
-                html += `<div><span style="display:inline-block; width:15px; border-top:3px dashed #16a34a; margin-right:5px; vertical-align:middle;"></span> ระยะ ${d20} กิโลเมตร</div>`;
+            if (activeLayers.has("จุดเกิดเหตุด่วน (🚨)") && currentIncidentData) {
+                html += '<div class="legend-title">🚨 จุดเกิดเหตุ</div>';
+                if (document.getElementById('toggleRadiusBtn').checked) {
+                    html += `<div><span style="display:inline-block; width:15px; border-top:2px dashed ${RING_COLOR}; margin-right:5px; vertical-align:middle;"></span> วงระยะจุดเก็บตัวอย่าง ${kms.join(' / ')} กม.</div>`;
+                    html += '<div style="font-size: 11px; color:#64748b; line-height:1.4;">วงระยะไม่ใช่เขตปลอดภัย ดูทิศควันและผลตรวจวัดประกอบ</div>';
+                }
+                if (currentPlumeLayer && document.getElementById('togglePlumeBtn').checked) {
+                    html += `<div><span style="display:inline-block; width:15px; height:10px; background:#94a3b8; border:1px dashed #64748b; margin-right:5px; vertical-align:middle;"></span> ทิศทางควันโดยประมาณ (${PLUME_KM} กม.)</div>`;
+                }
             } else {
                 html += '<div style="color:#64748b; text-align:center;">รอการปักหมุดจุดเกิดเหตุ</div>';
             }
@@ -510,26 +729,20 @@
                 html += '<div class="legend-title" style="margin-top: 10px; color: #be123c; font-size: 13px;">📊 ผลการตรวจวัด (ระยะทาง: กม.)</div>';
                 html += '<table style="width: 100%; font-size: 11px; border-collapse: collapse; margin-top: 5px; text-align: center;">';
                 html += '<tr style="background: #f1f5f9; border-bottom: 1px solid #cbd5e1;">';
-                html += `<th style="text-align:left; padding:4px 2px;">สาร</th><th>${d05}</th><th>${d10}</th><th>${d15}</th><th>${d20}</th><th>หน่วย</th>`;
+                html += `<th style="text-align:left; padding:4px 2px;">สาร</th>${kms.map(km => `<th>${km}</th>`).join('')}<th>หน่วย</th>`;
                 html += '</tr>';
-                
+
                 currentSelectedHazards.forEach(h => {
                     const data = measurementData[h];
-                    if (data) {
-                        const style05 = isExceedingStandard(data.d05, data.std) ? 'color:#dc2626; font-weight:bold;' : '';
-                        const style10 = isExceedingStandard(data.d10, data.std) ? 'color:#dc2626; font-weight:bold;' : '';
-                        const style15 = isExceedingStandard(data.d15, data.std) ? 'color:#dc2626; font-weight:bold;' : '';
-                        const style20 = isExceedingStandard(data.d20, data.std) ? 'color:#dc2626; font-weight:bold;' : '';
-
-                        html += '<tr style="border-bottom: 1px dotted #e2e8f0;">';
-                        html += `<td style="text-align:left; padding:4px 2px; font-weight:bold; color:#475569;">${h}</td>`;
-                        html += `<td style="${style05}">${data.d05 || '-'}</td>`;
-                        html += `<td style="${style10}">${data.d10 || '-'}</td>`;
-                        html += `<td style="${style15}">${data.d15 || '-'}</td>`;
-                        html += `<td style="${style20}">${data.d20 || '-'}</td>`;
-                        html += `<td style="color:#64748b;">${escapeHtml(data.unit)}</td>`;
-                        html += '</tr>';
-                    }
+                    if (!data) return;
+                    html += '<tr style="border-bottom: 1px dotted #e2e8f0;">';
+                    html += `<td style="text-align:left; padding:4px 2px; font-weight:bold; color:#475569;">${h}</td>`;
+                    DIST_KEYS.forEach(k => {
+                        const v = data[k];
+                        html += `<td class="${levelClass(assessValue(h, v))}">${v !== '' && v != null ? escapeHtml(v) : '-'}</td>`;
+                    });
+                    html += `<td style="color:#64748b;">${escapeHtml(data.unit)}</td>`;
+                    html += '</tr>';
                 });
                 html += '</table>';
             }
@@ -546,16 +759,23 @@
             updateDynamicLegend();
         });
 
-        document.getElementById('dropPinBtn').addEventListener('click', () => createIncidentMarker(false));
+        document.getElementById('dropPinBtn').addEventListener('click', () => createIncidentMarker());
 
         [document.getElementById('latInput'), document.getElementById('lonInput')].forEach(input => {
-            input.addEventListener('keypress', (e) => { if (e.key === 'Enter') createIncidentMarker(false); });
+            input.addEventListener('keypress', (e) => { if (e.key === 'Enter') createIncidentMarker(); });
         });
 
+        // จุดเกิดเหตุที่ปักอยู่: แหล่งข้อมูลเดียวของกล่องสรุป รายงาน LINE และไฟล์ที่บันทึก
+        // { name, lat, lon, date, time (ที่กรอก หรือ ''), pinnedAt,
+        //   location: { text, data } | null, locationStatus,
+        //   wind: { dir, dirSource, speed, speedSource, modelTime } | null, windStatus,
+        //   downwind: { status, text } | null, pm25: {...} | null }
         let currentIncidentData = null;
+        let incidentSeq = 0;      // เพิ่มทุกครั้งที่ปักหมุดใหม่ คำตอบจากเครือข่ายของหมุดเก่าจะถูกทิ้ง
+        let downwindSeq = 0;
         let currentPlumeLayer = null;
-        let currentRadiiLayer = null; 
-        let currentWindSpeed = 0; 
+        let currentRadiiLayer = null;
+        let ringLabels = [];      // [{ km, marker }] ป้ายระยะบนวงรัศมี
 
         function updateRadiiVisibility() {
             if (currentRadiiLayer) {
@@ -564,81 +784,89 @@
                 } else {
                     incidentLayer.removeLayer(currentRadiiLayer);
                 }
-                updateDynamicLegend(); 
             }
+            updateDynamicLegend();
         }
 
         function updateRadiiCircles() {
-            const el05 = document.getElementById('dist05');
-            if (el05) currentDistances.d05 = parseFloat(el05.value) || 0.5;
-            
-            const el10 = document.getElementById('dist10');
-            if (el10) currentDistances.d10 = parseFloat(el10.value) || 1.0;
-            
-            const el15 = document.getElementById('dist15');
-            if (el15) currentDistances.d15 = parseFloat(el15.value) || 1.5;
-            
-            const el20 = document.getElementById('dist20');
-            if (el20) currentDistances.d20 = parseFloat(el20.value) || 2.0;
-
-            if (!currentIncidentData) {
+            if (currentRadiiLayer) {
+                incidentLayer.removeLayer(currentRadiiLayer);
+                currentRadiiLayer = null;
+            }
+            const inc = currentIncidentData;
+            if (!inc) {
                 updateDynamicLegend();
                 return;
             }
-
-            if (currentRadiiLayer) {
-                incidentLayer.removeLayer(currentRadiiLayer);
-            }
             currentRadiiLayer = L.layerGroup();
-
-            const radiiConfig = [
-                { dist: currentDistances.d20 * 1000, color: '#16a34a' },
-                { dist: currentDistances.d15 * 1000, color: '#eab308' },
-                { dist: currentDistances.d10 * 1000, color: '#f97316' },
-                { dist: currentDistances.d05 * 1000, color: '#ef4444' }
-            ].sort((a, b) => b.dist - a.dist);
-
-            radiiConfig.forEach(item => {
-                if (item.dist > 0) {
-                    L.circle([currentIncidentData.lat, currentIncidentData.lon], {
-                        radius: item.dist,
-                        color: item.color,
-                        fillColor: item.color,
-                        fillOpacity: 0.15,
-                        weight: 2,
-                        dashArray: '5 5'
-                    }).addTo(currentRadiiLayer);
-                }
+            ringLabels = [];
+            DIST_KEYS.forEach(k => {
+                const km = currentDistances[k];
+                L.circle([inc.lat, inc.lon], {
+                    radius: km * 1000, color: RING_COLOR, weight: 1.5, opacity: 0.8,
+                    fillColor: RING_COLOR, fillOpacity: 0.03, dashArray: '5 5', interactive: false
+                }).addTo(currentRadiiLayer);
+                const marker = L.marker(destinationPoint(inc.lat, inc.lon, km, 0), {
+                    icon: L.divIcon({ className: 'ring-label', html: `<span>${fmtKm(km)} กม.</span>`, iconSize: null }),
+                    interactive: false, keyboard: false
+                }).addTo(currentRadiiLayer);
+                ringLabels.push({ km, marker });
             });
+            updateRingLabels();
 
             if (document.getElementById('toggleRadiusBtn').checked) {
                 currentRadiiLayer.addTo(incidentLayer);
             }
-            
+
             updateDynamicLegend();
         }
 
+        // ซูมออกจนวงชิดกัน ป้ายระยะจะซ้อนกัน: แสดงเฉพาะป้ายที่ห่างจากป้ายก่อนหน้าพอ (วงนอกสุดแสดงเสมอ)
+        function updateRingLabels() {
+            if (!currentIncidentData || !ringLabels.length) return;
+            const mPerPx = 40075016.686 * Math.cos(currentIncidentData.lat * Math.PI / 180) / Math.pow(2, map.getZoom() + 8);
+            const sorted = ringLabels.slice().sort((a, b) => b.km - a.km);
+            let lastPx = Infinity;
+            sorted.forEach(({ km, marker }) => {
+                const px = km * 1000 / mPerPx;
+                const show = lastPx - px >= 18;
+                marker.setOpacity(show ? 1 : 0);
+                if (show) lastPx = px;
+            });
+        }
+        map.on('zoomend', updateRingLabels);
+
+        function setDistance(key, raw) {
+            const v = parseFloat(raw);
+            currentDistances[key] = v > 0 ? v : DEFAULT_DISTANCES[key];
+            updateRadiiCircles();
+            updateMeasurementTable();
+            renderDashboard();
+        }
+
+        function resetIncidentFields() {
+            ['incidentName', 'latInput', 'lonInput', 'incidentDate', 'incidentTime', 'manualWindDir', 'manualWindSpeed', 'customHazardName']
+                .forEach(id => { document.getElementById(id).value = ''; });
+        }
+
         document.getElementById('clearPinBtn').addEventListener('click', function() {
+            if (!confirm('ล้างจุดเกิดเหตุ สารที่เลือก และผลตรวจวัดทั้งหมด?\n(ถ้ายังต้องใช้ข้อมูล ให้กด "บันทึกไฟล์ข้อมูล" ก่อน)')) return;
+            incidentSeq++;
             incidentLayer.clearLayers();
             currentIncidentData = null;
             currentPlumeLayer = null;
-            currentRadiiLayer = null; 
-            document.getElementById('incidentName').value = "";
-            document.getElementById('latInput').value = "";
-            document.getElementById('lonInput').value = "";
-            document.getElementById('manualWindDir').value = "";
+            currentRadiiLayer = null;
+            resetIncidentFields();
             document.querySelectorAll('input[name="hazard"]').forEach(cb => cb.checked = false);
             document.getElementById('pm25-remark').style.display = 'none';
-            
+
             customHazardsList = [];
             measurementData = {};
+            renderDashboard();
             updateMeasurementTable();
-            
-            if (dashboardControl) {
-                map.removeControl(dashboardControl);
-                dashboardControl = null;
-            }
-            
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ไม่มี localStorage */ }
+            setAutosaveStatus('');
+
             showToast("ล้างจุดปักหมุดเรียบร้อยแล้ว", "info");
             updateDynamicLegend();
         });
@@ -651,46 +879,87 @@
                     incidentLayer.removeLayer(currentPlumeLayer);
                 }
             }
+            updateDynamicLegend();
         });
 
+        function fillWindInputs(w) {
+            document.getElementById('manualWindDir').value = w && w.dir != null ? Math.round(w.dir) : '';
+            document.getElementById('manualWindSpeed').value = w && w.speed != null ? fmtNum(w.speed) : '';
+        }
+
         document.getElementById('editPinBtn').addEventListener('click', function() {
-            if (!currentIncidentData) {
+            const inc = currentIncidentData;
+            if (!inc) {
                 showToast("ไม่พบจุดที่ปักไว้ให้แก้ไข", "warning");
                 return;
             }
-            document.getElementById('incidentName').value = currentIncidentData.name;
-            document.getElementById('latInput').value = currentIncidentData.lat;
-            document.getElementById('lonInput').value = currentIncidentData.lon;
-            if (currentIncidentData.windDir !== undefined) {
-                document.getElementById('manualWindDir').value = currentIncidentData.windDir;
-            }
-            showToast("ดึงข้อมูลมาที่ช่องแก้ไขแล้ว", "success");
+            document.getElementById('incidentName').value = inc.name;
+            document.getElementById('latInput').value = inc.lat;
+            document.getElementById('lonInput').value = inc.lon;
+            document.getElementById('incidentDate').value = inc.date || '';
+            document.getElementById('incidentTime').value = inc.time || '';
+            fillWindInputs(inc.wind);
+            showToast("ดึงข้อมูลมาที่ช่องแก้ไขแล้ว แก้เสร็จกด \"ปักหมุด\" อีกครั้ง", "success");
         });
 
+        // กรอกทิศ/ความเร็วลมเอง: ช่องที่ยังเป็นค่าเดิมจากแบบจำลองถือว่ามาจากแบบจำลองต่อ
         document.getElementById('updateWindBtn').addEventListener('click', function() {
+            const inc = currentIncidentData;
+            if (!inc) {
+                showToast("กรุณาปักหมุดจุดเกิดเหตุก่อนครับ", "warning");
+                return;
+            }
+            const dRaw = document.getElementById('manualWindDir').value.trim();
+            const sRaw = document.getElementById('manualWindSpeed').value.trim();
+            const dir = parseFloat(dRaw), speed = parseFloat(sRaw);
+            if (dRaw === '' && sRaw === '') {
+                showToast("กรอกทิศลม (0-360°) หรือความเร็วลม (กม./ชม.) ก่อนครับ", "warning");
+                return;
+            }
+            if (dRaw !== '' && (isNaN(dir) || dir < 0 || dir > 360)) {
+                showToast("กรุณาระบุองศาลมระหว่าง 0-360", "warning");
+                return;
+            }
+            if (sRaw !== '' && (isNaN(speed) || speed < 0)) {
+                showToast("ความเร็วลมต้องเป็นตัวเลขไม่ติดลบ", "warning");
+                return;
+            }
+            const w = Object.assign({ dir: null, dirSource: null, speed: null, speedSource: null }, inc.wind);
+            if (dRaw !== '' && !(w.dirSource === 'model' && Math.round(w.dir) === Math.round(dir))) {
+                w.dir = normDeg(dir); w.dirSource = 'manual';
+            }
+            if (sRaw !== '' && !(w.speedSource === 'model' && fmtNum(w.speed) === fmtNum(speed))) {
+                w.speed = speed; w.speedSource = 'manual';
+            }
+            if (w.dir == null && !isCalm(w)) {
+                showToast("ยังไม่มีทิศลม กรอกทิศลมด้วยครับ", "warning");
+                return;
+            }
+            inc.wind = w;
+            inc.windStatus = 'ok';
+            renderDashboard();
+            updateDownwind();
+            if (isCalm(w)) showToast(`ความเร็วลม ${fmtNum(w.speed)} กม./ชม. ถือว่าลมสงบ จึงไม่วาดทิศควัน ถ้าวัดได้แรงกว่านี้ให้กรอกความเร็วลมด้วย`, "warning");
+            else showToast("อัปเดตลมและทิศทางควันเรียบร้อยแล้ว", "success");
+        });
+
+        document.getElementById('modelWindBtn').addEventListener('click', function() {
             if (!currentIncidentData) {
                 showToast("กรุณาปักหมุดจุดเกิดเหตุก่อนครับ", "warning");
                 return;
             }
-
-            const manualDir = parseFloat(document.getElementById('manualWindDir').value);
-            if (isNaN(manualDir) || manualDir < 0 || manualDir > 360) {
-                showToast("กรุณาระบุองศาลมระหว่าง 0-360", "warning");
-                return;
-            }
-
-            currentIncidentData.windDir = manualDir;
-            
-            const dirEls = document.querySelectorAll('#inc-wind-dir');
-            dirEls.forEach(el => {
-                el.innerHTML = `<span style="display:inline-block; transform: rotate(${manualDir + 180}deg); color:#0284c7;">⬆️</span> <span style="color:#0284c7; font-weight:bold;">${manualDir}° (ปรับแก้เอง)</span>`;
-            });
-            
-            drawPlumeAndCalculateRisk(currentIncidentData.lat, currentIncidentData.lon, manualDir, currentWindSpeed);
-            showToast("อัปเดตทิศทางควันเรียบร้อยแล้ว", "success");
+            loadModelWind(true);
         });
 
-        async function createIncidentMarker(preserveManualWind = false) {
+        const fireIcon = L.divIcon({
+            html: `<div style="display: flex; justify-content: center; align-items: center; width: 30px; height: 30px; font-size: 26px; line-height: 1; filter: drop-shadow(0 0 5px rgba(0,0,0,0.5)); cursor: pointer; margin: 0; padding: 0;">🔥</div>`,
+            className: '',
+            iconSize: [30, 30],
+            iconAnchor: [15, 15],
+            popupAnchor: [0, -15]
+        });
+
+        function createIncidentMarker(opts = {}) {
             const name = document.getElementById('incidentName').value.trim() || "ไม่ได้ระบุชื่อเหตุการณ์";
             const lat = parseFloat(document.getElementById('latInput').value);
             const lon = parseFloat(document.getElementById('lonInput').value);
@@ -699,173 +968,120 @@
                 showToast("กรุณากรอกพิกัดให้ครบถ้วน", "warning");
                 return;
             }
+            if (Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+                showToast("พิกัดไม่ถูกต้อง (Lat -90 ถึง 90, Lon -180 ถึง 180)", "warning");
+                return;
+            }
 
-            const savedWindDir = preserveManualWind && document.getElementById('manualWindDir').value !== ''
-                ? parseFloat(document.getElementById('manualWindDir').value)
-                : undefined;
+            const prev = currentIncidentData;
+            const inc = {
+                name, lat, lon,
+                date: document.getElementById('incidentDate').value,
+                time: document.getElementById('incidentTime').value,
+                pinnedAt: new Date().toISOString(),
+                location: null, wind: null, downwind: null, pm25: null
+            };
+            if (opts.manualDir != null && !isNaN(opts.manualDir)) {
+                // ไฟล์รุ่นเก่า: มีแค่ทิศลมที่กรอกไว้ ความเร็วดึงจากแบบจำลอง
+                inc.wind = { dir: normDeg(opts.manualDir), dirSource: 'manual', speed: null, speedSource: null };
+            } else if (prev && prev.wind && (prev.wind.dirSource === 'manual' || prev.wind.speedSource === 'manual') &&
+                       distanceKm(prev, inc) <= KEEP_MANUAL_WIND_KM && prev.date === inc.date && prev.time === inc.time) {
+                // แก้ชื่อหรือขยับหมุดเล็กน้อยแล้วปักใหม่: ลมที่กรอกเองยังใช้ได้
+                inc.wind = Object.assign({}, prev.wind);
+                showToast("ใช้ลมที่กรอกเองต่อ (กด ☁️ แบบจำลอง ถ้าต้องการลมจากแบบจำลอง)", "info");
+            }
+            pinIncident(inc);
+        }
 
-            currentIncidentData = { name, lat, lon, windDir: savedWindDir };
-            updateDynamicLegend(); 
+        // วางหมุดและเติมข้อมูลที่ยังขาด (ชื่อพื้นที่ ลม ตำบลท้ายลม ค่าฝุ่นพื้นหลัง) จากเครือข่าย
+        function pinIncident(inc, { restored = false } = {}) {
+            const seq = ++incidentSeq;
+            currentIncidentData = inc;
 
             incidentLayer.clearLayers();
             currentPlumeLayer = null;
+            currentRadiiLayer = null;
             updateRadiiCircles();
+            L.marker([inc.lat, inc.lon], { icon: fireIcon }).addTo(incidentLayer)
+                .on('click', () => setDashboardCollapsed(false));
+            map.setView([inc.lat, inc.lon], isNarrow() ? 12 : 13);
 
-            const fireIcon = L.divIcon({
-                html: `<div style="display: flex; justify-content: center; align-items: center; width: 30px; height: 30px; font-size: 26px; line-height: 1; filter: drop-shadow(0 0 5px rgba(0,0,0,0.5)); cursor: pointer; margin: 0; padding: 0;">🔥</div>`,
-                className: '',
-                iconSize: [30, 30],
-                iconAnchor: [15, 15], 
-                popupAnchor: [0, -15] 
-            });
-            
-            const dateInput = document.getElementById('incidentDate').value;
-            const timeInput = document.getElementById('incidentTime').value;
-            const now = new Date();
-
-            let dateStr = "";
-            let timeStr = "";
-            
-            const dateOptions = { year: 'numeric', month: 'short', day: 'numeric' };
-
-            if (dateInput) {
-                const [y, m, day] = dateInput.split('-');
-                const d = new Date(y, m - 1, day);
-                dateStr = d.toLocaleDateString('th-TH', dateOptions);
+            if (inc.location) {
+                inc.locationStatus = 'ok';
+                inc.locationPromise = Promise.resolve();
             } else {
-                dateStr = now.toLocaleDateString('th-TH', dateOptions);
-            }
-
-            if (timeInput) {
-                timeStr = timeInput + " น.";
-            } else {
-                timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + " น.";
-            }
-
-            currentIncidentData = { 
-                name: name, 
-                lat: lat, 
-                lon: lon, 
-                date: dateInput, 
-                time: timeInput,
-                windDir: savedWindDir
-            };
-            
-            let hazardString = currentSelectedHazards.length > 0 ? currentSelectedHazards.join(' ') : 'ไม่ได้ระบุ';
-
-            let popupContent = `
-                <div id="closeDashboardBtn" class="close-dashboard-btn"></div>
-                <div style='font-size: 14px; min-width: 220px;'>
-                    <div style='background-color:#e11d48; color:white; padding:6px; border-radius:4px; margin-bottom:8px; text-align:center; line-height:1.4;'>
-                        <b>🚨 รายงานจุดเกิดเหตุ<br>(${escapeHtml(name)})</b>
-                    </div>
-                    <b>พื้นที่:</b> <span id="inc-location" style="color:#0284c7; font-weight:bold;">กำลังค้นหา...</span><br>
-                    <b>พิกัด:</b> ${lat.toFixed(5)}  ${lon.toFixed(5)}<br>
-                    <b>เวลาที่รายงาน:</b> ${dateStr} ${timeStr}<br>
-                    
-                    <div style='margin-top: 8px; padding: 6px; background-color: #fff1f2; border-left: 3px solid #be123c; border-radius: 4px;'>
-                        <b>☣️ สารที่แพร่กระจาย:</b> <br><span id="inc-hazards" style="color:#be123c; font-weight:bold; font-size: 13px;">${hazardString}</span>
-                    </div>
-                    
-                    <div style='background-color:#f8fafc; padding:8px; border:1px solid #e2e8f0; border-radius:6px; margin-top:8px;'>
-                        <div style='color:#475569; font-weight:bold; margin-bottom:4px; font-size:13px;'>💨 สภาพลม ณ จุดเกิดเหตุ</div>
-                        <b>ทิศทางลม:</b> <span id="inc-wind-dir">กำลังโหลด...</span><br>
-                        <b>ความเร็ว:</b> <span id="inc-wind-speed">กำลังโหลด...</span>
-                        <div style='background-color:#fef2f2; padding:6px; border:1px solid #fca5a5; border-radius:4px; margin-top:6px;'>
-                            <div style='color:#b91c1c; font-weight:bold; font-size:12px; margin-bottom:2px;'>⚠️ คาดการณ์ตำบลท้ายลม (2-5 กม.)</div>
-                            <span id="inc-downwind" style='color:#7f1d1d; font-size:13px; font-weight:bold;'>กำลังวิเคราะห์...</span>
-                        </div>
-                    </div>
-             </div>
-            `;
-
-            if (dashboardControl) {
-                map.removeControl(dashboardControl);
-            }
-
-            dashboardControl = L.control({position: 'topleft'});
-            dashboardControl.onAdd = function (map) {
-                const div = L.DomUtil.create('div', 'incident-dashboard');
-                div.innerHTML = popupContent; 
-                
-                const closeBtn = div.querySelector('#closeDashboardBtn');
-                if (closeBtn) {
-                    closeBtn.addEventListener('click', function() {
-                        map.removeControl(dashboardControl);
-                        dashboardControl = null;
+                inc.locationStatus = 'loading';
+                inc.locationPromise = fetchAdminArea(inc.lat, inc.lon, NEAR_BORDER_M)
+                    .then(data => {
+                        if (seq !== incidentSeq) return;
+                        const d = data || {};
+                        const area = hasArea(d) ? { code: d.code, subdistrict: d.subdistrict || '', district: d.district || '', province: d.province || '', nearby: Array.isArray(d.nearby) ? d.nearby : [] } : null;
+                        inc.location = { text: locationText(area), data: area };
+                        inc.locationStatus = 'ok';
+                        renderDashboard();
+                    })
+                    .catch(() => {
+                        if (seq !== incidentSeq) return;
+                        inc.locationStatus = 'error';
+                        renderDashboard();
                     });
-                }
-                
-                L.DomEvent.disableClickPropagation(div);
-                L.DomEvent.disableScrollPropagation(div);
-                return div;
-            };
-            dashboardControl.addTo(map);
+            }
 
-            L.marker([lat, lon], { icon: fireIcon }).addTo(incidentLayer);
-            map.setView([lat, lon], 13);
+            renderDashboard();
 
-            fetchAdminArea(lat, lon, NEAR_BORDER_M)
-            .then(data => {
-                const locEls = document.querySelectorAll('#inc-location');
-                locEls.forEach(el => {
-                    if (data && (data.subdistrict || data.district || data.province)) {
-                        const subdist = data.subdistrict ? data.subdistrict.replace(/^ตำบล|แขวง/g, '').trim() : '-';
-                        const dist = data.district ? data.district.replace(/^อำเภอ|เขต/g, '').trim() : '-';
-                        const prov = data.province ? data.province.replace(/^จังหวัด/g, '').trim() : '-';
-                        // ใกล้เส้นแบ่งเขตตำบล: บอกตำบลข้างเคียงด้วย (ข้อความนี้ไปอยู่ในรายงานที่คัดลอกด้วย)
-                        const near = formatNearby(data, data.nearby);
-                        el.innerText = `${subdist} ${dist} ${prov}` + (near ? ` (${near})` : '');
-                    } else {
-                        el.innerText = "ไม่พบข้อมูลพื้นที่";
-                    }
-                });
-            }).catch(() => {
-                document.querySelectorAll('#inc-location').forEach(el => el.innerText = "ข้อผิดพลาดเครือข่าย");
-            });
+            const w = inc.wind;
+            const windComplete = w && w.dir != null && (w.speed != null || w.speedSource === 'unknown');
+            if (!windComplete) loadModelWind(false);
+            else if (inc.downwind && inc.downwind.status === 'ok') { inc.windStatus = 'ok'; drawPlume(); renderDashboard(); }
+            else { inc.windStatus = 'ok'; updateDownwind(); }
 
-            fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=wind_speed_10m,wind_direction_10m`)
-            .then(res => res.json())
-            .then(data => {
-                if(data && data.current) {
-                    currentWindSpeed = data.current.wind_speed_10m;
-                    const apiWindDir = parseFloat(data.current.wind_direction_10m);
-                    
-                    const dirEls = document.querySelectorAll('#inc-wind-dir');
-                    const speedEls = document.querySelectorAll('#inc-wind-speed');
+            if (document.getElementById('pm25Checkbox').checked) {
+                document.getElementById('pm25-remark').style.display = 'block';
+                if (inc.pm25 && inc.pm25.status === 'ok') renderPm25Remark();
+                else fetchBackgroundPM25();
+            }
 
-                    if (savedWindDir !== undefined && !isNaN(savedWindDir)) {
-                        currentIncidentData.windDir = savedWindDir;
-                        document.getElementById('manualWindDir').value = savedWindDir;
-                        dirEls.forEach(el => el.innerHTML = `<span style="display:inline-block; transform: rotate(${savedWindDir + 180}deg); color:#0284c7;">⬆️</span> <span style="color:#0284c7; font-weight:bold;">${savedWindDir}°</span>`);
-                    } else {
-                        currentIncidentData.windDir = apiWindDir;
-                        document.getElementById('manualWindDir').value = apiWindDir;
-                        dirEls.forEach(el => el.innerHTML = `<span style="display:inline-block; transform: rotate(${apiWindDir + 180}deg);">⬆️</span> ${apiWindDir}°`);
-                    }
+            if (!restored && window.innerWidth < 900) {
+                document.getElementById('map-wrapper').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
 
-                    speedEls.forEach(el => el.innerText = `${currentWindSpeed} กม./ชม.`);
-                    drawPlumeAndCalculateRisk(lat, lon, currentIncidentData.windDir, currentWindSpeed);
-                }
+        // ลมจากแบบจำลอง เติมเฉพาะส่วนที่ไม่ได้กรอกเอง (force = แทนที่ทั้งหมด)
+        function loadModelWind(force) {
+            const inc = currentIncidentData;
+            if (!inc) return;
+            const seq = incidentSeq;
+            inc.windStatus = 'loading';
+            renderDashboard();
+            fetchModelWind(inc.lat, inc.lon, windTargetTime(inc)).then(m => {
+                if (seq !== incidentSeq) return;
+                const w = inc.wind || {};
+                const keepDir = !force && w.dirSource === 'manual' && w.dir != null;
+                const keepSpeed = !force && w.speedSource === 'manual' && w.speed != null;
+                inc.wind = {
+                    dir: keepDir ? w.dir : m.dir, dirSource: keepDir ? 'manual' : 'model',
+                    speed: keepSpeed ? w.speed : m.speed, speedSource: keepSpeed ? 'manual' : 'model',
+                    modelTime: m.time
+                };
+                inc.windStatus = 'ok';
+                fillWindInputs(inc.wind);
+                renderDashboard();
+                updateDownwind();
+                if (force) showToast("ใช้ลมจากแบบจำลองแล้ว", "success");
+            }).catch(err => {
+                if (seq !== incidentSeq) return;
+                console.error('ดึงข้อมูลลมไม่สำเร็จ', err);
+                inc.windStatus = 'error';
+                if (inc.wind && inc.wind.dir != null && inc.wind.speed == null) inc.wind.speedSource = 'unknown';
+                renderDashboard();
+                updateDownwind();
+                showToast('ดึงข้อมูลลมจากแบบจำลองไม่สำเร็จ กรอกทิศและความเร็วลมเองแล้วกด "ใช้ค่าที่กรอก"', "error");
             });
         }
 
         let measurementData = {};
         let customHazardsList = [];
         let currentSelectedHazards = [];
-
-        const defaultHazardsConfig = {
-            "SO<sub>2</sub>": { unit: "ppb", std: "100 (1 ชม.)" },
-            "NO<sub>2</sub>": { unit: "ppb", std: "120 (1 ชม.)" },
-            "CO": { unit: "ppm", std: "30 (1 ชม.)" },
-            "O<sub>3</sub>": { unit: "ppb", std: "100 (1 ชม.)" },
-            "TSP": { unit: "μg/m³", std: "200 (24 ชม.)" },
-            "PM<sub>10</sub>": { unit: "μg/m³", std: "100 (24 ชม.)" },
-            "PM<sub>2.5</sub>": { unit: "μg/m³", std: "37.5 (24 ชม.)" },
-            "Pb": { unit: "μg/m³", std: "1 (1 เดือน)" },
-            "VOCs": { unit: "ppm", std: "-" },
-            "Cl<sub>2</sub>": { unit: "ppm", std: "-" }
-        };
 
         // Hazard names are rendered as HTML (PM<sub>2.5</sub>): escape everything, then re-allow only these exact tags.
         // Unescaping first makes it safe to run again on a name this page already sanitized (a saved file).
@@ -891,6 +1107,14 @@
             if (!name) return;
 
             const safeName = sanitizeHazardName(name);
+            // ชื่อตรงกับสารที่มีช่องติ๊กอยู่แล้ว: ติ๊กช่องนั้นแทนการเพิ่มแถวซ้ำ
+            const box = Array.from(document.querySelectorAll('input[name="hazard"]')).find(cb => cb.value === safeName);
+            if (box) {
+                box.checked = true;
+                input.value = '';
+                if (box.id === 'pm25Checkbox') handlePM25Toggle(box); else updateMeasurementTable();
+                return;
+            }
 
             if (!customHazardsList.includes(safeName)) {
                 customHazardsList.push(safeName);
@@ -904,21 +1128,55 @@
             updateMeasurementTable();
         }
 
+        function ensureRow(h) {
+            if (!measurementData[h]) {
+                const cfg = defaultHazardsConfig[h];
+                const unit = cfg ? cfg.unit : 'ppm';
+                measurementData[h] = { d05: '', d10: '', d15: '', d20: '', unit, std: cfg ? cfg.std : '-', stdUnit: unit };
+            }
+            return measurementData[h];
+        }
+
+        function inputFor(h, key) {
+            return document.querySelector(`.meas-input[data-hazard="${CSS.escape(h)}"][data-dist="${key}"]`);
+        }
+        function refreshRowLevels(h) {
+            DIST_KEYS.forEach(k => {
+                const el = inputFor(h, k);
+                if (!el) return;
+                const a = assessValue(h, measurementData[h][k]);
+                el.className = 'meas-input meas-num ' + levelClass(a);
+                el.title = levelTitle(a);
+            });
+        }
+
+        // ตรวจจับการพิมพ์ในตาราง (ผูกครั้งเดียวกับ tbody เพราะแถวถูกสร้างใหม่ทุกครั้ง)
+        document.getElementById('measurementBody').addEventListener('input', function(e) {
+            const el = e.target.closest('.meas-input');
+            if (!el) return;
+            const h = el.getAttribute('data-hazard');
+            const d = el.getAttribute('data-dist');
+            if (!measurementData[h]) return;
+            measurementData[h][d] = el.value;
+            refreshRowLevels(h);
+            if (d === 'std' || d === 'unit') updateMapPopupOnly();
+            updateDynamicLegend();
+            scheduleAutosave();
+        });
         document.getElementById('measurementBody').addEventListener('click', function(e) {
             const btn = e.target.closest('[data-remove-hazard]');
             if (btn) removeCustomHazard(btn.getAttribute('data-remove-hazard'));
         });
+        document.getElementById('dataHead').addEventListener('change', function(e) {
+            const el = e.target.closest('.dist-input');
+            if (el) setDistance(el.getAttribute('data-dist-key'), el.value);
+        });
 
-        // ฟังก์ชันอัปเดตเฉพาะหน้าต่าง Popup บนแผนที่ และกล่องสรุปจุดเกิดเหตุ
+        // กล่องเกณฑ์อ้างอิงบนแผนที่
         window.updateMapPopupOnly = function() {
             const stdPopupEl = document.getElementById('std-popup');
             const stdPopupContent = document.getElementById('std-popup-content');
             const showMapStd = document.getElementById('toggleMapStdBtn') && document.getElementById('toggleMapStdBtn').checked;
-            
-            // อัปเดตรายชื่อสารในกล่อง Dashboard มุมซ้ายบนของแผนที่ทันที
-            const hazardEls = document.querySelectorAll('#inc-hazards');
-            const hazardString = currentSelectedHazards.length > 0 ? currentSelectedHazards.join(' ') : 'ไม่ได้ระบุ';
-            hazardEls.forEach(el => el.innerHTML = hazardString);
 
             if (currentSelectedHazards.length === 0 || !showMapStd) {
                 stdPopupEl.style.display = 'none';
@@ -926,18 +1184,21 @@
             }
 
             let stdMapHtml = '';
-            let hasMapStandard = false;
-
             currentSelectedHazards.forEach(hazard => {
                 const data = measurementData[hazard];
-                if (data && data.std && data.std !== '-') {
-                    stdMapHtml += `<div style="border-bottom: 1px dotted #cbd5e1; padding: 6px 0;"><b>${hazard}</b>: ${escapeHtml(data.std)} <span style="color:#94a3b8;">${escapeHtml(data.unit)}</span></div>`;
-                    hasMapStandard = true;
-                }
+                const cfg = defaultHazardsConfig[hazard] || {};
+                const hasStd = data && data.std && String(data.std).trim() !== '-';
+                if (!hasStd && !cfg.aegl) return;
+                stdMapHtml += `<div style="border-bottom: 1px dotted #cbd5e1; padding: 5px 0;"><b>${hazard}</b>`;
+                if (hasStd) stdMapHtml += `: ${escapeHtml(data.std)}`;
+                if (hasStd && cfg.stdMore) stdMapHtml += ` <span style="color:#94a3b8;">· ${escapeHtml(cfg.stdMore)}</span>`;
+                if (cfg.aegl) stdMapHtml += `<div style="font-size: 11.5px; color:#991b1b;">AEGL-1/2/3 (60 นาที): ${aeglText(cfg)}</div>`;
+                stdMapHtml += '</div>';
             });
 
-            if (hasMapStandard) {
-                stdPopupContent.innerHTML = stdMapHtml;
+            if (stdMapHtml) {
+                stdPopupContent.innerHTML = stdMapHtml +
+                    '<div style="font-size: 11px; color:#94a3b8; margin-top: 6px; line-height: 1.4;">มาตรฐานตามประกาศ กก.วล. พ.ศ. 2569 (ราชกิจจานุเบกษา 21 ม.ค. 2569) เป็นค่าเฉลี่ยตามเวลาที่ระบุ ใช้เฝ้าระวัง · AEGL = เกณฑ์สัมผัสเฉียบพลันของ US EPA ใช้ประกอบการตัดสินใจอพยพ</div>';
                 stdPopupEl.style.display = 'block';
             } else {
                 stdPopupEl.style.display = 'none';
@@ -946,113 +1207,241 @@
 
         function updateMeasurementTable() {
             const baseHazards = Array.from(document.querySelectorAll('input[name="hazard"]:checked')).map(cb => cb.value);
-            currentSelectedHazards = [...baseHazards, ...customHazardsList];
+            currentSelectedHazards = [...new Set([...baseHazards, ...customHazardsList])];
 
             const container = document.getElementById('measurementContainer');
             const dataHead = document.getElementById('dataHead');
             const tbody = document.getElementById('measurementBody');
             const showStd = document.getElementById('toggleStdBtn') && document.getElementById('toggleStdBtn').checked;
-            
+
             if (currentSelectedHazards.length === 0) {
                 container.style.display = 'none';
+                dataHead.innerHTML = '';
                 tbody.innerHTML = '';
-                updateMapPopupOnly();
-                updateDynamicLegend();
+                afterHazardChange();
                 return;
             }
 
             container.style.display = 'block';
-            
-            const dist05Val = document.getElementById('dist05') ? document.getElementById('dist05').value : currentDistances.d05;
-            const dist10Val = document.getElementById('dist10') ? document.getElementById('dist10').value : currentDistances.d10;
-            const dist15Val = document.getElementById('dist15') ? document.getElementById('dist15').value : currentDistances.d15;
-            const dist20Val = document.getElementById('dist20') ? document.getElementById('dist20').value : currentDistances.d20;
 
+            const th = 'padding: 6px; border: 1px solid #cbd5e1;';
             dataHead.innerHTML = `
                 <tr style="background-color: #f1f5f9;">
-                    <th style="padding: 6px; border: 1px solid #cbd5e1; min-width: 90px;">สารอันตราย</th>
-                    ${showStd ? `<th style="padding: 6px; border: 1px solid #cbd5e1; font-size: 11px; width: 60px;">ค่ามาตรฐาน</th>` : ''}
-                    <th style="padding: 6px; border: 1px solid #cbd5e1;"><input type="number" id="dist05" value="${dist05Val}" step="0.1" min="0.1" style="width: 45px; text-align: center; border: 1px solid #94a3b8; border-radius: 4px; font-size: 12px; font-weight: bold; color: #0284c7;" onchange="updateRadiiCircles(); updateMeasurementTable();"> กม.</th>
-                    <th style="padding: 6px; border: 1px solid #cbd5e1;"><input type="number" id="dist10" value="${dist10Val}" step="0.1" min="0.1" style="width: 45px; text-align: center; border: 1px solid #94a3b8; border-radius: 4px; font-size: 12px; font-weight: bold; color: #0284c7;" onchange="updateRadiiCircles(); updateMeasurementTable();"> กม.</th>
-                    <th style="padding: 6px; border: 1px solid #cbd5e1;"><input type="number" id="dist15" value="${dist15Val}" step="0.1" min="0.1" style="width: 45px; text-align: center; border: 1px solid #94a3b8; border-radius: 4px; font-size: 12px; font-weight: bold; color: #0284c7;" onchange="updateRadiiCircles(); updateMeasurementTable();"> กม.</th>
-                    <th style="padding: 6px; border: 1px solid #cbd5e1;"><input type="number" id="dist20" value="${dist20Val}" step="0.1" min="0.1" style="width: 45px; text-align: center; border: 1px solid #94a3b8; border-radius: 4px; font-size: 12px; font-weight: bold; color: #0284c7;" onchange="updateRadiiCircles(); updateMeasurementTable();"> กม.</th>
-                    <th style="padding: 6px; border: 1px solid #cbd5e1;">หน่วย</th>
-                    <th style="padding: 6px; border: 1px solid #cbd5e1;">จัดการ</th>
+                    <th style="${th} min-width: 90px;">สารอันตราย</th>
+                    ${showStd ? `<th style="${th} font-size: 11px; width: 100px;">ค่ามาตรฐาน</th>` : ''}
+                    ${DIST_KEYS.map(k => `<th style="${th}"><input type="number" class="dist-input" data-dist-key="${k}" value="${fmtKm(currentDistances[k])}" step="0.1" min="0.1" inputmode="decimal" aria-label="ระยะจุดเก็บตัวอย่าง (กม.)" style="width: 45px; text-align: center; border: 1px solid #94a3b8; border-radius: 4px; font-size: 12px; font-weight: bold; color: #1e40af;"> กม.</th>`).join('')}
+                    <th style="${th}">หน่วย</th>
+                    <th style="${th}">จัดการ</th>
                 </tr>
             `;
 
-            tbody.innerHTML = '';
-            
-            currentSelectedHazards.forEach(hazard => {
-                if (!measurementData[hazard]) {
-                    let defaultUnit = defaultHazardsConfig[hazard] ? defaultHazardsConfig[hazard].unit : 'ppm';
-                    let defaultStd = defaultHazardsConfig[hazard] ? defaultHazardsConfig[hazard].std : '-';
-                    measurementData[hazard] = { d05: '', d10: '', d15: '', d20: '', unit: defaultUnit, std: defaultStd };
-                }
-                const data = measurementData[hazard];
+            const td = 'padding: 2px; border: 1px solid #cbd5e1;';
+            tbody.innerHTML = currentSelectedHazards.map(hazard => {
+                const data = ensureRow(hazard);
                 const isCustom = customHazardsList.includes(hazard);
-
-                const style05 = isExceedingStandard(data.d05, data.std) ? 'color:#dc2626; font-weight:bold; border-color:#ef4444; background-color:#fef2f2;' : 'border: 1px solid #ccc;';
-                const style10 = isExceedingStandard(data.d10, data.std) ? 'color:#dc2626; font-weight:bold; border-color:#ef4444; background-color:#fef2f2;' : 'border: 1px solid #ccc;';
-                const style15 = isExceedingStandard(data.d15, data.std) ? 'color:#dc2626; font-weight:bold; border-color:#ef4444; background-color:#fef2f2;' : 'border: 1px solid #ccc;';
-                const style20 = isExceedingStandard(data.d20, data.std) ? 'color:#dc2626; font-weight:bold; border-color:#ef4444; background-color:#fef2f2;' : 'border: 1px solid #ccc;';
-
-                const tr = document.createElement('tr');
                 const hazardAttr = escapeHtml(hazard);
-                let tdStdHtml = showStd ? `<td style="padding: 2px; border: 1px solid #cbd5e1;"><input type="text" class="meas-input" data-hazard="${hazardAttr}" data-dist="std" value="${escapeHtml(data.std)}" style="width: 60px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-size: 11px; padding: 4px 2px;"></td>` : '';
-                
-                tr.innerHTML = `
+                const stdTitle = `หน่วยของค่ามาตรฐานถ้าไม่พิมพ์กำกับ: ${stdUnitOf(hazard) || '-'}`;
+                const cells = DIST_KEYS.map(k => {
+                    const a = assessValue(hazard, data[k]);
+                    return `<td style="${td}"><input type="number" step="any" inputmode="decimal" class="meas-input meas-num ${levelClass(a)}" title="${escapeHtml(levelTitle(a))}" data-hazard="${hazardAttr}" data-dist="${k}" value="${escapeHtml(data[k])}"></td>`;
+                }).join('');
+                return `<tr>
                     <td style="padding: 4px; border: 1px solid #cbd5e1; text-align: left; font-weight: bold; color: #be123c;">${hazard}</td>
-                    ${tdStdHtml}
-                    <td style="padding: 2px; border: 1px solid #cbd5e1;"><input type="number" step="any" class="meas-input" data-hazard="${hazardAttr}" data-dist="d05" value="${data.d05}" style="width: 45px; text-align: center; border-radius: 4px; ${style05}"></td>
-                    <td style="padding: 2px; border: 1px solid #cbd5e1;"><input type="number" step="any" class="meas-input" data-hazard="${hazardAttr}" data-dist="d10" value="${data.d10}" style="width: 45px; text-align: center; border-radius: 4px; ${style10}"></td>
-                    <td style="padding: 2px; border: 1px solid #cbd5e1;"><input type="number" step="any" class="meas-input" data-hazard="${hazardAttr}" data-dist="d15" value="${data.d15}" style="width: 45px; text-align: center; border-radius: 4px; ${style15}"></td>
-                    <td style="padding: 2px; border: 1px solid #cbd5e1;"><input type="number" step="any" class="meas-input" data-hazard="${hazardAttr}" data-dist="d20" value="${data.d20}" style="width: 45px; text-align: center; border-radius: 4px; ${style20}"></td>
-                    <td style="padding: 2px; border: 1px solid #cbd5e1;">
+                    ${showStd ? `<td style="${td}"><input type="text" class="meas-input" data-hazard="${hazardAttr}" data-dist="std" value="${escapeHtml(data.std)}" title="${escapeHtml(stdTitle)}" style="width: 100px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-size: 11px; padding: 4px 2px;"></td>` : ''}
+                    ${cells}
+                    <td style="${td}">
                         <input type="text" class="meas-input" data-hazard="${hazardAttr}" data-dist="unit" value="${escapeHtml(data.unit)}" list="unit-options" style="width: 60px; text-align: center; border: 1px solid #ccc; border-radius: 4px; padding: 2px;">
                     </td>
-                    <td style="padding: 2px; border: 1px solid #cbd5e1;">
-                        ${isCustom ? `<button type="button" data-remove-hazard="${hazardAttr}" style="background:#ef4444; color:white; border:none; border-radius:4px; cursor:pointer; font-size:10px; padding:4px;">❌</button>` : '-'}
+                    <td style="${td}">
+                        ${isCustom ? `<button type="button" data-remove-hazard="${hazardAttr}" title="ลบสารนี้" style="background:#ef4444; color:white; border:none; border-radius:4px; cursor:pointer; font-size:10px; padding:4px;">❌</button>` : '-'}
                     </td>
-                `;
-                tbody.appendChild(tr);
-            });
+                </tr>`;
+            }).join('');
 
-            // ตรวจจับเหตุการณ์พิมพ์ในตาราง
-            document.querySelectorAll('.meas-input').forEach(input => {
-                input.addEventListener('input', (e) => {
-                    const h = e.target.getAttribute('data-hazard');
-                    const d = e.target.getAttribute('data-dist');
-                    measurementData[h][d] = e.target.value;
-                    
-                    if (d === 'std') {
-                        // อัปเดตสีของช่องตัวเลขในแถวเดียวกันเมื่อแก้ค่ามาตรฐาน
-                        ['d05', 'd10', 'd15', 'd20'].forEach(distKey => {
-                            const distInput = document.querySelector(`.meas-input[data-hazard="${CSS.escape(h)}"][data-dist="${distKey}"]`);
-                            applyExceedInputStyle(distInput, measurementData[h][distKey], measurementData[h].std);
-                        });
-                        updateMapPopupOnly();
-                        updateDynamicLegend();
-                    } else if (d === 'unit') {
-                        updateMapPopupOnly();
-                        updateDynamicLegend();
-                    } else {
-                        applyExceedInputStyle(e.target, e.target.value, measurementData[h].std);
-                        updateDynamicLegend();
-                    }
-                });
-            });
-            
-            updateMapPopupOnly();
-            updateDynamicLegend();
+            afterHazardChange();
         }
 
-        // ฟังก์ชันบันทึกข้อมูลทั้งหมดเป็นไฟล์ JSON
-        window.saveIncidentData = function() {
-            const checkedBaseHazards = Array.from(document.querySelectorAll('input[name="hazard"]:checked')).map(cb => cb.value);
-            
-            const saveObj = {
-                version: "1.0",
+        function afterHazardChange() {
+            updateMapPopupOnly();
+            updateDynamicLegend();
+            renderDashboard();
+            scheduleAutosave();
+        }
+
+        // ---------- กล่องสรุปจุดเกิดเหตุบนแผนที่ ----------
+        function setDashboardCollapsed(collapsed) {
+            const el = document.getElementById('incidentDashboard');
+            if (el) el.classList.toggle('collapsed', collapsed);
+        }
+
+        function renderDashboard() {
+            const inc = currentIncidentData;
+            if (!inc) {
+                if (dashboardControl) { map.removeControl(dashboardControl); dashboardControl = null; }
+                scheduleAutosave();
+                return;
+            }
+            if (!dashboardControl) {
+                dashboardControl = L.control({ position: 'topleft' });
+                dashboardControl.onAdd = function () {
+                    const div = L.DomUtil.create('div', 'incident-dashboard' + (isNarrow() ? ' collapsed' : ''));
+                    div.id = 'incidentDashboard';
+                    div.innerHTML = '<div class="dash-head" title="แตะเพื่อพับ/กางกล่อง"><b></b><span class="caret"></span></div><div class="dash-body"></div>';
+                    div.querySelector('.dash-head').addEventListener('click', () => div.classList.toggle('collapsed'));
+                    L.DomEvent.disableClickPropagation(div);
+                    L.DomEvent.disableScrollPropagation(div);
+                    return div;
+                };
+                dashboardControl.addTo(map);
+            }
+            const el = document.getElementById('incidentDashboard');
+            el.querySelector('.dash-head b').innerHTML = `🚨 ${escapeHtml(inc.name)}`;
+
+            const locHtml = inc.location ? escapeHtml(inc.location.text)
+                : inc.locationStatus === 'error' ? '<span style="color:#dc2626;">ค้นชื่อพื้นที่ไม่สำเร็จ (เครือข่าย)</span>' : 'กำลังค้นหา...';
+            const hazardString = currentSelectedHazards.length > 0 ? currentSelectedHazards.join(' ') : 'ไม่ได้ระบุ';
+            const w = inc.wind;
+
+            let windDirHtml, windSpeedHtml;
+            if (w && w.dir != null) {
+                windDirHtml = `<span style="display:inline-block; transform: rotate(${w.dir + 180}deg); color:#0284c7;">⬆️</span> ${escapeHtml(windSentence(w))}`;
+                windSpeedHtml = escapeHtml(windSpeedText(w));
+            } else if (isCalm(w)) {
+                windDirHtml = 'ลมสงบ';
+                windSpeedHtml = escapeHtml(windSpeedText(w));
+            } else if (inc.windStatus === 'error') {
+                windDirHtml = windSpeedHtml = '<span style="color:#dc2626;">ดึงข้อมูลไม่สำเร็จ กรอกเองที่ช่อง 💨 ลม</span>';
+            } else {
+                windDirHtml = windSpeedHtml = 'กำลังโหลด...';
+            }
+            const dw = inc.downwind;
+            const dwHtml = dw ? escapeHtml(dw.text) : 'กำลังวิเคราะห์...';
+            const lightWind = w && w.dir != null && !isCalm(w) && (w.speed == null || w.speed < 5);
+
+            el.querySelector('.dash-body').innerHTML = `
+                <b>พื้นที่:</b> <span style="color:#0284c7; font-weight:bold;">${locHtml}</span><br>
+                <b>พิกัด:</b> ${inc.lat.toFixed(5)}, ${inc.lon.toFixed(5)}<br>
+                <b>เวลาเกิดเหตุ:</b> ${escapeHtml(incidentWhenText(inc))}<br>
+                <div style='margin-top: 8px; padding: 6px; background-color: #fff1f2; border-left: 3px solid #be123c; border-radius: 4px;'>
+                    <b>☣️ สารที่แพร่กระจาย:</b> <br><span style="color:#be123c; font-weight:bold; font-size: 13px;">${hazardString}</span>
+                </div>
+                <div style='background-color:#f8fafc; padding:8px; border:1px solid #e2e8f0; border-radius:6px; margin-top:8px;'>
+                    <div style='color:#475569; font-weight:bold; margin-bottom:4px; font-size:13px;'>💨 สภาพลม ณ จุดเกิดเหตุ</div>
+                    <b>ทิศทางลม:</b> ${windDirHtml}<br>
+                    <b>ความเร็ว:</b> ${windSpeedHtml}
+                    ${w ? `<div class="dash-note">ที่มา: ${escapeHtml(windSourceText(w))}</div>` : ''}
+                    <div style='background-color:#fef2f2; padding:6px; border:1px solid #fca5a5; border-radius:4px; margin-top:6px;'>
+                        <div style='color:#b91c1c; font-weight:bold; font-size:12px; margin-bottom:2px;'>⚠️ คาดการณ์ตำบลท้ายลม (0–${PLUME_KM} กม.)</div>
+                        <span style='color:#7f1d1d; font-size:13px; font-weight:bold;'>${dwHtml}</span>
+                        <div class="dash-note">ประมาณจากทิศลม ไม่ใช่แบบจำลองการแพร่กระจาย${lightWind ? ' · ลมอ่อน ทิศควันไม่แน่นอน จึงแสดงกรวยกว้าง' : ''}</div>
+                    </div>
+                </div>
+            `;
+            scheduleAutosave();
+        }
+
+        // วันเวลาเกิดเหตุที่แสดง: ใช้ที่กรอก ถ้าไม่กรอกใช้เวลาที่ปักหมุด (ไม่เปลี่ยนตามเวลาที่คัดลอกรายงาน)
+        function incidentWhenText(inc) {
+            const pinned = new Date(inc.pinnedAt);
+            const dateText = inc.date ? fmtThaiDate(new Date(...inc.date.split('-').map((v, i) => i === 1 ? v - 1 : +v))) : fmtThaiDate(pinned);
+            if (inc.time) return `${dateText} ${inc.time} น.`;
+            if (inc.date) return `${dateText} (ไม่ระบุเวลา)`;
+            return `${dateText} ${fmtThaiTime(pinned)} (เวลาที่ปักหมุด)`;
+        }
+
+        // ---------- ทิศทางควันและตำบลท้ายลม ----------
+        // วาดกรวยควันจากลมปัจจุบันของหมุด คืนจุดขอบกรวย [[lat, lon], ...] หรือ null ถ้าวาดไม่ได้ (ไม่มีทิศลม/ลมสงบ)
+        function drawPlume() {
+            if (currentPlumeLayer) {
+                incidentLayer.removeLayer(currentPlumeLayer);
+                currentPlumeLayer = null;
+            }
+            const inc = currentIncidentData, w = inc && inc.wind;
+            if (!w || w.dir == null || isCalm(w)) { updateDynamicLegend(); return null; }
+            const bearing = (w.dir + 180) % 360;
+            const spread = plumeSpread(w.speed);
+            const ring = [[inc.lat, inc.lon]];
+            for (let i = 0; i <= 8; i++) ring.push(destinationPoint(inc.lat, inc.lon, PLUME_KM, bearing - spread / 2 + spread * i / 8));
+            currentPlumeLayer = L.polygon(ring, {
+                color: '#64748b',
+                fillColor: '#94a3b8',
+                fillOpacity: 0.4,
+                weight: 1,
+                dashArray: '4 4',
+                interactive: false
+            });
+            if (document.getElementById('togglePlumeBtn').checked) {
+                currentPlumeLayer.addTo(incidentLayer);
+            }
+            updateDynamicLegend();
+            return ring;
+        }
+
+        // ตำบลที่กรวยควันพาดผ่านทั้งรูป (ไม่ใช่แค่ไม่กี่จุดบนเส้นกลาง) จากชั้นขอบเขตตำบลของ GISTDA
+        function tambonsInPlume(ring) {
+            const esriRing = ring.map(([la, lo]) => [lo, la]);
+            esriRing.push(esriRing[0]);
+            return gistdaTambons(ring[0][0], ring[0][1], {
+                geometry: JSON.stringify({ rings: [esriRing], spatialReference: { wkid: 4326 } }),
+                geometryType: 'esriGeometryPolygon'
+            });
+        }
+        // สำรองเมื่อ GISTDA ขัดข้อง: ถามชื่อพื้นที่ทีละจุดบนแนวกลางกรวย (ผ่าน Longdo ได้)
+        function tambonsAlongCenter(inc, bearing) {
+            return Promise.all([1, 2.5, PLUME_KM].map(km => {
+                const [la, lo] = destinationPoint(inc.lat, inc.lon, km, bearing);
+                return fetchAdminArea(la, lo).catch(() => null);
+            })).then(list => list.filter(hasArea));
+        }
+
+        async function updateDownwind() {
+            const inc = currentIncidentData;
+            if (!inc) return;
+            const seq = ++downwindSeq, incSeq = incidentSeq;
+            const ring = drawPlume();
+            const w = inc.wind;
+            if (!ring) {
+                inc.downwind = isCalm(w) ? { status: 'calm', text: 'ลมสงบ ควันอาจสะสมรอบจุดเกิดเหตุ เฝ้าระวังทุกทิศ' }
+                    : inc.windStatus === 'loading' ? null
+                    : { status: 'nowind', text: 'ไม่มีข้อมูลลม (กรอกทิศลมเองได้)' };
+                renderDashboard();
+                return;
+            }
+            inc.downwind = null;
+            renderDashboard();
+
+            let result;
+            try {
+                let list;
+                // กรวยเริ่มที่จุดเกิดเหตุ ผลที่ถูกต้องจึงมีอย่างน้อยหนึ่งตำบล ถ้าว่างหรือผิดพลาดให้ใช้วิธีสำรอง
+                try { list = await tambonsInPlume(ring); } catch (e) { list = []; }
+                if (!list.length) list = await tambonsAlongCenter(inc, (w.dir + 180) % 360);
+                await inc.locationPromise;
+                const main = inc.location && inc.location.data;
+                const seen = new Set(), names = [];
+                list.forEach(n => {
+                    if (!hasArea(n) || sameArea(n, main)) return;
+                    const otherProv = main && n.province && n.province !== main.province;
+                    const label = [n.subdistrict, n.district, otherProv ? n.province : ''].filter(Boolean).join(' ');
+                    if (!seen.has(label)) { seen.add(label); names.push(label); }
+                });
+                const shown = names.slice(0, 10).join(', ') + (names.length > 10 ? ` และอีก ${names.length - 10} ตำบล` : '');
+                const mainName = main ? [main.subdistrict, main.district].filter(Boolean).join(' ') : '';
+                result = { status: 'ok', text: names.length ? shown : (mainName ? `อยู่ในเขต ${mainName} (ตำบลเดียวกับจุดเกิดเหตุ)` : 'ไม่พบข้อมูลชุมชน') };
+            } catch (e) {
+                console.error('วิเคราะห์ตำบลท้ายลมไม่สำเร็จ', e);
+                result = { status: 'error', text: 'การวิเคราะห์พื้นที่ขัดข้อง' };
+            }
+            if (seq !== downwindSeq || incSeq !== incidentSeq) return;
+            inc.downwind = result;
+            renderDashboard();
+        }
+
+        // ---------- บันทึก/โหลดข้อมูล ----------
+        function buildSaveObject() {
+            const inc = currentIncidentData;
+            return {
+                version: "2.0",
                 timestamp: new Date().toISOString(),
                 incidentName: document.getElementById('incidentName').value,
                 lat: document.getElementById('latInput').value,
@@ -1060,88 +1449,161 @@
                 incidentDate: document.getElementById('incidentDate').value,
                 incidentTime: document.getElementById('incidentTime').value,
                 manualWindDir: document.getElementById('manualWindDir').value,
+                manualWindSpeed: document.getElementById('manualWindSpeed').value,
                 togglePlume: document.getElementById('togglePlumeBtn').checked,
                 toggleRadius: document.getElementById('toggleRadiusBtn').checked,
                 toggleStd: document.getElementById('toggleStdBtn').checked,
                 toggleMapStd: document.getElementById('toggleMapStdBtn').checked,
-                checkedBaseHazards: checkedBaseHazards,
+                checkedBaseHazards: Array.from(document.querySelectorAll('input[name="hazard"]:checked')).map(cb => cb.value),
                 customHazardsList: customHazardsList,
                 measurementData: measurementData,
                 currentDistances: currentDistances,
-                hasPinDropped: !!currentIncidentData
+                hasPinDropped: !!inc,
+                incident: inc ? {
+                    name: inc.name, lat: inc.lat, lon: inc.lon, date: inc.date, time: inc.time, pinnedAt: inc.pinnedAt,
+                    location: inc.location, wind: inc.wind,
+                    downwind: inc.downwind && inc.downwind.status === 'ok' ? inc.downwind : null,
+                    pm25: inc.pm25 && inc.pm25.status === 'ok' ? inc.pm25 : null
+                } : null
             };
+        }
 
+        window.saveIncidentData = function() {
+            const saveObj = buildSaveObject();
             const dataStr = JSON.stringify(saveObj, null, 2);
             const blob = new Blob([dataStr], { type: "application/json" });
             const url = URL.createObjectURL(blob);
-            
-            const eventName = saveObj.incidentName.trim() || "ไม่ระบุชื่อ";
-            const datePart = saveObj.incidentDate || new Date().toISOString().slice(0, 10);
-            
+
+            const eventName = safeFileName(saveObj.incidentName.trim() || "ไม่ระบุชื่อ");
+            const datePart = saveObj.incidentDate || localDateStr(new Date());
+
             const a = document.createElement('a');
             a.href = url;
             a.download = `MAPS11_${eventName}_${datePart}.json`;
             a.click();
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
 
             showToast("บันทึกไฟล์ข้อมูลเรียบร้อยแล้ว", "success");
         };
+        function safeFileName(s) { return String(s).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 80); }
 
-        // ฟังก์ชันโหลดข้อมูลจากไฟล์ JSON
+        // ไฟล์มาจากใครก็ได้: เก็บเฉพาะชนิดข้อมูลที่คาดไว้ ตัวเลขต้องเป็นตัวเลข ข้อความต้องเป็นข้อความ
+        const numOrEmpty = v => { const n = parseFloat(v); return isNaN(n) ? '' : String(n); };
+        const numOrNull = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
+        const str = (v, max = 300) => typeof v === 'string' ? v.slice(0, max) : '';
+        function sanitizeArea(d) {
+            if (!d || typeof d !== 'object') return null;
+            const a = { code: str(d.code, 20) || undefined, subdistrict: str(d.subdistrict, 80), district: str(d.district, 80), province: str(d.province, 80) };
+            a.nearby = Array.isArray(d.nearby) ? d.nearby.slice(0, 20).map(n => ({ subdistrict: str(n && n.subdistrict, 80), district: str(n && n.district, 80), province: str(n && n.province, 80) })) : [];
+            return hasArea(a) ? a : null;
+        }
+        function sanitizeIncident(s) {
+            if (!s || typeof s !== 'object') return null;
+            const lat = numOrNull(s.lat), lon = numOrNull(s.lon);
+            if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+            const src = v => ['model', 'manual', 'unknown'].includes(v) ? v : null;
+            const w = s.wind && typeof s.wind === 'object' ? s.wind : null;
+            const wind = w && (numOrNull(w.dir) != null || numOrNull(w.speed) != null) ? {
+                dir: numOrNull(w.dir) == null ? null : normDeg(numOrNull(w.dir)), dirSource: src(w.dirSource),
+                speed: numOrNull(w.speed), speedSource: src(w.speedSource), modelTime: str(w.modelTime, 30)
+            } : null;
+            const pinned = new Date(s.pinnedAt);
+            const area = s.location && typeof s.location === 'object' ? sanitizeArea(s.location.data) : null;
+            const p = s.pm25 && typeof s.pm25 === 'object' ? s.pm25 : null;
+            return {
+                name: str(s.name, 200) || 'ไม่ได้ระบุชื่อเหตุการณ์', lat, lon,
+                date: /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : '',
+                time: /^\d{2}:\d{2}$/.test(s.time) ? s.time : '',
+                pinnedAt: isNaN(pinned) ? new Date().toISOString() : pinned.toISOString(),
+                location: s.location && typeof s.location.text === 'string' ? { text: str(s.location.text, 500), data: area } : null,
+                wind,
+                downwind: s.downwind && s.downwind.status === 'ok' && typeof s.downwind.text === 'string' ? { status: 'ok', text: str(s.downwind.text, 1000) } : null,
+                pm25: p && p.status === 'ok' ? {
+                    status: 'ok',
+                    model: p.model && numOrNull(p.model.value) != null ? { value: numOrNull(p.model.value), time: str(p.model.time, 30) } : null,
+                    a4t: p.a4t && typeof p.a4t === 'object' ? { status: str(p.a4t.status, 20), prov: str(p.a4t.prov, 80), value: numOrNull(p.a4t.value) } : null
+                } : null
+            };
+        }
+
+        function applySaveObject(loaded) {
+            if (!loaded || typeof loaded !== 'object') throw new Error('ไฟล์ไม่ใช่ข้อมูลเหตุการณ์');
+            restoring = true;
+            try {
+                document.getElementById('incidentName').value = str(loaded.incidentName, 200);
+                document.getElementById('latInput').value = numOrEmpty(loaded.lat);
+                document.getElementById('lonInput').value = numOrEmpty(loaded.lon);
+                document.getElementById('incidentDate').value = /^\d{4}-\d{2}-\d{2}$/.test(loaded.incidentDate) ? loaded.incidentDate : '';
+                document.getElementById('incidentTime').value = /^\d{2}:\d{2}$/.test(loaded.incidentTime) ? loaded.incidentTime : '';
+                document.getElementById('manualWindDir').value = numOrEmpty(loaded.manualWindDir);
+                document.getElementById('manualWindSpeed').value = numOrEmpty(loaded.manualWindSpeed);
+
+                document.getElementById('togglePlumeBtn').checked = loaded.togglePlume !== undefined ? !!loaded.togglePlume : true;
+                document.getElementById('toggleRadiusBtn').checked = loaded.toggleRadius !== undefined ? !!loaded.toggleRadius : true;
+                document.getElementById('toggleStdBtn').checked = loaded.toggleStd !== undefined ? !!loaded.toggleStd : true;
+                document.getElementById('toggleMapStdBtn').checked = loaded.toggleMapStd !== undefined ? !!loaded.toggleMapStd : true;
+
+                const ld = loaded.currentDistances || {};
+                currentDistances = {};
+                DIST_KEYS.forEach(k => { const v = parseFloat(ld[k]); currentDistances[k] = v > 0 ? v : DEFAULT_DISTANCES[k]; });
+
+                customHazardsList = Array.isArray(loaded.customHazardsList) ? loaded.customHazardsList.map(sanitizeHazardName) : [];
+                measurementData = {};
+                Object.entries(loaded.measurementData || {}).forEach(([h0, m]) => {
+                    const h = sanitizeHazardName(h0);
+                    m = m || {};
+                    const cfg = defaultHazardsConfig[h];
+                    let std = typeof m.std === 'string' ? m.std : (cfg ? cfg.std : '-');
+                    // ไฟล์รุ่นเก่าเก็บค่ามาตรฐานตั้งต้นแบบไม่มีหน่วย เช่น "100 (1 ชม.)": เปลี่ยนเป็นแบบมีหน่วย
+                    if (cfg && std === cfg.std.replace(' ' + cfg.unit, '')) std = cfg.std;
+                    const unit = typeof m.unit === 'string' ? m.unit : (cfg ? cfg.unit : 'ppm');
+                    measurementData[h] = {
+                        d05: numOrEmpty(m.d05), d10: numOrEmpty(m.d10), d15: numOrEmpty(m.d15), d20: numOrEmpty(m.d20),
+                        unit, std, stdUnit: typeof m.stdUnit === 'string' ? m.stdUnit : (cfg ? cfg.unit : unit)
+                    };
+                });
+
+                document.querySelectorAll('input[name="hazard"]').forEach(cb => {
+                    cb.checked = Array.isArray(loaded.checkedBaseHazards) && loaded.checkedBaseHazards.includes(cb.value);
+                });
+
+                updateMeasurementTable();
+
+                const inc = sanitizeIncident(loaded.incident);
+                incidentSeq++;
+                incidentLayer.clearLayers();
+                currentIncidentData = null;
+                currentPlumeLayer = null;
+                currentRadiiLayer = null;
+                if (inc) {
+                    pinIncident(inc, { restored: true });
+                } else if (loaded.lat && loaded.lon && loaded.hasPinDropped !== false) {
+                    // ไฟล์รุ่น 1.0: ปักหมุดใหม่ ใช้ทิศลมที่บันทึกไว้
+                    createIncidentMarker({ manualDir: parseFloat(loaded.manualWindDir) });
+                } else {
+                    renderDashboard();
+                }
+
+                const pm25On = document.getElementById('pm25Checkbox').checked;
+                document.getElementById('pm25-remark').style.display = pm25On ? 'block' : 'none';
+                if (pm25On && !currentIncidentData) {
+                    document.getElementById('pm25-remark-content').innerHTML = '<span style="color: #dc2626;">กรุณาปักหมุดจุดเกิดเหตุก่อนครับ</span>';
+                }
+                updateDynamicLegend();
+            } finally {
+                restoring = false;
+            }
+            scheduleAutosave();
+        }
+
         window.loadIncidentData = function(event) {
             const file = event.target.files[0];
             if (!file) return;
 
             const reader = new FileReader();
-            reader.onload = async function(e) {
+            reader.onload = function(e) {
                 try {
-                    const loaded = JSON.parse(e.target.result);
-                    
-                    document.getElementById('incidentName').value = loaded.incidentName || "";
-                    document.getElementById('latInput').value = loaded.lat || "";
-                    document.getElementById('lonInput').value = loaded.lon || "";
-                    document.getElementById('incidentDate').value = loaded.incidentDate || "";
-                    document.getElementById('incidentTime').value = loaded.incidentTime || "";
-                    document.getElementById('manualWindDir').value = loaded.manualWindDir !== undefined ? loaded.manualWindDir : "";
-                    
-                    document.getElementById('togglePlumeBtn').checked = loaded.togglePlume !== undefined ? loaded.togglePlume : true;
-                    document.getElementById('toggleRadiusBtn').checked = loaded.toggleRadius !== undefined ? loaded.toggleRadius : true;
-                    document.getElementById('toggleStdBtn').checked = loaded.toggleStd !== undefined ? loaded.toggleStd : true;
-                    document.getElementById('toggleMapStdBtn').checked = loaded.toggleMapStd !== undefined ? loaded.toggleMapStd : true;
-
-                    // A file can come from anyone: keep only numbers ('' when empty or not a number, which the
-                    // number inputs show as blank) and run hazard names through the same sanitizer as typed ones.
-                    const numOrEmpty = v => { const n = parseFloat(v); return isNaN(n) ? '' : String(n); };
-                    if (loaded.currentDistances) {
-                        const ld = loaded.currentDistances;
-                        currentDistances = { d05: numOrEmpty(ld.d05), d10: numOrEmpty(ld.d10), d15: numOrEmpty(ld.d15), d20: numOrEmpty(ld.d20) };
-                    }
-                    
-                    customHazardsList = Array.isArray(loaded.customHazardsList) ? loaded.customHazardsList.map(sanitizeHazardName) : [];
-                    measurementData = {};
-                    Object.entries(loaded.measurementData || {}).forEach(([h, m]) => {
-                        m = m || {};
-                        measurementData[sanitizeHazardName(h)] = { d05: numOrEmpty(m.d05), d10: numOrEmpty(m.d10), d15: numOrEmpty(m.d15), d20: numOrEmpty(m.d20), unit: m.unit, std: m.std };
-                    });
-
-                    document.querySelectorAll('input[name="hazard"]').forEach(cb => {
-                        cb.checked = Array.isArray(loaded.checkedBaseHazards) && loaded.checkedBaseHazards.includes(cb.value);
-                    });
-
-                    updateMeasurementTable();
-
-                    if (loaded.lat && loaded.lon) {
-                        await createIncidentMarker(true);
-                    }
-
-                    const pm25Cb = document.getElementById('pm25Checkbox');
-                    if (pm25Cb && pm25Cb.checked && loaded.lat && loaded.lon) {
-                        document.getElementById('pm25-remark').style.display = 'block';
-                        fetchBackgroundPM25(parseFloat(loaded.lat), parseFloat(loaded.lon), true);
-                    } else {
-                        document.getElementById('pm25-remark').style.display = 'none';
-                    }
-
+                    applySaveObject(JSON.parse(e.target.result));
                     showToast("โหลดข้อมูลเหตุการณ์เรียบร้อยแล้ว", "success");
                 } catch (err) {
                     console.error(err);
@@ -1153,92 +1615,58 @@
             reader.readAsText(file);
         };
 
-        async function drawPlumeAndCalculateRisk(lat, lon, dir, speed) {
-            if (currentPlumeLayer) {
-                incidentLayer.removeLayer(currentPlumeLayer);
-                currentPlumeLayer = null;
-            }
-
-            const downwindEls = document.querySelectorAll('#inc-downwind');
-
-            if (speed > 1) {
-                const smokeAngle = (dir + 180) % 360;
-                const bearing = smokeAngle > 180 ? smokeAngle - 360 : smokeAngle;
-                const distance = 5; 
-                const spread = 40; 
-                const leftBearing = bearing - (spread / 2);
-                const rightBearing = bearing + (spread / 2);
-                
-                const leftPt = turf.destination([lon, lat], distance, leftBearing, {units: 'kilometers'}).geometry.coordinates;
-                const rightPt = turf.destination([lon, lat], distance, rightBearing, {units: 'kilometers'}).geometry.coordinates;
-                
-                const coneCoords = [
-                    [lat, lon],
-                    [leftPt[1], leftPt[0]],
-                    [rightPt[1], rightPt[0]]
-                ];
-                
-                currentPlumeLayer = L.polygon(coneCoords, {
-                    color: '#64748b',
-                    fillColor: '#94a3b8',
-                    fillOpacity: 0.4,
-                    weight: 1,
-                    dashArray: '4 4'
-                });
-                
-                if (document.getElementById('togglePlumeBtn').checked) {
-                    currentPlumeLayer.addTo(incidentLayer);
-                }
-
-                const pt1 = turf.destination([lon, lat], 2.5, bearing, {units: 'kilometers'}).geometry.coordinates;
-                const pt2 = turf.destination([lon, lat], 5, bearing, {units: 'kilometers'}).geometry.coordinates;
-
-                downwindEls.forEach(el => el.innerHTML = "<span style='color:#64748b;'>กำลังคำนวณพื้นที่ใหม่...</span>");
-
-                try {
-                    const results = await Promise.all([
-                        fetchAdminArea(pt1[1], pt1[0]),
-                        fetchAdminArea(pt2[1], pt2[0])
-                    ]);
-
-                    let riskAreas = [];
-                    results.forEach(res => {
-                        if (res && res.subdistrict) {
-                            const t = res.subdistrict.replace(/^ตำบล|แขวง/g, '').trim();
-                            const a = res.district ? res.district.replace(/^อำเภอ|เขต/g, '').trim() : '';
-                            if (!riskAreas.includes(`${t} ${a}`)) riskAreas.push(`${t} ${a}`);
-                        }
-                    });
-                    downwindEls.forEach(el => el.textContent = riskAreas.length > 0 ? riskAreas.join(' และ ') : "ไม่พบข้อมูลชุมชน");
-                } catch(e) {
-                    downwindEls.forEach(el => el.innerHTML = "การวิเคราะห์พิกัดขัดข้อง");
-                }
-            } else {
-                downwindEls.forEach(el => el.innerHTML = "ลมสงบ ควันอาจสะสมในพื้นที่เกิดเหตุ");
+        // ---------- บันทึกอัตโนมัติในเครื่อง ----------
+        function setAutosaveStatus(text) { document.getElementById('autosaveStatus').textContent = text; }
+        function scheduleAutosave() {
+            if (restoring) return;
+            clearTimeout(autosaveTimer);
+            autosaveTimer = setTimeout(autosaveNow, 400);
+        }
+        function autosaveNow() {
+            clearTimeout(autosaveTimer);
+            if (restoring) return;
+            try {
+                const obj = buildSaveObject();
+                const empty = !obj.hasPinDropped && !obj.incidentName && !obj.lat && !obj.lon &&
+                    !obj.checkedBaseHazards.length && !obj.customHazardsList.length;
+                if (empty) { localStorage.removeItem(STORAGE_KEY); return; }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+                setAutosaveStatus('💾 บันทึกในเครื่องแล้ว ' + fmtThaiTime(new Date()));
+            } catch (e) {
+                setAutosaveStatus('บันทึกอัตโนมัติไม่ได้ ให้กด "บันทึกไฟล์ข้อมูล"');
             }
         }
+        document.getElementById('incidentContainer').addEventListener('input', scheduleAutosave);
+        document.getElementById('incidentContainer').addEventListener('change', scheduleAutosave);
+        // สลับไปแอปอื่น (เช่น LINE) หรือปิดแท็บ: บันทึกทันที ไม่รอ
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosaveNow(); });
+        window.addEventListener('pagehide', autosaveNow);
 
+        const reporterInput = document.getElementById('reporterName');
+        try { reporterInput.value = localStorage.getItem(REPORTER_KEY) || ''; } catch (e) { /* ไม่มี localStorage */ }
+        reporterInput.addEventListener('input', () => {
+            try { localStorage.setItem(REPORTER_KEY, reporterInput.value.trim()); } catch (e) { /* ไม่มี localStorage */ }
+        });
+
+        // ---------- คลิกแผนที่: ดูพิกัด และเลือกใช้เป็นจุดเกิดเหตุ ----------
         map.on('click', function(e) {
-            let clickLat = e.latlng.lat.toFixed(5);
-            let clickLon = e.latlng.lng.toFixed(5);
-            let mapLinkUrl = `https://maps.google.com/?q=${clickLat},${clickLon}`;
-            let popupContent = `<div style='text-align:center; font-size:14px;'>
-            <b>📍 พิกัดที่เลือก</b><br>
-            Lat: <span style='color:#e11d48; font-weight:bold;'>${clickLat}</span><br>
-            Lon: <span style='color:#e11d48; font-weight:bold;'>${clickLon}</span><br>
-            <a href="${mapLinkUrl}" target="_blank" style="display:block; text-align:center; background-color:#3b82f6; color:white; padding:8px 0; border-radius:6px; text-decoration:none; font-weight:bold; margin-top:10px;">🔍 เปิดดูพื้นที่บน Google Maps</a>
-            </div>`;
-
-            L.popup().setLatLng(e.latlng).setContent(popupContent).openOn(map);
-
-            let latInputEl = document.getElementById('latInput');
-            let lonInputEl = document.getElementById('lonInput');
-
-            if (latInputEl && lonInputEl) {
-                latInputEl.value = clickLat;
-                lonInputEl.value = clickLon;
-                showToast("ดึงพิกัดลงช่องเกิดเหตุด่วนเรียบร้อยแล้ว", "success");
-            }
+            const clickLat = e.latlng.lat.toFixed(5);
+            const clickLon = e.latlng.lng.toFixed(5);
+            const div = document.createElement('div');
+            div.style.cssText = 'text-align:center; font-size:14px;';
+            div.innerHTML = `<b>📍 พิกัดที่เลือก</b><br>
+                Lat: <span style='color:#e11d48; font-weight:bold;'>${clickLat}</span><br>
+                Lon: <span style='color:#e11d48; font-weight:bold;'>${clickLon}</span>
+                <button type="button" class="pick-btn">📍 ใช้พิกัดนี้เป็นจุดเกิดเหตุ</button>
+                <a href="https://maps.google.com/?q=${clickLat},${clickLon}" target="_blank" rel="noopener" style="display:block; text-align:center; background-color:#3b82f6; color:white; padding:8px 0; border-radius:6px; text-decoration:none; font-weight:bold; margin-top:6px;">🔍 เปิดดูพื้นที่บน Google Maps</a>`;
+            div.querySelector('.pick-btn').addEventListener('click', () => {
+                document.getElementById('latInput').value = clickLat;
+                document.getElementById('lonInput').value = clickLon;
+                map.closePopup();
+                scheduleAutosave();
+                showToast('ใส่พิกัดแล้ว กด "ปักหมุด" เพื่อเริ่มวิเคราะห์', "success");
+            });
+            L.popup().setLatLng(e.latlng).setContent(div).openOn(map);
         });
 
         setTimeout(() => {
@@ -1257,88 +1685,150 @@
                 return showToast("กรุณาปักหมุดจุดเกิดเหตุก่อนครับ", "warning");
             }
             const url = `https://maps.google.com/?q=${currentIncidentData.lat},${currentIncidentData.lon}`;
-            window.open(url, '_blank');
+            window.open(url, '_blank', 'noopener');
         };
 
         function formatForLine(text) {
             const subMap = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋'};
             const supMap = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻'};
-            
+
             if (!text) return text;
-            
+
             let formatted = text.replace(/<sub>(.*?)<\/sub>/g, function(match, p1) {
                 return p1.split('').map(c => subMap[c] || c).join('');
             });
-            
+
             formatted = formatted.replace(/<sup>(.*?)<\/sup>/g, function(match, p1) {
                 return p1.split('').map(c => supMap[c] || c).join('');
             });
-            
+
             return unescapeHtml(formatted);
+        }
+
+        // ---------- รายงาน LINE (สร้างจากข้อมูลของหมุด ไม่อ่านจากกล่องบนแผนที่) ----------
+        function buildReport() {
+            const inc = currentIncidentData;
+            const w = inc.wind;
+            const kms = DIST_KEYS.map(k => fmtKm(currentDistances[k]));
+            const lines = [];
+            lines.push(`🚨 รายงานเหตุด่วน: ${inc.name}`);
+            lines.push(`📍 พื้นที่: ${inc.location ? inc.location.text : (inc.locationStatus === 'error' ? 'ค้นชื่อพื้นที่ไม่สำเร็จ' : 'กำลังค้นหา')}`);
+            lines.push(`พิกัด: ${inc.lat.toFixed(5)}, ${inc.lon.toFixed(5)}`);
+            lines.push(`🗺️ แผนที่: https://maps.google.com/?q=${inc.lat.toFixed(5)},${inc.lon.toFixed(5)}`);
+            lines.push(`🕒 เวลาเกิดเหตุ: ${incidentWhenText(inc)}`);
+            lines.push('');
+            lines.push('💨 สภาพลม:');
+            if (w && (w.dir != null || isCalm(w))) {
+                lines.push(`- ${w.dir != null ? windSentence(w) : 'ลมสงบ'}`);
+                lines.push(`- ความเร็วลม: ${windSpeedText(w)}`);
+                lines.push(`- ที่มา: ${windSourceText(w)}`);
+            } else {
+                lines.push(`- ${inc.windStatus === 'error' ? 'ดึงข้อมูลลมไม่สำเร็จ' : 'ยังไม่มีข้อมูลลม'}`);
+            }
+            lines.push(`⚠️ ตำบลท้ายลม (คาดการณ์ 0–${PLUME_KM} กม. จากทิศลม): ${inc.downwind ? inc.downwind.text : 'กำลังวิเคราะห์'}`);
+            lines.push('');
+
+            const hazardText = currentSelectedHazards.length > 0 ? formatForLine(currentSelectedHazards.join(" และ ")) : "ไม่ได้ระบุ";
+            lines.push(`☣️ สารที่เฝ้าระวัง: ${hazardText}`);
+
+            if (currentSelectedHazards.length > 0) {
+                const showStd = document.getElementById('toggleStdBtn').checked;
+                const over = [], aeglOver = [], incomparable = [];
+                const rows = [];
+                currentSelectedHazards.forEach(h => {
+                    const data = measurementData[h];
+                    if (!data || !DIST_KEYS.some(k => data[k] !== '' && data[k] != null)) return;
+                    const name = formatForLine(h);
+                    const cfg = defaultHazardsConfig[h] || {};
+                    const refs = [];
+                    if (showStd && data.std && String(data.std).trim() !== '-') refs.push(`มาตรฐาน ${data.std}`);
+                    if (showStd && cfg.aegl) refs.push(`AEGL-2 ${cfg.aegl[1]} ppm`);
+                    const stdTextStr = refs.length ? ` [${refs.join(' · ')}]` : '';
+                    const cells = DIST_KEYS.map((k, i) => {
+                        const v = data[k];
+                        if (v === '' || v == null) return `${kms[i]}กม.=-`;
+                        const a = assessValue(h, v);
+                        let mark = '';
+                        if (a && a.aegl >= 2) { mark = '🚨'; aeglOver.push(`${name} AEGL-${a.aegl} ที่ ${kms[i]} กม.`); }
+                        else if (a && (a.std === 'exceed' || a.aegl === 1)) { mark = '❗'; over.push(`${name} ที่ ${kms[i]} กม.`); }
+                        if (a && a.incomparable && !incomparable.includes(name)) incomparable.push(name);
+                        return `${kms[i]}กม.=${v}${mark}`;
+                    });
+                    rows.push(`- ${name}${stdTextStr}: ${cells.join(' | ')} ${data.unit}`);
+                });
+                if (rows.length) {
+                    lines.push('');
+                    lines.push('📊 ผลการตรวจวัดภาคสนาม (ระยะจากจุดเกิดเหตุ):');
+                    lines.push(...rows);
+                    if (aeglOver.length) lines.push(`🚨 เกินเกณฑ์ฉุกเฉิน (AEGL 60 นาที): ${aeglOver.join(', ')}`);
+                    if (over.length) lines.push(`❗ เกินค่ามาตรฐาน/AEGL-1: ${over.join(', ')}`);
+                    if (incomparable.length) lines.push(`⚠️ หน่วยต่างจากเกณฑ์ เทียบไม่ได้: ${incomparable.join(', ')}`);
+                    lines.push('หมายเหตุ: ค่าตรวจวัดเป็นค่าชั่วขณะ ส่วนค่ามาตรฐาน (ประกาศ กก.วล. พ.ศ. 2569) เป็นค่าเฉลี่ยตามเวลาที่ระบุ ใช้เพื่อเฝ้าระวัง');
+                }
+            }
+
+            const p = inc.pm25;
+            if (document.getElementById('pm25Checkbox').checked && p && p.status === 'ok') {
+                lines.push('');
+                lines.push('🌫️ PM2.5 พื้นหลัง (ไม่ใช่ค่าตรวจวัดภาคสนาม):');
+                lines.push(`- แบบจำลอง Open-Meteo ณ พิกัดเกิดเหตุ: ${p.model ? `${fmtNum(p.model.value)} μg/m³` : 'ไม่มีข้อมูล'}`);
+                lines.push(`- ${unescapeHtml(air4ThaiText(p.a4t))}`);
+            }
+
+            lines.push('');
+            const reporter = document.getElementById('reporterName').value.trim();
+            lines.push(reporter ? `(รายงานโดย ${reporter} หน่วยพิทักษ์สิ่งแวดล้อมที่ 11)` : `(รายงานโดย หน่วยพิทักษ์สิ่งแวดล้อมที่ 11)`);
+            lines.push(`ออกรายงาน: ${fmtThaiDate(new Date())} ${fmtThaiTime(new Date())}`);
+            return lines.join('\n');
+        }
+
+        function copyText(text) {
+            const fallback = () => new Promise((resolve, reject) => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.cssText = 'position:fixed; top:0; left:0; opacity:0;';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy') ? resolve() : reject(new Error('copy failed')); }
+                catch (e) { reject(e); }
+                finally { ta.remove(); }
+            });
+            if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).catch(fallback);
+            return fallback();
         }
 
         window.copyIncidentReport = function() {
             if (!currentIncidentData) return showToast("กรุณาปักหมุดจุดเกิดเหตุก่อนครับ", "warning");
-
-            const locationText = document.getElementById('inc-location') ? document.getElementById('inc-location').innerText : '-';
-            const windDirText = document.getElementById('inc-wind-dir') ? document.getElementById('inc-wind-dir').innerText.replace(/⬆️\s*/g, '') : '-';
-            const windSpeedText = document.getElementById('inc-wind-speed') ? document.getElementById('inc-wind-speed').innerText : '-';
-            const downwindText = document.getElementById('inc-downwind') ? document.getElementById('inc-downwind').innerText : '-';
-
-            let hazardText = "ไม่ได้ระบุ";
-            if (currentSelectedHazards && currentSelectedHazards.length > 0) {
-                hazardText = formatForLine(currentSelectedHazards.join(" และ "));
-            }
-
-            let reportDate = "";
-            if (currentIncidentData.date) {
-                const [y, m, d] = currentIncidentData.date.split('-');
-                const dateObj = new Date(y, m - 1, d);
-                reportDate = dateObj.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
-            } else {
-                reportDate = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
-            }
-            
-            let reportTime = currentIncidentData.time ? currentIncidentData.time + " น." : new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + " น.";
-
-            let report = `🚨 รายงานเหตุด่วน: ${currentIncidentData.name}\n`;
-            report += `📍 พื้นที่: ${locationText}\n`;
-            report += `พิกัด: ${currentIncidentData.lat.toFixed(5)} ${currentIncidentData.lon.toFixed(5)}\n`;
-            report += `เวลาประเมิน: ${reportDate} ${reportTime}\n\n`;
-            report += `💨 สภาพอากาศ:\n- ทิศทางลม: ${windDirText}\n- ความเร็วลม: ${windSpeedText}\n`;
-            report += `⚠️ พื้นที่ท้ายลม (คาดการณ์ 2-5 กม.): ${downwindText}\n\n`;
-            report += `☣️ สารที่เฝ้าระวัง: ${hazardText}\n\n`;
-
-            if (currentSelectedHazards && currentSelectedHazards.length > 0) {
-                const d05 = document.getElementById('dist05') ? document.getElementById('dist05').value : currentDistances.d05;
-                const d10 = document.getElementById('dist10') ? document.getElementById('dist10').value : currentDistances.d10;
-                const d15 = document.getElementById('dist15') ? document.getElementById('dist15').value : currentDistances.d15;
-                const d20 = document.getElementById('dist20') ? document.getElementById('dist20').value : currentDistances.d20;
-                const showStd = document.getElementById('toggleStdBtn') && document.getElementById('toggleStdBtn').checked;
-
-                report += `📊 ผลการตรวจวัดภาคสนาม:\n`;
-                currentSelectedHazards.forEach(h => {
-                    let data = measurementData[h];
-                    if (data && (data.d05 || data.d10 || data.d15 || data.d20)) {
-                        let stdTextStr = (showStd && data.std && data.std !== '-') ? ` (มาตรฐาน: ${data.std})` : '';
-                        report += `- ${formatForLine(h)}${stdTextStr}: ${d05}กม.=${data.d05||'-'} | ${d10}กม.=${data.d10||'-'} | ${d15}กม.=${data.d15||'-'} | ${d20}กม.=${data.d20||'-'} ${data.unit}\n`;
-                    }
-                });
-                report += `\n`;
-            }
-
-            report += `(รายงานโดย หน่วยพิทักษ์สิ่งแวดล้อมที่ 11)`;
-
-            navigator.clipboard.writeText(report).then(() => {
+            copyText(buildReport()).then(() => {
+                autosaveNow();
                 showToast("คัดลอกรายงานสำหรับส่ง LINE เรียบร้อยแล้ว", "success");
-            }).catch(err => {
+            }).catch(() => {
                 showToast("เกิดข้อผิดพลาดในการคัดลอกข้อความ", "error");
             });
         };
 
+        // html2canvas ใช้ตอนบันทึกภาพเท่านั้น จึงโหลดเมื่อกดปุ่ม ไม่ให้หน้าเว็บช้าตอนเปิด
+        let html2canvasPromise = null;
+        function loadHtml2canvas() {
+            if (window.html2canvas) return Promise.resolve();
+            if (!html2canvasPromise) {
+                html2canvasPromise = new Promise((resolve, reject) => {
+                    const s = document.createElement('script');
+                    s.src = HTML2CANVAS_SRC;
+                    s.integrity = HTML2CANVAS_SRI;
+                    s.crossOrigin = 'anonymous';
+                    s.onload = resolve;
+                    s.onerror = () => { html2canvasPromise = null; s.remove(); reject(new Error('โหลด html2canvas ไม่สำเร็จ')); };
+                    document.head.appendChild(s);
+                });
+            }
+            return html2canvasPromise;
+        }
+
         window.exportIncidentImage = function() {
             if (!currentIncidentData) return showToast("กรุณาปักหมุดจุดเกิดเหตุก่อนครับ", "warning");
-            
+
             const mapWrapper = document.getElementById('map-wrapper');
             if (!mapWrapper) return showToast("ไม่พบข้อมูลแผนที่", "error");
 
@@ -1347,37 +1837,78 @@
             const legendContent = document.getElementById('dynamic-legend');
             const legendHeader = document.querySelector('.legend-header');
             let legendWasClosed = false;
-
-            if (legendContent && legendContent.style.display === 'none') {
-                legendWasClosed = true;
-                legendContent.style.display = 'block';
-                if (legendHeader) legendHeader.className = 'legend-header open';
-            }
-
-            html2canvas(mapWrapper, {
-                backgroundColor: '#ffffff',
-                scale: 2, 
-                useCORS: true, 
-                logging: false,
-                width: mapWrapper.offsetWidth,
-                height: mapWrapper.offsetHeight
-            }).then(canvas => {
+            const restoreLegend = () => {
                 if (legendWasClosed && legendContent) {
                     legendContent.style.display = 'none';
                     if (legendHeader) legendHeader.className = 'legend-header';
+                    document.getElementById('legend-toggle-icon').innerText = '▲';
                 }
+            };
 
+            loadHtml2canvas().then(() => {
+                if (legendContent && legendContent.style.display === 'none') {
+                    legendWasClosed = true;
+                    legendContent.style.display = 'block';
+                    if (legendHeader) legendHeader.className = 'legend-header open';
+                }
+                return html2canvas(mapWrapper, {
+                    backgroundColor: '#ffffff',
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    width: mapWrapper.offsetWidth,
+                    height: mapWrapper.offsetHeight
+                });
+            }).then(canvas => {
+                restoreLegend();
+                // blob แทน data URL: ภาพขนาดใหญ่ไม่ทำให้มือถือค้าง และเบราว์เซอร์ใช้ชื่อไฟล์ที่ตั้งไว้
+                return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('toBlob ไม่สำเร็จ')), 'image/png'));
+            }).then(blob => {
+                const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
-                const eventName = currentIncidentData.name || 'ฉุกเฉิน';
-                link.download = `รายงานสถานการณ์_${eventName}.png`;
-                link.href = canvas.toDataURL('image/png');
+                link.download = `รายงานสถานการณ์_${safeFileName(currentIncidentData.name || 'ฉุกเฉิน')}.png`;
+                link.href = url;
                 link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
                 showToast("ดาวน์โหลดภาพรายงานเรียบร้อยแล้ว", "success");
             }).catch(err => {
+                restoreLegend();
                 console.error("Error generating image:", err);
                 showToast("สร้างภาพไม่สำเร็จ กรุณาลองใหม่", "error");
             });
         };
+
+        // ---------- ค้นหาสถานที่ / พิกัด / ลิงก์ ----------
+        function inThailand(lat, lon) { return lat > 5 && lat < 21 && lon > 97 && lon < 106; }
+        // คืน [lat, lon] จากข้อความ หรือ null
+        // ลิงก์ Google Maps ใช้ตำแหน่งหมุด (!3d…!4d…) ก่อนตำแหน่งกล้อง (@lat,lon) ซึ่งอาจห่างจากหมุดหลายร้อยเมตร
+        function parseCoordinates(text) {
+            let m = text.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+            if (m) return [+m[1], +m[2]];
+            const dms = String.raw`(\d{1,3})\s*°\s*(\d{1,2})\s*['′]\s*(\d{1,2}(?:\.\d+)?)\s*(?:"|″|'')?\s*`;
+            m = text.match(new RegExp(dms + '([NS])[\\s,]*' + dms + '([EW])', 'i'));
+            if (m) {
+                const deg = (d, mi, s) => +d + mi / 60 + s / 3600;
+                const lat = deg(m[1], m[2], m[3]) * (/s/i.test(m[4]) ? -1 : 1);
+                const lon = deg(m[5], m[6], m[7]) * (/w/i.test(m[8]) ? -1 : 1);
+                return [lat, lon];
+            }
+            m = text.match(/(?:^|[^\d.])(-?\d{1,3}\.\d+)\s*(?:,|%2C|\s)\s*(-?\d{1,3}\.\d+)/i);
+            if (m) {
+                let a = +m[1], b = +m[2];
+                // วางสลับเป็น ลองจิจูด, ละติจูด
+                if (!inThailand(a, b) && inThailand(b, a)) [a, b] = [b, a];
+                if (Math.abs(a) <= 90 && Math.abs(b) <= 180) return [a, b];
+            }
+            return null;
+        }
+        function setSearchResult(lat, lon, msg) {
+            document.getElementById('latInput').value = lat.toFixed(5);
+            document.getElementById('lonInput').value = lon.toFixed(5);
+            map.setView([lat, lon], 14);
+            scheduleAutosave();
+            showToast(msg, "success");
+        }
 
         document.getElementById('searchPlaceBtn').addEventListener('click', async function() {
             const keyword = document.getElementById('searchPlaceInput').value.trim();
@@ -1386,38 +1917,30 @@
                 return;
             }
 
-            const latLngMatch = keyword.match(/(-?\d{1,2}\.\d+)(?:[,\s]+|%2C)(-?\d{1,3}\.\d+)/);
-            
-            if (latLngMatch) {
-                let lat = parseFloat(latLngMatch[1]);
-                let lon = parseFloat(latLngMatch[2]);
-                
-                if (lat > 5 && lat < 21 && lon > 97 && lon < 106) {
-                    document.getElementById('latInput').value = lat.toFixed(5);
-                    document.getElementById('lonInput').value = lon.toFixed(5);
-                    map.setView([lat, lon], 14);
-                    showToast("ดึงพิกัดจากข้อความสำเร็จ (คลิกปุ่ม ปักหมุด)", "success");
-                    return;
-                }
+            const coords = parseCoordinates(keyword);
+            if (coords) {
+                const [lat, lon] = coords;
+                if (!inThailand(lat, lon)) showToast("พิกัดนี้อยู่นอกประเทศไทย ตรวจสอบอีกครั้ง", "warning");
+                setSearchResult(lat, lon, 'ดึงพิกัดจากข้อความสำเร็จ (กดปุ่ม "ปักหมุด")');
+                return;
+            }
+            // ลิงก์ย่อจากปุ่มแชร์ของแอป Google Maps ไม่มีพิกัดอยู่ในลิงก์ และหน้าเว็บเปิดตามลิงก์เองไม่ได้
+            if (/(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)\//i.test(keyword)) {
+                showToast("ลิงก์ย่อของ Google Maps ไม่มีพิกัดในลิงก์ ให้เปิดลิงก์ แตะค้างที่หมุดเพื่อคัดลอกพิกัด (เช่น 14.97, 102.10) แล้ววางที่นี่", "warning");
+                return;
             }
             showToast("กำลังค้นหาพิกัด...", "info");
 
             try {
-                const searchUrl = `${LONGDO_PROXY_URL}?action=search&keyword=${encodeURIComponent(keyword)}`;
-                const response = await fetch(searchUrl);
-                const data = await response.json();
+                const data = await fetchJson(`${LONGDO_PROXY_URL}?action=search&keyword=${encodeURIComponent(keyword)}`, 15000);
 
                 if (data && data.data && data.data.length > 0) {
                     const lat = parseFloat(data.data[0].lat);
                     const lon = parseFloat(data.data[0].lon);
-                    
-                    document.getElementById('latInput').value = lat.toFixed(5);
-                    document.getElementById('lonInput').value = lon.toFixed(5);
-                    
-                    map.setView([lat, lon], 14);
-                    showToast("พบสถานที่แล้ว กรุณากดปุ่ม ปักหมุด เพื่อเริ่มวิเคราะห์", "success");
+                    if (isNaN(lat) || isNaN(lon)) throw new Error('ผลค้นหาไม่มีพิกัด');
+                    setSearchResult(lat, lon, 'พบสถานที่แล้ว กรุณากดปุ่ม "ปักหมุด" เพื่อเริ่มวิเคราะห์');
                 } else {
-                    showToast("ไม่พบสถานที่ กรุณาลองใช้คำค้นหาที่สั้นลง หรือวางลิงก์ Google Maps", "error");
+                    showToast("ไม่พบสถานที่ กรุณาลองใช้คำค้นหาที่สั้นลง หรือวางพิกัด/ลิงก์ Google Maps", "error");
                 }
             } catch (error) {
                 console.error(error);
@@ -1431,18 +1954,16 @@
             }
         });
 
-        const GAS_LIVE_PM25_PROXY = 'https://script.google.com/macros/s/AKfycby2OvLen-3AxfZH2mJ9f-63DClvUT5RuSbbNDuD1_T6SqStLKDYKVapnPOVj_ir_ogj-Q/exec';
-
+        // ---------- ค่าฝุ่น PM2.5 พื้นหลัง ----------
+        // ค่าจากแบบจำลองและสถานีเป็นข้อมูลประกอบ จึงแสดงแยกในกล่องหมายเหตุ ไม่ใส่ในตารางผลตรวจวัดภาคสนาม
         window.handlePM25Toggle = function(cb) {
             updateMeasurementTable();
             const remarkDiv = document.getElementById('pm25-remark');
-            
+
             if (cb.checked) {
                 remarkDiv.style.display = 'block';
-                document.getElementById('pm25-remark-content').innerHTML = 'กำลังดึงข้อมูลเปรียบเทียบจาก Open-Meteo และ Air4Thai...';
-                
-                if (currentIncidentData && currentIncidentData.lat) {
-                    fetchBackgroundPM25(currentIncidentData.lat, currentIncidentData.lon, false);
+                if (currentIncidentData) {
+                    fetchBackgroundPM25();
                 } else {
                     showToast("กรุณาปักหมุดจุดเกิดเหตุก่อนดึงค่า PM2.5", "warning");
                     document.getElementById('pm25-remark-content').innerHTML = '<span style="color: #dc2626;">กรุณาปักหมุดจุดเกิดเหตุก่อนครับ</span>';
@@ -1452,71 +1973,84 @@
             }
         };
 
-        async function fetchBackgroundPM25(lat, lon, preserveLoadedValues = false) {
-            showToast("กำลังดึงข้อมูล PM2.5 ในพื้นที่...", "info");
-            try {
-                const openMeteoReq = fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5`).then(r => r.json()).catch(() => null);
-                const air4ThaiReq = fetch(`${GAS_LIVE_PM25_PROXY}?action=live_pm25`).then(r => r.json()).catch(() => null);
-                const geoReq = fetchAdminArea(lat, lon).catch(() => null);
-
-                const [meteoData, air4ThaiData, geoRes] = await Promise.all([openMeteoReq, air4ThaiReq, geoReq]);
-
-                let pm25Value = '-';
-                let meteoText = 'ไม่พบข้อมูล Open-Meteo';
-
-                // parseFloat, not Number: a missing reading (null) must not show up as 0
-                if (meteoData && meteoData.current && !isNaN(parseFloat(meteoData.current.pm2_5))) {
-                    pm25Value = parseFloat(meteoData.current.pm2_5);
-                    meteoText = `ค่าฝุ่น ณ เวลาปัจจุบัน (อ้างอิงพิกัดเกิดเหตุจาก Open-Meteo) = <b>${pm25Value} μg/m³</b>`;
-                    
-                    const hazardName = "PM<sub>2.5</sub>";
-                    if (!measurementData[hazardName]) {
-                        measurementData[hazardName] = { d05: '', d10: '', d15: '', d20: '', unit: 'μg/m³', std: '37.5 (24 ชม.)' };
-                    }
-                    
-                    if (!preserveLoadedValues) {
-                        measurementData[hazardName].d05 = pm25Value;
-                        measurementData[hazardName].d10 = pm25Value;
-                        measurementData[hazardName].d15 = pm25Value;
-                        measurementData[hazardName].d20 = pm25Value;
-                        measurementData[hazardName].unit = 'μg/m³';
-                    }
-                    
-                    updateMeasurementTable();
-                    showToast(`ดึงข้อมูล PM2.5 สำเร็จ (${pm25Value} μg/m³)`, "success");
-                }
-
-                let air4ThaiText = 'ไม่พบข้อมูลจากสถานี Air4Thai';
-
-                if (geoRes && geoRes.province) {
-                    let provName = geoRes.province.replace(/^จังหวัด/g, '').trim();
-                    provName = provName.replace(/^จ\./g, '').trim();
-                    
-                    if (air4ThaiData && air4ThaiData[provName]) {
-                        const a4tValue = parseFloat(air4ThaiData[provName]);
-                        if (!isNaN(a4tValue)) {
-                            air4ThaiText = `ค่าเฉลี่ย 24 ชม. (สถานีตรวจวัด Air4Thai จ.${escapeHtml(provName)}) = <b>${a4tValue} μg/m³</b>`;
-                        } else {
-                            air4ThaiText = `พบสถานี Air4Thai จ.${escapeHtml(provName)} แต่เครื่องมือขัดข้องหรือเซิร์ฟเวอร์ยังไม่ส่งข้อมูล`;
-                        }
-                    } else {
-                        air4ThaiText = `พิกัดอยู่นอกพื้นที่ สคพ.11 (จ.${escapeHtml(provName)}) จึงไม่ได้อ้างอิงข้อมูลสถานี Air4Thai`;
-                    }
-                }
-
-                document.getElementById('pm25-remark-content').innerHTML = `
-                    <ul style="margin-top: 5px; padding-left: 20px; list-style-type: disc;">
-                        <li>${meteoText}</li>
-                        <li>${air4ThaiText}</li>
-                    </ul>
-                `;
-
-            } catch (e) {
-                console.error(e);
-                showToast("เครือข่ายขัดข้อง ไม่สามารถดึงข้อมูลเปรียบเทียบได้", "error");
-                document.getElementById('pm25-remark-content').innerHTML = '<span style="color: #dc2626;">เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์ข้อมูลฝุ่น</span>';
+        function air4ThaiText(a) {
+            if (!a) return 'Air4Thai: ไม่มีข้อมูล';
+            const prov = escapeHtml(a.prov || '');
+            switch (a.status) {
+                case 'ok': return `ค่าล่าสุดจากสถานี Air4Thai จ.${prov} = ${fmtNum(a.value)} μg/m³`;
+                case 'station': return `สถานี Air4Thai จ.${prov} ไม่ส่งข้อมูลขณะนี้ (เครื่องมือขัดข้องหรือยังไม่อัปเดต)`;
+                case 'relay': return 'ดึงข้อมูลจาก Air4Thai ไม่สำเร็จ (เครือข่ายหรือเซิร์ฟเวอร์ขัดข้อง)';
+                case 'outside': return `จุดเกิดเหตุอยู่นอกพื้นที่ สคพ.11 (จ.${prov}) ระบบนี้ไม่มีสถานีอ้างอิง`;
+                default: return 'ไม่ทราบจังหวัดของจุดเกิดเหตุ จึงไม่ได้อ้างอิงสถานี Air4Thai';
             }
         }
+
+        function renderPm25Remark() {
+            const el = document.getElementById('pm25-remark-content');
+            const inc = currentIncidentData;
+            const p = inc && inc.pm25;
+            if (!p) { el.innerHTML = 'กำลังรอข้อมูล...'; return; }
+            if (p.status === 'loading') { el.innerHTML = 'กำลังดึงข้อมูลเปรียบเทียบจาก Open-Meteo และ Air4Thai...'; return; }
+            const modelText = p.model
+                ? `ค่าพื้นหลังจากแบบจำลอง Open-Meteo ณ พิกัดเกิดเหตุ${p.model.time ? ` (${escapeHtml(fmtIsoLocal(p.model.time))})` : ''} = <b>${fmtNum(p.model.value)} μg/m³</b>`
+                : 'ไม่พบข้อมูลจากแบบจำลอง Open-Meteo';
+            el.innerHTML = `
+                <ul style="margin-top: 5px; padding-left: 20px; list-style-type: disc;">
+                    <li>${modelText}</li>
+                    <li>${air4ThaiText(p.a4t)}</li>
+                </ul>
+                <div style="font-size: 12px; color: #15803d;">เป็นค่าพื้นหลังเพื่อเปรียบเทียบ ไม่ใช่ผลตรวจวัดภาคสนาม จึงไม่ใส่ในตารางผลตรวจวัด</div>
+            `;
+        }
+
+        async function fetchBackgroundPM25() {
+            const inc = currentIncidentData;
+            if (!inc) return;
+            const seq = incidentSeq;
+            inc.pm25 = { status: 'loading' };
+            renderPm25Remark();
+            const [meteoData, air4ThaiData] = await Promise.all([
+                fetchJson(`${OPEN_METEO_AQ_URL}?latitude=${inc.lat.toFixed(4)}&longitude=${inc.lon.toFixed(4)}&current=pm2_5&timezone=Asia%2FBangkok`).catch(() => null),
+                fetchJson(`${GAS_LIVE_PM25_PROXY}?action=live_pm25`, 15000).catch(() => null),
+                Promise.resolve(inc.locationPromise).catch(() => null)
+            ]);
+            if (seq !== incidentSeq) return;
+
+            // parseFloat, not Number: a missing reading (null) must not show up as 0
+            const mv = meteoData && meteoData.current ? parseFloat(meteoData.current.pm2_5) : NaN;
+            const model = isNaN(mv) ? null : { value: mv, time: meteoData.current.time || '' };
+
+            const area = inc.location && inc.location.data;
+            const prov = area && area.province ? area.province.replace(/^(จังหวัด|จ\.)/, '').trim() : '';
+            let a4t;
+            if (!prov) a4t = { status: 'unknown', prov: '' };
+            else if (!EPO11_PROVINCES.includes(prov)) a4t = { status: 'outside', prov };
+            else if (!air4ThaiData || typeof air4ThaiData !== 'object' || air4ThaiData.error) a4t = { status: 'relay', prov };
+            else {
+                const v = parseFloat(air4ThaiData[prov]);
+                a4t = isNaN(v) ? { status: 'station', prov } : { status: 'ok', prov, value: v };
+            }
+
+            inc.pm25 = { status: 'ok', model, a4t };
+            renderPm25Remark();
+            scheduleAutosave();
+            if (model) showToast(`ดึงค่า PM2.5 พื้นหลังสำเร็จ (${fmtNum(model.value)} μg/m³)`, "success");
+            else showToast("ไม่พบค่า PM2.5 จากแบบจำลอง", "warning");
+        }
+
+        // ---------- กู้คืนงานที่ค้างไว้ในเครื่อง ----------
+        (function restoreAutosave() {
+            let raw = null;
+            try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return; }
+            if (!raw) return;
+            try {
+                applySaveObject(JSON.parse(raw));
+                setAutosaveStatus('💾 กู้คืนจากเครื่องนี้แล้ว');
+                showToast("กู้คืนข้อมูลเหตุการณ์ที่ค้างไว้ในเครื่องแล้ว", "info");
+            } catch (e) {
+                console.error('กู้คืนข้อมูลไม่สำเร็จ', e);
+            }
+        })();
 
     </script>
 </body>
