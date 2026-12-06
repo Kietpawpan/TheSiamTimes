@@ -96,6 +96,7 @@ function createEnv(opts = {}) {
   const response = (r) => ({
     getResponseCode: () => r.code || 200,
     getContentText: () => (typeof r.body === "string" ? r.body : JSON.stringify(r.body)),
+    getHeaders: () => Object.assign({}, r.headers || {}),
   });
   const doFetch = (url, o = {}) => {
     fetches.push({ url, opts: o });

@@ -1,6 +1,6 @@
 // fireChat Development Handbook: copy buttons, live source files, system map and contents highlighting
 // Shared by fireChatHandbook.html (English) and fireChatHandbookTH.html (Thai)
-// The Hotspot Radar handbook uses it too (copy buttons, source files, contents); its system map is drawn by hotspotRadarHandbook.js
+// The Hotspot Radar and Social Listening handbooks use it too (copy buttons, source files, contents); their system maps are drawn by hotspotRadarHandbook.js and socialListeningHandbook.js
 {
   const TH = document.documentElement.lang === 'th';
   const T = TH ? {

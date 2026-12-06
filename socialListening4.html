@@ -117,7 +117,7 @@
                         <i data-lucide="file-text" class="w-4 h-4 text-emerald-300"></i>
                         <span>สร้างรายงานส่ง LINE</span>
                     </button>
-                    <button onclick="toggleApiKeyModal()" class="px-3 py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-950 text-emerald-200 border border-emerald-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition" title="ตั้งค่า Gemini API Key">
+                    <button onclick="toggleApiKeyModal()" class="px-3 py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-950 text-emerald-200 border border-emerald-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition" title="ตั้งค่ารหัสดึงข่าว และ Gemini API Key">
                         <i data-lucide="key-round" class="w-4 h-4 text-emerald-400"></i>
                         <span id="apiKeyStatusText">ตั้งค่า Gemini AI</span>
                     </button>
@@ -866,13 +866,18 @@
             <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <i data-lucide="key-round" class="w-5 h-5 text-emerald-400"></i>
-                    <h3 id="apiKeyModalTitle" class="font-bold text-base">ตั้งค่าระบบวิเคราะห์ Gemini AI</h3>
+                    <h3 id="apiKeyModalTitle" class="font-bold text-base">ตั้งค่ารหัสดึงข่าว และ Gemini AI</h3>
                 </div>
                 <button type="button" onclick="toggleApiKeyModal(false)" class="text-slate-400 hover:text-white" aria-label="ปิด">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             <div class="p-6 space-y-4">
+                <div>
+                    <label for="relayKeyInput" class="block text-xs font-bold text-slate-700 mb-1.5">รหัสดึงข่าว (Relay key):</label>
+                    <input type="password" id="relayKeyInput" placeholder="รหัสที่ได้จากผู้ดูแลระบบ" autocomplete="off" spellcheck="false" onkeydown="if (event.key === 'Enter') saveUserApiKey()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    <p class="mt-1.5 text-[11px] text-slate-500 leading-relaxed">ใช้ดึงข่าวอัตโนมัติและค่า PM2.5 ผ่านบริการดึงข่าวของ สคพ.11 ขอรหัสได้จากผู้ดูแลระบบ • รหัสถูกเก็บไว้ในเบราว์เซอร์ของเครื่องนี้ (เว้นว่างแล้วกดบันทึกเพื่อลบ) • การวางข่าวที่ก๊อปปี้มาใช้ได้โดยไม่ต้องมีรหัส</p>
+                </div>
                 <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed">
                     <strong>ระบบทำงานแบบ Hybrid Intelligence:</strong><br>
                     1. <strong>ระบบวิเคราะห์ภาษาไทยอัตโนมัติในตัว (Built-in NLP):</strong> นับจำนวนข่าว แยก 6 ประเภทมลพิษ และแยก 4 จังหวัดได้ทันที 100% โดยไม่ต้องใช้คีย์<br>
@@ -1154,6 +1159,11 @@
         };
 
         let apiKey = "";
+        // รหัสดึงข่าว (relay key): relay ใน apps-script/social-listening-relay.gs ตอบเฉพาะคำขอที่มีรหัสนี้
+        // รหัสไม่อยู่ในโค้ดของหน้าเว็บ ผู้ใช้ใส่เองในหน้าตั้งค่า และเก็บไว้ใน localStorage ของเครื่องนี้
+        // อ่านทันที ไม่รอ DOMContentLoaded เพราะ social-listening-plus.js โหลด PM2.5 ก่อน listener ของหน้านี้
+        const RELAY_KEY_STORAGE = 'sl4_relay_key_v1';
+        let relayKey = (() => { try { return localStorage.getItem(RELAY_KEY_STORAGE) || ''; } catch (e) { return ''; } })();
 
         // ==========================================
         // 1.1 SAVED SESSION (ผลการค้นหาและการตั้งค่า อยู่ต่อแม้ปิด/รีเฟรชหน้า)
@@ -1257,6 +1267,7 @@
                 apiKey = savedKey;
                 document.getElementById('userApiKeyInput').value = savedKey;
             }
+            document.getElementById('relayKeyInput').value = relayKey;
             updateApiKeyStatus();
 
             const manualInput = document.getElementById('manualNewsInput');
@@ -1721,7 +1732,7 @@
                 const controller = new AbortController();
                 const timeoutId = setTimeout(() => controller.abort(), 15000);
                 
-                const fetchUrl = `${gasUrl}?url=${encodeURIComponent(rssUrl)}`;
+                const fetchUrl = `${gasUrl}?url=${encodeURIComponent(rssUrl)}` + (relayKey ? `&key=${encodeURIComponent(relayKey)}` : '');
                 const res = await fetch(fetchUrl, { signal: controller.signal });
                 
                 clearTimeout(timeoutId);
@@ -1731,7 +1742,12 @@
                 const data = await res.json();
                 
                 if (data && data.status === 'success' && data.content) {
+                    window.relayAuthError = null;
                     return { type: 'xml', content: data.content };
+                }
+                // relay ไม่รับรหัส (ว่างหรือผิด) หรือยังไม่ได้ตั้ง RELAY_KEY: การสแกนจะหยุดแล้วถามรหัส
+                if (data && (data.code === 'unauthorized' || data.code === 'not_configured')) {
+                    window.relayAuthError = data.code;
                 }
                 
             } catch (e) {
@@ -3437,20 +3453,36 @@ ${newsListText}
         }
 
         function updateApiKeyStatus() {
-            document.getElementById('apiKeyStatusText').textContent = apiKey ? 'Gemini AI พร้อมใช้งาน' : 'ตั้งค่า Gemini AI';
+            document.getElementById('apiKeyStatusText').textContent =
+                !relayKey ? 'ใส่รหัสดึงข่าว' : apiKey ? 'Gemini AI พร้อมใช้งาน' : 'ตั้งค่า Gemini AI';
         }
 
         function saveUserApiKey() {
             const val = document.getElementById('userApiKeyInput').value.trim();
+            const relayVal = document.getElementById('relayKeyInput').value.trim();
+            const messages = [];
+            if (relayVal !== relayKey) messages.push(relayVal ? 'บันทึกรหัสดึงข่าวแล้ว' : 'ลบรหัสดึงข่าวแล้ว');
+            if (val !== apiKey) messages.push(val ? 'บันทึก Gemini API Key แล้ว (เก็บไว้จนกว่าจะปิดแท็บนี้)' : 'ลบ Gemini API Key แล้ว');
+            const relayChanged = relayVal !== relayKey;
             apiKey = val;
+            relayKey = relayVal;
             try {
                 if (val) sessionStorage.setItem('env_gemini_api_key', val);
                 else sessionStorage.removeItem('env_gemini_api_key');
                 localStorage.removeItem('env_gemini_api_key');
             } catch (e) { /* ใช้ได้เฉพาะรอบนี้ */ }
+            try {
+                if (relayVal) localStorage.setItem(RELAY_KEY_STORAGE, relayVal);
+                else localStorage.removeItem(RELAY_KEY_STORAGE);
+            } catch (e) { /* ใช้ได้เฉพาะรอบนี้ */ }
             updateApiKeyStatus();
             toggleApiKeyModal(false);
-            showToast(val ? 'บันทึก Gemini API Key แล้ว (เก็บไว้จนกว่าจะปิดแท็บนี้)' : 'ลบ Gemini API Key แล้ว', 'success');
+            showToast(messages.join(' • ') || 'บันทึกการตั้งค่าแล้ว', 'success');
+            // รหัสใหม่: โหลด PM2.5 ที่อาจล้มเหลวเพราะไม่มีรหัสอีกครั้ง
+            if (relayChanged && relayVal) {
+                window.relayAuthError = null;
+                if (typeof window.loadPm25 === 'function') window.loadPm25();
+            }
         }
 
         function loadDemoNews(silent = false) {
