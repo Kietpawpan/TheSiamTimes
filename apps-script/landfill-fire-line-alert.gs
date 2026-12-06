@@ -7,8 +7,10 @@
  *   3. หาจุดความร้อนที่ห่างจากสถานที่กำจัดขยะไม่เกิน 500 ม. (เกณฑ์เดียวกับหน้าเว็บ)
  *   4. ส่งข้อความผ่าน LINE Messaging API (LINE Notify ปิดบริการแล้วตั้งแต่ 31 มี.ค. 2568)
  *      รวมทุกแห่งที่พบในรอบเดียวเป็นการส่งครั้งเดียว และไม่แจ้งจุดความร้อนเดิมซ้ำ
- *   ระบบส่วนกลางซิงก์ NASA ลงชีตทุกชั่วโมง หน้าเว็บเห็นข้อมูลใหม่ทันทีที่เปิด ส่วนสคริปต์นี้เห็นในรอบตรวจถัดไป
- *   จึงตรวจทุก 10 นาที ให้ LINE ช้ากว่าหน้าเว็บไม่เกินราว 10 นาที รอบที่ข้อมูลยังเป็นชุดเดิมจะข้ามทันที (ใช้เวลาไม่กี่วินาที)
+ *   ระบบส่วนกลางซิงก์ NASA ทุก 30 นาที แล้วเผยแพร่เป็นไฟล์บน GitHub Pages ชุดเดียวกับที่หน้าเว็บอ่าน
+ *   สคริปต์นี้อ่านไฟล์นั้นก่อน (ไม่ใช้โควตา Apps Script ของระบบส่วนกลาง) ถ้าโหลดไม่ได้หรือไฟล์เก่าจึงถามเว็บแอประบบส่วนกลาง
+ *   หน้าเว็บเห็นข้อมูลใหม่ทันทีที่เปิด ส่วนสคริปต์นี้เห็นในรอบตรวจถัดไป จึงตรวจทุก 10 นาที
+ *   ให้ LINE ช้ากว่าหน้าเว็บไม่เกินราว 10 นาที รอบที่ข้อมูลยังเป็นชุดเดิมจะข้ามทันที (ใช้เวลาไม่กี่วินาที)
  *
  * บทความอธิบายระบบ วิธีติดตั้ง และวิธีแก้ปัญหาที่พบบ่อย:
  *   https://thesiamtimes.com/691127lineAlertTH.html (ภาษาไทย) · https://thesiamtimes.com/691127lineAlert.html (English)
@@ -53,7 +55,7 @@
  *   ฤดูเผา (ม.ค.–เม.ย.) อาจไม่พอ ดูยอดคงเหลือได้จาก checkSetup ถ้าโควตาหมด LINE จะปฏิเสธ
  *   สคริปต์จะไม่ถือว่าแจ้งแล้ว และลองใหม่รอบถัดไป (จุดที่เก่ากว่า ALERT_MAX_AGE_HOURS จะไม่แจ้ง)
  *
- * ข้อมูลจุดความร้อนส่วนกลางค้าง: ปกติระบบส่วนกลางซิงก์ NASA เองทุกชั่วโมง ถ้าข้อมูลเก่ากว่า FEED_STALE_MINUTES
+ * ข้อมูลจุดความร้อนส่วนกลางค้าง: ปกติระบบส่วนกลางซิงก์ NASA เองทุก 30 นาที ถ้าข้อมูลเก่ากว่า FEED_STALE_MINUTES
  *   สคริปต์จะสั่งซิงก์เอง (?action=force_sync_nasa) และถ้าโหลดไม่สำเร็จจะลองใหม่
  *   จึงไม่ต้องรอให้มีคนเปิดหน้าแผนที่ ถ้าใน log ขึ้น "ข้อมูลส่วนกลางค้าง" บ่อย ให้ตรวจทริกเกอร์ซิงก์ของระบบส่วนกลาง
  *
@@ -77,20 +79,29 @@
 // ============================================================
 // 0. ค่าตั้งต้น
 // ============================================================
-// แหล่งข้อมูลชุดเดียวกับ fireRadar.html (gasWebappUrl, landfillStaticFile, landfillGasUrl)
+// แหล่งข้อมูลชุดเดียวกับ fireRadar.html และ hotspotRadar.html (FEED_BASE, gasWebappUrl, landfillStaticFile, landfillGasUrl)
+// ไฟล์บน GitHub Pages: ระบบส่วนกลาง (apps-script/maps11-backend.gs) เผยแพร่ทุกรอบซิงก์ อ่านกี่ครั้งก็ไม่ใช้โควตา Apps Script
+var FEED_BASE = 'https://kietpawpan.github.io/hotspot-feed/';
+var HOTSPOT_FILE_URL = FEED_BASE + 'hotspots.json';
+// เว็บแอประบบส่วนกลาง: ใช้เมื่อโหลดไฟล์ไม่ได้หรือไฟล์เก่ากว่า FILE_STALE_MINUTES
 var HOTSPOT_FEED_URL = 'https://script.google.com/macros/s/AKfycbyJfWRJFtBwsIZecPHZYJda69wXoWdmp1fINaU8-qagZdI7sc8TvB5FzKpGqosbxaUf/exec?action=hotspots';
 // สั่งระบบส่วนกลางซิงก์ NASA ทันที (ระบบส่วนกลางยอมให้สั่งไม่บ่อยกว่า 10 นาทีครั้ง)
 var HOTSPOT_SYNC_URL = HOTSPOT_FEED_URL.replace('action=hotspots', 'action=force_sync_nasa');
-var FEED_STALE_MINUTES = 90;      // ระบบส่วนกลางซิงก์ทุกชั่วโมง (เวลาทริกเกอร์คลาดได้หลายนาที) เก่ากว่านี้ = พลาดอย่างน้อย 1 รอบ สคริปต์สั่งซิงก์เอง
-var FEED_TRIES = 3;               // โหลดจุดความร้อนไม่สำเร็จ (เช่น รอนานเกินระหว่างระบบส่วนกลางซิงก์) ลองใหม่ได้อีก 2 ครั้ง
+var FILE_STALE_MINUTES = 45;      // ระบบส่วนกลางเผยแพร่ทุก 30 นาที ไฟล์เก่ากว่านี้ = รอบล่าสุดอาจซิงก์ได้แต่เผยแพร่ไม่สำเร็จ ถามเว็บแอปด้วยแล้วใช้ชุดที่ใหม่กว่า
+var FEED_STALE_MINUTES = 75;      // ระบบส่วนกลางซิงก์ทุก 30 นาที (เวลาทริกเกอร์คลาดได้หลายนาที) เก่ากว่านี้ = พลาดอย่างน้อย 1 รอบ สคริปต์สั่งซิงก์เอง
+var FEED_TRIES = 3;               // ถามเว็บแอปไม่สำเร็จ (เช่น รอนานเกินระหว่างระบบส่วนกลางซิงก์) ลองใหม่ได้อีก 2 ครั้ง (เมื่อไม่มีไฟล์ให้ใช้แทน)
 var FEED_RETRY_WAIT_MS = 20000;
-var CHECK_EVERY_MINUTES = 10;     // ถี่กว่ารอบซิงก์ของระบบส่วนกลาง (ทุกชั่วโมง) LINE จึงช้ากว่าหน้าเว็บไม่เกินราว 10 นาที
+var CHECK_EVERY_MINUTES = 10;     // ถี่กว่ารอบซิงก์ของระบบส่วนกลาง (ทุก 30 นาที) LINE จึงช้ากว่าหน้าเว็บไม่เกินราว 10 นาที
 var LAST_CHECK_PROP = 'LAST_CHECKED_FEED'; // ชุดข้อมูลที่ตรวจครบแล้ว (เวลาซิงก์ + จำนวนจุด + ขอบเขตการแจ้ง)
 var LANDFILL_JSON_URLS = [
   'https://thesiamtimes.com/landfill_sites_epo1-16.json',
   'https://raw.githubusercontent.com/Kietpawpan/hotspot/refs/heads/main/landfill_sites_epo1-16.json'
 ];
-var LANDFILL_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec';
+// Google Sheet สถานที่กำจัดขยะ: สำเนาที่ระบบส่วนกลางเผยแพร่ทุกรอบซิงก์ก่อน แล้วจึงเว็บแอปของ Sheet (apps-script/landfill-sheet.gs)
+var LANDFILL_SHEET_URLS = [
+  FEED_BASE + 'landfill-sheet.json',
+  'https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec'
+];
 var FIRE_RADAR_URL = 'https://thesiamtimes.com/fireRadar.html';
 
 var RISK_RADIUS_M = 500;          // เท่ากับ RISK_RADIUS_KM ใน fireRadar.html
@@ -146,7 +157,7 @@ function checkLandfillFireRisk() {
     if (!cfg.token && !cfg.chatUrl) throw new Error('ยังไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN หรือ CHAT_URL ใน Script properties');
 
     var feed = loadHotspots_();
-    // ระบบส่วนกลางยังไม่ซิงก์รอบใหม่ (ซิงก์ทุกชั่วโมง แต่สคริปต์ตรวจทุก 10 นาที) และรอบก่อนตรวจชุดนี้ครบแล้ว
+    // ระบบส่วนกลางยังไม่ซิงก์รอบใหม่ (ซิงก์ทุก 30 นาที แต่สคริปต์ตรวจทุก 10 นาที) และรอบก่อนตรวจชุดนี้ครบแล้ว
     // ไม่ต้องโหลดรายชื่อสถานที่กำจัดขยะซ้ำ ถ้ารอบก่อนส่งไม่สำเร็จ จะยังไม่ถูกบันทึก รอบนี้จึงลองใหม่
     var checkKey = checkKey_(feed, cfg);
     if (checkKey && props_().getProperty(LAST_CHECK_PROP) === checkKey) {
@@ -370,25 +381,59 @@ function loadHotspots_() {
   }
 }
 
+// จุดความร้อนชุดล่าสุด: อ่านไฟล์บน GitHub Pages ก่อน ถ้าโหลดไม่ได้ ไฟล์แจ้งข้อผิดพลาด หรือไฟล์เก่ากว่า FILE_STALE_MINUTES
+// จึงถามเว็บแอประบบส่วนกลาง แล้วใช้ชุดที่ซิงก์ล่าสุด (ถามเว็บแอปไม่ได้แต่มีไฟล์: ใช้ไฟล์)
 function readFeed_() {
+  var file = null;
+  try {
+    // ?t= ทำให้ได้ไฟล์ล่าสุดทันทีที่เผยแพร่ ไม่ต้องรอสำเนาในแคชของ GitHub Pages (เก็บไว้ราว 10 นาที) หมดอายุ
+    file = feedFrom_(fetchJson_(HOTSPOT_FILE_URL + '?t=' + Date.now()), 'ไฟล์บน GitHub');
+    var age = feedAgeMinutes_(file);
+    if (age !== null && age <= FILE_STALE_MINUTES) return file;
+    console.warn('ไฟล์จุดความร้อนบน GitHub ' + (age === null ? 'ไม่มีเวลาซิงก์' : 'เก่า ' + age + ' นาที') + ' ถามเว็บแอประบบส่วนกลางด้วย');
+  } catch (err) {
+    console.warn('โหลดไฟล์จุดความร้อนบน GitHub ไม่สำเร็จ ถามเว็บแอประบบส่วนกลางแทน: ' + (err && err.message || err));
+  }
+  try {
+    return newerFeed_(file, readGasFeed_(file ? 1 : FEED_TRIES));
+  } catch (err) {
+    if (!file) throw err;
+    console.warn('ถามเว็บแอประบบส่วนกลางไม่สำเร็จ ใช้ไฟล์บน GitHub: ' + (err && err.message || err));
+    return file;
+  }
+}
+
+function readGasFeed_(tries) {
   var lastErr = null;
-  for (var i = 0; i < FEED_TRIES; i++) {
+  for (var i = 0; i < tries; i++) {
     if (i) Utilities.sleep(FEED_RETRY_WAIT_MS);
     try {
-      var data = fetchJson_(HOTSPOT_FEED_URL);
-      if (data && data.error) throw new Error('ระบบจุดความร้อนส่วนกลางแจ้งข้อผิดพลาด: ' + data.error);
-      return { points: Array.isArray(data.points) ? data.points : [], updated: data.updated || null };
+      return feedFrom_(fetchJson_(HOTSPOT_FEED_URL), 'เว็บแอประบบส่วนกลาง');
     } catch (err) {
       lastErr = err;
-      console.warn('โหลดจุดความร้อนครั้งที่ ' + (i + 1) + '/' + FEED_TRIES + ' ไม่สำเร็จ: ' + err);
+      console.warn('ถามเว็บแอประบบส่วนกลางครั้งที่ ' + (i + 1) + '/' + tries + ' ไม่สำเร็จ: ' + err);
     }
   }
-  throw new Error('โหลดจุดความร้อนจากระบบส่วนกลางไม่สำเร็จ ' + FEED_TRIES + ' ครั้ง: ' + (lastErr && lastErr.message || lastErr));
+  throw new Error('โหลดจุดความร้อนจากระบบส่วนกลางไม่สำเร็จ ' + tries + ' ครั้ง: ' + (lastErr && lastErr.message || lastErr));
+}
+
+function feedFrom_(data, source) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(source + ' ตอบผิดรูปแบบ');
+  if (data.error) throw new Error(source + ' แจ้งข้อผิดพลาด: ' + data.error);
+  return { points: Array.isArray(data.points) ? data.points : [], updated: data.updated || null, source: source };
+}
+
+// ชุดที่ซิงก์ทีหลัง (เวลาเท่ากันหรือไม่ทราบเวลา: ใช้ชุดแรก)
+function newerFeed_(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  var ta = Date.parse(a.updated), tb = Date.parse(b.updated);
+  return !isNaN(tb) && (isNaN(ta) || tb > ta) ? b : a;
 }
 
 function staleFeedText_(feed) {
-  return 'ก่อนรอบนี้ข้อมูลจุดความร้อนส่วนกลางไม่ได้ซิงก์มา ' + feed.staleMinutes + ' นาที (ปกติทุกชั่วโมง) ' +
-    'สคริปต์นี้สั่งซิงก์เองแล้ว แต่ควรตรวจทริกเกอร์ซิงก์ NASA ของโปรเจกต์ระบบส่วนกลาง (หน้าเว็บก็แสดงข้อมูลเก่าจนกว่าจะมีคนกดอัปเดต)';
+  return 'ก่อนรอบนี้ข้อมูลจุดความร้อนส่วนกลางไม่ได้ซิงก์มา ' + feed.staleMinutes + ' นาที (ปกติทุก 30 นาที) ' +
+    'สคริปต์นี้สั่งซิงก์เองแล้ว แต่ควรตรวจทริกเกอร์ scheduledSync ของโปรเจกต์ระบบส่วนกลาง (ระหว่างนั้นหน้าเว็บก็เห็นข้อมูลเก่า)';
 }
 
 function feedAgeMinutes_(feed) {
@@ -396,10 +441,11 @@ function feedAgeMinutes_(feed) {
   return isNaN(t) ? null : Math.max(0, Math.round((Date.now() - t) / 60000));
 }
 
-// "ซิงก์ 2 ธ.ค. 15:30 น. (12 นาทีก่อน)" และบอกถ้าก่อนหน้านี้ข้อมูลค้างจนสคริปต์ต้องสั่งซิงก์เอง
+// "ซิงก์ 2 ธ.ค. 15:30 น. (12 นาทีก่อน) · อ่านจากไฟล์บน GitHub" และบอกถ้าก่อนหน้านี้ข้อมูลค้างจนสคริปต์ต้องสั่งซิงก์เอง
 function feedSyncText_(feed) {
   var age = feedAgeMinutes_(feed);
   var txt = age === null ? 'ไม่ทราบเวลาซิงก์' : 'ซิงก์ ' + thaiTime_(Date.parse(feed.updated)) + ' (' + age + ' นาทีก่อน)';
+  if (feed && feed.source) txt += ' · อ่านจาก' + feed.source;
   if (feed && feed.staleMinutes) txt += ' · ก่อนหน้านี้ข้อมูลค้าง ' + feed.staleMinutes + ' นาที สคริปต์สั่งซิงก์เอง';
   return txt;
 }
@@ -432,10 +478,12 @@ function loadLandfills_() {
     }
   }
   var sheetRows = [];
-  try {
-    sheetRows = tableRows_(fetchJson_(LANDFILL_SHEET_URL));
-  } catch (err) {
-    console.warn('โหลดสถานที่กำจัดขยะจาก Google Sheet ไม่สำเร็จ: ' + err);
+  for (var j = 0; j < LANDFILL_SHEET_URLS.length && !sheetRows.length; j++) {
+    try {
+      sheetRows = tableRows_(fetchJson_(LANDFILL_SHEET_URLS[j]));
+    } catch (err) {
+      console.warn('โหลดสถานที่กำจัดขยะจาก Google Sheet ไม่สำเร็จ ' + LANDFILL_SHEET_URLS[j].split('?')[0] + ': ' + err);
+    }
   }
   if (!staticRows.length && !sheetRows.length) throw new Error('โหลดรายชื่อสถานที่กำจัดขยะไม่สำเร็จทั้งไฟล์และ Sheet');
 

@@ -4,7 +4,7 @@
 //
 // ผู้ใช้: hotspotRadar.html และ fireRadar.html อ่านไฟล์ที่สคริปต์นี้เผยแพร่ขึ้น GitHub Pages (ข้อ 7)
 //   และเรียก Web App นี้ (ลิงก์ลงท้าย ...qosbxaUf/exec) เฉพาะเมื่อไฟล์ใช้ไม่ได้ ส่วน fireRadar เรียกตรงเมื่อเปิดชั้น PM2.5
-//   apps-script/landfill-fire-line-alert.gs เรียก Web App ทุกรอบ และสั่ง force_sync_nasa เมื่อข้อมูลค้าง
+//   apps-script/landfill-fire-line-alert.gs อ่านไฟล์เดียวกัน เรียก Web App เมื่อไฟล์ใช้ไม่ได้หรือเก่า และสั่ง force_sync_nasa เมื่อข้อมูลค้าง
 //
 // GET ?action=hotspots         จุดความร้อน 24 ชม. { counts, points, updated } ตอบจากแคช (ดูข้อ 3)
 // GET ?action=pm25             PM2.5 ทุกสถานี Air4Thai (ฟังก์ชัน getPm25Stations อยู่ในไฟล์ PM2.5 อีกไฟล์ของโปรเจกต์นี้)
