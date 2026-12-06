@@ -363,6 +363,7 @@
         const CALM_KMH = 1;              // ลมไม่เกินนี้ถือว่าลมสงบ ไม่วาดกรวย
         const KEEP_MANUAL_WIND_KM = 2;   // ปักหมุดใหม่ห่างจากเดิมไม่เกินนี้ ยังใช้ลมที่กรอกเองต่อ
         const RING_COLOR = '#1e40af';
+        const REPORT_ORG = 'สำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11 (นครราชสีมา)';
         const isNarrow = () => window.matchMedia('(max-width: 600px)').matches;
 
         let dashboardControl = null;
@@ -719,7 +720,7 @@
             if (activeLayers.has("จุดเกิดเหตุด่วน (🚨)") && currentIncidentData) {
                 html += '<div class="legend-title">🚨 จุดเกิดเหตุ</div>';
                 if (document.getElementById('toggleRadiusBtn').checked) {
-                    html += `<div><span style="display:inline-block; width:15px; border-top:2px dashed ${RING_COLOR}; margin-right:5px; vertical-align:middle;"></span> วงระยะจุดเก็บตัวอย่าง ${kms.join(' / ')} กม.</div>`;
+                    html += `<div><span style="display:inline-block; width:15px; border-top:3px dashed ${RING_COLOR}; margin-right:5px; vertical-align:middle;"></span> วงระยะจุดเก็บตัวอย่าง ${kms.join(' / ')} กม.</div>`;
                     html += '<div style="font-size: 11px; color:#64748b; line-height:1.4;">วงระยะไม่ใช่เขตปลอดภัย ดูทิศควันและผลตรวจวัดประกอบ</div>';
                 }
                 if (currentPlumeLayer && document.getElementById('togglePlumeBtn').checked) {
@@ -806,9 +807,14 @@
             ringLabels = [];
             DIST_KEYS.forEach(k => {
                 const km = currentDistances[k];
+                // วาดสองชั้น: ขอบขาวทึบด้านล่างให้เห็นชัดบนภาพดาวเทียมที่มืด แล้วเส้นประสีน้ำเงินทับด้านบนให้เห็นบนแผนที่ถนนที่สว่าง
                 L.circle([inc.lat, inc.lon], {
-                    radius: km * 1000, color: RING_COLOR, weight: 1.5, opacity: 0.8,
-                    fillColor: RING_COLOR, fillOpacity: 0.03, dashArray: '5 5', interactive: false
+                    radius: km * 1000, color: '#ffffff', weight: 5, opacity: 0.85,
+                    fill: false, interactive: false
+                }).addTo(currentRadiiLayer);
+                L.circle([inc.lat, inc.lon], {
+                    radius: km * 1000, color: RING_COLOR, weight: 2.5, opacity: 1,
+                    fillColor: RING_COLOR, fillOpacity: 0.03, dashArray: '8 6', interactive: false
                 }).addTo(currentRadiiLayer);
                 const marker = L.marker(destinationPoint(inc.lat, inc.lon, km, 0), {
                     icon: L.divIcon({ className: 'ring-label', html: `<span>${fmtKm(km)} กม.</span>`, iconSize: null }),
@@ -1784,7 +1790,7 @@
 
             lines.push('');
             const reporter = document.getElementById('reporterName').value.trim();
-            lines.push(reporter ? `(รายงานโดย ${reporter} หน่วยพิทักษ์สิ่งแวดล้อมที่ 11)` : `(รายงานโดย หน่วยพิทักษ์สิ่งแวดล้อมที่ 11)`);
+            lines.push(reporter ? `รายงานโดย ${reporter} ${REPORT_ORG}` : `รายงานโดย ${REPORT_ORG}`);
             lines.push(`ออกรายงาน: ${fmtThaiDate(new Date())} ${fmtThaiTime(new Date())}`);
             return lines.join('\n');
         }
