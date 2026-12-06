@@ -33,7 +33,7 @@
       <div><b>160</b><span>คำค้นใน 5 หมวด</span></div>
       <div><b>104</b><span>ชุดคำค้น Google News ในการสแกนละเอียด 4 จังหวัด</span></div>
       <div><b>77</b><span>จังหวัดในการสแกนทั่วประเทศ</span></div>
-      <div><b>0</b><span>คีย์ API ที่ต้องใช้เพื่อสแกนและจัดประเภท (Gemini ไม่บังคับ)</span></div>
+      <div><b>2</b><span>เว็บที่ relay ยอมดึงให้ และเฉพาะเจ้าหน้าที่ที่มีรหัสของสำนักงาน</span></div>
     </div>
   </div>
 </header>
@@ -43,7 +43,7 @@
     <div class="arch sl" id="slArch">
       <svg id="slArchSvg" aria-hidden="true"></svg>
       <div class="node s-news" data-n="news"><b>Google News RSS</b><code>news.google.com/rss/search</code><small>ข่าวสูงสุด 100 เรื่องต่อการค้น ไม่ต้องใช้คีย์</small></div>
-      <div class="node s-relay" data-n="relay"><b>RSS relay</b><code>Apps Script ?url=</code><small>ดึงฟีดที่เบราว์เซอร์อ่านเองไม่ได้ แล้วส่งข้อความกลับเป็น JSON</small></div>
+      <div class="node s-relay" data-n="relay"><b>RSS relay</b><code>Apps Script ?url=&amp;key=</code><small>ดึงฟีดที่เบราว์เซอร์อ่านเองไม่ได้ ให้เฉพาะคำขอที่มีรหัสของสำนักงาน</small></div>
       <div class="node s-air" data-n="air"><b>Air4Thai</b><code>getNewAQI_JSON.php</code><small>PM2.5 จากสถานีของกรมควบคุมมลพิษ</small></div>
       <div class="node app hub" data-n="app"><b>หน้าเว็บ Social Listening</b><code>socialListening4.html</code> <code>js/social-listening-plus.js</code><small>สองไฟล์บน GitHub Pages ค้น กรอง จับคู่พื้นที่ รวมข่าว และจัดประเภท ทำในเบราว์เซอร์ทั้งหมด ผลเก็บไว้ในเครื่องนี้</small></div>
       <div class="node s-paste" data-n="paste"><b>แท็บ Google News</b><small>หน้าผลค้นหาที่คัดลอกด้วย Ctrl+A Ctrl+C แล้ววางในหน้าเว็บ</small></div>
@@ -51,7 +51,7 @@
       <div class="node s-out" data-n="out"><b>รายงาน</b><small>ข้อความ LINE, CSV, ตารางสรุป, พิมพ์หรือ PDF</small></div>
     </div>
     <ol class="flow">
-      <li><b>ข่าว</b>ทุกชุดคำค้นที่หน้าเว็บวางแผนไว้ relay ดึงฟีด Google News RSS ให้หนึ่งฟีด (52 ถึง 143 ชุดต่อการสแกน ครั้งละ 6 ชุด)</li>
+      <li><b>ข่าว</b>ทุกชุดคำค้นที่หน้าเว็บวางแผนไว้ relay ตรวจรหัสแล้วดึงฟีด Google News RSS ให้หนึ่งฟีด (52 ถึง 143 ชุดต่อการสแกน ครั้งละ 6 ชุด)</li>
       <li><b>PM2.5</b>เมื่อเปิดหน้าเว็บ relay ดึงค่าล่าสุดจาก Air4Thai ด้วย</li>
       <li><b>กลับมาที่หน้าเว็บ</b>relay ส่งข้อความกลับเป็น JSON หน้าเว็บเก็บเฉพาะข่าวสิ่งแวดล้อมในพื้นที่ที่เลือก แล้วจัดประเภท</li>
       <li><b>วางข่าว</b>หรือคัดลอกหน้าผลค้นหา Google News มาวาง ใช้การจับคู่พื้นที่และการจัดประเภทเดียวกัน</li>
@@ -95,18 +95,21 @@
             <tbody>
               <tr><td data-l="ไฟล์"><code>socialListening4.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">หน้าเว็บ: ตั้งค่าการค้น ปุ่มสแกนและปุ่ม Google ช่องวางข่าว แดชบอร์ด บทสรุปผู้บริหาร Gemini รายงาน LINE, CSV และการพิมพ์ มีคลังคำค้น (<code>TOPIC_CONFIG</code>) 4 จังหวัด ช่วงเวลา เกณฑ์ความเร่งด่วน และ URL ของ relay</td></tr>
               <tr><td data-l="ไฟล์"><code>js/social-listening-plus.js</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">โหลดเป็นไฟล์สุดท้าย ครึ่งแรกคือ <code>SocialListeningPlus</code> ตรรกะล้วนที่ไม่ต้องใช้หน้าเว็บ: อำเภอและสถานที่ 77 จังหวัด คะแนนความเกี่ยวข้อง แผนการค้น การรวมข่าวเดียวกันจากหลายสำนัก และระดับ PM2.5 ครึ่งหลังแทนที่การสแกนเดิมของหน้าเว็บด้วยตัวที่ดีกว่า และเพิ่มโหมดสแกน แผง PM2.5 ป้าย "ใหม่" และการเรียงลำดับ</td></tr>
+              <tr><td data-l="ไฟล์"><code>apps-script/social-listening-relay.gs</code></td><td data-l="ทำงานที่">Apps Script โปรเจกต์ relay</td><td data-l="หน้าที่">RSS relay ตอบเฉพาะคำขอที่มีรหัสตรงกับ Script property <code>RELAY_KEY</code> ดึงเฉพาะ Google News และ Air4Thai และแจ้งเป็นข้อผิดพลาดเมื่อเว็บเหล่านั้นตอบด้วยรหัส HTTP ที่ผิดพลาด</td></tr>
               <tr><td data-l="ไฟล์"><code>test/social-listening.test.js</code></td><td data-l="ทำงานที่">Node.js</td><td data-l="หน้าที่">ทดสอบหน่วย 16 รายการของ <code>SocialListeningPlus</code></td></tr>
+              <tr><td data-l="ไฟล์"><code>test/social-listening-relay.test.js</code></td><td data-l="ทำงานที่">Node.js</td><td data-l="หน้าที่">ทดสอบ relay 8 รายการ กับบริการ Apps Script จำลอง (<code>test/helpers/apps-script-env.js</code>)</td></tr>
               <tr><td data-l="ไฟล์"><code>js/vendor/tailwindcss-3.4.17.js</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">Tailwind รุ่นเบราว์เซอร์ ให้บริการจากเว็บนี้แทน CDN ของ Tailwind ใช้ร่วมกับหน้าอื่น</td></tr>
               <tr><td data-l="ไฟล์"><code>index.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">ไอคอน "Social Listening" ในกลุ่มแอป และคู่มือนี้ในส่วน Handbooks ของหน้าแรก</td></tr>
-              <tr><td data-l="ไฟล์"><code>socialListening.html</code> <code>socialListening2.html</code> <code>SocialListening3.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">รุ่น 1 ถึง 3 ยังเผยแพร่อยู่ แต่ไม่มีหน้าใดในเว็บลิงก์ไปแล้ว</td></tr>
+              <tr><td data-l="ไฟล์"><code>socialListening.html</code> <code>socialListening2.html</code> <code>SocialListening3.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">รุ่น 1 ถึง 3 ยังเผยแพร่อยู่ แต่ไม่มีหน้าใดในเว็บลิงก์ไปแล้ว ทั้งสามรุ่นเรียก relay ตัวเดียวกันโดยไม่มีรหัส เมื่อ relay ต้องใช้รหัส จึงใช้ได้เฉพาะช่องวางข่าว</td></tr>
             </tbody>
           </table>
         </div>
-        <p>นอกคลังโค้ด: <b>RSS relay</b> เว็บแอป Apps Script ที่เก็บโค้ดไว้ในโปรเจกต์ Apps Script ของตัวเอง (ตัวแทนอยู่ใน<a href="#install">ข้อ 5 ของการติดตั้ง</a>), Google News RSS, Air4Thai, Gemini API, Google Fonts และไอคอน Lucide จาก unpkg ที่ล็อกไว้ที่รุ่น 1.78.0 พร้อม integrity hash</p>
+        <p>นอกคลังโค้ด: <b>RSS relay</b> ที่ Deploy อยู่ เป็นเว็บแอป Apps Script ที่รันสำเนาของ <code>apps-script/social-listening-relay.gs</code> และเก็บรหัสไว้ใน Script properties ของโปรเจกต์, Google News RSS, Air4Thai, Gemini API, Google Fonts และไอคอน Lucide จาก unpkg ที่ล็อกไว้ที่รุ่น 1.78.0 พร้อม integrity hash</p>
         <h3>ทำไมออกแบบแบบนี้</h3>
         <ol>
           <li><b>เป็นหน้าเว็บ ไม่ใช่ระบบที่ต้องดูแล</b> เบราว์เซอร์อ่าน Google News RSS หรือ Air4Thai จากเว็บอื่นโดยตรงไม่ได้ จึงให้เว็บแอป Apps Script ฟรีดึงมาส่งต่อ ที่เหลือทั้งหมด ตั้งแต่แผนการค้นจนถึงรายงาน ทำงานในเบราว์เซอร์ของเจ้าหน้าที่</li>
-          <li><b>ใช้ได้โดยไม่ต้องมีคีย์</b> กฎคำสำคัญภาษาไทยในตัวบอกจังหวัด ประเภทปัญหา และความเร่งด่วนของทุกข่าว Gemini เพียงเพิ่มบทวิเคราะห์ ด้วยคีย์ที่ผู้ใช้แต่ละคนนำมาเอง และลบทิ้งเมื่อปิดแท็บ</li>
+          <li><b>ไม่ต้องมีคีย์ AI</b> กฎคำสำคัญภาษาไทยในตัวบอกจังหวัด ประเภทปัญหา และความเร่งด่วนของทุกข่าว Gemini เพียงเพิ่มบทวิเคราะห์ ด้วยคีย์ที่ผู้ใช้แต่ละคนนำมาเอง และลบทิ้งเมื่อปิดแท็บ</li>
+          <li><b>relay ที่ใช้ได้เฉพาะสำนักงาน</b> relay ตอบเฉพาะคำขอที่มีรหัสซึ่งเก็บไว้ใน Script properties เจ้าหน้าที่พิมพ์รหัสในแอปเอง รหัสจึงไม่อยู่ในโค้ดของหน้าเว็บ และ relay ดึงเฉพาะ Google News กับ Air4Thai แม้มีรหัสก็ใช้เป็น proxy ทั่วไปไม่ได้</li>
           <li><b>เข้าได้สองทาง</b> สแกนอัตโนมัติ หรือคัดลอกหน้า Google News มาวาง การวางยังใช้ได้เมื่อ relay ล่ม และรับสิ่งที่ RSS เข้าไม่ถึง เช่น โพสต์ Facebook ที่พบผ่าน Google หรือรายการหัวข่าวที่ส่งต่อกันใน LINE</li>
           <li><b>ตรรกะที่ทดสอบได้</b> กฎที่ตัดสินว่าข่าวใดนับ อยู่ใน <code>SocialListeningPlus</code> ซึ่งรันใน Node ได้โดยไม่ต้องมีเบราว์เซอร์ ทุกกฎจึงมีทดสอบหน่วย</li>
           <li><b>เจ้าหน้าที่ตัดสินเป็นคนสุดท้าย</b> เปลี่ยนจังหวัดและประเภทของทุกข่าวได้ และคัดข่าวใดออกก็ได้ ยอดรวม ตาราง และรายงานทั้งหมดเปลี่ยนตามทันที</li>
@@ -116,11 +119,11 @@
 
       <section id="history">
         <h2 class="sec"><span>2.</span> ลำดับการพัฒนา</h2>
-        <p class="sum">ระหว่าง 19 ตุลาคม ถึง 27 พฤศจิกายน 2569 มี 4 รุ่นที่แยกเป็นหน้าเว็บของตัวเอง ตามด้วย PR 4 รายการที่แก้และต่อยอด (วงกลมทึบ = แก้โค้ด วงกลมโปร่ง = งานตั้งค่าหรืองานนอกคลังโค้ดนี้)</p>
+        <p class="sum">ระหว่าง 19 ตุลาคม ถึง 6 ธันวาคม 2569 มี 4 รุ่นที่แยกเป็นหน้าเว็บของตัวเอง PR 4 รายการที่แก้และต่อยอด แล้วจึงเป็นคู่มือนี้และรหัสของ relay (วงกลมทึบ = แก้โค้ด วงกลมโปร่ง = งานตั้งค่าหรืองานนอกคลังโค้ดนี้)</p>
         <ol class="tl">
           <li><h4>รุ่น 1: แดชบอร์ด</h4><p><code>socialListening.html</code>: 4 จังหวัดของ สคพ.11, 5 หมวดคำค้นหมวดละไม่กี่คำ, 12 ช่วงเวลาตั้งแต่ 24 ชั่วโมงถึง 10 ปี, อ่าน Google News RSS ผ่าน CORS proxy สาธารณะ (allorigins, rss2json, corsproxy.io), ตัวจัดประเภทด้วยคำสำคัญ 6 ประเภทและความเร่งด่วน 3 ระดับ, บทวิเคราะห์ Gemini, รายงาน LINE, CSV และการพิมพ์</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c7f3b4f">c7f3b4f</a></p></li>
           <li><h4>รุ่น 2: relay ของเราเอง และช่องวางข่าว</h4><p><code>socialListening2.html</code>: ฟีดมาผ่าน relay Apps Script ของเว็บเองแทน proxy สาธารณะ ช่องวางข่าวอ่านหน้า Google News ที่คัดลอกมา และเลือกให้ข่าวที่วางทั้งหมดเป็นของจังหวัดเดียวได้ ไอคอนในหน้าแรกเปลี่ยนมาเปิดรุ่น 2</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/0d32b9f">0d32b9f</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/5d47084">5d47084</a></p></li>
-          <li class="cfg"><h4>Deploy relay</h4><p>เว็บแอป Apps Script ที่ดึง URL แล้วส่งกลับเป็น <code>{status, content}</code> Deploy แบบ Execute as Me และ Anyone เข้าถึงได้ URL /exec ใส่ไว้ใน <code>fetchRssXmlWithFallback</code> โค้ดของ relay ไม่อยู่ในคลังโค้ดนี้</p></li>
+          <li class="cfg"><h4>Deploy relay</h4><p>เว็บแอป Apps Script ที่ดึง URL แล้วส่งกลับเป็น <code>{status, content}</code> Deploy แบบ Execute as Me และ Anyone เข้าถึงได้ URL /exec ใส่ไว้ใน <code>fetchRssXmlWithFallback</code> relay นี้ดึง URL ใดก็ได้ให้ทุกคน ไม่ตรวจคำตอบของเว็บปลายทาง และเก็บโค้ดไว้ในโปรเจกต์ Apps Script เท่านั้น</p></li>
           <li><h4>รุ่น 3: คลังคำค้น 160 คำ</h4><p><code>SocialListening3.html</code>: หมวดละ 32 คำ (Google Search อ่านได้สูงสุด 32 คำ) เชื่อมคำค้นด้วย <code>|</code> แทน OR เพื่อประหยัดคำ เลือกได้ระหว่าง "เต็มเพดาน 32 คำของ Google" กับ "ทุกคำค้น" และลิงก์ที่ครอบคลุมครบ 160 คำค้นทีละหมวด</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/b29f116">b29f116</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/0cd81b9">0cd81b9</a></p></li>
           <li><h4>รุ่น 4 และ social-listening-plus.js</h4><p><code>socialListening4.html</code> กับสคริปต์ใหม่: ค้นทุกคำค้นเป็นกลุ่มละ 8 คำ (เดิมหน้าเว็บค้นเพียง 14 คำแรกของแต่ละหมวด) ค้นทุกอำเภอและสถานที่สำคัญด้วย คะแนนความเกี่ยวข้องที่ทำให้ข่าวประชุมหรืออบรมอย่างเดียวไม่นับ ข่าวเดียวกันจากหลายสำนักแสดงครั้งเดียว ป้าย "ใหม่" สแกนแบบเร็วและแบบละเอียด PM2.5 สดจาก Air4Thai และโมเดล Gemini สำรองเพิ่มอีกหนึ่งตัว ไอคอนในหน้าแรกย้ายมาที่รุ่น 4</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/15ed8a1">15ed8a1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/1faf795">1faf795</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/8fe10ce">8fe10ce</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/41cbc99">41cbc99</a></p></li>
           <li><h4>แก้การวางข่าว บันทึกผล รายงานปลอดภัยขึ้น</h4><p>ข่าวที่วางเคยถูกนับซ้ำสองครั้ง จึงเขียนตัวอ่านใหม่ให้อ่านเป็นชุดสำนักข่าว หัวข่าว เนื้อย่อ และเวลา อ่านวันที่ภาษาไทยและอังกฤษ และลิงก์ได้ ข่าวที่วางใช้การจับคู่พื้นที่เดียวกับการสแกน ข่าวตัวอย่างไม่โหลดเองอีกและมีป้ายกำกับ ผลลัพธ์ บทวิเคราะห์ Gemini และการตั้งค่าอยู่รอดเมื่อรีเฟรช สแกนไม่สำเร็จจะเก็บผลเดิมไว้ ข่าวรณรงค์ไม่เป็น "เร่งด่วนมาก" อีก ทุกช่องใน CSV มีเครื่องหมายคำพูดและกันสูตร กด Esc ปิดหน้าต่างได้ และมีทดสอบหน่วยชุดแรก</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/80a2e7c">80a2e7c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/66">PR #66</a></p></li>
@@ -128,12 +131,13 @@
           <li><h4>เอาคีย์ Gemini ออกจาก URL ในรุ่น 1 ถึง 3</h4><p>หน้ารุ่นเก่าส่งคีย์ไปใน URL ของคำขอ ตอนนี้ใช้ header <code>x-goog-api-key</code> แบบที่รุ่น 4 ทำอยู่แล้ว</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c61e370">c61e370</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/78">PR #78</a></p></li>
           <li><h4>สแกนทั่วประเทศ</h4><p>ตัวเลือกพื้นที่ใหม่ "🗺️ ทั่วประเทศ" เพิ่มการค้นที่ไม่ระบุชื่อสถานที่ และจัดข่าวเข้า 77 จังหวัดจากชื่อ ชื่อย่อ หรือสถานที่ที่รู้จัก หรือเข้า "ไม่ระบุจังหวัด" ชื่อสำนักข่าวไม่ถูกอ่านเป็นสถานที่ และตัดข่าวต่างประเทศออก แดชบอร์ดมีแผงทั่วประเทศรายภาคและรายจังหวัด คอลัมน์ "นอกพื้นที่" และส่วนทั่วประเทศในบทสรุป รายงาน LINE และบทวิเคราะห์ Gemini</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/446d902">446d902</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/92">PR #92</a></p></li>
           <li class="cfg"><h4>คู่มือนี้</h4><p>เพิ่มคู่มือฉบับภาษาอังกฤษและภาษาไทย และการ์ดใบที่สามในส่วน Handbooks ของหน้าแรก</p></li>
+          <li><h4>รหัสสำหรับ relay</h4><p>โค้ดของ relay เข้ามาอยู่ในคลังโค้ดเป็น <code>apps-script/social-listening-relay.gs</code> ตอบเฉพาะคำขอที่มีรหัสตรงกับ Script property <code>RELAY_KEY</code> ดึงเฉพาะ Google News และ Air4Thai (และตาม redirect ไปเฉพาะสองเว็บนี้) และแจ้งข้อผิดพลาดเมื่อได้รหัส HTTP ผิดพลาด เช่น 429 ซึ่ง relay เดิมส่งกลับเหมือนการค้นที่ไม่พบข่าว หน้าเว็บมีช่อง "รหัสดึงข่าว" ในหน้าตั้งค่า และส่งรหัสไปกับทุกคำขอ เมื่อ relay ไม่รับรหัส การสแกนจะหยุดทันที เก็บข่าวบนจอไว้ และถามรหัส มีทดสอบ relay 8 รายการ</p></li>
         </ol>
       </section>
 
       <section id="install">
         <h2 class="sec"><span>3.</span> ติดตั้งตั้งแต่ศูนย์</h2>
-        <p class="sum">ตัวหน้าเว็บใช้แค่ GitHub Pages ส่วน relay ใช้บัญชี Google หนึ่งบัญชีและเวลาราว 10 นาที Gemini ไม่บังคับ และไม่ต้องตั้งค่าในโค้ด</p>
+        <p class="sum">ตัวหน้าเว็บใช้แค่ GitHub Pages ส่วน relay ใช้บัญชี Google หนึ่งบัญชี รหัสหนึ่งชุด และเวลาราว 15 นาที Gemini ไม่บังคับ และไม่ต้องตั้งค่าในโค้ด</p>
 
         <div class="grp">ก. หน้าเว็บ</div>
         <ol class="steps" style="--start:0">
@@ -150,45 +154,29 @@ test/social-listening.test.js</code></pre></li>
 
         <div class="grp">ข. RSS relay</div>
         <ol class="steps" style="--start:3">
-          <li><h4>ตรวจ relay</h4><p>เปิด URL นี้ในเบราว์เซอร์ เป็นการขอให้ relay ค้น Google News คำว่า "Korat" ต้องได้ JSON ที่มี <code>"status":"success"</code> และ XML ของฟีดอยู่ใน <code>content</code> URL ของ relay อยู่ใน <code>fetchRssXmlWithFallback</code> (socialListening4.html บรรทัด 1718)</p>
-<pre class="cb" data-l="ทดสอบ relay"><code>https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec?url=https%3A%2F%2Fnews.google.com%2Frss%2Fsearch%3Fq%3DKorat%26hl%3Dth%26gl%3DTH%26ceid%3DTH%3Ath</code></pre>
-            <p>หรือในหน้าแอป เปิดเครื่องมือนักพัฒนาของเบราว์เซอร์ แล้วรันคำสั่งนี้ใน Console ต้องพิมพ์ส่วนต้นของฟีด RSS ออกมา:</p>
+          <li><h4>สร้างรหัส relay</h4><p>รหัสผ่านแบบสุ่มยาว ๆ ที่ relay จะขอดู ในเบราว์เซอร์ใดก็ได้ เปิดเครื่องมือนักพัฒนา แล้วรันคำสั่งนี้ใน Console จะได้ตัวอักษรสุ่ม 48 ตัว ดูแลเหมือนรหัสผ่าน: ใส่ไว้ใน Script properties ของ relay และให้เจ้าหน้าที่เท่านั้น ห้ามใส่ในโค้ดของหน้าเว็บ คลังโค้ด หรือกลุ่มแชท</p>
+<pre class="cb" data-l="Console"><code>Array.from(crypto.getRandomValues(new Uint8Array(24)), b =&gt; b.toString(16).padStart(2, '0')).join('')</code></pre></li>
+          <li><h4>ใส่โค้ดและรหัสในโปรเจกต์ relay</h4><p>เปิดโปรเจกต์ของ relay ที่ <a href="https://script.google.com">script.google.com</a> (relay ใหม่: <span class="path">New project</span> ตั้งชื่อ เช่น News relay) แทนที่โค้ดด้วย <code>apps-script/social-listening-relay.gs</code> ทั้งไฟล์ (กด "คัดลอกทั้งไฟล์" ใน<a href="#code">ข้อ 16 โค้ดทุกไฟล์</a>) แล้วบันทึก 💾 จากนั้น <span class="path">Project Settings (รูปเฟือง) &gt; Script properties &gt; Add script property</span>:</p>
+<pre class="cb" data-l="Property: รหัสจากข้อ 4"><code>RELAY_KEY</code></pre>
+            <div class="note warn">ถ้ายังไม่ได้ใส่ <code>RELAY_KEY</code> relay ตัวใหม่จะปฏิเสธทุกคำขอ</div></li>
+          <li><h4>Deploy เวอร์ชันใหม่</h4><p><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span> URL /exec คงเดิม หน้าเว็บจึงไม่ต้องแก้ ถ้าเป็นโปรเจกต์ใหม่: <span class="path">Deploy &gt; New deployment &gt; ⚙️ Web app</span> Execute as: <b>Me</b> Who has access: <b>Anyone</b> &gt; Deploy อนุญาตสคริปต์ "เชื่อมต่อกับบริการภายนอก" แล้วคัดลอก URL ที่ลงท้าย <code>/exec</code> ไปใส่บรรทัดนี้ของ socialListening4.html (บรรทัด 1729)</p>
+<pre class="cb" data-l="socialListening4.html บรรทัด 1729"><code>const gasUrl = 'https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec';</code></pre>
+            <div class="note">Deploy หลังจากหน้าเว็บที่ส่งรหัสขึ้นจริงแล้ว (หน้าตั้งค่ามีช่อง "รหัสดึงข่าว") relay เดิมไม่สนใจรหัส หน้าเว็บจึงขึ้นก่อนได้ เมื่อ relay ตัวใหม่ทำงาน การสแกนที่ไม่มีรหัสจะหยุดแล้วถามรหัส</div></li>
+          <li><h4>ให้รหัสแก่เจ้าหน้าที่</h4><p>ในแอปกด "ใส่รหัสดึงข่าว" ที่ส่วนหัว วางรหัสในช่อง "รหัสดึงข่าว" แล้วกด "บันทึกการตั้งค่า" เบราว์เซอร์จะเก็บไว้จนกว่าจะลบในหน้าเดียวกัน แต่ละเครื่องจึงใส่ครั้งเดียว การ์ด PM2.5 โหลดทันทีที่บันทึก</p></li>
+          <li><h4>ตรวจ relay</h4><p>เปิด URL นี้โดยใส่รหัสแทน <code>YOUR_KEY</code> เป็นการขอให้ relay ค้น Google News คำว่า "Korat" ต้องได้ JSON ที่มี <code>"status":"success"</code> และ XML ของฟีดอยู่ใน <code>content</code> ถ้าไม่ใส่รหัสต้องได้ <code>"code":"unauthorized"</code></p>
+<pre class="cb" data-l="ทดสอบ relay"><code>https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec?key=YOUR_KEY&amp;url=https%3A%2F%2Fnews.google.com%2Frss%2Fsearch%3Fq%3DKorat%26hl%3Dth%26gl%3DTH%26ceid%3DTH%3Ath</code></pre>
+            <p>หรือในหน้าแอปที่บันทึกรหัสแล้ว เปิดเครื่องมือนักพัฒนาของเบราว์เซอร์ แล้วรันคำสั่งนี้ใน Console ต้องพิมพ์ส่วนต้นของฟีด RSS ออกมา:</p>
 <pre class="cb" data-l="Console"><code>fetchRssXmlWithFallback('https://news.google.com/rss/search?q=โคราช&amp;hl=th&amp;gl=TH&amp;ceid=TH:th').then(r =&gt; console.log(r &amp;&amp; r.content.slice(0, 300)))</code></pre></li>
-          <li><h4>ถ้าต้องสร้าง relay ใหม่</h4><p>โค้ดของ relay ตัวจริงไม่อยู่ในคลังโค้ด ตัวนี้ทำงานเดียวกัน และดึงเฉพาะสองเว็บที่หน้าเว็บต้องใช้ จึงใช้เป็น proxy เปิดไม่ได้ เปิด <a href="https://script.google.com">script.google.com</a> &gt; <span class="path">New project</span> ตั้งชื่อ เช่น News relay แทนที่โค้ดด้วยโค้ดนี้ แล้วบันทึก 💾</p>
-<pre class="cb" data-l="news-relay.gs"><code>// news-relay.gs: ดึง Google News RSS และ Air4Thai ให้ socialListening4.html
-// GET ?url=&lt;URL ที่ encode แล้ว&gt;  -&gt;  {"status":"success","content":"&lt;ข้อความ&gt;"}  หรือ  {"status":"error","message":"..."}
-// ดึงเฉพาะสองโฮสต์ที่หน้าเว็บต้องใช้ จึงใช้เป็น proxy เปิดไม่ได้
-var ALLOWED_HOSTS = ['news.google.com', 'air4thai.pcd.go.th'];
-
-function doGet(e) {
-  var url = String((e &amp;&amp; e.parameter &amp;&amp; e.parameter.url) || '');
-  var host = (url.match(/^https?:\/\/([^\/?#:@]+)(?=[\/?#:]|$)/i) || [])[1] || '';
-  if (ALLOWED_HOSTS.indexOf(host.toLowerCase()) &lt; 0) return reply_({ status: 'error', message: 'url not allowed' });
-  try {
-    var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
-    var code = res.getResponseCode();
-    if (code !== 200) return reply_({ status: 'error', message: 'HTTP ' + code });
-    return reply_({ status: 'success', content: res.getContentText('UTF-8') });
-  } catch (err) {
-    return reply_({ status: 'error', message: String((err &amp;&amp; err.message) || err) });
-  }
-}
-
-function reply_(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}</code></pre></li>
-          <li><h4>Deploy เป็นเว็บแอป</h4><p><span class="path">Deploy &gt; New deployment &gt; ⚙️ Web app</span> Execute as: <b>Me</b> Who has access: <b>Anyone</b> &gt; Deploy เมื่อ Google ถาม ให้อนุญาตสคริปต์ "เชื่อมต่อกับบริการภายนอก" คัดลอก URL ที่ลงท้าย <code>/exec</code> ไปใส่บรรทัดนี้ของ socialListening4.html (บรรทัด 1718) แล้วทำข้อ 4 ซ้ำด้วย URL ใหม่</p>
-<pre class="cb" data-l="socialListening4.html บรรทัด 1718"><code>const gasUrl = 'https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec';</code></pre></li>
         </ol>
 
         <div class="grp">ค. Gemini (ไม่บังคับ)</div>
-        <ol class="steps" style="--start:6">
-          <li><h4>ผู้ใช้แต่ละคนใส่คีย์ของตัวเอง</h4><p>ขอคีย์ที่ <a href="https://aistudio.google.com/apikey">Google AI Studio</a> ในแอปกด "ตั้งค่า Gemini AI" วางคีย์ แล้วกด "บันทึกการตั้งค่า" ปุ่มจะเปลี่ยนเป็น "Gemini AI พร้อมใช้งาน" คีย์อยู่ในแท็บนั้นเท่านั้น</p>
+        <ol class="steps" style="--start:8">
+          <li><h4>ผู้ใช้แต่ละคนใส่คีย์ของตัวเอง</h4><p>ขอคีย์ที่ <a href="https://aistudio.google.com/apikey">Google AI Studio</a> ในแอปกด "ตั้งค่า Gemini AI" วางคีย์ในช่อง "Gemini API Key" แล้วกด "บันทึกการตั้งค่า" ปุ่มจะเปลี่ยนเป็น "Gemini AI พร้อมใช้งาน" คีย์อยู่ในแท็บนั้นเท่านั้น</p>
             <div class="note warn">ห้ามใส่คีย์ Gemini ในโค้ดของหน้าเว็บหรือในคลังโค้ด เพราะใครก็คัดลอกจากเว็บไปได้</div></li>
         </ol>
 
         <div class="grp">ง. เปิดใช้งาน</div>
-        <ol class="steps" style="--start:7">
+        <ol class="steps" style="--start:9">
           <li><h4>สแกน</h4><p>เลือก "รอบ 24 ชม." และ "⚡ เร็ว" แล้วกด "ดึงข่าวจริง &amp; วิเคราะห์ทันที" แถบสถานะนับ "ค้นแล้ว N/52 ชุดคำค้น" และแดชบอร์ดเติมข้อมูลเมื่อผลทยอยมา</p></li>
           <li><h4>ลองทางวางข่าว</h4><p>กด "เปิดดู Google News (เต็มความจุ)" เลือกทั้งหน้าผลค้นหาด้วย Ctrl+A คัดลอกด้วย Ctrl+C กลับมากด "วางข่าวที่ก๊อปปี้ &amp; จัดประเภททันที" ข้อความตัวอย่างสำหรับวางอยู่ใน <a href="#tests">ข้อ 14 การทดสอบ</a></p></li>
           <li><h4>ตรวจหน้าแรก</h4><p>ไอคอน "Social Listening" ในกลุ่มแอปของ index.html เปิด socialListening4.html และคู่มือนี้อยู่ในส่วน Handbooks ใต้ข่าว</p></li>
@@ -203,17 +191,18 @@ function reply_(obj) {
           <table class="stack">
             <thead><tr><th>ค่าคงที่</th><th>บรรทัด</th><th>หน้าที่</th></tr></thead>
             <tbody>
-              <tr><td data-l="ค่าคงที่"><code>GOOGLE_MAX_WORD_LIMIT</code></td><td data-l="บรรทัด">898</td><td data-l="หน้าที่">32: จำนวนคำสูงสุดที่ Google Search อ่าน ใช้สร้างคำค้นของปุ่ม Google News และ Google Search</td></tr>
-              <tr><td data-l="ค่าคงที่"><code>TIMEFRAMES</code></td><td data-l="บรรทัด">900</td><td data-l="หน้าที่">12 ช่วงเวลา: ชื่อ ค่า <code>tbs</code> ของ Google Search (<code>qdr:d</code> … <code>qdr:y10</code>) และความยาวเป็นชั่วโมง ซึ่งการสแกนแปลงเป็นขอบเขตวันที่</td></tr>
-              <tr><td data-l="ค่าคงที่"><code>PROVINCE_CONFIG</code></td><td data-l="บรรทัด">915</td><td data-l="หน้าที่">4 จังหวัด: ชื่อที่ใช้ค้น (นครราชสีมาค้นเป็นโคราชด้วย) สีป้าย และรายชื่ออำเภอที่ใช้เฉพาะเมื่อโหลด social-listening-plus.js ไม่สำเร็จ</td></tr>
-              <tr><td data-l="ค่าคงที่"><code>TOPIC_CONFIG</code></td><td data-l="บรรทัด">970</td><td data-l="หน้าที่">5 หมวด <code>searchTerms</code>: 32 คำค้นของแต่ละหมวด <code>detectKeywords</code>: คำที่ใช้ตัดสินประเภทของข่าว</td></tr>
-              <tr><td data-l="ค่าคงที่"><code>SESSION_KEY</code> <code>PREFS_KEY</code></td><td data-l="บรรทัด">1161</td><td data-l="หน้าที่">ที่บันทึกผลและการตั้งค่าในเบราว์เซอร์ (ดูด้านล่าง)</td></tr>
-              <tr><td data-l="ค่าคงที่"><code>gasUrl</code></td><td data-l="บรรทัด">1718</td><td data-l="หน้าที่">RSS relay คำขอที่นานเกิน 15 วินาทีจะถูกยกเลิก</td></tr>
-              <tr><td data-l="ค่าคงที่"><code>URGENT_KEYWORDS</code> <code>INCIDENT_KEYWORDS</code> <code>CAMPAIGN_KEYWORDS</code> <code>PREVENTIVE_KEYWORDS</code> <code>WATCH_KEYWORDS</code></td><td data-l="บรรทัด">2050</td><td data-l="หน้าที่">เกณฑ์ความเร่งด่วน (ดู <a href="#classify">ข้อ 9</a>)</td></tr>
-              <tr><td data-l="ค่าคงที่"><code>categoryRules</code></td><td data-l="บรรทัด">2104</td><td data-l="หน้าที่">น้ำหนักของประเภท: น้ำ อากาศ และขยะ 1.3 ร้องเรียน 1.1 อนุรักษ์ 0.9 คำที่อยู่ในหัวข่าวนับ 1.5 เท่า</td></tr>
-              <tr><td data-l="ค่าคงที่"><code>URGENT_SHOWN</code></td><td data-l="บรรทัด">2777</td><td data-l="หน้าที่">15: จำนวนข่าวเร่งด่วนที่แสดงในบทสรุปผู้บริหาร</td></tr>
-              <tr><td data-l="ค่าคงที่"><code>GEMINI_MODELS</code></td><td data-l="บรรทัด">2900</td><td data-l="หน้าที่">ลองตามลำดับ: gemini-2.5-flash, gemini-flash-latest, gemini-2.0-flash</td></tr>
-              <tr><td data-l="ค่าคงที่">ข่าวที่ส่งให้ Gemini</td><td data-l="บรรทัด">2991</td><td data-l="หน้าที่">60 เรื่อง หรือ 80 เรื่องเมื่อทั่วประเทศ เร่งด่วนก่อน พร้อมเนื้อย่อเรื่องละ 300 ตัวอักษร</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>GOOGLE_MAX_WORD_LIMIT</code></td><td data-l="บรรทัด">903</td><td data-l="หน้าที่">32: จำนวนคำสูงสุดที่ Google Search อ่าน ใช้สร้างคำค้นของปุ่ม Google News และ Google Search</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>TIMEFRAMES</code></td><td data-l="บรรทัด">905</td><td data-l="หน้าที่">12 ช่วงเวลา: ชื่อ ค่า <code>tbs</code> ของ Google Search (<code>qdr:d</code> … <code>qdr:y10</code>) และความยาวเป็นชั่วโมง ซึ่งการสแกนแปลงเป็นขอบเขตวันที่</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>PROVINCE_CONFIG</code></td><td data-l="บรรทัด">920</td><td data-l="หน้าที่">4 จังหวัด: ชื่อที่ใช้ค้น (นครราชสีมาค้นเป็นโคราชด้วย) สีป้าย และรายชื่ออำเภอที่ใช้เฉพาะเมื่อโหลด social-listening-plus.js ไม่สำเร็จ</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>TOPIC_CONFIG</code></td><td data-l="บรรทัด">975</td><td data-l="หน้าที่">5 หมวด <code>searchTerms</code>: 32 คำค้นของแต่ละหมวด <code>detectKeywords</code>: คำที่ใช้ตัดสินประเภทของข่าว</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>RELAY_KEY_STORAGE</code></td><td data-l="บรรทัด">1165</td><td data-l="หน้าที่">ที่เก็บรหัสดึงข่าวในเบราว์เซอร์ (ดูด้านล่าง) อ่านทันทีที่หน้าโหลด ก่อนดึง PM2.5</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>SESSION_KEY</code> <code>PREFS_KEY</code></td><td data-l="บรรทัด">1171</td><td data-l="หน้าที่">ที่บันทึกผลและการตั้งค่าในเบราว์เซอร์ (ดูด้านล่าง)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>gasUrl</code></td><td data-l="บรรทัด">1729</td><td data-l="หน้าที่">RSS relay ทุกคำขอแนบรหัสดึงข่าว คำขอที่นานเกิน 15 วินาทีจะถูกยกเลิก</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>URGENT_KEYWORDS</code> <code>INCIDENT_KEYWORDS</code> <code>CAMPAIGN_KEYWORDS</code> <code>PREVENTIVE_KEYWORDS</code> <code>WATCH_KEYWORDS</code></td><td data-l="บรรทัด">2066</td><td data-l="หน้าที่">เกณฑ์ความเร่งด่วน (ดู <a href="#classify">ข้อ 9</a>)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>categoryRules</code></td><td data-l="บรรทัด">2120</td><td data-l="หน้าที่">น้ำหนักของประเภท: น้ำ อากาศ และขยะ 1.3 ร้องเรียน 1.1 อนุรักษ์ 0.9 คำที่อยู่ในหัวข่าวนับ 1.5 เท่า</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>URGENT_SHOWN</code></td><td data-l="บรรทัด">2793</td><td data-l="หน้าที่">15: จำนวนข่าวเร่งด่วนที่แสดงในบทสรุปผู้บริหาร</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>GEMINI_MODELS</code></td><td data-l="บรรทัด">2916</td><td data-l="หน้าที่">ลองตามลำดับ: gemini-2.5-flash, gemini-flash-latest, gemini-2.0-flash</td></tr>
+              <tr><td data-l="ค่าคงที่">ข่าวที่ส่งให้ Gemini</td><td data-l="บรรทัด">3007</td><td data-l="หน้าที่">60 เรื่อง หรือ 80 เรื่องเมื่อทั่วประเทศ เร่งด่วนก่อน พร้อมเนื้อย่อเรื่องละ 300 ตัวอักษร</td></tr>
             </tbody>
           </table>
         </div>
@@ -237,6 +226,17 @@ function reply_(obj) {
             </tbody>
           </table>
         </div>
+        <h3>ใน relay (apps-script/social-listening-relay.gs)</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ค่า</th><th>อยู่ที่</th><th>หน้าที่</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ค่า"><code>RELAY_KEY</code></td><td data-l="อยู่ที่">Script properties</td><td data-l="หน้าที่">รหัสของ relay ถ้าไม่ได้ตั้ง relay ปฏิเสธทุกคำขอ ถ้าเปลี่ยน ทุกเบราว์เซอร์จะถูกปฏิเสธจนกว่าจะใส่รหัสใหม่ ไม่ต้อง Deploy ใหม่</td></tr>
+              <tr><td data-l="ค่า"><code>ALLOWED_HOSTS</code></td><td data-l="อยู่ที่">บรรทัด 39</td><td data-l="หน้าที่">news.google.com และ air4thai.pcd.go.th: เว็บเดียวที่ relay ดึง หรือตาม redirect ไป</td></tr>
+              <tr><td data-l="ค่า"><code>MAX_REDIRECTS</code></td><td data-l="อยู่ที่">บรรทัด 40</td><td data-l="หน้าที่">3: จำนวน redirect สูงสุดที่ตามไป เช่น Air4Thai จาก http ไป https</td></tr>
+            </tbody>
+          </table>
+        </div>
         <h3>สิ่งที่หน้าเว็บเก็บไว้ในเครื่อง</h3>
         <div class="scroll">
           <table class="stack">
@@ -246,6 +246,7 @@ function reply_(obj) {
               <tr><td data-l="คีย์"><code>sl4_prefs_v1</code></td><td data-l="เก็บอะไร">localStorage: ช่วงเวลา พื้นที่ จังหวัด หมวด โหมดความจุ และคำค้นเพิ่มเติม</td></tr>
               <tr><td data-l="คีย์"><code>slp_scan_mode</code></td><td data-l="เก็บอะไร">localStorage: เร็วหรือละเอียด</td></tr>
               <tr><td data-l="คีย์"><code>slp_seen_v1</code></td><td data-l="เก็บอะไร">localStorage: หัวข่าวและลิงก์ที่แสดงไปแล้ว พร้อมเวลาที่เห็น</td></tr>
+              <tr><td data-l="คีย์"><code>sl4_relay_key_v1</code></td><td data-l="เก็บอะไร">localStorage: รหัสดึงข่าว จนกว่าจะลบในหน้าตั้งค่า ไม่อยู่ในโค้ดของหน้าเว็บ</td></tr>
               <tr><td data-l="คีย์"><code>env_gemini_api_key</code></td><td data-l="เก็บอะไร">sessionStorage: คีย์ Gemini ลบเมื่อปิดแท็บ สำเนาเก่าใน localStorage จะย้ายมาครั้งเดียวแล้วลบ</td></tr>
             </tbody>
           </table>
@@ -254,14 +255,16 @@ function reply_(obj) {
 
       <section id="update">
         <h2 class="sec"><span>5.</span> อัปเดตและพัฒนาต่อ</h2>
-        <p class="sum">หน้าเว็บอัปเดตเองเมื่อ merge เข้า main ส่วน relay แก้ในโปรเจกต์ Apps Script ของตัวเอง</p>
+        <p class="sum">หน้าเว็บอัปเดตเองเมื่อ merge เข้า main โค้ดของ relay ก็อยู่ในคลังโค้ด แต่จะทำงานก็ต่อเมื่อวางในโปรเจกต์ Apps Script แล้ว Deploy</p>
         <h3>5.1 อัปเดตหน้าเว็บ</h3>
         <p>แก้ไฟล์ เปิด PR แล้ว merge เข้า <code>main</code> GitHub Pages เผยแพร่ภายใน 1–2 นาที เบราว์เซอร์อาจเก็บ <code>js/social-listening-plus.js</code> รุ่นเก่าไว้สักพัก กด Ctrl+F5 (Mac: ⌘⇧R) เพื่อเห็นการแก้ไขทันที</p>
         <h3>5.2 อัปเดต relay</h3>
         <ol>
-          <li>เปิดโปรเจกต์ของ relay ที่ <a href="https://script.google.com">script.google.com</a> แก้โค้ดแล้วบันทึก 💾</li>
+          <li>แก้ <code>apps-script/social-listening-relay.gs</code> ผ่าน PR พร้อมทดสอบ เหมือนไฟล์อื่น ไฟล์ในคลังโค้ดคือต้นฉบับ</li>
+          <li>เมื่อ merge แล้ว เปิดโปรเจกต์ของ relay ที่ <a href="https://script.google.com">script.google.com</a> แทนที่โค้ดด้วยไฟล์ที่ merge แล้วบันทึก 💾</li>
           <li><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span> URL /exec คงเดิม หน้าเว็บจึงไม่ต้องแก้</li>
-          <li>ถ้าหน้าเว็บจะอ่านเว็บอื่นเพิ่ม ให้เพิ่มโฮสต์นั้นในรายการที่ relay อนุญาตก่อน</li>
+          <li>เปลี่ยนรหัส (รหัสรั่ว หรือมีคนย้ายออก): แก้ <code>RELAY_KEY</code> ใน Script properties มีผลทันทีโดยไม่ต้อง Deploy แล้วแจ้งรหัสใหม่แก่เจ้าหน้าที่</li>
+          <li>ถ้าหน้าเว็บจะอ่านเว็บอื่นเพิ่ม ให้เพิ่มโฮสต์นั้นใน <code>ALLOWED_HOSTS</code> ก่อน</li>
         </ol>
         <h3>5.3 พัฒนาด้วย git</h3>
         <ol>
@@ -284,7 +287,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f 
         <ul>
           <li>ตรรกะที่ไม่ต้องใช้หน้าเว็บ ใส่ใน <code>SocialListeningPlus</code> พร้อมทดสอบใน <code>test/social-listening.test.js</code></li>
           <li>ถือว่าข้อความจากฟีดเป็นอันตราย แสดงบนหน้าเว็บด้วย <code>escapeHtml</code> หรือ <code>textContent</code> ตัดแท็กด้วย <code>stripHtmlTags</code> (DOMParser) และส่งลิงก์ผ่าน <code>safeUrl</code> ซึ่งยอมเฉพาะ http และ https ห้ามใส่ข้อความดิบจากฟีดลง innerHTML</li>
-          <li>ห้ามมีคีย์ API ในโค้ด คีย์ Gemini อยู่ใน sessionStorage และส่งใน header <code>x-goog-api-key</code> ไม่ใช่ใน URL</li>
+          <li>ห้ามมีคีย์หรือรหัสในโค้ดหรือคลังโค้ด รหัส relay อยู่ใน Script properties ของ relay และในเบราว์เซอร์ของเจ้าหน้าที่ คีย์ Gemini อยู่ใน sessionStorage และส่งใน header <code>x-goog-api-key</code> ไม่ใช่ใน URL</li>
           <li>คำค้นใหม่ใส่ใน <code>searchTerms</code> เพื่อให้ค้น และใน <code>detectKeywords</code> เพื่อให้จัดประเภท ชื่อสถานที่ใส่ใน <code>LOCATIONS</code> ไม่ใช่ในรายการของหมวด เพราะชื่อสถานที่ไม่นับเป็นคำมลพิษ</li>
           <li>ชื่ออำเภอที่เป็นคำทั่วไปด้วย ใส่ใน <code>ambiguous</code> เพื่อให้นับเฉพาะเมื่อมี อ./อำเภอ</li>
           <li>ชื่อ 4 จังหวัดต้องสะกดตรงกันใน <code>PROVINCE_CONFIG</code>, <code>HOME_PROVINCES</code>, <code>LOCATIONS</code> และ <code>REGIONS</code> เพราะใช้เป็นคีย์</li>
@@ -316,6 +319,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f 
           <table class="stack">
             <thead><tr><th>ปุ่ม</th><th>หน้าที่</th></tr></thead>
             <tbody>
+              <tr><td data-l="ปุ่ม"><b>ใส่รหัสดึงข่าว</b> / <b>ตั้งค่า Gemini AI</b> (ส่วนหัว)</td><td data-l="หน้าที่">หน้าตั้งค่า: รหัสดึงข่าว ใช้กับการสแกนและ PM2.5 เก็บไว้ในเบราว์เซอร์นี้ และคีย์ Gemini เก็บไว้ในแท็บนี้ ปุ่มแสดง "ใส่รหัสดึงข่าว" จนกว่าจะบันทึกรหัส</td></tr>
               <tr><td data-l="ปุ่ม"><b>⚡ เร็ว / 🔎 ละเอียด</b></td><td data-l="หน้าที่">สแกนแบบเร็วหรือแบบละเอียด ข้อความข้างปุ่มบอกจำนวนชุดคำค้นที่แต่ละแบบจะค้น</td></tr>
               <tr><td data-l="ปุ่ม"><b>ดึงข่าวจริง &amp; วิเคราะห์ทันที</b></td><td data-l="หน้าที่">สแกนอัตโนมัติ (ดู <a href="#scan">ข้อ 7</a>) แทนที่ข่าวที่อยู่บนจอ</td></tr>
               <tr><td data-l="ปุ่ม"><b>เปิดดู Google News</b>, <b>Google Search ทั้งหมด</b>, <b>กวาดโพสต์ Facebook / Social</b></td><td data-l="หน้าที่">เปิด Google ในแท็บใหม่ด้วยคำค้นและช่วงเวลา ปุ่มโซเชียลเพิ่ม site:facebook.com, site:tiktok.com, site:x.com และ เพจร้องเรียน</td></tr>
@@ -362,7 +366,8 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f 
         <p>ชั่วโมงของช่วงเวลากลายเป็น <code>when:1d</code>, <code>when:7d</code> … <code>when:365d</code> ช่วงที่ยาวกว่านั้นใช้ <code>after:YYYY-MM-DD</code> เพราะ Google News ไม่สนใจ <code>when:</code> ที่เกินหนึ่งปี (และ <code>when:1m</code> ที่รุ่น 3 ใช้สำหรับหนึ่งเดือน ไม่ได้ข่าวเลย) ข่าวที่เก่ากว่าช่วงเวลาจะถูกตัดอีกรอบในหน้าเว็บ</p>
         <h3>3. การดึงข่าว</h3>
         <ul>
-          <li>ค้นผ่าน relay ครั้งละ 6 ชุด แต่ละชุดยกเลิกเมื่อเกิน 15 วินาที และลองใหม่หนึ่งครั้งหลัง 0.8 วินาที</li>
+          <li>ค้นผ่าน relay ครั้งละ 6 ชุด ทุกชุดแนบรหัสดึงข่าว ยกเลิกเมื่อเกิน 15 วินาที และลองใหม่หนึ่งครั้งหลัง 0.8 วินาที</li>
+          <li>ถ้า relay ไม่รับรหัส การสแกนหยุดทันทีโดยไม่ลองใหม่ เก็บข่าวบนจอไว้ และเปิดหน้าตั้งค่าที่ช่องรหัสดึงข่าว</li>
           <li>ชุดที่ได้ข่าว 95 เรื่องขึ้นไป น่าจะถูกตัดที่ 100 เรื่องของ Google จึงแบ่งเป็นสองชุดแล้วค้นทั้งสองครึ่ง (ครั้งเดียว)</li>
           <li>ถ้า 12 ชุดแรกล้มเหลวทั้งหมด การสแกนจะหยุด ถ้าทุกชุดล้มเหลว ข่าวที่อยู่บนจอจะคงอยู่ พร้อมข้อความแจ้งข้อผิดพลาด</li>
           <li>ระหว่างผลทยอยมา แดชบอร์ดวาดใหม่ไม่ถี่กว่าทุก 1.5 วินาที</li>
@@ -489,14 +494,15 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f 
 
       <section id="privacy">
         <h2 class="sec"><span>12.</span> ความเป็นส่วนตัวและความปลอดภัย</h2>
-        <p class="sum">ไม่มีการเข้าสู่ระบบ ไม่ติดตาม ไม่มีฐานข้อมูล หน้าเว็บจัดการข่าวสาธารณะ ความลับเพียงอย่างเดียวคือคีย์ Gemini ของผู้ใช้เอง</p>
+        <p class="sum">ไม่มีการเข้าสู่ระบบ ไม่ติดตาม ไม่มีฐานข้อมูล หน้าเว็บจัดการข่าวสาธารณะ ความลับมีเพียงรหัส relay ของสำนักงาน และคีย์ Gemini ของผู้ใช้แต่ละคน</p>
         <ul>
           <li>ผลบันทึกในเบราว์เซอร์ของเครื่องที่สแกนเท่านั้น ไม่มีที่อื่น บนเครื่องที่ใช้ร่วมกัน กด "ล้างข้อมูลทั้งหมด" เมื่อใช้เสร็จ</li>
           <li>relay (ภายใต้บัญชี Google ที่ Deploy) ได้รับ URL ของการค้น คือคำค้นและชื่อสถานที่ ไม่มีข้อมูลของผู้ใช้</li>
           <li>เมื่อใช้ Gemini หัวข่าวและเนื้อย่อส่งไปที่ Gemini API ของ Google ภายใต้คีย์ของผู้ใช้เอง คีย์อยู่ในแท็บนั้นและส่งใน header</li>
           <li>ข้อความจากฟีดและที่วางไม่เคยถูกรัน: ตัดแท็กด้วย DOMParser ทุกอย่างที่แสดงผ่านการ escape และคลิกได้เฉพาะลิงก์ http และ https</li>
           <li>Tailwind ให้บริการจากเว็บนี้ Lucide ล็อกรุ่นพร้อม integrity hash การเปลี่ยนแปลงบนเซิร์ฟเวอร์ของคนอื่นจึงเปลี่ยนหน้าเว็บไม่ได้</li>
-          <li>relay ที่ดึง URL ใดก็ได้ ใครก็ใช้เป็น proxy ได้โดยกินโควตาของเจ้าของ relay ใน<a href="#install">ข้อ 5</a> จึงดึงเฉพาะ news.google.com และ air4thai.pcd.go.th</li>
+          <li>รหัส relay เก็บใน localStorage ของแต่ละเครื่องที่ใส่ไว้ และส่งไปยัง relay ใน URL ของคำขอผ่าน HTTPS ใครมีรหัสก็ใช้ relay ได้ แต่ดึงได้เฉพาะ Google News และ Air4Thai เปลี่ยน <code>RELAY_KEY</code> เพื่อตัดทุกคนออกทันที</li>
+          <li>relay ที่ดึง URL ใดก็ได้ให้ทุกคน คือ proxy เปิดที่ใช้โควตาของเจ้าของ แบบ relay ตัวแรก relay ปัจจุบันปฏิเสธคำขอที่ไม่มีรหัสก่อนดึงสิ่งใด และดึงเฉพาะ news.google.com กับ air4thai.pcd.go.th โดยตาม redirect ไปเฉพาะสองเว็บนี้</li>
         </ul>
       </section>
 
@@ -508,7 +514,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f 
             <thead><tr><th>ส่วน</th><th>ขีดจำกัด</th><th>ผล</th></tr></thead>
             <tbody>
               <tr><td>Google News RSS</td><td class="nw">100 ข่าว</td><td>ต่อการค้นหนึ่งชุด ชุดที่เต็มจะถูกแบ่ง ช่วงเวลายาวได้ข่าวใหม่และข่าวเด่นเป็นส่วนใหญ่ ไม่ใช่ทุกข่าวในหลายปีนั้น</td></tr>
-              <tr><td>relay</td><td class="nw">ครั้งละ 6 ชุด, 15 วินาที</td><td>สแกนเร็ว 4 จังหวัดคือ 52 ชุด สแกนละเอียดทั่วประเทศ 143 ชุด คำขอผ่าน relay แต่ละครั้งคือ URL fetch หนึ่งครั้งของ Apps Script ซึ่ง Google ให้วันละ 20,000 ครั้งสำหรับบัญชีส่วนตัว และ 100,000 ครั้งสำหรับ Google Workspace</td></tr>
+              <tr><td>relay</td><td class="nw">ครั้งละ 6 ชุด, 15 วินาที</td><td>สแกนเร็ว 4 จังหวัดคือ 52 ชุด สแกนละเอียดทั่วประเทศ 143 ชุด คำขอผ่าน relay แต่ละครั้งคือ URL fetch หนึ่งครั้งของ Apps Script ซึ่ง Google ให้วันละ 20,000 ครั้งสำหรับบัญชีส่วนตัว และ 100,000 ครั้งสำหรับ Google Workspace คำขอที่ไม่มีรหัสถูกปฏิเสธก่อนดึง จึงไม่กินโควตา</td></tr>
               <tr><td>ปุ่ม Google Search</td><td class="nw">32 คำ</td><td>โหมด "เต็มเพดาน Google" อยู่ในขีดนี้ ลิงก์แยกหมวดครอบคลุมทุกคำค้น</td></tr>
               <tr><td>Gemini</td><td class="nw">60 / 80 ข่าว</td><td>เร่งด่วนที่สุดก่อน เนื้อย่อเรื่องละ 300 ตัวอักษร คีย์ฟรีมีขีดจำกัดต่อนาที ซึ่งแสดงเป็นข้อความ 429</td></tr>
               <tr><td>ที่เก็บในเบราว์เซอร์</td><td class="nw">ราว 5 MB</td><td>ถ้าผลใหญ่เกิน จะบันทึกโดยไม่มีรายชื่อสำนักข่าว ถ้ายังเกินอีก จะไม่บันทึก</td></tr>
@@ -521,14 +527,15 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f 
 
       <section id="tests">
         <h2 class="sec"><span>14.</span> การทดสอบ</h2>
-        <p class="sum">ทดสอบหน่วย 16 รายการครอบคลุมตรรกะใน <code>SocialListeningPlus</code> ตัวหน้าเว็บตรวจด้วยมือในเบราว์เซอร์</p>
-<pre class="cb" data-l="bash"><code>node --test test/social-listening.test.js</code></pre>
+        <p class="sum">ทดสอบหน่วย 16 รายการครอบคลุมตรรกะใน <code>SocialListeningPlus</code> และอีก 8 รายการครอบคลุม relay ตัวหน้าเว็บตรวจด้วยมือในเบราว์เซอร์</p>
+<pre class="cb" data-l="bash"><code>node --test test/social-listening.test.js test/social-listening-relay.test.js</code></pre>
         <p>สิ่งที่ทดสอบ:</p>
         <ul>
           <li>หาจังหวัดจากชื่อ ชื่อย่อ อำเภอ หรือสถานที่สำคัญ ที่ตรงในหัวข่าวมาก่อน ปราสาทต้องมี อ. ดร.สุรินทร์ และ สุรินทร์ วรกิจธำรง เป็นคน และชื่ออำเภอลอย ๆ ไม่นับในข่าวของจังหวัดอื่น</li>
           <li>ความเกี่ยวข้อง: ปลาตายนับ การประชุมอบรมไม่นับ คำอ่อนสองคำนับ</li>
           <li>ขอบเขตวันที่ การรวมข่าวเดียวกันจากสองสำนัก (เก็บลิงก์ใหม่สุด) ทุกคำค้นถูกค้นในโหมดละเอียด และระดับ PM2.5</li>
           <li>ทั่วประเทศ: 77 จังหวัดใน 6 ภาค ชื่อย่อและสถานที่ ตากและเลยที่เป็นคำทั่วไป ชื่อสำนักข่าว ข่าวต่างประเทศ และการค้นระดับประเทศที่ไม่มีชื่อแม่น้ำของภูมิภาค</li>
+          <li>relay: ไม่ทำงานจนกว่าจะตั้ง <code>RELAY_KEY</code> ปฏิเสธรหัสที่ไม่มีหรือผิดก่อนดึงสิ่งใด ดึงเฉพาะสองเว็บ (ปฏิเสธโฮสต์ที่หน้าตาคล้ายและ scheme อื่น) 429 และรหัส HTTP ผิดพลาดอื่นเป็นข้อผิดพลาด ตาม redirect ไปเฉพาะสองเว็บ และแจ้งเมื่อติดต่อเว็บไม่ได้</li>
         </ul>
         <h3>ตรวจด้วยมือก่อน merge</h3>
         <ol>
@@ -545,6 +552,7 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f 
 ข่าวสด
 เชียงใหม่ฝุ่น PM2.5 เกินมาตรฐานต่อเนื่อง
 12 พ.ย. 2568</code></pre></li>
+          <li>เมื่อยังไม่ได้บันทึกรหัสดึงข่าว (และ Deploy relay ตัวใหม่แล้ว): แผง PM2.5 แสดง "ต้องใส่รหัสดึงข่าวก่อน" การสแกนหยุดทันทีแล้วเปิดหน้าตั้งค่า บันทึกรหัสแล้ว PM2.5 โหลดได้</li>
           <li>สแกนเร็ว 24 ชั่วโมง: แถบสถานะนับชุดคำค้น ข้อความแจ้งบอกจำนวนข่าว รายงาน และข่าวใหม่</li>
           <li>ในเครื่องมือนักพัฒนา ตั้งเครือข่ายเป็น Offline แล้วสแกนอีกครั้ง: หลังค้นไม่สำเร็จราว 12 ชุดจะหยุด และข่าวบนจอยังอยู่</li>
           <li>รีเฟรชหน้า: ผลกลับมาพร้อมข้อความบอกเวลาที่บันทึก</li>
@@ -560,8 +568,10 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f 
           <table class="stack">
             <thead><tr><th>อาการ</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
             <tbody>
-              <tr><td data-l="อาการ"><b>"เชื่อมต่อบริการดึงข่าวไม่สำเร็จ … ยังแสดงข่าวชุดเดิมอยู่"</b></td><td data-l="สาเหตุ">ทุกชุดคำค้นล้มเหลว: relay ล่ม เกินโควตารายวัน หรือไม่มีเครือข่าย</td><td data-l="วิธีแก้">เปิด URL ทดสอบ relay ใน<a href="#install">ข้อ 4</a> ระหว่างนี้ใช้ปุ่ม Google News แล้ววางข่าว</td></tr>
-              <tr><td data-l="อาการ"><b>"(ไม่สำเร็จ N)" ในป้ายความคืบหน้า</b></td><td data-l="สาเหตุ">บางชุดหมดเวลา 15 วินาที</td><td data-l="วิธีแก้">ผลไม่ครบ สแกนอีกครั้ง หรือใช้แบบเร็ว</td></tr>
+              <tr><td data-l="อาการ"><b>"เชื่อมต่อบริการดึงข่าวไม่สำเร็จ … ยังแสดงข่าวชุดเดิมอยู่"</b></td><td data-l="สาเหตุ">ทุกชุดคำค้นล้มเหลว: relay ล่ม เกินโควตารายวัน หรือไม่มีเครือข่าย</td><td data-l="วิธีแก้">เปิด URL ทดสอบ relay ใน<a href="#install">ข้อ 8</a> ระหว่างนี้ใช้ปุ่ม Google News แล้ววางข่าว</td></tr>
+              <tr><td data-l="อาการ"><b>"บริการดึงข่าวไม่รับรหัสดึงข่าว…"</b> หรือ PM2.5: <b>"ต้องใส่รหัสดึงข่าวก่อน"</b></td><td data-l="สาเหตุ">เบราว์เซอร์นี้ไม่มีรหัสดึงข่าว หรือรหัสผิดหรือเป็นรหัสเก่า</td><td data-l="วิธีแก้">ใส่รหัสจากผู้ดูแลระบบที่ปุ่ม "ใส่รหัสดึงข่าว" ถ้า <code>RELAY_KEY</code> ถูกเปลี่ยน ให้ขอรหัสใหม่</td></tr>
+              <tr><td data-l="อาการ"><b>"บริการดึงข่าวยังไม่ได้ตั้งรหัส (RELAY_KEY)"</b></td><td data-l="สาเหตุ">Script property <code>RELAY_KEY</code> ของ relay ยังไม่มี</td><td data-l="วิธีแก้">เพิ่มตาม<a href="#install">ข้อ 5</a></td></tr>
+              <tr><td data-l="อาการ"><b>"(ไม่สำเร็จ N)" ในป้ายความคืบหน้า</b></td><td data-l="สาเหตุ">บางชุดหมดเวลา 15 วินาที หรือ Google News ปฏิเสธ (HTTP 429 เมื่อขอถี่เกินไป)</td><td data-l="วิธีแก้">ผลไม่ครบ สแกนอีกครั้ง หรือใช้แบบเร็ว</td></tr>
               <tr><td data-l="อาการ"><b>"ไม่พบข่าวสิ่งแวดล้อมในพื้นที่ช่วงนี้"</b></td><td data-l="สาเหตุ">ไม่มีข่าวใดผ่านเกณฑ์ความเกี่ยวข้องและพื้นที่</td><td data-l="วิธีแก้">เลือกช่วงเวลาที่ยาวขึ้น สแกนละเอียด หรือทั่วประเทศ</td></tr>
               <tr><td data-l="อาการ"><b>"ไม่พบหัวข้อข่าวที่สมบูรณ์"</b></td><td data-l="สาเหตุ">ไม่มีบรรทัดใดในข้อความที่วางยาวพอเป็นหัวข่าว</td><td data-l="วิธีแก้">คัดลอกทั้งหน้าผลค้นหา (Ctrl+A) ไม่ใช่แค่ไม่กี่คำ</td></tr>
               <tr><td data-l="อาการ"><b>"ข่าวที่วาง N เรื่องไม่ได้ระบุจังหวัด…"</b></td><td data-l="สาเหตุ">ในโหมด 4 จังหวัด ข่าวที่วางไม่ระบุจังหวัด อำเภอ หรือสถานที่ที่เลือก</td><td data-l="วิธีแก้">ถ้าเป็นข่าวในพื้นที่ เลือกจังหวัดใน "บังคับระบุจังหวัด" หรือเปลี่ยนเป็นทั่วประเทศ</td></tr>
@@ -586,12 +596,13 @@ gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f 
         <div class="files">
           <div class="file" data-src="socialListening4.html"><h4>socialListening4.html</h4><p>หน้าเว็บ อยู่ที่รากของคลังโค้ด แก้ผ่าน PR</p></div>
           <div class="file" data-src="js/social-listening-plus.js"><h4>social-listening-plus.js</h4><p>การสแกน การจับคู่พื้นที่ ความเกี่ยวข้อง การรวมข่าว และ PM2.5 อยู่ในโฟลเดอร์ js</p></div>
+          <div class="file" data-src="apps-script/social-listening-relay.gs"><h4>social-listening-relay.gs</h4><p>RSS relay อยู่ในโฟลเดอร์ apps-script วางในโปรเจกต์ Apps Script ของ relay แล้ว Deploy เวอร์ชันใหม่</p></div>
           <div class="file" data-src="test/social-listening.test.js"><h4>social-listening.test.js</h4><p>ทดสอบหน่วย อยู่ในโฟลเดอร์ test รันด้วย node --test</p></div>
+          <div class="file" data-src="test/social-listening-relay.test.js"><h4>social-listening-relay.test.js</h4><p>ทดสอบ relay อยู่ในโฟลเดอร์ test รันด้วย node --test</p></div>
         </div>
-        <p>โค้ดของ relay อยู่ใน<a href="#install">ข้อ 5 ของการติดตั้ง</a></p>
       </section>
 
-      <p class="sum">คู่มือนี้อธิบาย Social Listening 4 ณ วันที่ 6 ธันวาคม 2569 (PR #92) เมื่อแก้โค้ด ให้แก้คู่มือนี้ไปพร้อมกัน</p>
+      <p class="sum">คู่มือนี้อธิบาย Social Listening 4 ณ วันที่ 6 ธันวาคม 2569: PR #92 และรหัสของ relay เมื่อแก้โค้ด ให้แก้คู่มือนี้ไปพร้อมกัน</p>
     </main>
   </div>
 </div>

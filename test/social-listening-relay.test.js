@@ -1,0 +1,124 @@
+// Tests for apps-script/social-listening-relay.gs, the news relay of socialListening4.html,
+// run against in-memory Apps Script services.
+// Run with: node --test test/social-listening-relay.test.js
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { createEnv } = require("./helpers/apps-script-env.js");
+
+const FILE = path.join(__dirname, "..", "apps-script", "social-listening-relay.gs");
+const KEY = "3f9c1a7e5b2d8c4f6a0e9b1d7c3f5a2e8b6d4c0f1a3e5b7d";
+const NEWS = "https://news.google.com/rss/search?q=%E0%B9%82%E0%B8%84%E0%B8%A3%E0%B8%B2%E0%B8%8A&hl=th&gl=TH&ceid=TH:th";
+const AIR = "http://air4thai.pcd.go.th/services/getNewAQI_JSON.php";
+const RSS = '<?xml version="1.0"?><rss><channel><item><title>ข่าว</title></item></channel></rss>';
+
+function relay(opts = {}) {
+  const t = createEnv({ props: "props" in opts ? opts.props : { RELAY_KEY: KEY }, fetch: opts.fetch || (() => ({ code: 200, body: RSS })) });
+  const ctx = t.load(FILE);
+  t.get = (params) => JSON.parse(ctx.doGet({ parameter: params }).getContent());
+  return t;
+}
+
+test("refuses everything until RELAY_KEY is set", () => {
+  for (const props of [{}, { RELAY_KEY: "" }]) {
+    const t = relay({ props });
+    const r = t.get({ url: NEWS, key: "" });
+    assert.equal(r.status, "error");
+    assert.equal(r.code, "not_configured");
+    assert.equal(t.fetches.length, 0);
+  }
+});
+
+test("a missing or wrong key is refused before anything is fetched", () => {
+  const t = relay();
+  for (const key of [undefined, "", "wrong", KEY.slice(0, -1), KEY + "0", KEY.toUpperCase(), " " + KEY]) {
+    const r = t.get(key === undefined ? { url: NEWS } : { url: NEWS, key });
+    assert.equal(r.status, "error", String(key));
+    assert.equal(r.code, "unauthorized", String(key));
+  }
+  assert.equal(t.fetches.length, 0);
+});
+
+test("with the key, Google News RSS comes back in the shape the page reads", () => {
+  const t = relay();
+  const r = t.get({ url: NEWS, key: KEY });
+  assert.deepEqual(r, { status: "success", type: "xml", content: RSS });
+  assert.equal(t.fetches.length, 1);
+  assert.equal(t.fetches[0].url, NEWS);
+  assert.equal(t.fetches[0].opts.followRedirects, false);
+  assert.equal(t.fetches[0].opts.muteHttpExceptions, true);
+});
+
+test("Air4Thai over http is allowed too", () => {
+  const t = relay({ fetch: () => ({ code: 200, body: '{"stations":[]}' }) });
+  const r = t.get({ url: AIR, key: KEY });
+  assert.equal(r.status, "success");
+  assert.equal(r.content, '{"stations":[]}');
+});
+
+test("only news.google.com and air4thai.pcd.go.th are fetched", () => {
+  const t = relay();
+  const refused = [
+    "https://example.com/",
+    "https://news.google.com.evil.example/rss",
+    "https://news.google.com@evil.example/rss",
+    "https://news.google.com\\@evil.example/rss",
+    "https://evil.example/?u=https://news.google.com/",
+    "https://google.com/",
+    "ftp://news.google.com/rss",
+    "javascript:alert(1)",
+    "//news.google.com/rss",
+  ];
+  for (const url of refused) assert.equal(t.get({ url, key: KEY }).code, "url_not_allowed", url);
+  assert.equal(t.get({ key: KEY }).code, "bad_request");
+  assert.equal(t.fetches.length, 0);
+  assert.equal(t.get({ url: "HTTPS://NEWS.GOOGLE.COM/rss?q=x", key: KEY }).status, "success");
+  assert.equal(t.get({ url: "https://news.google.com:443/rss?q=x", key: KEY }).status, "success");
+});
+
+test("an HTTP error from the site is an error, not an empty search", () => {
+  for (const code of [429, 503, 404]) {
+    const t = relay({ fetch: () => ({ code, body: "<html>Too many requests</html>" }) });
+    const r = t.get({ url: NEWS, key: KEY });
+    assert.equal(r.status, "error");
+    assert.equal(r.code, "upstream");
+    assert.equal(r.message, "HTTP " + code);
+  }
+});
+
+test("redirects are followed only to the allowed sites", () => {
+  // http -> https on the same site
+  let t = relay({ fetch: (url) => (url.startsWith("http:") ? { code: 301, headers: { Location: AIR.replace("http:", "https:") } } : { code: 200, body: "{}" }) });
+  assert.equal(t.get({ url: AIR, key: KEY }).status, "success");
+  assert.deepEqual(t.fetches.map((f) => f.url), [AIR, AIR.replace("http:", "https:")]);
+
+  // a path on the same site, and a protocol-relative one
+  for (const loc of ["/rss/search?q=x", "//news.google.com/rss/search?q=x"]) {
+    t = relay({ fetch: (url) => (url === NEWS ? { code: 302, headers: { location: loc } } : { code: 200, body: RSS }) });
+    assert.equal(t.get({ url: NEWS, key: KEY }).status, "success", loc);
+    assert.equal(t.fetches[1].url, "https://news.google.com/rss/search?q=x");
+  }
+
+  // a Google News article link that redirects to the publisher is not followed
+  t = relay({ fetch: () => ({ code: 302, headers: { Location: "https://www.example.co.th/news/1" } }) });
+  assert.equal(t.get({ url: NEWS, key: KEY }).code, "url_not_allowed");
+  assert.equal(t.fetches.length, 1);
+
+  // a redirect with no Location, and a loop
+  t = relay({ fetch: () => ({ code: 302 }) });
+  assert.equal(t.get({ url: NEWS, key: KEY }).code, "url_not_allowed");
+  t = relay({ fetch: () => ({ code: 302, headers: { Location: NEWS } }) });
+  const r = t.get({ url: NEWS, key: KEY });
+  assert.equal(r.code, "upstream");
+  assert.equal(r.message, "too many redirects");
+  assert.equal(t.fetches.length, 4);
+});
+
+test("a site that can't be reached is reported, not thrown", () => {
+  const t = relay({ fetch: () => { throw new Error("DNS error: news.google.com"); } });
+  const r = t.get({ url: NEWS, key: KEY });
+  assert.equal(r.status, "error");
+  assert.equal(r.code, "fetch_failed");
+  assert.match(r.message, /DNS error/);
+});

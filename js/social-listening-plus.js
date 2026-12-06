@@ -710,6 +710,7 @@
     var previous = { items: currentState.newsItems, ai: currentState.aiExecutiveSummaryHtml,
                      aiData: currentState.aiData, timeframe: currentState.dataTimeframe, scope: currentState.dataScope };
 
+    window.relayAuthError = null;   // set by fetchRssXmlWithFallback when the relay refuses the key
     banner.classList.remove("hidden");
     btn.disabled = true;
     btn.classList.add("opacity-75");
@@ -743,12 +744,13 @@
         var search = queue.shift();
         var url = "https://news.google.com/rss/search?q=" + encodeURIComponent(search.query) + "&hl=th&gl=TH&ceid=TH:th";
         var result = await fetchOnce(url);
-        if (!result && !aborted) {
+        if (!result && !aborted && !window.relayAuthError) {
           await new Promise(function (r) { setTimeout(r, 800); });
           result = await fetchOnce(url);   // one retry: the service sometimes drops a request
         }
         if (!result) {
           failed++;
+          if (window.relayAuthError) aborted = true;   // a wrong key fails every search: ask for it now
         } else {
           if (countItems(result) >= RESULT_CAP && !search.isSplit) {
             var parts = SLP.splitSearch(search, when);
@@ -781,8 +783,17 @@
         currentState.dataTimeframe = previous.timeframe;
         currentState.dataScope = previous.scope;
         renderDashboard();
-        showToast("เชื่อมต่อบริการดึงข่าวไม่สำเร็จ (" + failed + " ชุดคำค้น) ยังแสดงข่าวชุดเดิมอยู่ " +
-                  "กรุณาลองใหม่ภายหลัง หรือเปิด Google News แล้วก๊อปปี้มาวางแทน", "error");
+        if (window.relayAuthError === "unauthorized") {
+          showToast("บริการดึงข่าวไม่รับรหัสดึงข่าว (ยังไม่ได้ใส่หรือรหัสไม่ถูกต้อง) กรุณาใส่รหัสที่ได้จากผู้ดูแลระบบ " +
+                    "แล้วลองใหม่ ยังแสดงข่าวชุดเดิมอยู่", "error");
+          if (typeof toggleApiKeyModal === "function") toggleApiKeyModal(true);
+        } else if (window.relayAuthError === "not_configured") {
+          showToast("บริการดึงข่าวยังไม่ได้ตั้งรหัส (RELAY_KEY) กรุณาแจ้งผู้ดูแลระบบ ยังแสดงข่าวชุดเดิมอยู่ " +
+                    "ระหว่างนี้เปิด Google News แล้วก๊อปปี้มาวางแทนได้", "error");
+        } else {
+          showToast("เชื่อมต่อบริการดึงข่าวไม่สำเร็จ (" + failed + " ชุดคำค้น) ยังแสดงข่าวชุดเดิมอยู่ " +
+                    "กรุณาลองใหม่ภายหลัง หรือเปิด Google News แล้วก๊อปปี้มาวางแทน", "error");
+        }
         return;
       }
       var items = render(true);
@@ -858,6 +869,7 @@
     var status = document.getElementById("pm25Status");
     if (!panel) return;
     status.textContent = "กำลังโหลด...";
+    window.relayAuthError = null;
     try {
       var result = await fetchRssXmlWithFallback("http://air4thai.pcd.go.th/services/getNewAQI_JSON.php");
       if (!result || !result.content) throw new Error("no data");
@@ -877,7 +889,9 @@
       status.textContent = "ข้อมูล ณ " + (t.date || "") + " " + (t.time || "") + " น.";
     } catch (e) {
       console.warn("PM2.5 unavailable", e);
-      status.textContent = "โหลดข้อมูลไม่สำเร็จ";
+      status.textContent = window.relayAuthError === "unauthorized" ? "ต้องใส่รหัสดึงข่าวก่อน (ปุ่มตั้งค่าด้านบน)"
+        : window.relayAuthError === "not_configured" ? "บริการดึงข่าวยังไม่ได้ตั้งรหัส"
+        : "โหลดข้อมูลไม่สำเร็จ";
     }
   }
 
