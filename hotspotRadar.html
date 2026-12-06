@@ -2177,6 +2177,9 @@
             else if (state.gpsStatus === 'unsupported' || (state.gpsStatus === 'error' && !state.pos)) { statusText = 'ไม่มีสัญญาณ GPS'; statusCls = 'warn'; }
             else if (state.lfRisks.length) { statusText = '🚨 เสี่ยงไฟไหม้สถานที่กำจัดขยะ'; statusCls = 'hot'; }
             else if (state.nearest) { statusText = '⚠️ ตรวจพบจุดความร้อน'; statusCls = 'hot'; }
+            // ยังไม่มีข้อมูลจุดความร้อน: ห้ามบอกว่า "ไม่พบ" เพราะผู้ใช้จะเข้าใจว่าไม่มีไฟ ทั้งที่จริงคือยังไม่ทราบ
+            else if (state.dataStatus === 'loading') statusText = 'กำลังสแกน · รอข้อมูลจุดความร้อน…';
+            else if (state.dataStatus === 'error') { statusText = '⚠️ โหลดข้อมูลจุดความร้อนไม่สำเร็จ ยังไม่ทราบว่ามีจุดความร้อนหรือไม่'; statusCls = 'warn'; }
             else { statusText = 'กำลังสแกน · ไม่พบในรัศมี'; statusCls = 'ok'; }
             st.textContent = statusText;
             st.className = 'v ' + statusCls;
@@ -2224,7 +2227,8 @@
 
             const wv = windView(state.nearest || state.nearestAny);
             canvas.setAttribute('aria-label', 'หน้าจอเรดาร์ รัศมี ' + fmtRange(rangeKm()) + '. ' +
-                (state.nearest ? 'พบ ' + state.hits.length + ' จุด ใกล้สุด ' + fmtDist(state.nearest.d) + ' ทิศ' + dirName(state.nearest.brg) : 'ไม่พบจุดความร้อนในรัศมี') +
+                (state.dataStatus !== 'ok' ? (state.dataStatus === 'loading' ? 'กำลังโหลดข้อมูลจุดความร้อน' : 'โหลดข้อมูลจุดความร้อนไม่สำเร็จ')
+                    : state.nearest ? 'พบ ' + state.hits.length + ' จุด ใกล้สุด ' + fmtDist(state.nearest.d) + ' ทิศ' + dirName(state.nearest.brg) : 'ไม่พบจุดความร้อนในรัศมี') +
                 (state.lfRisks.length ? '. จอสีแดง: เสี่ยงไฟไหม้สถานที่กำจัดขยะ ' + state.lfRisks.length + ' แห่ง ใกล้สุดของ ' + landfillOwner(state.lfRisks[0].site) : '') +
                 (wv && wv.data ? '. บริเวณจุดความร้อนใกล้สุด ' + windText(wv.data) : ''));
 
