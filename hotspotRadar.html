@@ -693,6 +693,12 @@
 
         // ===================== ค่าตั้งต้น =====================
         // แหล่งข้อมูลเดียวกับ fireRadar.html (Google Apps Script → NASA FIRMS)
+        // อ่านจากไฟล์บน GitHub Pages ที่ MAPS11 Backend เผยแพร่ทุกครั้งที่ซิงก์ (apps-script/maps11-backend.gs ข้อ 7)
+        // ผู้ใช้กี่คนก็ไม่ใช้โควต้า Google Apps Script ส่วน GAS_URL เป็นทางสำรองเมื่อโหลดไฟล์ไม่ได้หรือไฟล์ค้าง
+        const FEED_BASE = 'https://kietpawpan.github.io/hotspot-feed/';
+        const FEED_TIMEOUT_MS = 15 * 1000;
+        const FEED_STALE_MINUTES = 75;              // ระบบส่วนกลางซิงก์ทุก 30 นาที ไฟล์เก่ากว่านี้ = การเผยแพร่อาจขัดข้อง
+        const GAS_RECHECK_MS = 30 * 60 * 1000;      // ไฟล์ค้าง: ถาม Apps Script ไม่เกิน 30 นาทีครั้ง (ถ้า NASA ค้างทั้งระบบ สองแหล่งเก่าเท่ากัน)
         const GAS_URL = 'https://script.google.com/macros/s/AKfycbyJfWRJFtBwsIZecPHZYJda69wXoWdmp1fINaU8-qagZdI7sc8TvB5FzKpGqosbxaUf/exec';
         const RANGES_KM = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];   // รัศมีสแกนที่เลือกได้
         const DEFAULT_RANGE_IDX = 3;                      // 10 กม.
@@ -937,6 +943,44 @@
 
         let loading = false;
         let lastLoadAt = 0; // เวลานาฬิกาจริง (ms) ที่เริ่มโหลดครั้งล่าสุด
+        let gasCheckedAt = 0; // ครั้งล่าสุดที่ถาม Apps Script เพราะไฟล์บนเว็บค้าง
+        let gasLast = null;   // ข้อมูลชุดล่าสุดที่ได้จาก Apps Script
+
+        function hotspotPayload(data) {
+            if (data && data.error) throw new Error(data.error);
+            if (!data || !Array.isArray(data.points)) throw new Error('ข้อมูลจุดความร้อนผิดรูปแบบ');
+            return data;
+        }
+        function payloadAgeMin(data) {
+            const t = Date.parse(data && data.updated);
+            return isNaN(t) ? Infinity : (Date.now() - t) / 60000;
+        }
+        // ไฟล์บน GitHub Pages ก่อน (cache: 'no-cache' ถามเซิร์ฟเวอร์ทุกครั้ง ถ้าไฟล์ไม่เปลี่ยนได้ 304 ไม่ต้องโหลดซ้ำ)
+        // ถาม Apps Script เฉพาะเมื่อโหลดไฟล์ไม่ได้ หรือไฟล์เก่าผิดปกติ แล้วใช้แหล่งที่ใหม่กว่า
+        function newerPayload(a, b) {
+            if (!a) return b;
+            if (!b) return a;
+            return payloadAgeMin(b) < payloadAgeMin(a) ? b : a;
+        }
+        async function fetchHotspotData() {
+            let feed = null;
+            try {
+                feed = hotspotPayload(await fetchJsonTimeout(FEED_BASE + 'hotspots.json', { cache: 'no-cache' }, FEED_TIMEOUT_MS));
+            } catch (err) {
+                console.warn('โหลดไฟล์จุดความร้อนไม่สำเร็จ ใช้ Apps Script แทน', err);
+            }
+            // ไฟล์ค้างแต่ Apps Script เคยให้ข้อมูลที่ใหม่กว่า: ใช้ชุดนั้นต่อ ไม่ย้อนกลับไปแสดงข้อมูลเก่า
+            const known = newerPayload(feed, gasLast);
+            if (feed && (payloadAgeMin(known) <= FEED_STALE_MINUTES || Date.now() - gasCheckedAt < GAS_RECHECK_MS)) return known;
+            gasCheckedAt = Date.now();
+            try {
+                gasLast = hotspotPayload(await fetchJsonTimeout(GAS_URL + '?action=hotspots', { cache: 'no-store' }));
+                return newerPayload(known, gasLast);
+            } catch (err) {
+                if (known) return known; // Apps Script ไม่ตอบ: ใช้ชุดที่มีไปก่อน หน้าจอเตือนเองเมื่อข้อมูลเก่าเกิน SYNC_STALE_MINUTES
+                throw err;
+            }
+        }
         async function loadHotspots() {
             if (loading) return;
             loading = true;
@@ -944,13 +988,8 @@
             state.dataStatus = state.allPoints.length ? state.dataStatus : 'loading';
             $('reloadBtn').disabled = true;
             $('statData').textContent = 'กำลังโหลด…';
-            const ctrl = 'AbortController' in window ? new AbortController() : null;
-            const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : 0;
             try {
-                const res = await fetch(GAS_URL + '?action=hotspots', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const data = await res.json();
-                if (data && data.error) throw new Error(data.error);
+                const data = await fetchHotspotData();
                 const raw = Array.isArray(data && data.points) ? data.points : [];
                 state.allPoints = raw.map(parsePoint).filter(Boolean);
                 tagLandfillRisk(state.allPoints);
@@ -965,7 +1004,6 @@
                 state.dataStatus = state.allPoints.length ? 'ok' : 'error';
                 if (state.allPoints.length) state.dataError = 'โหลดรอบล่าสุดไม่สำเร็จ ใช้ข้อมูลเดิม';
             } finally {
-                clearTimeout(timer);
                 loading = false;
                 $('reloadBtn').disabled = false;
                 recompute();
@@ -1068,9 +1106,9 @@
             });
         }
 
-        function fetchJsonTimeout(url, opts) {
+        function fetchJsonTimeout(url, opts, ms) {
             const ctrl = 'AbortController' in window ? new AbortController() : null;
-            const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : 0;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), ms || FETCH_TIMEOUT_MS) : 0;
             return fetch(url, Object.assign({ signal: ctrl ? ctrl.signal : undefined }, opts))
                 .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
                 .finally(() => clearTimeout(timer));
@@ -1090,8 +1128,13 @@
                 }
                 return null;
             };
-            const loadSheet = () => fetchJsonTimeout(LANDFILL_SHEET_URL)
-                .then(landfillRowsOf)
+            // Sheet: อ่านสำเนาที่ MAPS11 Backend เผยแพร่ไว้บน GitHub Pages ก่อน โหลดไม่ได้จึงถาม Apps Script
+            const loadSheet = () => fetchJsonTimeout(FEED_BASE + 'landfill-sheet.json', { cache: 'no-cache' }, FEED_TIMEOUT_MS)
+                .then(data => landfillRowsOf(data) || Promise.reject(new Error('ข้อมูลผิดรูปแบบ')))
+                .catch(e => {
+                    console.warn('โหลดสำเนา Sheet สถานที่กำจัดขยะไม่สำเร็จ ใช้ Apps Script แทน', e);
+                    return fetchJsonTimeout(LANDFILL_SHEET_URL).then(landfillRowsOf);
+                })
                 .catch(e => { console.warn('โหลดสถานที่กำจัดขยะจาก Google Sheet ไม่สำเร็จ', e); return null; });
             const file = loadFile().then(rows => {
                 if (rows) landfillSrc.file = rows;

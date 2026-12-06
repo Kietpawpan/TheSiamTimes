@@ -2,8 +2,8 @@
 // MAPS11 Backend (Google Apps Script)
 // ดึงจุดความร้อน NASA FIRMS (VIIRS NOAA-20, NOAA-21) ทั้งประเทศ → ระบุจังหวัด → เก็บลงชีต → ส่งให้หน้าเว็บ
 //
-// ผู้ใช้: fireRadar.html, hotspotRadar.html และ apps-script/landfill-fire-line-alert.gs
-// (Web App ลิงก์ลงท้าย ...qosbxaUf/exec)
+// ผู้ใช้: fireRadar.html และ apps-script/landfill-fire-line-alert.gs เรียก Web App นี้ (ลิงก์ลงท้าย ...qosbxaUf/exec)
+// hotspotRadar.html อ่านไฟล์ที่สคริปต์นี้เผยแพร่ขึ้น GitHub Pages (ข้อ 7) และเรียก Web App เฉพาะเมื่อไฟล์ใช้ไม่ได้
 //
 // GET ?action=hotspots         จุดความร้อน 24 ชม. { counts, points, updated } ตอบจากแคช (ดูข้อ 3)
 // GET ?action=pm25             PM2.5 ทุกสถานี Air4Thai (ฟังก์ชัน getPm25Stations อยู่ในไฟล์ PM2.5 อีกไฟล์ของโปรเจกต์นี้)
@@ -11,6 +11,7 @@
 // ทริกเกอร์: scheduledSync ทุก SYNC_EVERY_MINUTES นาที (ตั้งด้วย setupTrigger)
 //
 // Script properties: NASA_API_KEY, HOTSPOT_SHEET_ID (LAST_SYNC สคริปต์เขียนเอง)
+//   และ GITHUB_TOKEN, GITHUB_REPO สำหรับเผยแพร่ไฟล์ให้ hotspotRadar (ดูข้อ 7)
 //
 // อัปเดตโค้ด: วางไฟล์นี้ทับไฟล์หลักของโปรเจกต์ (ไม่ต้องแตะไฟล์ PM2.5) > Save
 //   > Deploy > Manage deployments > ✏️ > Version: New version > Deploy (ลิงก์ /exec เดิมใช้ต่อได้)
@@ -159,13 +160,23 @@ function fetchAndCacheNasaHotspots() {
   console.log('บันทึกลงชีตแล้ว ' + (rows.length - 1) + ' จุด');
 
   // เตรียมคำตอบของ ?action=hotspots ชุดใหม่ไว้ในแคช ผู้ใช้คนถัดไปจึงได้ข้อมูลใหม่ทันทีโดยไม่ต้องเปิดชีต
+  var body = null;
   try {
-    rebuildHotspotCache_();
+    body = rebuildHotspotCache_();
   } catch (err) {
     console.error('สร้างแคชจุดความร้อนไม่สำเร็จ (คำขอถัดไปจะอ่านจากชีตแทน): ' + err);
   }
 
-  return { total: rows.length - 1, stats: stats, failed: failed };
+  // เผยแพร่เป็นไฟล์บนเว็บ (ข้อ 7) ไม่สำเร็จก็ไม่กระทบข้อมูลในชีตและแคช
+  var result = { total: rows.length - 1, stats: stats, failed: failed };
+  try {
+    if (body === null) throw new Error('ไม่มีข้อมูลจุดความร้อนให้เผยแพร่');
+    publishFeed_(body);
+  } catch (err) {
+    result.publishError = String(err && err.message ? err.message : err);
+    console.error('เผยแพร่ไฟล์จุดความร้อนขึ้น GitHub ไม่สำเร็จ: ' + result.publishError);
+  }
+  return result;
 }
 
 // อ่านแถวเดิมในชีตของดาวเทียมที่ดึงไม่สำเร็จ ที่ยังอยู่ในช่วง HOURS_BACK
@@ -407,7 +418,7 @@ function doGet(e) {
           message: 'ข้อมูลเพิ่งอัปเดตเมื่อ ' + ageMin + ' นาทีที่แล้ว' });
       }
       var r = fetchAndCacheNasaHotspots();
-      return jsonOut({ success: true, total: r.total, stats: r.stats, failed: r.failed });
+      return jsonOut({ success: true, total: r.total, stats: r.stats, failed: r.failed, publishError: r.publishError });
     } catch (err) {
       return jsonOut({ error: String(err && err.message ? err.message : err) });
     } finally {
@@ -437,9 +448,100 @@ function setupTrigger() {
 function scheduledSync() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return; // มีรอบอื่นกำลังทำงานอยู่
+  var r;
   try {
-    fetchAndCacheNasaHotspots();
+    r = fetchAndCacheNasaHotspots();
   } finally {
     lock.releaseLock();
   }
+  // ซิงก์สำเร็จแต่เผยแพร่ไม่สำเร็จ (เช่น GitHub token หมดอายุ): แจ้งเป็น error ให้ Google ส่งอีเมลบอกเจ้าของ
+  // ระหว่างนั้น hotspotRadar ยังใช้ได้ เพราะเมื่อเห็นว่าไฟล์บนเว็บเก่า จะถาม ?action=hotspots แทน
+  if (r && r.publishError) throw new Error('ซิงก์ NASA สำเร็จ แต่เผยแพร่ไฟล์ขึ้น GitHub ไม่สำเร็จ: ' + r.publishError);
+}
+
+
+// ---------- 7. เผยแพร่เป็นไฟล์บนเว็บ (GitHub Pages) ----------
+// hotspotRadar อ่าน hotspots.json และ landfill-sheet.json จาก GitHub Pages แทนการเรียก Apps Script
+// คนเปิดกี่คนก็ไม่ใช้โควต้าของบัญชีนี้ ใช้แค่ URL Fetch ราว 5 ครั้งต่อรอบซิงก์
+// แต่ละรอบสร้าง commit ที่ไม่มี commit ก่อนหน้า แล้วเขียนทับ branch (force) ประวัติใน repo จึงไม่โตขึ้นทุกรอบ
+// Script properties (ไม่ตั้ง = ไม่เผยแพร่ ระบบทำงานแบบเดิม):
+//   GITHUB_TOKEN  fine-grained token เลือกเฉพาะ repo ข้อมูล สิทธิ์ Contents: Read and write อย่างเดียว
+//   GITHUB_REPO   เช่น Kietpawpan/hotspot-feed (repo สาธารณะ เปิด GitHub Pages จาก branch main)
+//   GITHUB_BRANCH ไม่ใส่ = main
+var LANDFILL_SHEET_SOURCE = 'https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec';
+var GITHUB_API = 'https://api.github.com/repos/';
+
+// คืน true เมื่อเผยแพร่แล้ว false เมื่อยังไม่ได้ตั้งค่า ผิดพลาดจะ throw
+function publishFeed_(hotspotsBody) {
+  var props = PropertiesService.getScriptProperties();
+  var token = props.getProperty('GITHUB_TOKEN');
+  var repo = props.getProperty('GITHUB_REPO');
+  if (!token || !repo) return false;
+  var branch = props.getProperty('GITHUB_BRANCH') || 'main';
+  var git = GITHUB_API + repo + '/git/';
+
+  var files = { '.nojekyll': '', 'hotspots.json': hotspotsBody };
+  var landfill = fetchLandfillSheet_();
+  if (landfill !== null) files['landfill-sheet.json'] = landfill; // โหลดไม่ได้: ไฟล์เดิมบนเว็บยังอยู่ (มาจาก base_tree)
+
+  var base = github_(token, 'get', git + 'trees/' + branch);
+  var tree = github_(token, 'post', git + 'trees', {
+    base_tree: base.sha,
+    tree: Object.keys(files).map(function (path) {
+      return { path: path, mode: '100644', type: 'blob', content: files[path] };
+    })
+  });
+  var commit = github_(token, 'post', git + 'commits', {
+    message: 'Hotspot feed ' + new Date().toISOString(),
+    tree: tree.sha,
+    parents: []
+  });
+  github_(token, 'patch', git + 'refs/heads/' + branch, { sha: commit.sha, force: true });
+  console.log('เผยแพร่ขึ้น ' + repo + ' แล้ว: ' + Object.keys(files).join(', '));
+  return true;
+}
+
+// ข้อความ JSON ของ Sheet สถานที่กำจัดขยะ หรือ null ถ้าโหลดไม่ได้/ผิดรูปแบบ (จะไม่ทับไฟล์เดิมบนเว็บ)
+function fetchLandfillSheet_() {
+  try {
+    var res = UrlFetchApp.fetch(LANDFILL_SHEET_SOURCE, { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
+    var text = res.getContentText();
+    var data = JSON.parse(text);
+    var ok = Array.isArray(data) ? data.length > 0
+      : !!(data && Array.isArray(data.columns) && Array.isArray(data.rows) && data.rows.length);
+    if (!ok) throw new Error(data && data.error ? data.error : 'ไม่มีแถวข้อมูล');
+    return text;
+  } catch (err) {
+    console.warn('โหลด Sheet สถานที่กำจัดขยะไม่สำเร็จ คงไฟล์เดิมบนเว็บไว้: ' + err);
+    return null;
+  }
+}
+
+function github_(token, method, url, payload) {
+  var opt = {
+    method: method,
+    muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
+  };
+  if (payload) {
+    opt.contentType = 'application/json';
+    opt.payload = JSON.stringify(payload);
+  }
+  var res = UrlFetchApp.fetch(url, opt);
+  var code = res.getResponseCode();
+  var text = res.getContentText();
+  if (code < 200 || code >= 300) {
+    var msg;
+    try { msg = JSON.parse(text).message; } catch (err) { msg = text.slice(0, 150); }
+    throw new Error('GitHub ' + method.toUpperCase() + ' ' + url.replace(GITHUB_API, '') + ' ตอบ HTTP ' + code + (msg ? ': ' + msg : ''));
+  }
+  return JSON.parse(text);
+}
+
+// กด Run เพื่อทดสอบการเผยแพร่ด้วยข้อมูลชุดล่าสุด (ไม่ดึง NASA ใหม่)
+function publishFeedNow() {
+  var body = readHotspotCache_();
+  if (body === null) body = rebuildHotspotCache_();
+  if (!publishFeed_(body)) throw new Error('ยังไม่ได้ตั้ง GITHUB_TOKEN หรือ GITHUB_REPO ใน Script properties');
 }

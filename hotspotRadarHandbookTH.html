@@ -43,7 +43,7 @@
     <div class="arch hr" id="hrArch">
       <svg id="hrArchSvg" aria-hidden="true"></svg>
       <div class="node gps" data-n="gps"><b>GPS และเข็มทิศ</b><small>อยู่ในมือถือ ตำแหน่งของคุณไม่ออกจากเครื่อง</small></div>
-      <div class="node feed" data-n="feed"><b>ระบบจุดความร้อนส่วนกลาง</b><code>?action=hotspots</code><small>Apps Script ซิงก์ NASA FIRMS (VIIRS) ทุกชั่วโมง</small></div>
+      <div class="node feed" data-n="feed"><b>ระบบจุดความร้อนส่วนกลาง</b><code>?action=hotspots</code><small>Apps Script ซิงก์ NASA FIRMS (VIIRS) ทุก 30 นาที แล้วเผยแพร่สำเนาขึ้น GitHub Pages</small></div>
       <div class="node lf" data-n="lf"><b>สถานที่กำจัดขยะ</b><code>landfill_sites_epo1-16.json</code><small>รวมกับแถวล่าสุดจาก Google Sheet</small></div>
       <div class="node app hub" data-n="app"><b>หน้าเว็บ Hotspot Radar</b><code>hotspotRadar.html</code><small>ไฟล์เดียวบน GitHub Pages: เรดาร์ แว่นสแกน รายงาน PDF คำนวณทุกอย่างในมือถือ</small></div>
       <div class="node wind" data-n="wind"><b>Open-Meteo</b><small>ลมระดับ 10 ม. ที่จุดความร้อนใกล้สุด</small></div>
@@ -91,7 +91,7 @@
           <table class="stack">
             <thead><tr><th>ไฟล์ในคลังโค้ด</th><th>ทำงานที่</th><th>หน้าที่</th></tr></thead>
             <tbody>
-              <tr><td data-l="ไฟล์"><code>hotspotRadar.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">แอปทั้งหมด: หน้าเริ่มต้น เรดาร์ ปุ่มควบคุม แผงข้อมูล แว่นสแกน และรายงาน PDF (มี <code>GAS_URL</code> <code>LANDFILL_SHEET_URL</code> และ <code>LONGDO_PROXY_URL</code> ชี้ไปเว็บแอป Apps Script)</td></tr>
+              <tr><td data-l="ไฟล์"><code>hotspotRadar.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">แอปทั้งหมด: หน้าเริ่มต้น เรดาร์ ปุ่มควบคุม แผงข้อมูล แว่นสแกน และรายงาน PDF (อ่านจุดความร้อนและ Sheet สถานที่กำจัดขยะจากไฟล์ใต้ <code>FEED_BASE</code> บน GitHub Pages ส่วน <code>GAS_URL</code> และ <code>LANDFILL_SHEET_URL</code> ชี้ไปเว็บแอป Apps Script ต้นทางของไฟล์ ใช้เป็นทางสำรองเท่านั้น และ <code>LONGDO_PROXY_URL</code> ชี้ไปตัวกลาง Longdo)</td></tr>
               <tr><td data-l="ไฟล์"><code>hotspotradar-privacy.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">นโยบายความเป็นส่วนตัว ภาษาไทยและอังกฤษ ใช้ร่วมกับ Fire Radar ลิงก์จากหน้าเริ่มต้นและท้ายหน้า ตามข้อกำหนด 5.1.1 ของ App Store</td></tr>
               <tr><td data-l="ไฟล์"><code>landfill_sites_epo1-16.json</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">สถานที่กำจัดขยะ 3,431 แห่งของ สคพ. 1–16 พร้อมที่ตั้ง ผู้ดำเนินการ รูปแบบการกำจัด เนื้อที่ ปริมาณขยะต่อวัน และสถานะ ใช้ร่วมกับ Fire Radar และการแจ้งเตือน LINE</td></tr>
               <tr><td data-l="ไฟล์"><code>apps-script/longdo-proxy.gs</code></td><td data-l="ทำงานที่">Apps Script โปรเจกต์ Longdo relay</td><td data-l="หน้าที่">เก็บคีย์ Longdo Map ไว้นอกหน้าเว็บ ตอบชื่อที่อยู่ของพิกัดในประเทศไทย (และค้นชื่อสถานที่ให้ incident.html) จำคำตอบ 6 ชั่วโมง และหยุดเมื่อครบโควตารายวัน</td></tr>
@@ -150,7 +150,8 @@ hotspotradar-privacy.html
 landfill_sites_epo1-16.json</code></pre></li>
           <li><h4>เผยแพร่ผ่าน HTTPS</h4><p>ใน github.com: <span class="path">Settings &gt; Pages</span> Source: <b>Deploy from a branch</b> Branch: <b>main</b> / root ช่อง Custom domain ใส่ค่าในไฟล์ <code>CNAME</code> และติ๊ก <b>Enforce HTTPS</b> เบราว์เซอร์ให้ใช้ GPS เฉพาะหน้าที่เปิดผ่าน https:// เท่านั้น</p>
 <pre class="cb" data-l="Custom domain"><code>thesiamtimes.com</code></pre></li>
-          <li><h4>ตรวจระบบจุดความร้อน</h4><p>เปิด URL นี้ในเบราว์เซอร์ ต้องได้ JSON ที่มีรายการ <code>points</code> และเวลา <code>updated</code> ระบบนี้เป็นของคลังโค้ด hotspot ถ้าจะใช้ระบบอื่นให้แก้ <code>GAS_URL</code> (hotspotRadar.html บรรทัด 696)</p>
+          <li><h4>ตรวจระบบจุดความร้อน</h4><p>เปิด URL ทั้งสองในเบราว์เซอร์ ต้องได้ JSON ที่มีรายการ <code>points</code> และเวลา <code>updated</code> แอปอ่านไฟล์บน GitHub Pages ซึ่งระบบส่วนกลางเผยแพร่ทุกครั้งที่ซิงก์ (<code>apps-script/maps11-backend.gs</code> ข้อ 7) และถาม URL ของ Apps Script เฉพาะเมื่อโหลดไฟล์ไม่ได้หรือไฟล์เก่าเกิน 75 นาที ถ้าจะใช้แหล่งอื่นให้แก้ <code>FEED_BASE</code> และ <code>GAS_URL</code> ใน hotspotRadar.html</p>
+<pre class="cb" data-l="ไฟล์จุดความร้อน (FEED_BASE)"><code>https://kietpawpan.github.io/hotspot-feed/hotspots.json</code></pre>
 <pre class="cb" data-l="ระบบจุดความร้อน (GAS_URL)"><code>https://script.google.com/macros/s/AKfycbyJfWRJFtBwsIZecPHZYJda69wXoWdmp1fINaU8-qagZdI7sc8TvB5FzKpGqosbxaUf/exec?action=hotspots</code></pre></li>
           <li><h4>ตรวจ Sheet สถานที่กำจัดขยะ</h4><p>เปิด URL นี้ ต้องได้รายการแถวแบบ JSON ที่ชื่อคอลัมน์ภาษาไทยตรงกับไฟล์ JSON จังหวัดที่มีใน Sheet จะใช้แทนจังหวัดเดียวกันในไฟล์ (บรรทัด 728)</p>
 <pre class="cb" data-l="สถานที่กำจัดขยะ (LANDFILL_SHEET_URL)"><code>https://script.google.com/macros/s/AKfycbwWI0NvtyToeNBq5Y0Yu6VCKiJh27JDSDBZTJ0IbQ1mGsErkJfFdzYdkiVAw72GGWKZ/exec</code></pre></li>
@@ -187,7 +188,8 @@ landfill_sites_epo1-16.json</code></pre></li>
           <table class="stack">
             <thead><tr><th>ค่าคงที่</th><th>ค่า</th><th>ใช้ทำอะไร</th></tr></thead>
             <tbody>
-              <tr><td data-l="ค่าคงที่"><code>GAS_URL</code></td><td data-l="ค่า">Apps Script /exec</td><td data-l="ใช้ทำ">ระบบจุดความร้อนส่วนกลาง ตัวเดียวกับ Fire Radar และการแจ้งเตือน LINE</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>FEED_BASE</code></td><td data-l="ค่า">โฟลเดอร์บน GitHub Pages</td><td data-l="ใช้ทำ">ที่อ่าน <code>hotspots.json</code> และ <code>landfill-sheet.json</code> ซึ่งระบบส่วนกลางเผยแพร่ทุกครั้งที่ซิงก์ ผู้ใช้จึงไม่ใช้โควต้า Apps Script</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>GAS_URL</code></td><td data-l="ค่า">Apps Script /exec</td><td data-l="ใช้ทำ">ระบบจุดความร้อนส่วนกลาง ตัวเดียวกับ Fire Radar และการแจ้งเตือน LINE ใช้เมื่อโหลดไฟล์ใต้ <code>FEED_BASE</code> ไม่ได้หรือไฟล์เก่าเกิน 75 นาที</td></tr>
               <tr><td data-l="ค่าคงที่"><code>RANGES_KM</code></td><td data-l="ค่า">1 … 1,000</td><td data-l="ใช้ทำ">รัศมีสแกน 10 ระดับ: 1, 2, 5, 10, 20, 50, 100, 200, 500 และ 1,000 กม. <code>DEFAULT_RANGE_IDX</code> = 3 เปิดที่ 10 กม.</td></tr>
               <tr><td data-l="ค่าคงที่"><code>GRID_CELLS_PER_RADIUS</code></td><td data-l="ค่า">4</td><td data-l="ใช้ทำ">จำนวนช่องตารางจากกลางจอถึงขอบวงสแกน ("ช่องละ 2.5 กม." ที่ 10 กม.)</td></tr>
               <tr><td data-l="ค่าคงที่"><code>DATA_REFRESH_MS</code></td><td data-l="ค่า">10 นาที</td><td data-l="ใช้ทำ">โหลดจุดความร้อนใหม่เมื่อโหลดครั้งล่าสุดนานเท่านี้ วัดด้วยนาฬิกาจริง</td></tr>
