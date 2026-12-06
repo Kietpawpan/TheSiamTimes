@@ -220,7 +220,7 @@
                     <div style="font-size: 11.5px; color: #64748b; margin-top: 8px; line-height: 1.9;">
                         <span class="lvl-chip lvl-exceed">12</span> เกินค่ามาตรฐาน (ประกาศ กก.วล. เรื่อง มาตรฐานคุณภาพอากาศในบรรยากาศโดยทั่วไป พ.ศ. 2569 ค่าเฉลี่ยตามเวลาที่ระบุ ใช้เพื่อเฝ้าระวัง) &nbsp;
                         <span class="lvl-chip lvl-aegl2">12</span> เกิน AEGL-2 &nbsp;
-                        <span class="lvl-chip lvl-aegl3">12</span> เกิน AEGL-3 (เกณฑ์สัมผัสเฉียบพลัน 60 นาที ของ US EPA) &nbsp;
+                        <span class="lvl-chip lvl-aegl3">12</span> เกิน AEGL-3 (เกณฑ์สัมผัสเฉียบพลัน 60 นาที ของ <a href="https://www.epa.gov/aegl/access-acute-exposure-guideline-levels-aegls-values" target="_blank" rel="noopener" style="color: inherit;">US EPA</a>) &nbsp;
                         <span class="lvl-chip lvl-incomparable">12</span> หน่วยต่างจากเกณฑ์และแปลงไม่ได้<br>
                         ระบบแปลงหน่วย ppm / ppb / mg/m³ / μg/m³ ก่อนเทียบให้เอง (ที่ 25 °C) · พิมพ์หน่วยกำกับในช่องค่ามาตรฐานได้ เช่น "0.1 ppm (1 ชม.)"
                     </div>
@@ -470,19 +470,23 @@
         // stdMore = ค่าเฉลี่ยช่วงอื่นในประกาศเดียวกัน แสดงเป็นข้อมูลอ้างอิง ไม่ใช้ตัดสินสีในตาราง
         // mw  = มวลโมเลกุล (g/mol) ใช้แปลง ppm ↔ mg/m³ ที่ 25 °C 1 atm
         // aegl = [AEGL-1, AEGL-2, AEGL-3] สัมผัส 60 นาที หน่วย ppm (US EPA, null = ไม่กำหนด) เกณฑ์ที่ใช้ตัดสินใจในเหตุฉุกเฉิน
+        //        ค่า Final จากหน้า "… Results - AEGL Program" ของแต่ละสาร (aeglUrl) ซึ่งอ้างเอกสาร NRC
+        //        Acute Exposure Guideline Levels for Selected Airborne Chemicals (เช่น SO2 เล่ม 8 ปี 2010 ตาราง 9-1)
+        const EPA_AEGL = 'https://www.epa.gov/aegl/';
+        const AEGL_VALUES_URL = EPA_AEGL + 'access-acute-exposure-guideline-levels-aegls-values';
         const defaultHazardsConfig = {
-            "SO<sub>2</sub>": { unit: "ppb", std: "100 ppb (1 ชม.)", stdMore: "50 ppb (24 ชม.)", mw: 64.07, aegl: [0.20, 0.75, 30] },
-            "NO<sub>2</sub>": { unit: "ppb", std: "120 ppb (1 ชม.)", stdMore: "30 ppb (1 ปี)", mw: 46.01, aegl: [0.50, 12, 20] },
-            "CO": { unit: "ppm", std: "30 ppm (1 ชม.)", stdMore: "9 ppm (8 ชม.)", mw: 28.01, aegl: [null, 83, 330] },
+            "SO<sub>2</sub>": { unit: "ppb", std: "100 ppb (1 ชม.)", stdMore: "50 ppb (24 ชม.)", mw: 64.07, aegl: [0.20, 0.75, 30], aeglUrl: EPA_AEGL + 'sulfur-dioxide-results-aegl-program' },
+            "NO<sub>2</sub>": { unit: "ppb", std: "120 ppb (1 ชม.)", stdMore: "30 ppb (1 ปี)", mw: 46.01, aegl: [0.50, 12, 20], aeglUrl: EPA_AEGL + 'nitrogen-dioxide-result-aegl-program' },
+            "CO": { unit: "ppm", std: "30 ppm (1 ชม.)", stdMore: "9 ppm (8 ชม.)", mw: 28.01, aegl: [null, 83, 330], aeglUrl: EPA_AEGL + 'carbon-monoxide-results-aegl-program' },
             "O<sub>3</sub>": { unit: "ppb", std: "100 ppb (1 ชม.)", stdMore: "70 ppb (8 ชม.)", mw: 48.00 },
             "TSP": { unit: "μg/m³", std: "200 μg/m³ (24 ชม.)", stdMore: "80 μg/m³ (1 ปี)" },
             "PM<sub>10</sub>": { unit: "μg/m³", std: "100 μg/m³ (24 ชม.)", stdMore: "50 μg/m³ (1 ปี)" },
             "PM<sub>2.5</sub>": { unit: "μg/m³", std: "37.5 μg/m³ (24 ชม.)", stdMore: "15 μg/m³ (1 ปี)" },
             "Pb": { unit: "μg/m³", std: "1 μg/m³ (1 เดือน)" },
             "VOCs": { unit: "ppm", std: "-" },
-            "Cl<sub>2</sub>": { unit: "ppm", std: "-", mw: 70.90, aegl: [0.50, 2.0, 20] },
-            "NH<sub>3</sub>": { unit: "ppm", std: "-", mw: 17.03, aegl: [30, 160, 1100] },
-            "H<sub>2</sub>S": { unit: "ppm", std: "-", mw: 34.08, aegl: [0.51, 27, 50] }
+            "Cl<sub>2</sub>": { unit: "ppm", std: "-", mw: 70.90, aegl: [0.50, 2.0, 20], aeglUrl: EPA_AEGL + 'chlorine-results-aegl-program' },
+            "NH<sub>3</sub>": { unit: "ppm", std: "-", mw: 17.03, aegl: [30, 160, 1100], aeglUrl: EPA_AEGL + 'ammonia-results-aegl-program' },
+            "H<sub>2</sub>S": { unit: "ppm", std: "-", mw: 34.08, aegl: [0.51, 27, 50], aeglUrl: EPA_AEGL + 'hydrogen-sulfide-results-aegl-program' }
         };
         const MOLAR_VOLUME_L = 24.45;
         function normUnit(u) {
@@ -1192,7 +1196,10 @@
                 stdMapHtml += `<div style="border-bottom: 1px dotted #cbd5e1; padding: 5px 0;"><b>${hazard}</b>`;
                 if (hasStd) stdMapHtml += `: ${escapeHtml(data.std)}`;
                 if (hasStd && cfg.stdMore) stdMapHtml += ` <span style="color:#94a3b8;">· ${escapeHtml(cfg.stdMore)}</span>`;
-                if (cfg.aegl) stdMapHtml += `<div style="font-size: 11.5px; color:#991b1b;">AEGL-1/2/3 (60 นาที): ${aeglText(cfg)}</div>`;
+                if (cfg.aegl) {
+                    const src = cfg.aeglUrl ? ` · <a href="${cfg.aeglUrl}" target="_blank" rel="noopener" style="color:#991b1b;">ที่มา</a>` : '';
+                    stdMapHtml += `<div style="font-size: 11.5px; color:#991b1b;">AEGL-1/2/3 (60 นาที): ${aeglText(cfg)}${src}</div>`;
+                }
                 stdMapHtml += '</div>';
             });
 
