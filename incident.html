@@ -110,10 +110,111 @@
             #toast-container { left: 10px; right: 10px; top: 10px; }
             .toast { min-width: 0; }
         }
+
+        /* ---------- รายงาน PDF: หน้าตัวอย่างบนจอ และสิ่งที่พิมพ์ออก ---------- */
+        #printOverlay { display: none; position: fixed; inset: 0; z-index: 30000; background: rgba(15, 23, 42, 0.8); overflow: auto; -webkit-overflow-scrolling: touch; }
+        body.report-open { overflow: hidden; }
+        body.report-open #printOverlay { display: block; }
+        .print-toolbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 10px 12px; background: #0f172a; color: #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+        .print-toolbar button { padding: 9px 16px; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; }
+        .print-toolbar .pt-print { background: #be123c; color: #fff; }
+        .print-toolbar .pt-print:disabled { background: #64748b; cursor: wait; }
+        .print-toolbar .pt-close { background: #e2e8f0; color: #0f172a; }
+        .print-toolbar label { font-size: 13px; }
+        .print-toolbar select { padding: 7px 6px; border-radius: 6px; border: none; font-size: 13px; max-width: 92vw; }
+        .print-toolbar .pt-hint { flex-basis: 100%; text-align: center; color: #94a3b8; font-size: 12px; }
+        #printReport { box-sizing: border-box; width: 210mm; max-width: calc(100% - 16px); min-height: 297mm; margin: 16px auto 40px; padding: 14mm 15mm; background: #fff; color: #0f172a; font-family: 'Sarabun', Tahoma, sans-serif; font-size: 10.5pt; line-height: 1.55; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
+        #printReport .rp-loading { text-align: center; padding: 60px 0; color: #64748b; font-size: 14pt; }
+        #printReport .rp-head { text-align: center; border-bottom: 2px solid #4a148c; padding-bottom: 8px; margin-bottom: 10px; }
+        #printReport .rp-org { font-weight: bold; font-size: 11pt; color: #4a148c; }
+        #printReport h1 { font-size: 16pt; line-height: 1.3; margin: 4px 0 2px; color: #0f172a; }
+        #printReport .rp-sub { font-size: 12.5pt; }
+        #printReport .rp-meta { font-size: 9pt; color: #475569; margin-top: 2px; }
+        #printReport h2 { text-align: left; font-size: 12pt; color: #4a148c; margin: 14px 0 6px; padding-bottom: 2px; border-bottom: 1px solid #ddd6fe; break-after: avoid; page-break-after: avoid; }
+        #printReport table { width: 100%; border-collapse: collapse; }
+        #printReport .rp-kv th { width: 28%; text-align: left; vertical-align: top; padding: 3px 8px; background: #f8fafc; border: 1px solid #e2e8f0; }
+        #printReport .rp-kv td { padding: 3px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
+        #printReport .rp-note { font-size: 8.5pt; color: #64748b; }
+        #printReport .rp-figure { margin: 10px 0 0; break-inside: avoid; page-break-inside: avoid; }
+        #printReport .rp-figure img { display: block; width: 100%; height: auto; border: 1px solid #94a3b8; }
+        #printReport .rp-figure figcaption { font-size: 9pt; color: #334155; margin-top: 4px; }
+        #printReport .rp-swatch { display: inline-block; width: 18px; height: 9px; vertical-align: middle; margin: 0 3px 0 8px; }
+        #printReport .rp-data th, #printReport .rp-data td { border: 1px solid #94a3b8; padding: 3px 4px; text-align: center; font-size: 9.5pt; }
+        #printReport .rp-data thead th { background: #f1f5f9; }
+        #printReport .rp-data td.rp-name { text-align: left; font-weight: bold; }
+        #printReport .rp-data td.rp-ref { font-size: 8.5pt; }
+        #printReport .rp-data sup { font-size: 7pt; }
+        #printReport .rp-legend { font-size: 8.5pt; color: #475569; margin-top: 4px; line-height: 2; }
+        #printReport ul, #printReport ol { margin: 4px 0; padding-left: 22px; }
+        #printReport li { margin: 2px 0; }
+        #printReport .rp-refs { font-size: 9pt; word-break: break-word; }
+        #printReport .rp-sign { margin-top: 26px; display: flex; justify-content: flex-end; break-inside: avoid; page-break-inside: avoid; }
+        #printReport .rp-sign > div { text-align: center; min-width: 80mm; line-height: 2.1; }
+        #printReport .rp-foot { margin-top: 16px; padding-top: 6px; border-top: 1px solid #e2e8f0; font-size: 8pt; color: #94a3b8; text-align: center; }
+        #printReport a { color: inherit; }
+
+        /* ---------- กล่องใส่ Relay key ---------- */
+        #relayKeyDialog { display: none; position: fixed; inset: 0; z-index: 40000; background: rgba(15, 23, 42, 0.7); align-items: center; justify-content: center; padding: 16px; }
+        #relayKeyDialog.open { display: flex; }
+        .rk-box { background: #fff; border-radius: 12px; padding: 18px 20px; width: 100%; max-width: 420px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); font-size: 14px; color: #334155; }
+        .rk-title { font-size: 17px; font-weight: bold; color: #0f172a; margin-bottom: 6px; }
+        .rk-text { line-height: 1.6; margin-bottom: 10px; }
+        #relayKeyInput { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #94a3b8; border-radius: 8px; font-size: 15px; }
+        .rk-status { min-height: 22px; margin-top: 6px; font-size: 13px; }
+        .rk-status.err { color: #dc2626; }
+        .rk-status.ok { color: #15803d; font-weight: bold; }
+        .rk-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
+        .rk-actions button { padding: 9px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+        .rk-ok { background: #0f766e; color: #fff; }
+        .rk-ok:disabled { background: #94a3b8; cursor: wait; }
+        .rk-cancel { background: #e2e8f0; color: #0f172a; }
+        .rk-clear { margin-top: 10px; background: none; border: none; color: #64748b; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 0; }
+
+        @media screen and (max-width: 600px) {
+            #printReport { padding: 6mm 4mm; margin-top: 8px; font-size: 10pt; }
+            #printReport .rp-kv th { width: 32%; }
+        }
+        @media print {
+            @page { size: A4; margin: 14mm 14mm 16mm; }
+            body.report-open { background: #fff !important; padding: 0 !important; overflow: visible; }
+            body.report-open > *:not(#printOverlay) { display: none !important; }
+            body.report-open #printOverlay { position: static; background: none; overflow: visible; }
+            .print-toolbar { display: none !important; }
+            #printReport { width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; box-shadow: none; font-size: 10.5pt; }
+            #printReport, #printReport * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #printReport tr { break-inside: avoid; page-break-inside: avoid; }
+        }
     </style>
 </head>
 <body>
     <div id="toast-container"></div>
+    <div id="printOverlay" role="dialog" aria-modal="true" aria-label="ตัวอย่างรายงาน PDF">
+        <div class="print-toolbar">
+            <button type="button" class="pt-print" id="printReportBtn" onclick="printIncidentReport()" disabled>🖨️ พิมพ์ / บันทึก PDF</button>
+            <button type="button" class="pt-close" onclick="closePrintReport()">✖ ปิด</button>
+            <label>ผู้รายงาน:
+                <select id="reportSigner" onchange="changeReportSigner(this.value)">
+                    <option value="typed">ชื่อที่กรอกในช่องผู้รายงาน</option>
+                    <option value="director">ผอ.สคพ.11 (นายมนตรี เกียรติเผ่าพันธ์)</option>
+                </select>
+            </label>
+            <div class="pt-hint">ในหน้าต่างพิมพ์ เลือกเครื่องพิมพ์เป็น "บันทึกเป็น PDF" (Save as PDF) · iPad/iPhone: ในหน้าตัวอย่างการพิมพ์ กดปุ่มแชร์แล้วเลือกบันทึกลงไฟล์</div>
+        </div>
+        <div id="printReport"></div>
+    </div>
+    <div id="relayKeyDialog" role="dialog" aria-modal="true" aria-labelledby="relayKeyTitle">
+        <form class="rk-box" id="relayKeyForm" autocomplete="off">
+            <div class="rk-title" id="relayKeyTitle">🔑 Relay key</div>
+            <div class="rk-text" id="relayKeyText"></div>
+            <input type="password" id="relayKeyInput" placeholder="รหัสที่ได้จากผู้ดูแลระบบ" autocomplete="off" spellcheck="false" aria-label="Relay key">
+            <div class="rk-status" id="relayKeyStatus" role="status"></div>
+            <div class="rk-actions">
+                <button type="button" class="rk-cancel" id="relayKeyCancel">ยกเลิก</button>
+                <button type="submit" class="rk-ok" id="relayKeyOk">ยืนยันรหัส</button>
+            </div>
+            <button type="button" class="rk-clear" id="relayKeyClear">ลบรหัสออกจากเครื่องนี้</button>
+        </form>
+    </div>
     <div class="container">
 
         <h2>MAPS 11 Professional</h2>
@@ -230,13 +331,15 @@
                     <span style="font-size: 13px; color: #94a3b8;">เครื่องมือจัดการและส่งออกรายงาน:</span>
                     <input type="text" id="reporterName" placeholder="ชื่อผู้รายงาน" aria-label="ชื่อผู้รายงาน" title="ใส่ในท้ายรายงาน LINE และจำไว้ในเครื่องนี้" style="padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; width: 140px;">
                     <span id="autosaveStatus" style="font-size: 12px; color: #94a3b8; margin-right: auto;"></span>
+                    <button type="button" id="relayKeyBtn" onclick="openRelayKeyDialog()" title="การพิมพ์รายงาน บันทึก/โหลดไฟล์ข้อมูล และบันทึกภาพ ต้องใช้ Relay key" style="padding: 8px 12px; background-color: #e2e8f0; color: #334155; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px;">🔒 Relay key</button>
 
                     <input type="file" id="loadJsonInput" accept=".json" style="display: none;" onchange="loadIncidentData(event)">
                     <button onclick="saveIncidentData()" style="padding: 8px 14px; background-color: #0f766e; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(15,118,110,0.3);">💾 บันทึกไฟล์ข้อมูล</button>
-                    <button onclick="document.getElementById('loadJsonInput').click()" style="padding: 8px 14px; background-color: #d97706; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(217,119,6,0.3);">📂 โหลดไฟล์ข้อมูล</button>
+                    <button onclick="openLoadFile()" style="padding: 8px 14px; background-color: #d97706; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(217,119,6,0.3);">📂 โหลดไฟล์ข้อมูล</button>
 
                     <button onclick="openGoogleMaps()" style="padding: 8px 14px; background-color: #10b981; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(16,185,129,0.3);">🗺️ แผนที่ Google Maps</button>
                     <button onclick="copyIncidentReport()" style="padding: 8px 14px; background-color: #8b5cf6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(139,92,246,0.3);">📋 คัดลอกข้อความลง LINE</button>
+                    <button onclick="openPrintReport()" style="padding: 8px 14px; background-color: #be123c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(190,18,60,0.3);">🖨️ รายงาน PDF</button>
                     <button onclick="exportIncidentImage()" style="padding: 8px 14px; background-color: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; box-shadow: 0 2px 4px rgba(59,130,246,0.3);">📷 บันทึกภาพหน้าจอ</button>
                 </div>
 
@@ -606,12 +709,15 @@
             preferCanvas: true
         }).setView([15.2, 102.5], 8);
 
-        const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        // ใช้ทั้งแผนที่บนหน้าเว็บและภาพแผนที่ในรายงาน PDF
+        const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        const ESRI_TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+        const osmLayer = L.tileLayer(OSM_TILE_URL, {
             maxZoom: 18,
             attribution: '© OpenStreetMap | EPO11'
         });
 
-        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        const satelliteLayer = L.tileLayer(ESRI_TILE_URL, {
             maxZoom: 18,
             attribution: '© Esri | EPO11'
         });
@@ -1363,18 +1469,24 @@
         }
 
         // ---------- ทิศทางควันและตำบลท้ายลม ----------
-        // วาดกรวยควันจากลมปัจจุบันของหมุด คืนจุดขอบกรวย [[lat, lon], ...] หรือ null ถ้าวาดไม่ได้ (ไม่มีทิศลม/ลมสงบ)
+        // จุดขอบกรวยควัน [[lat, lon], ...] จากลมของหมุด หรือ null ถ้าไม่มีทิศลม/ลมสงบ
+        function plumeRing(inc) {
+            const w = inc && inc.wind;
+            if (!w || w.dir == null || isCalm(w)) return null;
+            const bearing = (w.dir + 180) % 360;
+            const spread = plumeSpread(w.speed);
+            const ring = [[inc.lat, inc.lon]];
+            for (let i = 0; i <= 8; i++) ring.push(destinationPoint(inc.lat, inc.lon, PLUME_KM, bearing - spread / 2 + spread * i / 8));
+            return ring;
+        }
+        // วาดกรวยควันบนแผนที่ คืนจุดขอบกรวย หรือ null ถ้าวาดไม่ได้
         function drawPlume() {
             if (currentPlumeLayer) {
                 incidentLayer.removeLayer(currentPlumeLayer);
                 currentPlumeLayer = null;
             }
-            const inc = currentIncidentData, w = inc && inc.wind;
-            if (!w || w.dir == null || isCalm(w)) { updateDynamicLegend(); return null; }
-            const bearing = (w.dir + 180) % 360;
-            const spread = plumeSpread(w.speed);
-            const ring = [[inc.lat, inc.lon]];
-            for (let i = 0; i <= 8; i++) ring.push(destinationPoint(inc.lat, inc.lon, PLUME_KM, bearing - spread / 2 + spread * i / 8));
+            const ring = plumeRing(currentIncidentData);
+            if (!ring) { updateDynamicLegend(); return null; }
             currentPlumeLayer = L.polygon(ring, {
                 color: '#64748b',
                 fillColor: '#94a3b8',
@@ -1482,6 +1594,7 @@
         }
 
         window.saveIncidentData = function() {
+            if (!relayState.ok) return requestRelayKey('บันทึกไฟล์ข้อมูล', () => window.saveIncidentData());
             const saveObj = buildSaveObject();
             const dataStr = JSON.stringify(saveObj, null, 2);
             const blob = new Blob([dataStr], { type: "application/json" });
@@ -1609,9 +1722,18 @@
             scheduleAutosave();
         }
 
+        // เลือกไฟล์ได้เฉพาะเมื่อกดปุ่มโดยตรง: ถ้ายังไม่มีรหัส กล่องใส่รหัสจะให้กด "เลือกไฟล์" อีกครั้งหลังรหัสผ่าน
+        window.openLoadFile = function() {
+            if (!relayState.ok) return requestRelayKey('โหลดไฟล์ข้อมูล', () => window.openLoadFile(), { needsTap: true, tapLabel: '📂 เลือกไฟล์ข้อมูล' });
+            document.getElementById('loadJsonInput').click();
+        };
         window.loadIncidentData = function(event) {
             const file = event.target.files[0];
             if (!file) return;
+            if (!relayState.ok) {
+                event.target.value = '';
+                return requestRelayKey('โหลดไฟล์ข้อมูล', () => window.openLoadFile(), { needsTap: true, tapLabel: '📂 เลือกไฟล์ข้อมูล' });
+            }
 
             const reader = new FileReader();
             reader.onload = function(e) {
@@ -1841,6 +1963,7 @@
 
         window.exportIncidentImage = function() {
             if (!currentIncidentData) return showToast("กรุณาปักหมุดจุดเกิดเหตุก่อนครับ", "warning");
+            if (!relayState.ok) return requestRelayKey('บันทึกภาพหน้าจอ', () => window.exportIncidentImage());
 
             const mapWrapper = document.getElementById('map-wrapper');
             if (!mapWrapper) return showToast("ไม่พบข้อมูลแผนที่", "error");
@@ -1890,6 +2013,670 @@
                 showToast("สร้างภาพไม่สำเร็จ กรุณาลองใหม่", "error");
             });
         };
+
+        // ---------- Relay key ----------
+        // การพิมพ์รายงาน บันทึก/โหลดไฟล์ข้อมูล และบันทึกภาพ ใช้ได้เฉพาะผู้มีรหัสเดียวกับ "รหัสดึงข่าว (Relay key)" ของ Social Listening
+        // รหัสไม่อยู่ในโค้ด: ส่งให้ relay ของ Social Listening (apps-script/social-listening-relay.gs) ตรวจ โดยไม่ส่ง url
+        // relay ตรวจรหัสก่อนดู url จึงตอบ bad_request = รหัสถูก, unauthorized = รหัสผิด, not_configured = relay ยังไม่ตั้งรหัส
+        // ไม่มีการดึงเว็บใด จึงไม่กินโควตา UrlFetch ของ relay
+        // (ด่านนี้อยู่ฝั่งเบราว์เซอร์ คนที่แก้โค้ดในเครื่องตัวเองข้ามได้ ใช้กันการใช้งานทั่วไปโดยไม่มีรหัส)
+        const RELAY_CHECK_URL = 'https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec';
+        const RELAY_KEY_STORAGE = 'sl4_relay_key_v1';   // ที่เดียวกับ socialListening4.html: ใส่หน้าใดหน้าหนึ่งก็ใช้ได้ทั้งสองหน้า
+        const RELAY_OK_STORAGE = 'maps11-relay-ok';      // ครั้งล่าสุดที่รหัสในเครื่องนี้ผ่านการตรวจ
+        const RELAY_OFFLINE_DAYS = 30;                   // ตรวจไม่ได้เพราะไม่มีเน็ต: ใช้ต่อได้ถ้าผ่านการตรวจภายในกี่วัน
+        const RELAY_RECHECK_MS = 60 * 60000;             // รหัสผ่านแล้วตรวจซ้ำเบื้องหลังทุกชั่วโมง (เผื่อผู้ดูแลเปลี่ยนรหัส)
+
+        const relayState = { key: '', ok: false, checkedAt: 0, checking: null };
+        let relayPending = null;   // { label, action, needsTap, tapLabel } งานที่รอรหัส
+
+        function storedRelayKey() { try { return localStorage.getItem(RELAY_KEY_STORAGE) || ''; } catch (e) { return ''; } }
+        function relayKeyTag(key) {   // ลายนิ้วมือสั้นของรหัส ไม่เก็บรหัสซ้ำอีกที่
+            let h = 2166136261;
+            for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+            return (h >>> 0).toString(16) + ':' + key.length;
+        }
+        function recentlyVerified(key) {
+            try {
+                const r = JSON.parse(localStorage.getItem(RELAY_OK_STORAGE) || 'null');
+                return !!r && r.k === relayKeyTag(key) && Date.now() - r.at < RELAY_OFFLINE_DAYS * 864e5;
+            } catch (e) { return false; }
+        }
+        // 'ok' | 'wrong' | 'not_configured' | 'offline'
+        async function checkRelayKey(key) {
+            try {
+                const d = await fetchJson(`${RELAY_CHECK_URL}?key=${encodeURIComponent(key)}`, 15000);
+                if (d && d.code === 'bad_request') return 'ok';
+                if (d && d.code === 'unauthorized') return 'wrong';
+                if (d && d.code === 'not_configured') return 'not_configured';
+                return 'offline';
+            } catch (e) {
+                return 'offline';
+            }
+        }
+        function applyRelayResult(key, res) {
+            relayState.key = key;
+            relayState.checkedAt = Date.now();
+            if (res === 'ok') {
+                relayState.ok = true;
+                try { localStorage.setItem(RELAY_OK_STORAGE, JSON.stringify({ k: relayKeyTag(key), at: Date.now() })); } catch (e) {}
+            } else if (res === 'offline') {
+                relayState.ok = recentlyVerified(key);
+            } else {
+                relayState.ok = false;
+                try { localStorage.removeItem(RELAY_OK_STORAGE); } catch (e) {}
+            }
+            updateRelayKeyButton();
+        }
+        function updateRelayKeyButton() {
+            const b = document.getElementById('relayKeyBtn');
+            if (!b) return;
+            b.textContent = relayState.ok ? '🔓 Relay key' : '🔒 Relay key';
+            b.style.backgroundColor = relayState.ok ? '#dcfce7' : '#e2e8f0';
+            b.style.color = relayState.ok ? '#166534' : '#334155';
+        }
+        // ตรวจรหัสที่เก็บไว้ตอนเปิดหน้า ปุ่มจึงทำงานได้ทันทีเมื่อกด
+        function verifyStoredRelayKey() {
+            const key = storedRelayKey();
+            if (!key) {
+                relayState.key = '';
+                relayState.ok = false;
+                updateRelayKeyButton();
+                return Promise.resolve(false);
+            }
+            const p = checkRelayKey(key).then(res => {
+                if (storedRelayKey() === key) applyRelayResult(key, res);
+                return relayState.ok;
+            });
+            relayState.checking = p;
+            p.finally(() => { if (relayState.checking === p) relayState.checking = null; });
+            return p;
+        }
+
+        function setRelayStatus(text, cls) {
+            const el = document.getElementById('relayKeyStatus');
+            el.textContent = text;
+            el.className = 'rk-status' + (cls ? ' ' + cls : '');
+        }
+        function setRelayBusy(busy) {
+            document.getElementById('relayKeyOk').disabled = busy;
+            document.getElementById('relayKeyInput').disabled = busy;
+        }
+        // ใช้รหัสได้แล้ว: ทำงานที่รอต่อ (งานที่ต้องเกิดจากการกดโดยตรง เช่น เลือกไฟล์ ให้ผู้ใช้กดปุ่มอีกครั้ง)
+        function relayUnlocked() {
+            const job = relayPending;
+            if (job && job.needsTap) {
+                setRelayStatus('✔ รหัสถูกต้อง', 'ok');
+                const ok = document.getElementById('relayKeyOk');
+                ok.textContent = job.tapLabel || `ทำต่อ: ${job.label}`;
+                ok.dataset.mode = 'continue';
+                setRelayBusy(false);
+                document.getElementById('relayKeyInput').disabled = true;
+                ok.focus();
+                return;
+            }
+            closeRelayKeyDialog();
+            if (job) job.action();
+            else showToast('รหัส Relay key ถูกต้อง ใช้งานได้แล้ว', 'success');
+        }
+        window.openRelayKeyDialog = function(job) {
+            relayPending = job || null;
+            const dlg = document.getElementById('relayKeyDialog');
+            const input = document.getElementById('relayKeyInput');
+            const ok = document.getElementById('relayKeyOk');
+            ok.textContent = 'ยืนยันรหัส';
+            delete ok.dataset.mode;
+            document.getElementById('relayKeyText').innerHTML =
+                (job ? `การ<b>${escapeHtml(job.label)}</b> ต้องใช้รหัส Relay key<br>` : '') +
+                'การพิมพ์รายงาน บันทึก/โหลดไฟล์ข้อมูล และบันทึกภาพ ใช้รหัสเดียวกับ "รหัสดึงข่าว" ของ Social Listening ขอรหัสได้จากผู้ดูแลระบบ';
+            input.value = storedRelayKey();
+            setRelayBusy(false);
+            setRelayStatus(relayState.ok ? '✔ เครื่องนี้ใส่รหัสที่ถูกต้องแล้ว' : '', relayState.ok ? 'ok' : '');
+            document.getElementById('relayKeyClear').style.display = storedRelayKey() ? '' : 'none';
+            dlg.classList.add('open');
+            if (job && relayState.checking) {
+                // เพิ่งเปิดหน้าและกำลังตรวจรหัสที่เก็บไว้: รอผลก่อน
+                setRelayBusy(true);
+                setRelayStatus('กำลังตรวจรหัสที่บันทึกไว้...');
+                relayState.checking.then(passed => {
+                    if (relayPending !== job || !dlg.classList.contains('open')) return;
+                    setRelayBusy(false);
+                    if (passed) relayUnlocked();
+                    else setRelayStatus(relayState.key ? 'รหัสที่บันทึกไว้ใช้ไม่ได้ กรุณาใส่รหัสใหม่' : '', 'err');
+                });
+            } else {
+                setTimeout(() => input.focus(), 50);
+            }
+        };
+        function closeRelayKeyDialog() {
+            relayPending = null;
+            document.getElementById('relayKeyDialog').classList.remove('open');
+        }
+        // งานที่ต้องใช้รหัส: ถ้ายังไม่ผ่าน เปิดกล่องใส่รหัส แล้วทำต่อเมื่อรหัสถูก
+        function requestRelayKey(label, action, opts = {}) {
+            openRelayKeyDialog({ label, action, needsTap: !!opts.needsTap, tapLabel: opts.tapLabel });
+        }
+        document.getElementById('relayKeyForm').addEventListener('submit', async ev => {
+            ev.preventDefault();
+            const ok = document.getElementById('relayKeyOk');
+            if (ok.dataset.mode === 'continue') {
+                const job = relayPending;
+                closeRelayKeyDialog();
+                if (job) job.action();
+                return;
+            }
+            const key = document.getElementById('relayKeyInput').value.trim();
+            if (!key) return setRelayStatus('กรุณาใส่รหัส', 'err');
+            const job = relayPending;
+            setRelayBusy(true);
+            setRelayStatus('กำลังตรวจรหัส...');
+            const res = await checkRelayKey(key);
+            if (relayPending !== job || !document.getElementById('relayKeyDialog').classList.contains('open')) return;
+            setRelayBusy(false);
+            if (res === 'ok' || (res === 'offline' && recentlyVerified(key))) {
+                try { localStorage.setItem(RELAY_KEY_STORAGE, key); } catch (e) {}
+                applyRelayResult(key, res);
+                relayUnlocked();
+            } else if (res === 'wrong') {
+                setRelayStatus('รหัสไม่ถูกต้อง', 'err');
+            } else if (res === 'not_configured') {
+                setRelayStatus('ระบบยังไม่ได้ตั้งรหัส กรุณาแจ้งผู้ดูแลระบบ', 'err');
+            } else {
+                setRelayStatus('ตรวจรหัสไม่ได้ (ไม่มีอินเทอร์เน็ตหรือ relay ขัดข้อง) ลองใหม่อีกครั้ง', 'err');
+            }
+        });
+        document.getElementById('relayKeyCancel').addEventListener('click', closeRelayKeyDialog);
+        document.getElementById('relayKeyClear').addEventListener('click', () => {
+            try { localStorage.removeItem(RELAY_KEY_STORAGE); localStorage.removeItem(RELAY_OK_STORAGE); } catch (e) {}
+            applyRelayResult('', 'wrong');
+            document.getElementById('relayKeyInput').value = '';
+            document.getElementById('relayKeyClear').style.display = 'none';
+            setRelayStatus('ลบรหัสออกจากเครื่องนี้แล้ว (หน้า Social Listening ในเครื่องนี้ก็ต้องใส่รหัสใหม่)', 'ok');
+        });
+        document.getElementById('relayKeyDialog').addEventListener('click', ev => { if (ev.target.id === 'relayKeyDialog') closeRelayKeyDialog(); });
+        document.addEventListener('keydown', ev => {
+            if (ev.key === 'Escape' && document.getElementById('relayKeyDialog').classList.contains('open')) {
+                ev.stopImmediatePropagation();   // ปิดแค่กล่องรหัส ไม่ปิดหน้าตัวอย่างรายงานที่อยู่ข้างหลัง
+                closeRelayKeyDialog();
+            }
+        });
+        // อีกแท็บ (เช่น Social Listening) เปลี่ยนรหัส
+        window.addEventListener('storage', ev => { if (ev.key === RELAY_KEY_STORAGE) verifyStoredRelayKey(); });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && relayState.ok && Date.now() - relayState.checkedAt > RELAY_RECHECK_MS) verifyStoredRelayKey();
+        });
+
+        // ---------- รายงาน PDF ----------
+        // กดปุ่มแล้วเปิดหน้าตัวอย่าง A4 ก่อน แล้วค่อยกด "พิมพ์" อีกครั้ง: Safari บน iPad/iPhone อาจไม่เปิดหน้าต่างพิมพ์
+        // ถ้าเรียกหลังรอโหลดภาพแผนที่ (ไม่ได้มาจากการกดโดยตรง)
+        const REPORT_MAP_W = 1400, REPORT_MAP_H = 820, TILE_PX = 256;
+        const worldX = (lon, z) => (lon + 180) / 360 * TILE_PX * 2 ** z;
+        const worldY = (lat, z) => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * TILE_PX * 2 ** z; };
+
+        function loadTileImage(url) {
+            return new Promise(resolve => {
+                const img = new Image();
+                const timer = setTimeout(() => resolve(null), 10000);
+                img.crossOrigin = 'anonymous';   // ภาพจากเซิร์ฟเวอร์ที่อนุญาต CORS เท่านั้นจึงวาดลง canvas แล้วส่งออกได้
+                img.onload = () => { clearTimeout(timer); resolve(img); };
+                img.onerror = () => { clearTimeout(timer); resolve(null); };
+                img.src = url;
+            });
+        }
+        function roundRectPath(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+        function niceScaleMeters(maxM) {
+            const steps = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000];
+            return steps.filter(m => m <= maxM).pop() || steps[0];
+        }
+
+        // วาดภาพแผนที่ของรายงานเองบน canvas (ไม่จับภาพหน้าจอ) ภาพจึงมีขนาดและมุมมองเดียวกันทุกเครื่อง:
+        // ครอบวงระยะนอกสุดและกรวยควัน ใช้แผนที่พื้นหลังชั้นเดียวกับที่เปิดอยู่
+        async function renderReportMap(inc, opts) {
+            const W = REPORT_MAP_W, H = REPORT_MAP_H, PAD = 70;
+            const maxKm = Math.max(...DIST_KEYS.map(k => currentDistances[k]));
+            const pts = [[inc.lat, inc.lon]];
+            for (let b = 0; b < 360; b += 30) pts.push(destinationPoint(inc.lat, inc.lon, opts.rings ? maxKm : 1, b));
+            if (opts.plume) pts.push(...opts.plume);
+            const xs = pts.map(p => worldX(p[1], 0)), ys = pts.map(p => worldY(p[0], 0));
+            const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+            const zf = Math.max(3, Math.min(18, Math.log2(Math.min((W - 2 * PAD) / (maxX - minX), (H - 2 * PAD) / (maxY - minY)))));
+            // โหลด tile ซูมที่ละเอียดกว่าแล้วย่อลง (k ≤ 1) ภาพจึงคม
+            const z = Math.min(18, Math.ceil(zf)), k = 2 ** (zf - z), n = 2 ** z;
+            const x0 = (minX + maxX) / 2 * n - W / 2 / k, y0 = (minY + maxY) / 2 * n - H / 2 / k;
+            const P = (lat, lon) => [(worldX(lon, z) - x0) * k, (worldY(lat, z) - y0) * k];
+
+            const canvas = document.createElement('canvas');
+            canvas.width = W; canvas.height = H;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#e5e7eb';
+            ctx.fillRect(0, 0, W, H);
+
+            let tilesOk = 0, tilesTotal = 0;
+            if (opts.withTiles !== false) {
+                const jobs = [];
+                for (let ty = Math.floor(y0 / TILE_PX); ty <= Math.floor((y0 + H / k) / TILE_PX); ty++) {
+                    if (ty < 0 || ty >= n) continue;
+                    for (let tx = Math.floor(x0 / TILE_PX); tx <= Math.floor((x0 + W / k) / TILE_PX); tx++) {
+                        const url = L.Util.template(opts.satellite ? ESRI_TILE_URL : OSM_TILE_URL, { z, x: ((tx % n) + n) % n, y: ty });
+                        jobs.push(loadTileImage(url).then(img => ({ img, tx, ty })));
+                    }
+                }
+                tilesTotal = jobs.length;
+                (await Promise.all(jobs)).forEach(({ img, tx, ty }) => {
+                    if (!img) return;
+                    tilesOk++;
+                    // +0.5 px ปิดเส้นรอยต่อระหว่าง tile ที่ถูกย่อ
+                    ctx.drawImage(img, (tx * TILE_PX - x0) * k, (ty * TILE_PX - y0) * k, TILE_PX * k + 0.5, TILE_PX * k + 0.5);
+                });
+            }
+
+            const [ix, iy] = P(inc.lat, inc.lon);
+            if (opts.plume) {
+                ctx.beginPath();
+                opts.plume.forEach(([la, lo], i) => { const [x, y] = P(la, lo); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+                ctx.fill();
+                ctx.setLineDash([8, 6]);
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#475569';
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            const textFont = (px, bold) => `${bold ? 'bold ' : ''}${px}px Sarabun, Tahoma, sans-serif`;
+            if (opts.rings) {
+                const labels = [];
+                DIST_KEYS.map(key => currentDistances[key]).sort((a, b) => b - a).forEach(km => {
+                    const rx = Math.abs(P(...destinationPoint(inc.lat, inc.lon, km, 90))[0] - ix);
+                    const ry = Math.abs(P(...destinationPoint(inc.lat, inc.lon, km, 0))[1] - iy);
+                    ctx.beginPath();
+                    ctx.ellipse(ix, iy, rx, ry, 0, 0, 2 * Math.PI);
+                    ctx.lineWidth = 7;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                    ctx.stroke();
+                    ctx.setLineDash([14, 9]);
+                    ctx.lineWidth = 3.5;
+                    ctx.strokeStyle = RING_COLOR;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    labels.push({ km, y: iy - ry });
+                });
+                // ป้ายระยะที่ขอบบนของวง จากวงนอกเข้าใน ข้ามป้ายที่จะทับกัน
+                ctx.font = textFont(22, true);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                let lastY = -Infinity;
+                labels.forEach(({ km, y }) => {
+                    if (y - lastY < 32) return;
+                    lastY = y;
+                    const text = `${fmtKm(km)} กม.`, w = ctx.measureText(text).width + 16;
+                    roundRectPath(ctx, ix - w / 2, y - 16, w, 32, 7);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                    ctx.fill();
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = RING_COLOR;
+                    ctx.stroke();
+                    ctx.fillStyle = '#1e3a8a';
+                    ctx.fillText(text, ix, y + 1);
+                });
+            }
+
+            // จุดเกิดเหตุ
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+            ctx.shadowBlur = 10;
+            ctx.font = '52px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+            ctx.fillText('🔥', ix, iy);
+            ctx.restore();
+
+            // ลูกศรทิศเหนือ
+            const nx = W - 58, ny = 26;
+            roundRectPath(ctx, nx - 30, ny, 60, 92, 10);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(nx, ny + 12); ctx.lineTo(nx + 15, ny + 56); ctx.lineTo(nx, ny + 46); ctx.lineTo(nx - 15, ny + 56);
+            ctx.closePath();
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+            ctx.font = textFont(24, true);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('N', nx, ny + 74);
+
+            // มาตราส่วน (ที่ละติจูดจุดเกิดเหตุ)
+            const mpp = 40075016.686 * Math.cos(inc.lat * Math.PI / 180) / (TILE_PX * 2 ** zf);
+            const meters = niceScaleMeters(mpp * 260), barPx = meters / mpp;
+            const sx = 24, sy = H - 30;
+            roundRectPath(ctx, sx - 12, sy - 46, barPx + 24, 62, 8);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.fill();
+            for (let i = 0; i < 4; i++) {
+                ctx.fillStyle = i % 2 ? '#ffffff' : '#0f172a';
+                ctx.fillRect(sx + barPx * i / 4, sy - 8, barPx / 4, 10);
+            }
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#0f172a';
+            ctx.strokeRect(sx, sy - 8, barPx, 10);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = textFont(20, true);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillText('0', sx - 4, sy - 16);
+            ctx.textAlign = 'right';
+            ctx.fillText(meters >= 1000 ? `${meters / 1000} กม.` : `${meters} ม.`, sx + barPx + 6, sy - 16);
+
+            // เครดิตแผนที่พื้นหลัง
+            const credit = opts.satellite ? 'Imagery © Esri' : '© OpenStreetMap contributors';
+            ctx.font = textFont(17, false);
+            const cw = ctx.measureText(credit).width + 14;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.fillRect(W - cw, H - 26, cw, 26);
+            ctx.fillStyle = '#334155';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(credit, W - 7, H - 13);
+
+            return { canvas, tilesOk, tilesTotal };
+        }
+
+        async function reportMapImage(inc, opts) {
+            let r = await renderReportMap(inc, opts), url;
+            try {
+                url = r.canvas.toDataURL('image/jpeg', 0.9);
+            } catch (e) {
+                // แผนที่พื้นหลังไม่อนุญาตให้นำภาพไปใช้ (CORS): วาดใหม่โดยไม่มีพื้นหลัง และแจ้งว่าพื้นหลังโหลดไม่สำเร็จ
+                const tilesTotal = r.tilesTotal;
+                r = await renderReportMap(inc, Object.assign({}, opts, { withTiles: false }));
+                return { url: r.canvas.toDataURL('image/jpeg', 0.9), tilesOk: 0, tilesTotal };
+            }
+            return { url, tilesOk: r.tilesOk, tilesTotal: r.tilesTotal };
+        }
+
+        // ฟอนต์ Sarabun (Google Fonts) โหลดเมื่อเปิดรายงานครั้งแรก ถ้าโหลดไม่ได้ใช้ฟอนต์ของเครื่อง
+        let reportFontPromise = null;
+        function loadReportFont() {
+            if (!reportFontPromise) {
+                const wait = ms => new Promise(r => setTimeout(r, ms));
+                const link = document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = 'https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap';
+                const css = new Promise(r => { link.onload = r; link.onerror = r; });
+                document.head.appendChild(link);
+                reportFontPromise = Promise.race([css, wait(4000)])
+                    .then(() => document.fonts && Promise.race([
+                        Promise.all([document.fonts.load('16px Sarabun', 'กข'), document.fonts.load('bold 16px Sarabun', 'กข')]),
+                        wait(4000)
+                    ]))
+                    .catch(() => null);
+            }
+            return reportFontPromise;
+        }
+
+        // ผู้รายงานที่เลือกได้ในหน้าตัวอย่างรายงาน (นอกจากชื่อที่กรอกในช่องผู้รายงาน)
+        const REPORT_SIGNERS = {
+            director: { name: 'นายมนตรี  เกียรติเผ่าพันธ์', position: 'ผู้อำนวยการสำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11' }
+        };
+        const SIGNER_KEY = 'maps11-report-signer';
+        function reportSignerChoice() {
+            let v = 'typed';
+            try { v = localStorage.getItem(SIGNER_KEY) || 'typed'; } catch (e) {}
+            return REPORT_SIGNERS[v] ? v : 'typed';
+        }
+        // ชื่อ-สกุลแบบหนังสือราชการเว้นสองช่อง: HTML ยุบช่องว่างซ้อน จึงใช้ &nbsp;
+        function personName(s) { return escapeHtml(s).replace(/ {2}/g, '&nbsp; '); }
+
+        const AEGL_MEANING = [
+            'รู้สึกไม่สบายหรือระคายเคืองอย่างชัดเจน แต่หายได้เมื่อพ้นการสัมผัส',
+            'อาจเกิดผลต่อสุขภาพที่รุนแรง ยาวนานหรือไม่หายขาด หรือทำให้หนีออกจากพื้นที่ได้ยาก',
+            'อาจเป็นอันตรายถึงชีวิต'
+        ];
+
+        function buildPrintReportHtml(inc, fig, opts) {
+            const e = escapeHtml;
+            const now = new Date();
+            const issued = `${fmtThaiDate(now)} ${fmtThaiTime(now)}`;
+            const typedReporter = document.getElementById('reporterName').value.trim();
+            const signer = REPORT_SIGNERS[reportSignerChoice()] || null;
+            const reporterHtml = signer ? personName(signer.name) : typedReporter ? e(typedReporter) : '';
+            const kms = DIST_KEYS.map(k => fmtKm(currentDistances[k]));
+            const w = inc.wind;
+            const hazards = currentSelectedHazards;
+            const mapsUrl = `https://maps.google.com/?q=${inc.lat.toFixed(5)},${inc.lon.toFixed(5)}`;
+            const locText = inc.location ? inc.location.text : (inc.locationStatus === 'error' ? 'ค้นชื่อพื้นที่ไม่สำเร็จ' : 'กำลังค้นหา');
+            let sec = 0;
+            const h2 = title => `<h2>${++sec}. ${title}</h2>`;
+            const html = [];
+
+            html.push(`<div class="rp-head">
+                <div class="rp-org">${e(REPORT_ORG)}</div>
+                <h1>รายงานสถานการณ์เหตุฉุกเฉินด้านคุณภาพอากาศ</h1>
+                <div class="rp-sub">เหตุการณ์: <b>${e(inc.name)}</b></div>
+                <div class="rp-meta">ออกรายงานเมื่อ ${e(issued)}${reporterHtml ? ` · ผู้รายงาน ${reporterHtml}` : ''}</div>
+            </div>`);
+
+            html.push(h2('ข้อมูลเหตุการณ์'));
+            html.push(`<table class="rp-kv">
+                <tr><th>เหตุการณ์</th><td>${e(inc.name)}</td></tr>
+                <tr><th>วันเวลาเกิดเหตุ</th><td>${e(incidentWhenText(inc))}</td></tr>
+                <tr><th>สถานที่</th><td>${e(locText)}</td></tr>
+                <tr><th>พิกัด (WGS 84)</th><td>${inc.lat.toFixed(5)}, ${inc.lon.toFixed(5)} · <a href="${mapsUrl}">${mapsUrl}</a></td></tr>
+                <tr><th>สารที่เฝ้าระวัง</th><td>${hazards.length ? hazards.join(', ') : 'ไม่ได้ระบุ'}</td></tr>
+            </table>`);
+
+            html.push(h2('สภาพลมและพื้นที่ที่อาจได้รับผลกระทบ'));
+            let windRows;
+            if (w && (w.dir != null || isCalm(w))) {
+                windRows = `<tr><th>ทิศทางลม</th><td>${e(w.dir != null ? windSentence(w) : 'ลมสงบ')}</td></tr>
+                    <tr><th>ความเร็วลม</th><td>${e(windSpeedText(w))}</td></tr>
+                    <tr><th>ที่มาข้อมูลลม</th><td>${e(windSourceText(w))}</td></tr>`;
+            } else {
+                windRows = `<tr><th>ข้อมูลลม</th><td>${inc.windStatus === 'error' ? 'ดึงข้อมูลลมไม่สำเร็จ' : 'ยังไม่มีข้อมูลลม'}</td></tr>`;
+            }
+            html.push(`<table class="rp-kv">${windRows}
+                <tr><th>ตำบลท้ายลม (0–${PLUME_KM} กม.)</th><td>${e(inc.downwind ? inc.downwind.text : 'กำลังวิเคราะห์')}
+                    <div class="rp-note">คาดการณ์จากทิศลม ไม่ใช่แบบจำลองการแพร่กระจาย</div></td></tr>
+            </table>`);
+
+            if (fig) {
+                const parts = ['ตำแหน่งจุดเกิดเหตุ'];
+                if (opts.rings) parts.push(`วงระยะจุดเก็บตัวอย่าง ${kms.join(' / ')} กม.`);
+                if (opts.plume) parts.push(`ทิศทางควันโดยประมาณ (${PLUME_KM} กม.)`);
+                const base = opts.satellite ? 'ภาพถ่ายดาวเทียม Esri World Imagery' : 'OpenStreetMap';
+                const noTiles = fig.tilesTotal && !fig.tilesOk ? ' (โหลดแผนที่พื้นหลังไม่สำเร็จ แสดงเฉพาะตำแหน่งและวงระยะ)'
+                    : fig.tilesOk < fig.tilesTotal ? ' (แผนที่พื้นหลังบางส่วนโหลดไม่สำเร็จ)' : '';
+                html.push(`<figure class="rp-figure">
+                    <img src="${fig.url}" alt="แผนที่จุดเกิดเหตุ">
+                    <figcaption><b>รูปที่ 1</b> ${parts.join(' ')} · แผนที่พื้นหลัง: ${base}${noTiles}<br>
+                        🔥 จุดเกิดเหตุ
+                        ${opts.rings ? `<span class="rp-swatch" style="border-top: 3px dashed ${RING_COLOR}; height: 0;"></span>วงระยะ (ไม่ใช่เขตปลอดภัย)` : ''}
+                        ${opts.plume ? '<span class="rp-swatch" style="background: #cbd5e1; border: 1px dashed #475569;"></span>ทิศทางควันโดยประมาณ' : ''}
+                    </figcaption>
+                </figure>`);
+            } else {
+                html.push('<p class="rp-note">สร้างภาพแผนที่ไม่สำเร็จ</p>');
+            }
+
+            // ตารางผลตรวจวัดเทียบค่ามาตรฐานและ AEGL
+            html.push(h2('ผลการตรวจวัดคุณภาพอากาศภาคสนาม'));
+            const findings = [], incomparable = [];
+            let anyValue = false;
+            if (!hazards.length) {
+                html.push('<p>ไม่ได้ระบุสารที่เฝ้าระวัง</p>');
+            } else {
+                const rows = hazards.map(h => {
+                    const data = measurementData[h] || {};
+                    const cfg = defaultHazardsConfig[h] || {};
+                    const hasStd = data.std && String(data.std).trim() !== '-';
+                    const hit = { std: [], aegl: [[], [], []] };
+                    const cells = DIST_KEYS.map((k, i) => {
+                        const v = data[k];
+                        if (v === '' || v == null) return '<td>–</td>';
+                        anyValue = true;
+                        const a = assessValue(h, v);
+                        const marks = [];
+                        if (a && a.std === 'exceed') { marks.push('*'); hit.std.push(kms[i]); }
+                        if (a && a.aegl) { marks.push('A' + a.aegl); hit.aegl[a.aegl - 1].push(kms[i]); }
+                        if (a && a.incomparable) { marks.push('†'); if (!incomparable.includes(h)) incomparable.push(h); }
+                        return `<td class="${levelClass(a)}">${e(v)}${marks.length ? `<sup>${marks.join(',')}</sup>` : ''}</td>`;
+                    }).join('');
+                    const say = [];
+                    for (let lv = 3; lv >= 1; lv--) {
+                        if (hit.aegl[lv - 1].length) say.push(`เกิน AEGL-${lv} (${cfg.aegl[lv - 1]} ppm) ที่ระยะ ${hit.aegl[lv - 1].join(', ')} กม.`);
+                    }
+                    if (hit.std.length) say.push(`เกินค่ามาตรฐาน (${e(data.std)}) ที่ระยะ ${hit.std.join(', ')} กม.`);
+                    if (say.length) findings.push({ h, level: hit.aegl[2].length ? 3 : hit.aegl[1].length ? 2 : 1, text: say.join(' · ') });
+                    const stdCell = hasStd ? e(data.std) + (cfg.stdMore && data.std === cfg.std ? `<br><span class="rp-note">${e(cfg.stdMore)}</span>` : '') : '–';
+                    return `<tr><td class="rp-name">${h}</td>${cells}<td>${e(data.unit || '')}</td>
+                        <td class="rp-ref">${stdCell}</td><td class="rp-ref">${cfg.aegl ? e(aeglText(cfg)) : '–'}</td></tr>`;
+                }).join('');
+                html.push(`<table class="rp-data">
+                    <thead>
+                        <tr><th rowspan="2">สาร</th><th colspan="${DIST_KEYS.length}">ค่าที่ตรวจวัด ณ ระยะจากจุดเกิดเหตุ</th><th rowspan="2">หน่วย</th>
+                            <th rowspan="2">ค่ามาตรฐาน<sup>1</sup></th><th rowspan="2">AEGL-1/2/3<br>60 นาที<sup>2</sup></th></tr>
+                        <tr>${kms.map(km => `<th>${km} กม.</th>`).join('')}</tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+                <div class="rp-legend"><b>ตารางที่ 1</b> ผลการตรวจวัดเทียบกับเกณฑ์อ้างอิง ·
+                    <span class="lvl-chip lvl-exceed">*</span> เกินค่ามาตรฐาน หรือ A1 เกิน AEGL-1 &nbsp;
+                    <span class="lvl-chip lvl-aegl2">A2</span> เกิน AEGL-2 &nbsp;
+                    <span class="lvl-chip lvl-aegl3">A3</span> เกิน AEGL-3 &nbsp;
+                    <span class="lvl-chip lvl-incomparable">†</span> หน่วยต่างจากเกณฑ์ เทียบไม่ได้ ·
+                    ค่าในหน่วย ppm / ppb / mg/m³ / μg/m³ แปลงหน่วยก่อนเทียบที่ 25 °C 1 atm</div>`);
+            }
+
+            html.push(h2('สรุปผลการประเมินเบื้องต้น'));
+            if (!hazards.length || !anyValue) {
+                html.push('<p>ยังไม่มีผลการตรวจวัดภาคสนาม</p>');
+            } else {
+                const items = findings.sort((a, b) => b.level - a.level).map(f => `<li><b>${f.h}</b>: ${f.text}</li>`);
+                if (incomparable.length) items.push(`<li>หน่วยต่างจากเกณฑ์ เทียบไม่ได้: ${incomparable.join(', ')}</li>`);
+                html.push(findings.length
+                    ? `<ul>${items.join('')}</ul>`
+                    : `<p>ไม่พบค่าที่เกินค่ามาตรฐานหรือเกณฑ์ AEGL ในจุดที่ตรวจวัด</p>${items.length ? `<ul>${items.join('')}</ul>` : ''}`);
+            }
+
+            const p = inc.pm25;
+            const showPm = document.getElementById('pm25Checkbox').checked && p && p.status === 'ok';
+            if (showPm) {
+                html.push(h2('ค่า PM<sub>2.5</sub> พื้นหลัง (ไม่ใช่ผลตรวจวัดภาคสนาม)'));
+                html.push(`<ul>
+                    <li>แบบจำลอง Open-Meteo ณ พิกัดเกิดเหตุ${p.model && p.model.time ? ` (${e(fmtIsoLocal(p.model.time))})` : ''}: ${p.model ? `${fmtNum(p.model.value)} μg/m³` : 'ไม่มีข้อมูล'}</li>
+                    <li>${air4ThaiText(p.a4t)}</li>
+                </ul>`);
+            }
+
+            html.push(h2('หมายเหตุ'));
+            html.push(`<ol class="rp-note" style="font-size: 9pt; color: #334155;">
+                <li>ค่าตรวจวัดเป็นค่าชั่วขณะ ส่วนค่ามาตรฐานเป็นค่าเฉลี่ยตามช่วงเวลาที่ระบุ การเทียบนี้ใช้เพื่อเฝ้าระวัง ไม่ใช่การตัดสินว่าผิดมาตรฐาน</li>
+                <li>AEGL (Acute Exposure Guideline Levels) คือเกณฑ์การสัมผัสสารเคมีในอากาศแบบเฉียบพลันของประชาชนทั่วไป ใช้ประกอบการตัดสินใจแจ้งเตือนและอพยพ
+                    AEGL-1: ${AEGL_MEANING[0]} · AEGL-2: ${AEGL_MEANING[1]} · AEGL-3: ${AEGL_MEANING[2]}</li>
+                <li>วงระยะเป็นตำแหน่งจุดเก็บตัวอย่าง ไม่ใช่เขตปลอดภัย ทิศทางควันและตำบลท้ายลมประมาณจากทิศลม ไม่ใช่ผลจากแบบจำลองการแพร่กระจาย</li>
+            </ol>`);
+
+            // เอกสารอ้างอิงเฉพาะที่ใช้ในรายงานนี้
+            const refs = [];
+            if (hazards.some(h => { const d = measurementData[h]; return d && d.std && String(d.std).trim() !== '-'; })) {
+                refs.push('<sup>1</sup> ประกาศคณะกรรมการสิ่งแวดล้อมแห่งชาติ เรื่อง กำหนดมาตรฐานคุณภาพอากาศในบรรยากาศโดยทั่วไป พ.ศ. 2569 (ราชกิจจานุเบกษา เล่ม 143 ตอนพิเศษ 20 ง ลงวันที่ 21 มกราคม 2569)');
+            }
+            const aeglHazards = hazards.filter(h => defaultHazardsConfig[h] && defaultHazardsConfig[h].aeglUrl);
+            if (aeglHazards.length) {
+                refs.push(`<sup>2</sup> U.S. EPA, Acute Exposure Guideline Levels (AEGLs), ค่า Final: ${aeglHazards.map(h => `${h} <a href="${defaultHazardsConfig[h].aeglUrl}">${defaultHazardsConfig[h].aeglUrl}</a>`).join(' · ')}`);
+            }
+            if (w && (w.dirSource === 'model' || w.speedSource === 'model')) refs.push('ข้อมูลลมที่ระดับ 10 เมตร: Open-Meteo (https://open-meteo.com)');
+            if (inc.location && inc.location.data) refs.push('ขอบเขตการปกครอง: สำนักงานพัฒนาเทคโนโลยีอวกาศและภูมิสารสนเทศ (GISTDA)');
+            if (fig) refs.push(`แผนที่พื้นหลัง: ${opts.satellite ? 'Esri World Imagery' : '© OpenStreetMap contributors'}`);
+            if (showPm) refs.push('PM2.5 พื้นหลัง: Open-Meteo Air Quality API และ Air4Thai กรมควบคุมมลพิษ');
+            html.push(h2('เอกสารอ้างอิงและแหล่งข้อมูล'));
+            html.push(`<ul class="rp-refs">${refs.map(r => `<li>${r}</li>`).join('')}</ul>`);
+
+            html.push(`<div class="rp-sign"><div>
+                ลงชื่อ ........................................ ผู้รายงาน<br>
+                (${reporterHtml || '........................................'})<br>
+                ${signer ? e(signer.position) : `ตำแหน่ง ........................................<br>${e(REPORT_ORG)}`}
+            </div></div>`);
+            html.push(`<div class="rp-foot">จัดทำจากระบบ MAPS 11 Incident Command · ออกรายงานเมื่อ ${e(issued)}</div>`);
+            return html.join('\n');
+        }
+
+        let reportSeq = 0;
+        let savedDocTitle = null;
+        let lastReport = null;
+        window.changeReportSigner = function(v) {
+            try { localStorage.setItem(SIGNER_KEY, v); } catch (e) {}
+            if (lastReport && document.body.classList.contains('report-open') && !document.getElementById('printReportBtn').disabled) {
+                document.getElementById('printReport').innerHTML = buildPrintReportHtml(lastReport.inc, lastReport.fig, lastReport.opts);
+            }
+        };
+        function syncSignerSelect() {
+            const sel = document.getElementById('reportSigner');
+            const typed = document.getElementById('reporterName').value.trim();
+            sel.options[0].textContent = typed ? `${typed} (ชื่อที่กรอก)` : 'เว้นชื่อว่างไว้ (เขียนเอง)';
+            sel.value = reportSignerChoice();
+        }
+        window.openPrintReport = async function() {
+            const inc = currentIncidentData;
+            if (!inc) return showToast("กรุณาปักหมุดจุดเกิดเหตุก่อนครับ", "warning");
+            if (!relayState.ok) return requestRelayKey('เปิดรายงาน PDF', () => window.openPrintReport());
+            const seq = ++reportSeq;
+            const out = document.getElementById('printReport');
+            const btn = document.getElementById('printReportBtn');
+            out.innerHTML = '<div class="rp-loading">⏳ กำลังเตรียมรายงานและภาพแผนที่...</div>';
+            btn.disabled = true;
+            lastReport = null;
+            syncSignerSelect();
+            document.body.classList.add('report-open');
+            document.getElementById('printOverlay').scrollTop = 0;
+            autosaveNow();
+
+            const opts = {
+                rings: document.getElementById('toggleRadiusBtn').checked,
+                plume: document.getElementById('togglePlumeBtn').checked ? plumeRing(inc) : null,
+                satellite: map.hasLayer(satelliteLayer)
+            };
+            let fig = null;
+            try {
+                await loadReportFont();   // ป้ายบนภาพแผนที่ใช้ฟอนต์เดียวกับรายงาน
+                fig = await reportMapImage(inc, opts);
+            } catch (err) {
+                console.error('สร้างภาพแผนที่สำหรับรายงานไม่สำเร็จ', err);
+            }
+            if (seq !== reportSeq || inc !== currentIncidentData) return;
+            lastReport = { inc, fig, opts };
+            out.innerHTML = buildPrintReportHtml(inc, fig, opts);
+            const img = out.querySelector('.rp-figure img');
+            if (img && img.decode) await img.decode().catch(() => {});
+            if (seq !== reportSeq) return;
+            btn.disabled = false;
+        };
+        window.closePrintReport = function() {
+            reportSeq++;
+            lastReport = null;
+            document.body.classList.remove('report-open');
+            document.getElementById('printReport').innerHTML = '';
+            if (savedDocTitle !== null) { document.title = savedDocTitle; savedDocTitle = null; }
+        };
+        window.printIncidentReport = function() {
+            if (!relayState.ok) return;
+            const inc = currentIncidentData;
+            if (savedDocTitle === null) savedDocTitle = document.title;
+            // เบราว์เซอร์ตั้งชื่อไฟล์ PDF จากชื่อหน้า: คืนชื่อเดิมตอนปิดหน้าตัวอย่าง (Safari พิมพ์แบบไม่รอ จึงคืนทันทีไม่ได้)
+            document.title = `รายงานเหตุ_${safeFileName(inc ? inc.name : 'ฉุกเฉิน')}_${localDateStr(new Date())}`;
+            window.print();
+        };
+        document.addEventListener('keydown', ev => {
+            if (ev.key === 'Escape' && document.body.classList.contains('report-open')) closePrintReport();
+        });
 
         // ---------- ค้นหาสถานที่ / พิกัด / ลิงก์ ----------
         function inThailand(lat, lon) { return lat > 5 && lat < 21 && lon > 97 && lon < 106; }
@@ -2052,6 +2839,8 @@
         }
 
         // ---------- กู้คืนงานที่ค้างไว้ในเครื่อง ----------
+        verifyStoredRelayKey();
+
         (function restoreAutosave() {
             let raw = null;
             try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return; }
