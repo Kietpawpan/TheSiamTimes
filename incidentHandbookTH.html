@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือพัฒนาแอป Incident Command | The Siam Times</title>
+<meta name="description" content="MAPS 11 Incident Command สร้างขึ้นอย่างไร: แผนที่หน้าเดียวสำหรับเหตุฉุกเฉินด้านคุณภาพอากาศ ปักหมุดจุดเกิดเหตุ หาทิศลม ตำบลท้ายลม และวงระยะ เทียบผลตรวจวัดภาคสนามกับมาตรฐานคุณภาพอากาศในบรรยากาศของไทยและเกณฑ์ AEGL ของ US EPA แล้วออกรายงาน LINE และรายงาน PDF ขนาด A4 ทุกขั้นตอนการพัฒนา การติดตั้ง ค่าตั้งต้น การแก้ปัญหา และโค้ดทุกไฟล์พร้อมปุ่มคัดลอก">
+<link rel="alternate" hreflang="en" href="https://thesiamtimes.com/incidentHandbook.html">
+<link rel="alternate" hreflang="th" href="https://thesiamtimes.com/incidentHandbookTH.html">
+<link rel="alternate" hreflang="x-default" href="https://thesiamtimes.com/incidentHandbook.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fireChatHandbook.css">
+<link rel="stylesheet" href="incidentHandbook.css">
+</head>
+<body>
+
+<div class="site">
+  <div class="wrap">
+    <div class="brandline"><a class="logo" href="index.html">The Siam Times</a><span class="crumb">คู่มือ</span></div>
+    <nav class="lang" aria-label="ภาษา"><a href="incidentHandbook.html" hreflang="en" lang="en">English</a><a href="incidentHandbookTH.html" hreflang="th" lang="th" aria-current="page">ไทย</a></nav>
+  </div>
+</div>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>คู่มือพัฒนาแอป Incident&nbsp;Command</h1>
+      <p class="lead"><b>MAPS 11 Incident Command</b> แผนที่หน้าเดียวของสำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11 (สคพ.11) สำหรับใช้ในเหตุฉุกเฉินด้านมลพิษอากาศ เช่น ไฟไหม้บ่อขยะหรือสารเคมีรั่วไหล ปักหมุดจุดเกิดเหตุ หาทิศลม วงระยะ และตำบลท้ายลม เทียบผลตรวจวัดภาคสนามกับมาตรฐานคุณภาพอากาศในบรรยากาศของไทยและเกณฑ์ฉุกเฉิน AEGL ของ US EPA แล้วออกรายงานส่ง LINE และรายงาน PDF ขนาด A4 คู่มือนี้เล่าทุกขั้นตั้งแต่รุ่นแรกถึงรุ่นปัจจุบัน (6 ธันวาคม 2569) วิธีติดตั้ง การทำงานภายใน และโค้ดทุกไฟล์พร้อมปุ่มคัดลอก</p>
+    </div>
+    <div class="figs">
+      <div><b>12</b><span>สารให้เลือก และเพิ่มสารอื่นเองได้</span></div>
+      <div><b>6</b><span>สารที่มีเกณฑ์ AEGL-1/2/3 แบบ 60 นาทีของ US EPA</span></div>
+      <div><b>4</b><span>ระยะเก็บตัวอย่าง ค่าเริ่มต้น 0.5 ถึง 2 กม. วาดเป็นวงบนแผนที่</span></div>
+      <div><b>2</b><span>หน้า A4 ของรายงาน: แผนที่ ตารางผลตรวจวัด ข้อสรุป และแหล่งอ้างอิง</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="overview" aria-label="แผนผังระบบ">
+  <div class="wrap mapgrid">
+    <div class="arch ic" id="icArch">
+      <svg id="icArchSvg" aria-hidden="true"></svg>
+      <div class="node s-meteo" data-n="meteo"><b>Open-Meteo</b><code>forecast · archive · air-quality</code><small>ลมที่ความสูง 10 เมตร ณ จุดเกิดเหตุและเวลาเกิดเหตุ และ PM2.5 จากแบบจำลอง ไม่ต้องใช้คีย์</small></div>
+      <div class="node s-gistda" data-n="gistda"><b>ชั้นขอบเขตตำบล GISTDA</b><code>ArcGIS MapServer/4/query</code><small>ตำบล อำเภอ จังหวัดของจุด และทุกตำบลที่กรวยควันพาดผ่าน ไม่ต้องใช้คีย์</small></div>
+      <div class="node s-longdo fall" data-n="longdo"><b>Longdo relay</b><code>apps-script/longdo-proxy.gs</code><small>ค้นสถานที่จากชื่อ และหาชื่อพื้นที่เมื่อ GISTDA ขัดข้อง เก็บคีย์ Longdo ไว้</small></div>
+      <div class="node app hub" data-n="app"><b>หน้า Incident Command</b><code>incident.html</code><small>ไฟล์เดียวบน GitHub Pages: แผนที่ ลม กรวยควัน วงระยะ ผลตรวจวัดและเกณฑ์ รายงาน ทุกอย่างทำงานในเบราว์เซอร์ และเก็บงานไว้ในเครื่องนี้</small></div>
+      <div class="node s-pm" data-n="pm"><b>PM2.5 relay</b><code>?action=live_pm25</code><small>ค่าล่าสุดของ Air4Thai ใน 4 จังหวัดของ สคพ.11 ใช้เป็นค่าพื้นหลัง</small></div>
+      <div class="node s-key" data-n="key"><b>ตรวจ Relay key</b><code>social-listening-relay.gs ?key=</code><small>รหัสของเจ้าหน้าที่ถูกไหม ปลดล็อกการพิมพ์ บันทึก และโหลดไฟล์</small></div>
+      <div class="node s-out" data-n="out"><b>รายงาน</b><small>ข้อความ LINE, PDF ขนาด A4, ภาพแผนที่ PNG และไฟล์ JSON ของงาน</small></div>
+    </div>
+    <ol class="flow">
+      <li><b>ลม</b>Open-Meteo ให้ลม ณ จุดเกิดเหตุ ตอนนี้ หรือ ณ ชั่วโมงที่เกิดเหตุ จาก API พยากรณ์หรือ API ข้อมูลย้อนหลัง</li>
+      <li><b>ชื่อพื้นที่</b>GISTDA บอกตำบลของหมุด ตำบลในระยะ 500 ม. และทุกตำบลในกรวยควันยาว 5 กม.</li>
+      <li><b>ค้นหาและตัวสำรอง</b>Longdo relay ค้นสถานที่จากชื่อ และหาชื่อพื้นที่ให้ถ้า GISTDA ไม่ตอบ</li>
+      <li><b>PM2.5</b>PM2.5 relay ส่งค่าล่าสุดของ Air4Thai ในจังหวัดของหมุด แสดงแยกจากผลตรวจวัดภาคสนาม</li>
+      <li><b>ตรวจรหัส</b>หน้าเว็บถาม relay ข่าวว่ารหัสของเจ้าหน้าที่ถูกไหม การพิมพ์ บันทึก โหลดไฟล์ และบันทึกภาพ ต้องผ่านก่อน</li>
+      <li><b>รายงาน</b>ข้อความ LINE รายงาน PDF ภาพแผนที่ และไฟล์ข้อมูล ทำในเบราว์เซอร์ทั้งหมด</li>
+    </ol>
+  </div>
+</section>
+
+<div class="band" style="padding-top:0">
+  <div class="wrap doc">
+    <nav class="toc" id="toc" aria-label="สารบัญ">
+      <h2>สารบัญ</h2>
+      <ol>
+        <li><a href="#files">ไฟล์และเหตุผลการออกแบบ</a></li>
+        <li><a href="#history">ลำดับการพัฒนา</a></li>
+        <li><a href="#install">ติดตั้งตั้งแต่ศูนย์</a></li>
+        <li><a href="#settings">ค่าตั้งต้นในโค้ด</a></li>
+        <li><a href="#update">อัปเดตและพัฒนาต่อ</a></li>
+        <li><a href="#use">วิธีใช้แอป</a></li>
+        <li><a href="#pin">หมุด ชื่อพื้นที่ และการค้นหา</a></li>
+        <li><a href="#wind">ลม กรวยควัน และวงระยะ</a></li>
+        <li><a href="#standards">มาตรฐาน AEGL และหน่วย</a></li>
+        <li><a href="#save">บันทึกอัตโนมัติและไฟล์ข้อมูล</a></li>
+        <li><a href="#reports">รายงาน LINE ภาพ และ PDF</a></li>
+        <li><a href="#relaykey">Relay key</a></li>
+        <li><a href="#privacy">ความเป็นส่วนตัวและความปลอดภัย</a></li>
+        <li><a href="#limits">ความเร็วและขีดจำกัด</a></li>
+        <li><a href="#tests">การทดสอบ</a></li>
+        <li><a href="#trouble">แก้ปัญหาที่พบบ่อย</a></li>
+        <li><a href="#code">โค้ดทุกไฟล์</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="files">
+        <h2 class="sec"><span>1.</span> ไฟล์และเหตุผลการออกแบบ</h2>
+        <p class="sum">แอปเป็นหน้าเว็บไฟล์เดียว ไม่ต้อง build GitHub Pages เผยแพร่จากคลังโค้ดนี้ ไม่มีเซิร์ฟเวอร์ของตัวเอง อ่านข้อมูลจากบริการสาธารณะที่ใช้ฟรี และเว็บแอป Google Apps Script เล็ก ๆ 3 ตัวที่ใช้ร่วมกับหน้าอื่นของเว็บ</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ไฟล์ในคลังโค้ด</th><th>ทำงานที่</th><th>หน้าที่</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ไฟล์"><code>incident.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">ทั้งแอป: HTML, CSS และ JavaScript ในไฟล์เดียว แผนที่ Leaflet การค้นสถานที่ หมุด ลม กรวยควันและตำบลท้ายลม วงระยะ สารและตารางผลตรวจวัด กล่องเกณฑ์อ้างอิง กล่องสรุป บันทึกอัตโนมัติ บันทึก/โหลดไฟล์ รายงาน LINE ภาพแผนที่ รายงาน PDF ขนาด A4 และ Relay key</td></tr>
+              <tr><td data-l="ไฟล์"><code>manifest-incident.json</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">Web app manifest ("MAPS 11 Incident Command" เปิดเต็มจอ) ให้เจ้าหน้าที่เพิ่มหน้านี้ไว้ที่หน้าจอโทรศัพท์ได้</td></tr>
+              <tr><td data-l="ไฟล์"><code>apps-script/longdo-proxy.gs</code></td><td data-l="ทำงานที่">Apps Script โปรเจกต์ Longdo relay</td><td data-l="หน้าที่">เก็บคีย์ Longdo Map ไว้ใน Script properties และทำได้แค่ 2 อย่าง: หาที่อยู่ของจุดในประเทศไทย และค้นสถานที่ทีละแห่งจากชื่อ เก็บคำตอบไว้ 6 ชั่วโมง และหยุดเมื่อครบ <code>DAILY_LIMIT</code> ครั้งต่อวัน ใช้ร่วมกับ fireRadar.html และ hotspotRadar.html</td></tr>
+              <tr><td data-l="ไฟล์"><code>apps-script/social-listening-relay.gs</code></td><td data-l="ทำงานที่">Apps Script โปรเจกต์ relay ข่าว</td><td data-l="หน้าที่">relay ข่าวของ Social Listening หน้านี้ใช้แค่ถามว่ารหัส Relay key ถูกไหม (ส่งรหัสโดยไม่ส่ง url) ไม่ได้ดึงเว็บใดให้หน้านี้</td></tr>
+              <tr><td data-l="ไฟล์"><code>apps-script/pm25-backend.gs</code></td><td data-l="ทำงานที่">Apps Script ระบบหลังบ้าน PM2570</td><td data-l="หน้าที่">โค้ดปัจจุบันของระบบหลังบ้านแดชบอร์ด PM2570 คำสั่ง <code>?action=live_pm25</code> ส่งค่า PM2.5 ล่าสุดของ Air4Thai ใน 4 จังหวัด ซึ่งเป็นคำสั่งเดียวกับที่หน้านี้เรียก แต่หน้านี้ยังเรียกตัวที่ deploy ไว้เดิม (ดู<a href="#install">ข้อ 8</a>)</td></tr>
+              <tr><td data-l="ไฟล์"><code>test/social-listening-relay.test.js</code></td><td data-l="ทำงานที่">Node.js</td><td data-l="หน้าที่">ทดสอบ relay รวมถึงการตรวจรหัสที่หน้านี้พึ่ง: รหัสถูกและไม่มี url ได้ <code>bad_request</code> รหัสผิดได้ <code>unauthorized</code> และไม่มีการดึงเว็บใด</td></tr>
+              <tr><td data-l="ไฟล์"><code>index.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">ไอคอน "Incident" ในกลุ่มแอป และคู่มือนี้ในส่วน Handbooks ของหน้าแรก</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>นอกคลังโค้ด: เว็บแอป Apps Script 3 ตัวที่ deploy ไว้, Open-Meteo, บริการขอบเขตการปกครองของ GISTDA, แผนที่ OpenStreetMap และภาพถ่ายดาวเทียม Esri World Imagery, ไฟล์ขอบเขต สคพ.11 <code>MAPS11_boundary_highres4K.json</code> ในคลัง Kietpawpan/hotspot, Leaflet 1.9.4 จาก unpkg และ html2canvas 1.4.1 จาก cdnjs ซึ่งตรึงไว้ด้วย integrity hash ทั้งคู่ และฟอนต์ Sarabun จาก Google Fonts สำหรับรายงาน PDF</p>
+        <h3>ทำไมออกแบบแบบนี้</h3>
+        <ol>
+          <li><b>หน้าเดียว เปิดได้ที่หน้างาน</b> เจ้าหน้าที่ที่ไปถึงจุดไฟไหม้ต้องการลิงก์ที่เปิดบนโทรศัพท์ได้ทันที ไม่ใช่แอปที่ต้องติดตั้งหรือระบบที่ต้องล็อกอิน ทุกอย่างอยู่ในไฟล์เดียว จึงไม่มีอะไรต้อง build และไม่มีส่วนใดหลุดรุ่นกัน</li>
+          <li><b>ใช้บริการที่ไม่ต้องมีคีย์ก่อน</b> ลมมาจาก Open-Meteo ชื่อพื้นที่มาจาก GISTDA ซึ่งไม่ต้องใช้คีย์ทั้งคู่ บริการเดียวที่ต้องมีคีย์คือ Longdo ซึ่งเรียกผ่าน relay คีย์จึงไม่อยู่ในหน้าเว็บ</li>
+          <li><b>ค่าประมาณที่บอกตัวเองว่าเป็นค่าประมาณ</b> กรวยควันวาดจากทิศลมอย่างเดียว ทุกหน้าจอและรายงานบอกว่าไม่ใช่แบบจำลองการแพร่กระจาย และวงระยะคือตำแหน่งจุดเก็บตัวอย่าง ไม่ใช่เขตปลอดภัย</li>
+          <li><b>มาตรฐานเป็นข้อมูล</b> ค่ามาตรฐาน ช่วงเวลาเฉลี่ย มวลโมเลกุล และค่า AEGL ของแต่ละสารอยู่ในตารางเดียวในโค้ด (<code>defaultHazardsConfig</code>) พร้อมแหล่งที่มา และเจ้าหน้าที่ยังแก้ค่ามาตรฐานในตารางผลตรวจวัดได้</li>
+          <li><b>เทียบในหน่วยเดียวกัน</b> ค่าที่วัดเป็น ppm จะแปลงก่อนเทียบกับมาตรฐานที่เป็น ppb หรือ μg/m³ หน่วยที่แปลงไม่ได้จะถูกทำเครื่องหมาย ไม่ปล่อยผ่านว่าไม่เกิน</li>
+          <li><b>งานไม่หายเมื่อหน้าโหลดใหม่</b> โทรศัพท์มักโหลดแท็บใหม่หลังสลับไป LINE จึงบันทึกงานไว้ในเบราว์เซอร์ทุกครั้งที่แก้ และกู้คืนเมื่อเปิดหน้า</li>
+          <li><b>คำตอบที่มาช้าถูกทิ้ง</b> คำตอบจากเครือข่ายทุกชิ้นตรวจก่อนว่ายังเป็นของหมุดปัจจุบัน การย้ายหมุดจึงไม่เอาลมหรือชื่อพื้นที่ของหมุดเก่ามาปน</li>
+          <li><b>ทำรายงานในเบราว์เซอร์</b> ข้อความ LINE, PDF (ใช้การพิมพ์ของเบราว์เซอร์เอง ไม่ต้องมีไลบรารี PDF) และภาพแผนที่ ไม่ต้องพึ่งเซิร์ฟเวอร์</li>
+          <li><b>เอกสารทางการต้องใช้รหัสของสำนักงาน</b> การพิมพ์รายงาน และการบันทึก โหลด หรือส่งออกงาน ต้องใช้ Relay key ตัวเดียวกับที่ Social Listening ใช้อยู่ ตรวจโดย relay ของ Social Listening จึงไม่ต้องสร้างเซิร์ฟเวอร์หรือรหัสใหม่</li>
+        </ol>
+      </section>
+
+      <section id="history">
+        <h2 class="sec"><span>2.</span> ลำดับการพัฒนา</h2>
+        <p class="sum">ระหว่าง 22 ตุลาคม ถึง 6 ธันวาคม 2569: รุ่นแรกใน commit เดียว การแก้ช่องโหว่และย้ายคีย์ที่ทำร่วมกับหน้าแผนที่อื่น แล้ว PR 4 รายการที่ทำให้รายงานถูกต้อง มีแหล่งอ้างอิง และพิมพ์ได้ วงกลมทึบคือการแก้โค้ด วงกลมโปร่งคือการตั้งค่าหรืองานนอกหน้านี้</p>
+        <ol class="tl">
+          <li><h4>รุ่น 1</h4><p>1,427 บรรทัด: แผนที่ Leaflet พร้อมขอบเขต 4 จังหวัดของ สคพ.11 หมุด ลมปัจจุบันจาก Open-Meteo กรวยควันวาดด้วย turf.js วงระยะไล่สีแดงถึงเขียว ช่องเลือกสารและตารางผลตรวจวัด การหาที่อยู่และค้นสถานที่จาก Longdo โดยเขียนคีย์ไว้ในหน้าเว็บ PM2.5 จาก Open-Meteo และ Air4Thai ข้อความ LINE ภาพแผนที่ PNG ผ่าน html2canvas จากเว็บของผู้พัฒนาเอง และบันทึก/โหลดไฟล์ (รุ่นไฟล์ 1.0)</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/ef8075c">ef8075c</a></p></li>
+          <li><h4>แก้ช่องโหว่</h4><p>ไฟล์งานที่จงใจสร้างขึ้น หรือคำตอบที่ไม่ประสงค์ดีจากบริการภายนอก อาจรันสคริปต์บนหน้าเว็บได้ ตอนนี้ทุกอย่างจากไฟล์และบริการถูก escape ชื่อสารที่เพิ่มเองเหลือเฉพาะ <code>&lt;sub&gt;</code> และ <code>&lt;sup&gt;</code> ค่าตรวจวัดและระยะอ่านเป็นตัวเลข และค่า PM2.5 ที่ไม่มีแสดงว่าไม่มี ไม่ใช่ 0 html2canvas ย้ายไป cdnjs พร้อม integrity hash</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/7e02322">7e02322</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/88b66c1">88b66c1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/76">PR #76</a></p></li>
+          <li><h4>เอาคีย์ Longdo ออกจากหน้าเว็บ</h4><p>ใครก็คัดลอกคีย์จากหน้าเว็บไปใช้จนโควตาฟรีหมดได้ ตอนนี้เรียกผ่าน <code>apps-script/longdo-proxy.gs</code> ซึ่งเก็บคีย์ไว้ ตอบเฉพาะการหาที่อยู่และการค้นหา เก็บคำตอบไว้ และจำกัดจำนวนครั้งต่อวัน <code>LONGDO_PROXY_URL</code> ชี้ไปที่ relay ที่ deploy แล้ว</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c61e370">c61e370</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/87444c8">87444c8</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/78">PR #78</a></p></li>
+          <li class="cfg"><h4>Deploy Longdo relay</h4><p>สร้างคีย์ Longdo ใหม่ใส่ใน Script properties ของ relay, deploy เป็นเว็บแอป (Execute as Me, Anyone) แล้วลบคีย์เก่าในหน้าจัดการคีย์ของ Longdo</p></li>
+          <li><h4>ชื่อพื้นที่จาก GISTDA</h4><p>ตำบล อำเภอ จังหวัด มาจากชั้นขอบเขตตำบลของ GISTDA (ข้อมูลกรมการปกครอง ไม่ต้องใช้คีย์) ใช้ Longdo เป็นตัวสำรองเท่านั้น ชื่อใช้คำย่อ ต./อ./จ. แบบเดียวกัน ให้เครดิต GISTDA บนแผนที่ และหมุดที่อยู่ห่างตำบลอื่นไม่เกิน 500 ม. จะบอกว่า "ใกล้เขต …" พร้อมชื่อจังหวัดเมื่อเป็นจังหวัดอื่น</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/11c4732">11c4732</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c9c1f9c">c9c1f9c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/80">PR #80</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c06b7a1">c06b7a1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/81">PR #81</a></p></li>
+          <li><h4>รายงานถูกต้องแม้ข้อมูลหรือเครือข่ายขาด</h4><p>รายงาน LINE สร้างจากหมุดที่ปัก มีลิงก์ Google Maps ชื่อผู้รายงาน ที่มาและเวลาของข้อมูลลม และค่าที่เกินมาตรฐานหรือ AEGL งานบันทึกในเบราว์เซอร์และกู้คืนได้ ค่าตรวจวัดแปลงระหว่าง ppm, ppb, mg/m³ และ μg/m³ ก่อนเทียบ และเพิ่ม AEGL-1/2/3 ของ SO₂, NO₂, CO, Cl₂ กับสารใหม่ NH₃ และ H₂S กรอกความเร็วลมเองได้ ดึงลม ณ เวลาเกิดเหตุ กรวยกว้างขึ้นเมื่อลมอ่อน ตำบลท้ายลมมาจากการถาม GISTDA ด้วยรูปหลายเหลี่ยม และคำตอบที่มาช้าของหมุดเก่าถูกทิ้ง บนโทรศัพท์กล่องต่าง ๆ เริ่มแบบพับ การคลิกแผนที่ถามก่อนใช้พิกัด และช่องค้นหาอ่านลิงก์ Google Maps, องศา-ลิปดา-ฟิลิปดา และพิกัดที่วางสลับกันได้ เลิกใช้ turf.js และโหลด html2canvas เฉพาะตอนใช้ มาตรฐานเป็นไปตามประกาศคุณภาพอากาศในบรรยากาศ พ.ศ. 2569 พร้อมแสดงค่าเฉลี่ยช่วงเวลาอื่น</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/fcbb450">fcbb450</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/1b613b4">1b613b4</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/128">PR #128</a></p></li>
+          <li><h4>ทุกค่า AEGL มีที่มา</h4><p>บรรทัด AEGL ของแต่ละสารลิงก์ไปหน้า "Results - AEGL Program" ของ EPA และคำอธิบายใต้ตารางลิงก์ไปหน้ารวมค่า AEGL ของ EPA ค่าของ SO₂ ตรวจกับตารางในเอกสาร NRC เล่ม 8 แล้ว</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/7c8c45c">7c8c45c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/129">PR #129</a></p></li>
+          <li><h4>วงระยะเห็นชัดบนภาพดาวเทียม</h4><p>วาดวงละ 2 ชั้น เส้นขาวด้านล่างกับเส้นประสีน้ำเงินเข้มด้านบน จึงเห็นได้ทั้งบนแผนที่ถนนและภาพ Esri รายงาน LINE ลงท้ายว่า "รายงานโดย สำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11 (นครราชสีมา)"</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/466fd9e">466fd9e</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/130">PR #130</a></p></li>
+          <li><h4>รายงาน PDF ขนาด A4, Relay key และผู้ลงนาม</h4><p>"🖨️ รายงาน PDF" เปิดหน้าตัวอย่าง A4 ที่มีแผนที่วาดเฉพาะสำหรับรายงาน ตารางผลตรวจวัดเทียบมาตรฐานและ AEGL ข้อสรุป หมายเหตุ และแหล่งอ้างอิง แล้วพิมพ์หรือบันทึกเป็น PDF การพิมพ์ บันทึก โหลด และบันทึกภาพต้องใช้ Relay key ผู้ลงนามเลือกได้ระหว่างชื่อที่กรอกในหน้าเว็บ หรือ ผอ.สคพ.11</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/83b4eef">83b4eef</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/e8ec466">e8ec466</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/96988ce">96988ce</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/131">PR #131</a></p></li>
+          <li class="cfg"><h4>คู่มือนี้</h4><p>เพิ่มคู่มือนี้ทั้งภาษาอังกฤษและภาษาไทย และการ์ดใบที่ 4 ในส่วน Handbooks ของหน้าแรก</p></li>
+        </ol>
+      </section>
+
+      <section id="install">
+        <h2 class="sec"><span>3.</span> ติดตั้งตั้งแต่ศูนย์</h2>
+        <p class="sum">หน้าเว็บต้องการแค่ GitHub Pages การค้นสถานที่ต้องมี Longdo relay ค่า PM2.5 ต้องมี PM2.5 relay และรายงานกับไฟล์ข้อมูลต้องมี Relay key ถ้าไม่มี relay แผนที่ ลม วงระยะ ผลตรวจวัด และรายงาน LINE ยังใช้ได้</p>
+
+        <div class="grp">ก. หน้าเว็บ</div>
+        <ol class="steps" style="--start:0">
+          <li><h4>ใส่ไฟล์ในคลังโค้ด</h4><p>ตามพาธนี้ ผ่าน pull request ที่ merge เข้า main:</p>
+<pre class="cb" data-l="ไฟล์"><code>incident.html
+manifest-incident.json
+img/EPO11App.png</code></pre></li>
+          <li><h4>เผยแพร่ผ่าน HTTPS</h4><p>ใน github.com: <span class="path">Settings &gt; Pages</span>, Source: <b>Deploy from a branch</b>, Branch: <b>main</b> / root, Custom domain: ค่าในไฟล์ <code>CNAME</code> และติ๊ก <b>Enforce HTTPS</b> ควรเปิดผ่าน https:// เพราะคลิปบอร์ด (ใช้คัดลอกรายงาน LINE) และการเพิ่มลงหน้าจอโทรศัพท์ทำงานได้ดีที่สุด</p>
+<pre class="cb" data-l="Custom domain"><code>thesiamtimes.com</code></pre></li>
+          <li><h4>เปิดหน้าเว็บ</h4><p>พิมพ์ชื่อเหตุการณ์ พิกัด เช่น 14.97 และ 102.10 แล้วกด "📍 ปักหมุด" กล่องสรุปจะขึ้นชื่อพื้นที่ ลม และตำบลท้ายลม บนโทรศัพท์ใช้ <span class="path">แชร์ &gt; เพิ่มไปยังหน้าจอโฮม</span> เพื่อวางไว้ที่หน้าจอ</p>
+<pre class="cb" data-l="ลิงก์แอป"><code>https://thesiamtimes.com/incident.html</code></pre></li>
+        </ol>
+
+        <div class="grp">ข. Longdo relay (ค้นสถานที่)</div>
+        <ol class="steps" style="--start:3">
+          <li><h4>สร้างคีย์ Longdo</h4><p>สร้างคีย์ในหน้าจัดการ Longdo Map API คีย์นี้ใส่ใน Script properties ของ relay เท่านั้น ห้ามใส่ในหน้าเว็บหรือคลังโค้ด</p></li>
+          <li><h4>สร้างโปรเจกต์ relay</h4><p>ที่ <a href="https://script.google.com">script.google.com</a>: <span class="path">New project</span> แทนโค้ดด้วย <code>apps-script/longdo-proxy.gs</code> ทั้งไฟล์ (กด "คัดลอกทั้งไฟล์" ใน<a href="#code">ข้อ 17 โค้ดทุกไฟล์</a>) แล้วบันทึก ใน <span class="path">Project Settings &gt; Script properties</span> เพิ่ม <code>LONGDO_KEY</code> เป็นคีย์ และถ้าต้องการ <code>DAILY_LIMIT</code> (ค่าเริ่มต้น 3000) ตั้งให้ต่ำกว่าโควตาฟรี</p>
+<pre class="cb" data-l="Script property"><code>LONGDO_KEY</code></pre></li>
+          <li><h4>Deploy และชี้หน้าเว็บไปที่ relay</h4><p><span class="path">Deploy &gt; New deployment &gt; ⚙️ Web app</span>, Execute as: <b>Me</b>, Who has access: <b>Anyone</b> &gt; Deploy แล้วอนุญาตให้เชื่อมต่อบริการภายนอก นำ URL /exec ไปใส่ <code>LONGDO_PROXY_URL</code> หน้า fireRadar.html และ hotspotRadar.html ใช้ relay ตัวเดียวกัน</p>
+<pre class="cb" data-l="incident.html บรรทัด 371"><code>const LONGDO_PROXY_URL = 'https://script.google.com/macros/s/AKfycbyvXn2nf0rcPYYVjdP5D6H8XiJoiiaKU5tkX6xi2pF43X38lqD1yeomDQW19Wgq4tZr/exec';</code></pre></li>
+          <li><h4>ทดสอบ relay</h4><p>การค้นสถานที่ต้องได้ JSON ที่มี <code>data[0].lat</code> และ <code>data[0].lon</code> การหาที่อยู่ต้องได้ <code>subdistrict</code>, <code>district</code> และ <code>province</code> ถ้าผิดพลาดจะได้ <code>{"error": "…"}</code></p>
+<pre class="cb" data-l="ทดสอบ relay"><code>https://script.google.com/macros/s/AKfycbyvXn2nf0rcPYYVjdP5D6H8XiJoiiaKU5tkX6xi2pF43X38lqD1yeomDQW19Wgq4tZr/exec?action=search&amp;keyword=%E0%B9%82%E0%B8%84%E0%B8%A3%E0%B8%B2%E0%B8%8A
+https://script.google.com/macros/s/AKfycbyvXn2nf0rcPYYVjdP5D6H8XiJoiiaKU5tkX6xi2pF43X38lqD1yeomDQW19Wgq4tZr/exec?action=address&amp;lat=14.97&amp;lon=102.1</code></pre></li>
+        </ol>
+
+        <div class="grp">ค. PM2.5 relay</div>
+        <ol class="steps" style="--start:7">
+          <li><h4>ใช้ระบบหลังบ้านของ PM2570</h4><p>หน้าเว็บเรียก <code>GAS_LIVE_PM25_PROXY?action=live_pm25</code> ซึ่งตอบค่าล่าสุดของแต่ละจังหวัด เช่น <code>{"นครราชสีมา": 48.2, "ชัยภูมิ": "Error", …}</code> ตัวที่เรียกอยู่คือ Apps Script รุ่นเดิมของ PM2570 (URL เดียวกับ <code>LEGACY_GEMINI_URL</code> ใน <code>js/maps11v70.js</code>) ซึ่งโค้ดไม่อยู่ในคลังโค้ด ส่วน <code>apps-script/pm25-backend.gs</code> ตอบคำสั่งเดียวกัน และหัวไฟล์มีวิธี deploy ถ้าจะเปลี่ยนไปใช้ตัวใหม่ ให้เปิด URL /exec ของมันต่อด้วย <code>?action=live_pm25</code> ตรวจว่าคำตอบมีรูปแบบเดียวกัน แล้วจึงแก้ค่าคงที่นี้</p>
+<pre class="cb" data-l="incident.html บรรทัด 451"><code>const GAS_LIVE_PM25_PROXY = 'https://script.google.com/macros/s/AKfycby2OvLen-3AxfZH2mJ9f-63DClvUT5RuSbbNDuD1_T6SqStLKDYKVapnPOVj_ir_ogj-Q/exec';</code></pre>
+            <div class="note">จังหวัดที่ไม่ใช่ 4 จังหวัดใน <code>EPO11_PROVINCES</code> จะได้ข้อความว่าอยู่นอกพื้นที่ สคพ.11 แทนค่าจากสถานี แต่ยังแสดงค่าจากแบบจำลอง Open-Meteo</div></li>
+        </ol>
+
+        <div class="grp">ง. Relay key</div>
+        <ol class="steps" style="--start:8">
+          <li><h4>ใช้รหัสของ Social Listening</h4><p>รหัสคือ Script property <code>RELAY_KEY</code> ของ relay ข่าว ถ้าติดตั้ง Social Listening แล้วก็ไม่ต้องสร้างอะไร ถ้ายัง ให้ติดตั้ง relay ก่อนตาม<a href="socialListeningHandbookTH.html#install">คู่มือ Social Listening ข้อ 4 ถึง 8</a> หน้านี้ตรวจรหัสที่ <code>RELAY_CHECK_URL</code></p>
+<pre class="cb" data-l="incident.html บรรทัด 2023"><code>const RELAY_CHECK_URL = 'https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec';</code></pre></li>
+          <li><h4>ทดสอบรหัส</h4><p>เปิด URL นี้โดยแทน <code>YOUR_KEY</code> ด้วยรหัส รหัสถูกจะได้ <code>"code":"bad_request"</code> (ไม่มี url ให้ดึง แปลว่ารหัสผ่านแล้ว) รหัสผิดได้ <code>"code":"unauthorized"</code> relay ที่ยังไม่ตั้งรหัสได้ <code>"code":"not_configured"</code> ไม่มีการดึงเว็บใด จึงไม่กินโควตา</p>
+<pre class="cb" data-l="ตรวจรหัส"><code>https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec?key=YOUR_KEY</code></pre>
+            <div class="note warn">ห้ามใส่รหัสในโค้ดของหน้าเว็บ ในคลังโค้ด หรือในกลุ่มแชต เจ้าหน้าที่พิมพ์รหัสในแอปเอง</div></li>
+          <li><h4>ให้รหัสแก่เจ้าหน้าที่</h4><p>ในแอปกด "🔒 Relay key" วางรหัส แล้วกด "ยืนยันรหัส" ปุ่มจะเปลี่ยนเป็นสีเขียว "🔓 Relay key" เบราว์เซอร์จำรหัสไว้ แต่ละเครื่องจึงใส่ครั้งเดียว ถ้าเบราว์เซอร์นั้นใส่รหัสไว้ใน Social Listening แล้วก็ไม่ต้องใส่อีก</p></li>
+        </ol>
+
+        <div class="grp">จ. เปิดใช้งาน</div>
+        <ol class="steps" style="--start:11">
+          <li><h4>ลองเหตุการณ์ทดสอบ</h4><p>ปักหมุด ติ๊ก SO₂ พิมพ์ 150 ในช่อง 0.5 กม. ช่องจะเป็นสีส้ม (เกิน 100 ppb) กด "📋 คัดลอกข้อความลง LINE" แล้ววางดู กด "🖨️ รายงาน PDF" รอแผนที่ แล้วกด "🖨️ พิมพ์ / บันทึก PDF"</p></li>
+          <li><h4>ตรวจหน้าแรก</h4><p>ไอคอน "Incident" ในกลุ่มแอปของ index.html เปิด incident.html และคู่มือนี้อยู่ในส่วน Handbooks ใต้ข่าว</p></li>
+        </ol>
+      </section>
+
+      <section id="settings">
+        <h2 class="sec"><span>4.</span> ค่าตั้งต้นในโค้ด</h2>
+        <p class="sum">หน้าเว็บไม่มีหน้าตั้งค่า ค่าเหล่านี้เป็นค่าคงที่ใน incident.html แก้ผ่าน pull request เลขบรรทัดเป็นของวันที่ 6 ธันวาคม 2569</p>
+        <h3>ใน incident.html</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ค่าคงที่</th><th>บรรทัด</th><th>หน้าที่</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ค่าคงที่"><code>LONGDO_PROXY_URL</code></td><td data-l="บรรทัด">371</td><td data-l="หน้าที่">Longdo relay: ค้นสถานที่ และหาชื่อพื้นที่เมื่อ GISTDA ขัดข้อง</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>GISTDA_TAMBON_URL</code></td><td data-l="บรรทัด">380</td><td data-l="หน้าที่">ชั้นที่ 4 (ตำบล) ของ MapServer ขอบเขตการปกครองของ GISTDA แต่ละคำถามรอได้ 8 วินาที แล้วจึงถาม Longdo แทน</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>NEAR_BORDER_M</code></td><td data-l="บรรทัด">383</td><td data-l="หน้าที่">500 ม.: ตำบลที่อยู่ใกล้หมุดในระยะนี้จะแสดงเป็น "ใกล้เขต …" เพราะเส้นขอบเขตของ GISTDA กับ Longdo ต่างกันได้หลายร้อยเมตร</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>OPEN_METEO_URL</code> <code>OPEN_METEO_ARCHIVE_URL</code> <code>OPEN_METEO_AQ_URL</code></td><td data-l="บรรทัด">448–450</td><td data-l="หน้าที่">ลม (API พยากรณ์ ซึ่งเก็บข้อมูลย้อนหลัง 92 วัน และ API ข้อมูลย้อนหลังสำหรับวันที่เก่ากว่านั้น) และ PM2.5 จากแบบจำลอง</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>GAS_LIVE_PM25_PROXY</code></td><td data-l="บรรทัด">451</td><td data-l="หน้าที่">PM2.5 relay (ดู<a href="#install">ข้อ 8</a>)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>HTML2CANVAS_SRC</code> <code>HTML2CANVAS_SRI</code></td><td data-l="บรรทัด">452–453</td><td data-l="หน้าที่">html2canvas 1.4.1 จาก cdnjs และ integrity hash โหลดเฉพาะเมื่อกด "📷 บันทึกภาพหน้าจอ"</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>geojsonBoundariesUrl</code> <code>targetKeywords</code></td><td data-l="บรรทัด">454–455</td><td data-l="หน้าที่">ไฟล์ขอบเขต และ 4 จังหวัดที่วาดจากไฟล์นั้นเป็นเส้นประสีม่วง</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>EPO11_PROVINCES</code></td><td data-l="บรรทัด">457</td><td data-l="หน้าที่">จังหวัดที่ PM2.5 relay มีสถานี Air4Thai (ตรงกับ <code>TARGET_PROVINCES</code> ใน pm25-backend.gs)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>STORAGE_KEY</code> <code>REPORTER_KEY</code></td><td data-l="บรรทัด">460–461</td><td data-l="หน้าที่">ที่เก็บงานและชื่อผู้รายงานในเบราว์เซอร์ (ดูด้านล่าง)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>DIST_KEYS</code> <code>DEFAULT_DISTANCES</code></td><td data-l="บรรทัด">463–464</td><td data-l="หน้าที่">ระยะเก็บตัวอย่าง 4 ระยะ <code>d05 d10 d15 d20</code> = 0.5, 1, 1.5 และ 2 กม. ชื่อคีย์คงเดิมแม้เจ้าหน้าที่เปลี่ยนระยะ และเป็นคีย์ของค่าตรวจวัดในไฟล์ที่บันทึกด้วย</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>PLUME_KM</code></td><td data-l="บรรทัด">465</td><td data-l="หน้าที่">5: ความยาวกรวยควันเป็นกิโลเมตร และระยะที่ระบุในบรรทัดตำบลท้ายลม</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>CALM_KMH</code></td><td data-l="บรรทัด">466</td><td data-l="หน้าที่">1: ลมไม่เกินกี่ กม./ชม. ถือว่าลมสงบ และไม่วาดกรวย</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>KEEP_MANUAL_WIND_KM</code></td><td data-l="บรรทัด">467</td><td data-l="หน้าที่">2: ปักหมุดใหม่ห่างจากเดิมไม่เกินระยะนี้ และวันเวลาเดิม ยังใช้ลมที่กรอกเองต่อ</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>RING_COLOR</code></td><td data-l="บรรทัด">468</td><td data-l="หน้าที่"><code>#1e40af</code> สีน้ำเงินเข้มของวงระยะ ทั้งบนแผนที่และในรายงาน</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>REPORT_ORG</code></td><td data-l="บรรทัด">469</td><td data-l="หน้าที่">สำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11 (นครราชสีมา): ชื่อหน่วยงานท้ายรายงาน LINE และในรายงาน PDF</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>plumeSpread</code></td><td data-l="บรรทัด">532</td><td data-l="หน้าที่">ความกว้างของกรวย: 90° เมื่อลมต่ำกว่า 5 กม./ชม. 60° เมื่อต่ำกว่า 10 กม./ชม. หรือไม่ทราบความเร็ว และ 40° ตั้งแต่ 10 กม./ชม.</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>EPA_AEGL</code> <code>AEGL_VALUES_URL</code></td><td data-l="บรรทัด">579–580</td><td data-l="หน้าที่">หน้า AEGL ของ EPA ที่ <code>aeglUrl</code> ของแต่ละสารและคำอธิบายลิงก์ไป</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>defaultHazardsConfig</code></td><td data-l="บรรทัด">581</td><td data-l="หน้าที่">สาร 12 ชนิด: หน่วย ค่ามาตรฐาน (<code>std</code>) ค่าเฉลี่ยช่วงเวลาอื่น (<code>stdMore</code>) มวลโมเลกุล (<code>mw</code>) และ AEGL-1/2/3 พร้อมที่มา (ดู<a href="#standards">ข้อ 9</a>)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>MOLAR_VOLUME_L</code></td><td data-l="บรรทัด">595</td><td data-l="หน้าที่">24.45 ลิตร/โมล: แปลง ppm ↔ mg/m³ ที่ 25 °C 1 บรรยากาศ ตามข้อ 5 ของประกาศ</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>OSM_TILE_URL</code> <code>ESRI_TILE_URL</code></td><td data-l="บรรทัด">713–714</td><td data-l="หน้าที่">แผนที่ถนนและภาพดาวเทียม ใช้ทั้งบนหน้าเว็บและภาพแผนที่ในรายงาน</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>RELAY_CHECK_URL</code></td><td data-l="บรรทัด">2023</td><td data-l="หน้าที่">relay ข่าวที่ตรวจ Relay key</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>RELAY_KEY_STORAGE</code> <code>RELAY_OK_STORAGE</code></td><td data-l="บรรทัด">2024–2025</td><td data-l="หน้าที่">ที่เก็บรหัสและผลตรวจที่ผ่านครั้งล่าสุด (ดูด้านล่าง)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>RELAY_OFFLINE_DAYS</code></td><td data-l="บรรทัด">2026</td><td data-l="หน้าที่">30: ไม่มีอินเทอร์เน็ต รหัสที่ผ่านการตรวจในเครื่องนี้ภายใน 30 วันยังใช้ได้</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>RELAY_RECHECK_MS</code></td><td data-l="บรรทัด">2027</td><td data-l="หน้าที่">1 ชั่วโมง: เมื่อกลับมาที่แท็บนี้ รหัสที่ตรวจไว้นานกว่านี้จะตรวจซ้ำ</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>REPORT_MAP_W</code> <code>REPORT_MAP_H</code></td><td data-l="บรรทัด">2211</td><td data-l="หน้าที่">1400 × 820 พิกเซล: ขนาดภาพแผนที่ในรายงาน</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>REPORT_SIGNERS</code> <code>SIGNER_KEY</code></td><td data-l="บรรทัด">2426–2429</td><td data-l="หน้าที่">ผู้ลงนามที่รายงานเลือกได้นอกจากชื่อที่กรอก: ผอ.สคพ.11 นายมนตรี&nbsp; เกียรติเผ่าพันธ์ จะเพิ่มคนให้เพิ่มที่นี่และเพิ่ม <code>&lt;option&gt;</code> ใน <code>#reportSigner</code> (บรรทัด 196)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>AEGL_MEANING</code></td><td data-l="บรรทัด">2438</td><td data-l="หน้าที่">ความหมายของ AEGL-1, 2 และ 3 เป็นภาษาไทย สำหรับหมายเหตุในรายงาน</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>ใน relay</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ค่า</th><th>อยู่ที่</th><th>หน้าที่</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ค่า"><code>LONGDO_KEY</code></td><td data-l="อยู่ที่">Longdo relay, Script properties</td><td data-l="หน้าที่">คีย์ Longdo Map ถ้าไม่มี ทุกคำขอจะได้ข้อผิดพลาด และต้องพิมพ์พิกัดเอง</td></tr>
+              <tr><td data-l="ค่า"><code>DAILY_LIMIT</code></td><td data-l="อยู่ที่">Longdo relay, Script properties</td><td data-l="หน้าที่">จำนวนครั้งสูงสุดที่เรียก Longdo ต่อวัน ตามเวลาไทย (ค่าเริ่มต้น 3000) คำตอบที่มาจากที่เก็บไว้ไม่นับ</td></tr>
+              <tr><td data-l="ค่า"><code>RELAY_KEY</code></td><td data-l="อยู่ที่">relay ข่าว, Script properties</td><td data-l="หน้าที่">Relay key เปลี่ยนแล้วทุกเครื่องจะพิมพ์ บันทึก และโหลดไฟล์ในหน้านี้ไม่ได้ และสแกนข่าวใน Social Listening ไม่ได้ จนกว่าจะใส่รหัสใหม่</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>สิ่งที่หน้าเว็บเก็บไว้ในเครื่อง</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>คีย์</th><th>เก็บอะไร</th></tr></thead>
+            <tbody>
+              <tr><td data-l="คีย์"><code>maps11-incident-autosave</code></td><td data-l="เก็บอะไร">localStorage: งานทั้งหมดในรูปแบบเดียวกับไฟล์ข้อมูล (ดู<a href="#save">ข้อ 10</a>) เขียนหลังแก้แต่ละครั้ง 0.4 วินาที และเขียนทันทีเมื่อสลับออกจากแท็บ ลบเมื่อกด "🗑️ ล้าง" หรือเมื่อหน้าว่าง</td></tr>
+              <tr><td data-l="คีย์"><code>maps11-incident-reporter</code></td><td data-l="เก็บอะไร">localStorage: ชื่อผู้รายงาน</td></tr>
+              <tr><td data-l="คีย์"><code>maps11-report-signer</code></td><td data-l="เก็บอะไร">localStorage: ผู้ลงนามที่เลือกในหน้าตัวอย่างรายงาน <code>typed</code> หรือ <code>director</code></td></tr>
+              <tr><td data-l="คีย์"><code>sl4_relay_key_v1</code></td><td data-l="เก็บอะไร">localStorage: Relay key ใช้ร่วมกับ socialListening4.html ในเว็บเดียวกัน จนกว่าจะกด "ลบรหัสออกจากเครื่องนี้"</td></tr>
+              <tr><td data-l="คีย์"><code>maps11-relay-ok</code></td><td data-l="เก็บอะไร">localStorage: เวลาที่รหัสผ่านการตรวจครั้งล่าสุด กับลายนิ้วมือสั้น ๆ ของรหัส (FNV-1a และความยาว) ไม่ใช่ตัวรหัส</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="update">
+        <h2 class="sec"><span>5.</span> อัปเดตและพัฒนาต่อ</h2>
+        <p class="sum">หน้าเว็บอัปเดตเองเมื่อ merge เข้า main โค้ดของ relay อยู่ในคลังโค้ดเช่นกัน แต่จะทำงานก็ต่อเมื่อวางลงโปรเจกต์ Apps Script และ deploy แล้ว</p>
+        <h3>5.1 อัปเดตหน้าเว็บ</h3>
+        <p>แก้ incident.html เปิด pull request แล้ว merge เข้า <code>main</code> GitHub Pages เผยแพร่ภายใน 1 ถึง 2 นาที เบราว์เซอร์หรือแอปบนหน้าจอโทรศัพท์อาจยังเก็บหน้าเก่าไว้สักพัก ให้โหลดใหม่ด้วย Ctrl+F5 (⌘⇧R บน Mac) หรือปิดแล้วเปิดแอปใหม่</p>
+        <h3>5.2 อัปเดต relay</h3>
+        <ol>
+          <li>แก้ไฟล์ <code>.gs</code> ผ่าน pull request เหมือนไฟล์อื่น ไฟล์ในคลังโค้ดคือต้นฉบับ</li>
+          <li>เมื่อ merge แล้ว เปิดโปรเจกต์ของ relay ที่ <a href="https://script.google.com">script.google.com</a> แทนโค้ดด้วยไฟล์ที่ merge แล้วกดบันทึก 💾</li>
+          <li><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span> URL /exec คงเดิม หน้าเว็บจึงไม่ต้องแก้</li>
+          <li>relay ข่าวต้องตรวจรหัสก่อนดู url เสมอ เพราะหน้านี้ตรวจรหัสด้วยวิธีนั้น <code>test/social-listening-relay.test.js</code> จะไม่ผ่านถ้าลำดับเปลี่ยน</li>
+          <li>เปลี่ยน Relay key (รหัสรั่ว หรือมีคนย้ายออก): แก้ <code>RELAY_KEY</code> ใน Script properties ของ relay ข่าว มีผลทันทีโดยไม่ต้อง deploy แล้วแจ้งรหัสใหม่ให้เจ้าหน้าที่</li>
+        </ol>
+        <h3>5.3 พัฒนาด้วย git</h3>
+        <ol>
+          <li>เริ่มจาก main ล่าสุด:
+<pre class="cb" data-l="bash"><code>git fetch origin main
+git checkout -B incident-update origin/main</code></pre></li>
+          <li>แก้โค้ด รันชุดทดสอบของคลังโค้ด แล้วรัน smoke test และตรวจด้วยมือตาม<a href="#tests">ข้อ 15 การทดสอบ</a>:
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js
+python3 -m http.server 8000</code></pre></li>
+          <li>commit และ push:
+<pre class="cb" data-l="bash"><code>git add -A
+git commit -m "incident: describe the change"
+git push -u origin incident-update</code></pre></li>
+          <li>เปิด pull request แล้ว merge ใน github.com หรือผ่าน GitHub REST API:
+<pre class="cb" data-l="bash"><code>gh api -X POST repos/Kietpawpan/TheSiamTimes/pulls \
+  -f title='incident: ...' -f head=incident-update -f base=main -f body='...'
+gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f merge_method=merge</code></pre></li>
+        </ol>
+        <h3>5.4 กติกาเมื่อแก้โค้ด</h3>
+        <ul>
+          <li>ถือว่าทุกอย่างจากภายนอกไม่น่าไว้ใจ: ไฟล์งาน GISTDA Longdo Open-Meteo และ relay ใส่ข้อความลงหน้าเว็บด้วย <code>escapeHtml</code> หรือ <code>textContent</code> ชื่อสารผ่าน <code>sanitizeHazardName</code> และงานที่โหลดผ่าน <code>sanitizeIncident</code> กับ <code>applySaveObject</code> ซึ่งอ่านตัวเลขเป็นตัวเลขและตัดข้อความตามความยาว</li>
+          <li>คำตอบจากเครือข่ายทุกชิ้นต้องตรวจเลขลำดับก่อนเขียนอะไร: <code>incidentSeq</code> สำหรับหมุด <code>downwindSeq</code> สำหรับตำบลท้ายลม <code>reportSeq</code> สำหรับรายงาน คำขอแบบใหม่ต้องทำแบบเดียวกัน</li>
+          <li>ไม่มีคีย์ในหน้าเว็บ คีย์ Longdo อยู่ใน relay ของมัน Relay key อยู่ใน relay ข่าวและในเบราว์เซอร์ของเจ้าหน้าที่แต่ละคน</li>
+          <li>เพิ่มสารใหม่: เพิ่มใน <code>defaultHazardsConfig</code> พร้อมหน่วย <code>std</code> ที่เขียนหน่วยและช่วงเวลาเฉลี่ย <code>stdMore</code> <code>mw</code> ถ้าเป็นก๊าซ และ <code>aegl</code> กับ <code>aeglUrl</code> ถ้า EPA มีค่า Final แล้วเพิ่มช่องติ๊กที่ <code>value</code> ตรงกับชื่อนั้นทุกตัวอักษร ชื่อที่รวมแท็ก <code>&lt;sub&gt;</code> คือคีย์ที่ใช้ทุกที่</li>
+          <li>มาตรฐานเปลี่ยน: แก้ <code>std</code> และ <code>stdMore</code> แหล่งที่มาในคอมเมนต์เหนือค่านั้น บรรทัดใต้กล่องเกณฑ์อ้างอิง (<code>updateMapPopupOnly</code>) คำอธิบายใต้ตารางผลตรวจวัด หมายเหตุใน <code>buildReport</code> และหมายเหตุกับแหล่งอ้างอิงใน <code>buildPrintReportHtml</code></li>
+          <li>คำสั่งใหม่ที่ควรต้องใช้รหัส ให้ขึ้นต้นด้วย <code>if (!relayState.ok) return requestRelayKey(label, retry);</code> ถ้าเปิดหน้าต่างเลือกไฟล์ ให้ส่ง <code>{ needsTap: true }</code> เพราะเบราว์เซอร์เปิดหน้าต่างนี้ได้เฉพาะจากการแตะโดยตรง</li>
+          <li>เปลี่ยนรูปแบบไฟล์ข้อมูล ต้องเปลี่ยน <code>version</code> และยังอ่านไฟล์รุ่นเก่าได้: <code>applySaveObject</code> อ่านไฟล์ได้ตั้งแต่รุ่น 1.0</li>
+          <li>สคริปต์จากภายนอกต้องตรึงรุ่นและมี integrity hash</li>
+          <li>เมื่อบรรทัดเลื่อน ให้แก้เลขบรรทัดในคู่มือนี้ และในคู่มือ Hotspot Radar ซึ่งอ้าง <code>LONGDO_PROXY_URL</code> ใน incident.html</li>
+        </ul>
+      </section>
+
+      <section id="use">
+        <h2 class="sec"><span>6.</span> วิธีใช้แอป</h2>
+        <p class="sum">ตั้งแต่รับแจ้งเหตุจนออกรายงาน บนโทรศัพท์หรือคอมพิวเตอร์ ปุ่มทั้งหมดอยู่ในกล่องสีชมพูเหนือแผนที่</p>
+        <h3>ขั้นที่ 1: เกิดเหตุที่ไหน</h3>
+        <ol>
+          <li>พิมพ์ใน "🔍 ค้นหาสถานที่" แล้วกด "ค้นหาพิกัด": ชื่อสถานที่ พิกัด (14.97, 102.10) พิกัดแบบองศา ลิปดา ฟิลิปดา หรือลิงก์ Google Maps พิกัดจะไปอยู่ในช่อง Lat และ Lon</li>
+          <li>หรือแตะแผนที่ ป๊อปอัปจะแสดงพิกัด พร้อมปุ่ม "📍 ใช้พิกัดนี้เป็นจุดเกิดเหตุ" และลิงก์ Google Maps</li>
+          <li>พิมพ์ชื่อเหตุการณ์ และวันเวลาถ้าไม่ใช่ตอนนี้ แล้วกด "📍 ปักหมุด" ปุ่ม "✏️ แก้ไข" ดึงค่าของหมุดกลับมาที่ช่อง ส่วน "🗑️ ล้าง" ลบงานทั้งหมดหลังถามยืนยัน</li>
+        </ol>
+        <h3>ขั้นที่ 2: ลม</h3>
+        <ol>
+          <li>ลมมาจาก Open-Meteo เอง และค่าจะไปอยู่ในช่องลมทั้งสองช่อง ถ้าลมที่หน้างานต่างไป ให้แก้ทิศที่ลมพัดมาเป็นองศา (0 = จากทิศเหนือ, 90 = จากทิศตะวันออก) ความเร็วเป็น กม./ชม. หรือทั้งคู่ แล้วกด "✔️ ใช้ค่าที่กรอก" เฉพาะช่องที่แก้เท่านั้นที่นับว่ากรอกเอง</li>
+          <li>"☁️ แบบจำลอง" แทนลมที่กรอกด้วยลมจากแบบจำลอง</li>
+          <li>"แสดงควัน" และ "แสดงรัศมี" เปิดหรือปิดกรวยควันกับวงระยะ</li>
+        </ol>
+        <h3>ขั้นที่ 3: ผลตรวจวัด</h3>
+        <ol>
+          <li>ติ๊กสาร แถวแรกเป็นสารตามประกาศคุณภาพอากาศ แถวที่สองเป็นสารเคมีในเหตุฉุกเฉิน ปุ่ม "+ เพิ่มสาร" เพิ่มสารอื่น</li>
+          <li>ตารางมีคอลัมน์ละระยะ แก้ระยะที่หัวคอลัมน์แล้ววงบนแผนที่จะขยับตาม พิมพ์ค่าที่วัดได้ แก้หน่วยหรือค่ามาตรฐานในช่องของมันได้ถ้าจำเป็น</li>
+          <li>ช่องเป็นสีส้มเมื่อเกินมาตรฐานหรือ AEGL-1 แดงเมื่อเกิน AEGL-2 แดงเข้มเมื่อเกิน AEGL-3 และเทาเมื่อหน่วยเทียบกันไม่ได้</li>
+          <li>"แสดงเกณฑ์อ้างอิงบนแผนที่" แสดงกล่องมาตรฐานและ AEGL บนแผนที่ ติ๊ก "PM₂.₅" จะแสดงค่าฝุ่นพื้นหลังใต้แผนที่ด้วย</li>
+        </ol>
+        <h3>ขั้นที่ 4: รายงาน</h3>
+        <ol>
+          <li>พิมพ์ชื่อใน "ชื่อผู้รายงาน" เครื่องจะจำไว้</li>
+          <li>"📋 คัดลอกข้อความลง LINE" คัดลอกข้อความรายงาน แล้ววางในกลุ่ม LINE</li>
+          <li>"🖨️ รายงาน PDF" เปิดหน้าตัวอย่าง A4 เลือกผู้รายงาน รอแผนที่ กด "🖨️ พิมพ์ / บันทึก PDF" แล้วเลือก "บันทึกเป็น PDF" บน iPad หรือ iPhone: ในหน้าตัวอย่างการพิมพ์ กดปุ่มแชร์แล้วบันทึกลงไฟล์</li>
+          <li>"📷 บันทึกภาพหน้าจอ" บันทึกแผนที่และกล่องต่าง ๆ เป็นไฟล์ PNG ส่วน "💾 บันทึกไฟล์ข้อมูล" และ "📂 โหลดไฟล์ข้อมูล" บันทึกงานเป็นไฟล์และเปิดกลับมา เช่น บนอีกเครื่องหนึ่ง</li>
+        </ol>
+        <div class="note">บนโทรศัพท์ กล่องสรุป กล่องเกณฑ์อ้างอิง และคำอธิบายสัญลักษณ์เริ่มแบบพับ เพื่อให้เห็นแผนที่ แตะหัวกล่องหรือหมุด 🔥 เพื่อกาง</div>
+      </section>
+
+      <section id="pin">
+        <h2 class="sec"><span>7.</span> หมุด ชื่อพื้นที่ และการค้นหา</h2>
+        <p class="sum">กด "📍 ปักหมุด" ได้วัตถุเหตุการณ์หนึ่งชิ้น ทุกส่วนของหน้าเว็บอ่านจากวัตถุนี้</p>
+        <h3>วัตถุเหตุการณ์</h3>
+        <p><code>createIncidentMarker</code> อ่านค่าจากช่องและตรวจพิกัด <code>pinIncident</code> วางหมุด 🔥 บนแผนที่แล้วเติมส่วนที่ยังขาด วัตถุ <code>currentIncidentData</code> เก็บชื่อ <code>lat</code> <code>lon</code> วันที่ เวลา และเวลาที่ปักหมุด แล้วเติม <code>location</code> <code>wind</code> <code>downwind</code> และ <code>pm25</code> เมื่อคำตอบมาถึง งานที่กู้คืนหรือโหลดจากไฟล์มีคำตอบของมันมาด้วย จึงไม่ดึงซ้ำ ทุกครั้งที่ปักหมุด <code>incidentSeq</code> จะเพิ่มขึ้นหนึ่ง คำตอบของหมุดเก่าเห็นว่าเลขเปลี่ยนแล้วจึงถูกทิ้ง</p>
+        <h3>ชื่อพื้นที่</h3>
+        <ol>
+          <li><code>fetchAdminArea(lat, lon, 500)</code> ถาม GISTDA สองคำถามพร้อมกัน: จุดนี้อยู่ตำบลไหน และมีตำบลใดบ้างในระยะ 500 ม.</li>
+          <li>GISTDA เขียน ตำบล อำเภอ จังหวัด เต็มคำ จึงย่อเป็น ต. อ. จ. แบบ Longdo (แขวงและเขตของกรุงเทพฯ คงเดิม)</li>
+          <li>ตำบลอื่นที่ไม่ใช่ตำบลของหมุดกลายเป็น "ใกล้เขต ต.ข, ต.ค อ.ง จ.จ" (<code>formatNearby</code>) ใส่ชื่ออำเภอเมื่อต่างอำเภอ และชื่อจังหวัดเมื่อต่างจังหวัด</li>
+          <li>ถ้า GISTDA ขัดข้อง (เครือข่าย HTTP หรือ ArcGIS ผิดพลาด หรือไม่ตอบใน 8 วินาที) หน้าเว็บจะถาม Longdo relay จุดที่ไม่อยู่ในตำบลใด (ทะเล ต่างประเทศ หรือพิกัดสลับกัน) จะได้ "ไม่พบข้อมูลพื้นที่ (อาจอยู่นอกประเทศไทย)" และไม่ส่งไปถาม Longdo</li>
+        </ol>
+        <h3>การค้นหา</h3>
+        <p><code>parseCoordinates</code> อ่านตามลำดับนี้: หมุดในลิงก์ Google Maps (<code>!3d…!4d…</code> คือตัวสถานที่ ไม่ใช่ตำแหน่งกล้อง <code>@lat,lon</code>) พิกัดองศา ลิปดา ฟิลิปดา เช่น 14°58'12"N 102°06'00"E และเลขทศนิยมสองตัว ซึ่งจะสลับให้ถ้าวางเป็น ลองจิจูด, ละติจูด ที่ตีความกลับด้านแล้วจึงอยู่ในประเทศไทย ลิงก์ย่อ (maps.app.goo.gl) ไม่มีพิกัดอยู่ในลิงก์ หน้าเว็บจึงบอกวิธีคัดลอกพิกัด ข้อความอื่นถือเป็นชื่อสถานที่ ส่งไป Longdo relay เป็น <code>?action=search</code> ผลแรกจะไปอยู่ในช่อง Lat และ Lon</p>
+      </section>
+
+      <section id="wind">
+        <h2 class="sec"><span>8.</span> ลม กรวยควัน และวงระยะ</h2>
+        <p class="sum">ลมกำหนดทิศของกรวยและรายชื่อตำบลท้ายลม เป็นทิศที่ควรเฝ้าระวัง ไม่ใช่แบบจำลองว่าควันไปทางไหน</p>
+        <h3>ใช้ลมของเวลาไหน</h3>
+        <ul>
+          <li><code>windTargetTime</code>: ไม่กรอกวันเวลา หรือเวลาห่างจากตอนนี้ไม่เกิน 90 นาที ใช้ลมปัจจุบัน กรอกวันที่แต่ไม่กรอกเวลา ใช้เที่ยงวันของวันนั้น</li>
+          <li><code>fetchModelWind</code>: ลมที่ความสูง 10 เมตร หน่วย กม./ชม. และทิศที่ลมพัดมา ลมปัจจุบันจาก API พยากรณ์ ชั่วโมงในช่วง 90 วันที่ผ่านมาจากข้อมูลรายชั่วโมงของ API พยากรณ์ ชั่วโมงที่เก่ากว่านั้นจาก API ข้อมูลย้อนหลัง</li>
+          <li>ทิศและความเร็วจำที่มาของตัวเองแยกกัน (<code>dirSource</code>, <code>speedSource</code>: model, manual หรือ unknown) ช่องที่ยังเป็นค่าจากแบบจำลองนับเป็น "model" การแก้แค่ทิศจึงยังใช้ความเร็วจากแบบจำลอง ปุ่ม "☁️ แบบจำลอง" แทนทั้งสองค่าด้วยค่าจากแบบจำลอง กล่องสรุป รายงาน LINE และ PDF บอกว่าค่าไหนมาจากไหน พร้อมเวลาของแบบจำลอง</li>
+          <li>ถ้า Open-Meteo ขัดข้อง กล่องสรุปจะแจ้งเป็นสีแดง และเจ้าหน้าที่กรอกลมเอง</li>
+        </ul>
+        <h3>กรวยควัน</h3>
+        <p><code>plumeRing</code> เริ่มที่หมุด ชี้ไปทางตรงข้ามกับทิศที่ลมพัดมา (ทิศลม + 180°) ยาว 5 กม. (<code>PLUME_KM</code>) ขอบโค้งมี 9 จุด ลมอ่อนเปลี่ยนทิศบ่อย กรวยจึงกว้างขึ้น: 90° เมื่อต่ำกว่า 5 กม./ชม. 60° เมื่อต่ำกว่า 10 กม./ชม. และ 40° เมื่อแรงกว่านั้น ถ้าลมไม่เกิน 1 กม./ชม. จะไม่วาดกรวย และกล่องสรุปบอกว่า "ลมสงบ ควันอาจสะสมรอบจุดเกิดเหตุ เฝ้าระวังทุกทิศ"</p>
+        <h3>ตำบลท้ายลม</h3>
+        <ol>
+          <li><code>tambonsInPlume</code> ส่งกรวยทั้งรูปไปถาม GISTDA เป็นรูปหลายเหลี่ยม ได้ทุกตำบลที่กรวยพาดผ่าน</li>
+          <li>ถ้าล้มเหลวหรือได้ผลว่าง <code>tambonsAlongCenter</code> หาชื่อพื้นที่ของจุดที่ 1, 2.5 และ 5 กม. บนแนวกลางกรวย (ผ่าน Longdo ได้ถ้าจำเป็น)</li>
+          <li>ตัดตำบลของหมุดออก ใส่ชื่อจังหวัดเมื่อต่างจังหวัด และเกิน 10 ชื่อจะนับที่เหลือ ("และอีก N ตำบล") ถ้าทุกตำบลเป็นตำบลเดียวกับหมุดก็บอกตามนั้น</li>
+        </ol>
+        <h3>วงระยะและกล่องบนแผนที่</h3>
+        <ul>
+          <li>แต่ละระยะวาดสองชั้น: เส้นขาวหนา 5 พิกเซลด้านล่าง กับเส้นประสีน้ำเงินเข้ม (<code>RING_COLOR</code>) หนา 2.5 พิกเซลด้านบน จึงเห็นได้ทั้งบนแผนที่ถนนและภาพดาวเทียม ป้ายบอกระยะอยู่ที่ขอบด้านเหนือของแต่ละวง เมื่อซูมออกจนป้ายห่างกันไม่ถึง 18 พิกเซล ป้ายวงในจะซ่อน</li>
+          <li>กล่องสรุป (ซ้ายบน) แสดงพื้นที่ พิกัด เวลา สาร ลม และตำบลท้ายลม กล่องเกณฑ์อ้างอิง (ขวาบน) และคำอธิบายสัญลักษณ์ (ขวาล่าง) เปลี่ยนตามสิ่งที่ติ๊ก</li>
+        </ul>
+      </section>
+
+      <section id="standards">
+        <h2 class="sec"><span>9.</span> มาตรฐาน AEGL และหน่วย</h2>
+        <p class="sum">ค่าตรวจวัดแต่ละค่าเทียบกับเกณฑ์สองแบบ: มาตรฐานคุณภาพอากาศในบรรยากาศของไทย และสำหรับสารเคมีในเหตุฉุกเฉิน เกณฑ์ AEGL แบบ 60 นาทีของ US EPA</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>สาร</th><th>หน่วย</th><th>ค่ามาตรฐาน (ใช้ให้สีในตาราง)</th><th>ค่าเฉลี่ยช่วงอื่น</th><th>AEGL-1 / 2 / 3 (ppm)</th></tr></thead>
+            <tbody>
+              <tr><td>SO₂</td><td>ppb</td><td>100 ppb (1 ชม.)</td><td>50 ppb (24 ชม.)</td><td class="nw">0.20 / 0.75 / 30</td></tr>
+              <tr><td>NO₂</td><td>ppb</td><td>120 ppb (1 ชม.)</td><td>30 ppb (1 ปี)</td><td class="nw">0.50 / 12 / 20</td></tr>
+              <tr><td>CO</td><td>ppm</td><td>30 ppm (1 ชม.)</td><td>9 ppm (8 ชม.)</td><td class="nw">– / 83 / 330</td></tr>
+              <tr><td>O₃</td><td>ppb</td><td>100 ppb (1 ชม.)</td><td>70 ppb (8 ชม.)</td><td>–</td></tr>
+              <tr><td>TSP</td><td>μg/m³</td><td>200 μg/m³ (24 ชม.)</td><td>80 μg/m³ (1 ปี)</td><td>–</td></tr>
+              <tr><td>PM₁₀</td><td>μg/m³</td><td>100 μg/m³ (24 ชม.)</td><td>50 μg/m³ (1 ปี)</td><td>–</td></tr>
+              <tr><td>PM₂.₅</td><td>μg/m³</td><td>37.5 μg/m³ (24 ชม.)</td><td>15 μg/m³ (1 ปี)</td><td>–</td></tr>
+              <tr><td>Pb</td><td>μg/m³</td><td>1 μg/m³ (1 เดือน)</td><td>–</td><td>–</td></tr>
+              <tr><td>VOCs</td><td>ppm</td><td>–</td><td>–</td><td>–</td></tr>
+              <tr><td>Cl₂</td><td>ppm</td><td>–</td><td>–</td><td class="nw">0.50 / 2.0 / 20</td></tr>
+              <tr><td>NH₃</td><td>ppm</td><td>–</td><td>–</td><td class="nw">30 / 160 / 1100</td></tr>
+              <tr><td>H₂S</td><td>ppm</td><td>–</td><td>–</td><td class="nw">0.51 / 27 / 50</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><b>มาตรฐาน:</b> ประกาศคณะกรรมการสิ่งแวดล้อมแห่งชาติ เรื่อง กำหนดมาตรฐานคุณภาพอากาศในบรรยากาศโดยทั่วไป พ.ศ. 2569 ราชกิจจานุเบกษา เล่ม 143 ตอนพิเศษ 20 ง ลงวันที่ 21 มกราคม 2569 ตารางใช้ค่าเฉลี่ยช่วงสั้นที่สุดของแต่ละสาร ซึ่งใกล้กับค่าที่วัดชั่วขณะที่สุด ช่วงอื่นแสดงเป็นสีจางเพื่ออ้างอิง</li>
+          <li><b>AEGL:</b> ค่า Final แบบ 60 นาที จากหน้า "Results - AEGL Program" ของ EPA ของแต่ละสาร (<code>aeglUrl</code>) ซึ่งอ้างเอกสาร <i>Acute Exposure Guideline Levels for Selected Airborne Chemicals</i> ของ National Research Council ค่าของ SO₂ ตรวจกับเล่ม 8 (2010) ตาราง 9-1</li>
+          <li><b>ค่าชั่วขณะกับค่าเฉลี่ย:</b> ค่าที่วัดภาคสนามเป็นค่าขณะหนึ่ง ส่วนค่ามาตรฐานเป็นค่าเฉลี่ยหลายชั่วโมงหรือทั้งปี การเกินจึงเป็นสัญญาณให้เฝ้าระวัง ไม่ใช่การเกินมาตรฐานตามกฎหมาย รายงาน LINE และ PDF ระบุไว้ทั้งคู่</li>
+        </ul>
+        <h3>ประเมินค่าตรวจวัดอย่างไร</h3>
+        <ol>
+          <li><code>parseStd</code> อ่านตัวเลขแรกในช่องค่ามาตรฐานและหน่วยที่เขียนไว้ ถ้าไม่ได้เขียนหน่วย ใช้หน่วยตั้งต้นของสารนั้น (<code>stdUnitOf</code>) ไม่ใช่หน่วยของค่าที่วัด</li>
+          <li><code>convertUnit</code> แปลง ppm กับ ppb (×1000) และ mg/m³ กับ μg/m³ ระหว่างสองกลุ่มใช้มวลโมเลกุลและ 24.45 ลิตร/โมล (25 °C 1 บรรยากาศ) ถ้าไม่มีมวลโมเลกุล (ฝุ่น Pb VOCs หรือสารที่เพิ่มเอง) จะได้ NaN</li>
+          <li><code>assessValue</code> เทียบค่าที่แปลงแล้วกับค่ามาตรฐาน และกับ AEGL จากระดับ 3 ลงไป 1 <code>exceeds</code> เผื่อเศษจากการปัดเลข 0.1 ppm เทียบกับ 100 ppb จึงไม่นับว่าเกิน</li>
+          <li><code>levelClass</code> เลือกสีเดียว: AEGL-3, AEGL-2, แล้วเกินมาตรฐานหรือ AEGL-1, แล้วจึง "เทียบไม่ได้" ถ้าแปลงหน่วยไม่สำเร็จ</li>
+        </ol>
+      </section>
+
+      <section id="save">
+        <h2 class="sec"><span>10.</span> บันทึกอัตโนมัติและไฟล์ข้อมูล</h2>
+        <p class="sum">งานเป็นวัตถุเดียวกันไม่ว่าจะเก็บในเบราว์เซอร์หรือในไฟล์ <code>buildSaveObject</code> เป็นตัวเขียน <code>applySaveObject</code> เป็นตัวอ่าน</p>
+        <ul>
+          <li><b>บันทึกอัตโนมัติ:</b> แก้อะไรในกล่องสีชมพู งานจะบันทึกหลังจากนั้น 0.4 วินาที (<code>scheduleAutosave</code>) สลับไปแอปอื่นหรือปิดแท็บจะบันทึกทันที เปิดหน้าครั้งต่อไปงานจะกลับมาพร้อมข้อความ "💾 กู้คืนจากเครื่องนี้แล้ว" ปุ่ม "🗑️ ล้าง" ลบงานนี้</li>
+          <li><b>ไฟล์:</b> "💾 บันทึกไฟล์ข้อมูล" ดาวน์โหลด <code>MAPS11_&lt;ชื่อ&gt;_&lt;วันที่&gt;.json</code> (วันที่เกิดเหตุ หรือวันนี้) "📂 โหลดไฟล์ข้อมูล" เปิดไฟล์นั้น ไฟล์เสียหรือไม่ใช่ไฟล์ของหน้านี้จะได้ "ไฟล์ข้อมูลไม่ถูกต้องหรือเสียหาย" และไม่มีอะไรเปลี่ยน</li>
+          <li><b>รูปแบบ รุ่น 2.0:</b> ค่าในช่องและสวิตช์ต่าง ๆ สารที่ติ๊กและที่เพิ่มเอง <code>measurementData</code> (ค่าที่วัดของแต่ละสาร <code>d05 d10 d15 d20</code> หน่วย ค่ามาตรฐาน และหน่วยของค่ามาตรฐาน) <code>currentDistances</code> และ <code>incident</code> พร้อมพื้นที่ ลม ตำบลท้ายลม และ PM2.5 ของหมุด ถ้าหาได้แล้ว</li>
+          <li><b>ไฟล์รุ่นเก่า:</b> ไฟล์รุ่น 1.0 ไม่มีวัตถุ incident หน้าเว็บจะปักหมุดใหม่โดยใช้ทิศลมที่บันทึกไว้ ค่ามาตรฐานที่บันทึกไว้โดยไม่มีหน่วย ("100 (1 ชม.)") อ่านเป็นค่าตั้งต้น</li>
+        </ul>
+<pre class="cb" data-l="ไฟล์งาน (ย่อ)"><code>{
+  "version": "2.0",
+  "incidentName": "ไฟไหม้บ่อขยะ",
+  "lat": "14.97", "lon": "102.10",
+  "checkedBaseHazards": ["SO&lt;sub&gt;2&lt;/sub&gt;"],
+  "measurementData": { "SO&lt;sub&gt;2&lt;/sub&gt;": { "d05": "150", "d10": "", "d15": "", "d20": "", "unit": "ppb", "std": "100 ppb (1 ชม.)", "stdUnit": "ppb" } },
+  "currentDistances": { "d05": 0.5, "d10": 1, "d15": 1.5, "d20": 2 },
+  "incident": { "name": "ไฟไหม้บ่อขยะ", "lat": 14.97, "lon": 102.1, "wind": { "dir": 45, "dirSource": "model", "speed": 8, "speedSource": "model" } }
+}</code></pre>
+      </section>
+
+      <section id="reports">
+        <h2 class="sec"><span>11.</span> รายงาน LINE ภาพ และ PDF</h2>
+        <p class="sum">ทั้งสามแบบสร้างจากหมุดที่ปัก ไม่ใช่จากสิ่งที่เห็นบนจอ กล่องที่พับหรือชั้นข้อมูลที่ซ่อนจึงไม่ทำให้รายงานเปลี่ยน</p>
+        <h3>ข้อความ LINE</h3>
+        <p><code>buildReport</code> เขียนชื่อ พื้นที่ พิกัด ลิงก์ Google Maps เวลา ลมพร้อมที่มา ตำบลท้ายลม สาร ค่าที่วัดได้ทีละระยะ พร้อม ❗ (เกินมาตรฐานหรือ AEGL-1) หรือ 🚨 (AEGL-2 หรือ 3) บรรทัดสรุปของแต่ละแบบ ค่า PM2.5 พื้นหลังถ้าติ๊ก แล้วปิดท้ายด้วย "รายงานโดย &lt;ชื่อ&gt; สำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11 (นครราชสีมา)" และเวลาออกรายงาน <code>formatForLine</code> แปลง <code>&lt;sub&gt;2&lt;/sub&gt;</code> เป็น ₂ เพราะ LINE แสดงข้อความล้วน</p>
+        <h3>ภาพแผนที่</h3>
+        <p>"📷 บันทึกภาพหน้าจอ" โหลด html2canvas ครั้งแรก กางคำอธิบายสัญลักษณ์ถ้าพับอยู่ วาดบริเวณแผนที่ที่ขนาด 2 เท่า แล้วดาวน์โหลดเป็น PNG</p>
+        <h3>รายงาน PDF ขนาด A4</h3>
+        <ol>
+          <li><b>ดูตัวอย่างก่อน แล้วจึงพิมพ์</b> "🖨️ รายงาน PDF" เปิดหน้าตัวอย่าง A4 (<code>#printOverlay</code>) และวาดแผนที่ แล้วเจ้าหน้าที่จึงกด "🖨️ พิมพ์ / บันทึก PDF" เพราะ Safari บน iPad และ iPhone เปิดหน้าต่างพิมพ์ได้เฉพาะจากการแตะโดยตรง ไม่ใช่หลังรอโหลดแผนที่</li>
+          <li><b>แผนที่วาดเฉพาะสำหรับรายงาน</b> <code>renderReportMap</code> ไม่ได้จับภาพหน้าจอ แต่จัดวงนอกสุดและกรวยควันให้พอดีภาพ 1400 × 820 พิกเซล โหลดแผนที่ถนนหรือภาพดาวเทียมตามที่หน้าเว็บแสดงอยู่ (ซูมละเอียดกว่าหนึ่งระดับแล้วย่อลงให้คม) แล้ววาดกรวย วงระยะพร้อมป้าย 🔥 ลูกศรทิศเหนือ มาตราส่วน และเครดิต ภาพแผนที่โหลดแบบ <code>crossOrigin = 'anonymous'</code> ถ้ายังอ่าน canvas ไม่ได้ จะวาดใหม่โดยไม่มีพื้นหลัง และคำบรรยายภาพบอกว่าโหลดแผนที่พื้นหลังไม่สำเร็จ</li>
+          <li><b>เนื้อหา</b> (<code>buildPrintReportHtml</code>): ชื่อหน่วยงาน ชื่อรายงาน "รายงานสถานการณ์เหตุฉุกเฉินด้านคุณภาพอากาศ" แล้ว 1 ข้อมูลเหตุการณ์ 2 สภาพลมและพื้นที่ที่อาจได้รับผลกระทบ พร้อมรูปที่ 1 3 ผลการตรวจวัดคุณภาพอากาศภาคสนาม ตารางที่ 1 ทำเครื่องหมายค่าที่เกินมาตรฐาน (*) หรือ AEGL (A1–A3) และหน่วยที่เทียบไม่ได้ (†) 4 สรุปผลการประเมินเบื้องต้น เรียงจากรุนแรงที่สุด ค่า PM2.5 พื้นหลังถ้าติ๊ก หมายเหตุ เอกสารอ้างอิงเฉพาะแหล่งที่รายงานนี้ใช้ และช่องลงนาม</li>
+          <li><b>ผู้ลงนาม:</b> "ผู้รายงาน" ในหน้าตัวอย่างเลือกได้ระหว่างชื่อที่กรอกในหน้าเว็บ (หรือเว้นว่างไว้เขียนเอง) กับ "ผอ.สคพ.11 (นายมนตรี เกียรติเผ่าพันธ์)" พร้อมตำแหน่ง เครื่องจะจำตัวเลือกไว้</li>
+          <li><b>CSS สำหรับพิมพ์:</b> ขณะเปิดหน้าตัวอย่าง <code>@media print</code> ซ่อนทุกอย่างที่เหลือ <code>@page</code> เป็น A4 ขอบ 14 มม. (ด้านล่าง 16 มม.) รูป แถวของตาราง และช่องลงนามไม่ถูกตัดข้ามหน้า ฟอนต์ Sarabun มาจาก Google Fonts รอได้ 4 วินาที ถ้าไม่ได้ใช้ Tahoma ชื่อหน้าเว็บเปลี่ยนเป็น <code>รายงานเหตุ_&lt;ชื่อ&gt;_&lt;วันที่&gt;</code> ซึ่งเบราว์เซอร์ใช้เป็นชื่อไฟล์ PDF และกลับเป็นชื่อเดิมเมื่อปิดหน้าตัวอย่าง</li>
+        </ol>
+      </section>
+
+      <section id="relaykey">
+        <h2 class="sec"><span>12.</span> Relay key</h2>
+        <p class="sum">การพิมพ์รายงาน การบันทึกหรือโหลดไฟล์งาน และการบันทึกภาพแผนที่ ต้องใช้ Relay key ของสำนักงาน ส่วนแผนที่ ผลตรวจวัด และรายงาน LINE ไม่ต้องใช้</p>
+        <ol>
+          <li><b>ตรวจรหัสอย่างไร</b> <code>checkRelayKey</code> เรียก relay ข่าวด้วย <code>?key=</code> โดยไม่ส่ง url relay ตรวจรหัสก่อนอย่างอื่น <code>bad_request</code> (ไม่มี url) จึงแปลว่ารหัสผ่าน <code>unauthorized</code> แปลว่ารหัสผิด และ <code>not_configured</code> แปลว่า relay ยังไม่ตั้งรหัส ไม่มีการดึงเว็บใด</li>
+          <li><b>ตรวจเมื่อไร</b> รหัสที่เก็บไว้ตรวจตอนเปิดหน้า ก่อนกู้คืนงาน ปุ่มจึงใช้ได้ทันที ตรวจอีกเมื่อกลับมาที่แท็บหลังผ่านไปหนึ่งชั่วโมง และเมื่อแท็บอื่น (เช่น Social Listening) เปลี่ยนรหัส</li>
+          <li><b>ไม่มีอินเทอร์เน็ต</b> รหัสที่ผ่านการตรวจในเครื่องนี้ภายใน 30 วันยังใช้ได้ หน้าเว็บเก็บเวลาและลายนิ้วมือของรหัสไว้ใน <code>maps11-relay-ok</code> ไม่เก็บรหัสซ้ำอีกชุด</li>
+          <li><b>กล่องใส่รหัส</b> คำสั่งที่ถูกล็อกจะเปิดกล่อง "🔑 Relay key" พร้อมบอกว่าต้องใช้รหัสทำอะไร เมื่อรหัสผ่าน คำสั่งจะทำต่อเอง ยกเว้นการโหลดไฟล์ เพราะเบราว์เซอร์เปิดหน้าต่างเลือกไฟล์ได้เฉพาะจากการแตะโดยตรง ปุ่มจึงเปลี่ยนเป็น "📂 เลือกไฟล์ข้อมูล" ให้แตะ</li>
+          <li><b>เปลี่ยนรหัส</b> (<code>RELAY_KEY</code> ใน relay ข่าว) ทุกเครื่องจะถูกล็อกในการตรวจครั้งถัดไป ทั้งหน้านี้และ Social Listening</li>
+        </ol>
+        <div class="note warn">การตรวจทำในเบราว์เซอร์ คนที่แก้หน้าเว็บสำเนาของตัวเองจึงข้ามได้ ด่านนี้ทำให้รายงานและไฟล์ที่ดูเป็นทางการออกได้เฉพาะเจ้าหน้าที่ที่มีรหัส ไม่ได้ปกป้องข้อมูล และบริการที่หน้าเว็บอ่านก็เป็นบริการสาธารณะ</div>
+      </section>
+
+      <section id="privacy">
+        <h2 class="sec"><span>13.</span> ความเป็นส่วนตัวและความปลอดภัย</h2>
+        <p class="sum">ไม่มีล็อกอิน ไม่มีการติดตาม ไม่มีฐานข้อมูล สิ่งที่เจ้าหน้าที่พิมพ์อยู่ในเครื่อง จนกว่าเจ้าหน้าที่จะส่งต่อเอง</p>
+        <ul>
+          <li>งาน (ชื่อเหตุการณ์ ค่าที่วัด ผู้รายงาน) เก็บใน localStorage ของเบราว์เซอร์นี้ และในไฟล์ที่เจ้าหน้าที่บันทึก ไม่มีการส่งไปเซิร์ฟเวอร์ของเว็บ บนเครื่องที่ใช้ร่วมกัน ให้กด "🗑️ ล้าง" เมื่อเสร็จงาน</li>
+          <li>สิ่งที่ออกจากเครื่อง: พิกัดของหมุดไปที่ Open-Meteo, GISTDA และ Longdo relay (และจาก relay ไป Longdo) คำค้นสถานที่ไปที่ Longdo relay ภาพแผนที่ที่ขอทำให้ OpenStreetMap หรือ Esri รู้บริเวณแผนที่ PM2.5 relay ได้รับแค่คำขอ Relay key ไปที่ relay ข่าวใน URL ของคำขอผ่าน HTTPS และการเปิดรายงานโหลดฟอนต์จาก Google Fonts</li>
+          <li>ข้อความจากไฟล์และบริการไม่เคยถูกรัน: ถูก escape ชื่อสารเหลือเฉพาะ <code>&lt;sub&gt;</code> และ <code>&lt;sup&gt;</code> และงานที่โหลดถูกตรวจทีละช่องพร้อมจำกัดความยาว</li>
+          <li>Leaflet และ html2canvas ตรึงรุ่นด้วย integrity hash การเปลี่ยนแปลงบนเซิร์ฟเวอร์ของผู้อื่นจึงเปลี่ยนหน้านี้ไม่ได้</li>
+          <li>ไม่มีคีย์ในโค้ดของหน้าเว็บ คีย์ Longdo อยู่ใน Script properties ของ relay ส่วน Relay key เจ้าหน้าที่แต่ละคนพิมพ์เอง</li>
+          <li>ชื่อและตำแหน่งของ ผอ. ใน <code>REPORT_SIGNERS</code> อยู่ในโค้ดของหน้าเว็บ เพราะเป็นข้อมูลสาธารณะ</li>
+        </ul>
+      </section>
+
+      <section id="limits">
+        <h2 class="sec"><span>14.</span> ความเร็วและขีดจำกัด</h2>
+        <p class="sum">งานทำในเบราว์เซอร์ ขีดจำกัดจึงเป็นของบริการที่หน้าเว็บอ่าน</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>ส่วน</th><th>ขีดจำกัด</th><th>ผล</th></tr></thead>
+            <tbody>
+              <tr><td>GISTDA</td><td class="nw">8 วินาที</td><td>ต่อคำถาม แล้วถาม Longdo แทน การปักหมุดถาม 2 ครั้ง รายชื่อตำบลท้ายลมอีก 1 ครั้ง</td></tr>
+              <tr><td>Longdo relay</td><td class="nw">3,000 ครั้ง/วัน</td><td>ครั้งที่ไปถึง Longdo (ค่าเริ่มต้นของ <code>DAILY_LIMIT</code>) คำตอบเก็บไว้ 6 ชั่วโมง การค้นหารอได้ 15 วินาที</td></tr>
+              <tr><td>Open-Meteo</td><td class="nw">10 วินาที</td><td>ต่อคำขอ ใช้ฟรีสำหรับงานที่ไม่ใช่เชิงพาณิชย์ภายในขีดจำกัดรายวัน การปักหมุดขอลม 1 ครั้ง PM2.5 อีก 1 ครั้ง ชั่วโมงที่เก่ากว่า 90 วันใช้ข้อมูลย้อนหลัง</td></tr>
+              <tr><td>PM2.5 relay</td><td class="nw">15 วินาที</td><td>มีค่าจากสถานีเฉพาะ 4 จังหวัดของ สคพ.11</td></tr>
+              <tr><td>ตรวจ Relay key</td><td class="nw">15 วินาที, 30 วัน</td><td>ครั้งหนึ่งตอนเปิดหน้า แล้วไม่เกินชั่วโมงละครั้ง ใช้ได้โดยไม่มีอินเทอร์เน็ต 30 วันหลังตรวจผ่าน</td></tr>
+              <tr><td>แผนที่ในรายงาน</td><td class="nw">10 วินาที/ภาพย่อย</td><td>1400 × 820 พิกเซล ซูม 3 ถึง 18 ภาพย่อยที่โหลดไม่ได้เป็นสีเทา และคำบรรยายภาพบอกไว้</td></tr>
+              <tr><td>กรวยควัน</td><td class="nw">5 กม.</td><td>ตำบลท้ายลมเฉพาะในกรวย แสดงชื่อไม่เกิน 10 ตำบล</td></tr>
+              <tr><td>ที่เก็บในเบราว์เซอร์</td><td class="nw">ราว 5 MB</td><td>งานหนึ่งใช้ไม่กี่ kB ถ้าบันทึกไม่ได้ หน้าเว็บจะบอกให้บันทึกเป็นไฟล์แทน</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tests">
+        <h2 class="sec"><span>15.</span> การทดสอบ</h2>
+        <p class="sum">ตรรกะของหน้าอยู่ในหน้าเว็บเอง จึงทดสอบในเบราว์เซอร์ด้วย Playwright โดยให้ตัวทดสอบตอบแทนบริการภายนอกทุกตัว การตรวจรหัสของ relay มีทดสอบหน่วยอยู่ในชุดทดสอบของคลังโค้ด</p>
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre>
+        <h3>Smoke test</h3>
+        <p>ปักหมุด ตรวจชื่อพื้นที่และลม ใส่ค่าที่เกินมาตรฐาน ตรวจข้อความ LINE และบันทึกรายงาน A4 เป็น PDF ติดตั้ง Playwright (<code>npm i playwright</code> แล้ว <code>npx playwright install chromium</code>) เปิดเซิร์ฟเวอร์ที่รากของคลังโค้ดด้วย <code>python3 -m http.server 8000</code> บันทึกโค้ดนี้เป็น <code>smoke-incident.js</code> แล้วรัน <code>node smoke-incident.js</code> จะพิมพ์ "OK" และได้ไฟล์ <code>incident-report-test.pdf</code> 2 หน้า</p>
+<pre class="cb" data-l="smoke-incident.js"><code>// Smoke test ของ incident.html: ตัวทดสอบตอบแทนบริการภายนอกทุกตัว ผลจึงเหมือนเดิมทุกครั้ง
+// รันจากรากของคลังโค้ด: python3 -m http.server 8000 แล้วอีกหน้าต่างหนึ่ง: node smoke-incident.js
+const { chromium } = require('playwright');
+const assert = require('assert');
+
+(async () =&gt; {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+  page.on('pageerror', e =&gt; console.log('PAGE ERROR:', e.message));
+
+  // Open-Meteo: ลมจากทิศตะวันออกเฉียงเหนือ (45°) 8 กม./ชม. และค่า PM2.5 จากแบบจำลอง
+  await page.route(/\/\/api\.open-meteo\.com\//, r =&gt; r.fulfill({ json: { current: { time: '2026-12-06T10:00', wind_speed_10m: 8, wind_direction_10m: 45 } } }));
+  await page.route(/air-quality-api\.open-meteo\.com/, r =&gt; r.fulfill({ json: { current: { time: '2026-12-06T10:00', pm2_5: 52 } } }));
+  // GISTDA: ทุกจุดและกรวยควันอยู่ในตำบลเดียว
+  await page.route(/gistdaportal\.gistda\.or\.th/, r =&gt; r.fulfill({ json: { features: [{ attributes: {
+    T_Name_T: 'ตำบลในเมือง', A_Name_T: 'อำเภอเมืองนครราชสีมา', P_Name_T: 'จังหวัดนครราชสีมา', Admin_code: '300101' } }] } }));
+  // relay ของ Apps Script: PM2.5 ของ Air4Thai และการตรวจ Relay key (รหัสถูกได้ bad_request)
+  await page.route(/script\.google\.com/, r =&gt; {
+    const q = new URL(r.request().url()).searchParams;
+    if (q.get('action') === 'live_pm25') return r.fulfill({ json: { 'นครราชสีมา': 48 } });
+    return r.fulfill({ json: { status: 'error', code: q.get('key') === 'test-key' ? 'bad_request' : 'unauthorized' } });
+  });
+  await page.addInitScript(() =&gt; localStorage.setItem('sl4_relay_key_v1', 'test-key'));
+
+  await page.goto('http://localhost:8000/incident.html');
+  await page.fill('#incidentName', 'ทดสอบ ไฟไหม้บ่อขยะ');
+  await page.fill('#latInput', '14.97');
+  await page.fill('#lonInput', '102.10');
+  await page.click('#dropPinBtn');
+  await page.waitForFunction(() =&gt; /ต\.ในเมือง/.test(document.getElementById('incidentDashboard').textContent));
+
+  // SO2 150 ppb ที่ 0.5 กม. เกินมาตรฐาน 100 ppb (1 ชม.)
+  await page.check('input[name="hazard"][value="SO&lt;sub&gt;2&lt;/sub&gt;"]');
+  await page.fill('input[data-hazard="SO&lt;sub&gt;2&lt;/sub&gt;"][data-dist="d05"]', '150');
+  assert.match(await page.getAttribute('input[data-hazard="SO&lt;sub&gt;2&lt;/sub&gt;"][data-dist="d05"]', 'class'), /lvl-exceed/);
+
+  const line = await page.evaluate(() =&gt; buildReport());
+  assert.match(line, /ลมพัดจากทิศตะวันออกเฉียงเหนือ \(45°\) → ควันลอยไปทางตะวันตกเฉียงใต้/);
+  assert.match(line, /❗ เกินค่ามาตรฐาน\/AEGL-1: SO₂ ที่ 0\.5 กม\./);
+
+  // รายงาน A4: เปิดหน้าตัวอย่าง รอแผนที่ แล้วบันทึกเป็น PDF แบบเดียวกับเครื่องพิมพ์
+  await page.evaluate(() =&gt; openPrintReport());
+  await page.waitForSelector('#printReportBtn:not([disabled])', { timeout: 30000 });
+  assert.match(await page.textContent('#printReport h1'), /รายงานสถานการณ์เหตุฉุกเฉินด้านคุณภาพอากาศ/);
+  await page.emulateMedia({ media: 'print' });
+  await page.pdf({ path: 'incident-report-test.pdf', format: 'A4', printBackground: true });
+
+  console.log('OK: pin, place name, wind, standards, LINE report and PDF report');
+  await browser.close();
+})().catch(e =&gt; { console.error(e); process.exit(1); });</code></pre>
+        <div class="note">ภาพแผนที่ Leaflet และฟอนต์ยังโหลดจากอินเทอร์เน็ต ถ้าจะทดสอบโดยไม่มีอินเทอร์เน็ต ให้ตอบสิ่งเหล่านั้นด้วย <code>page.route</code> จากไฟล์ในเครื่องด้วย แล้วลบ <code>integrity</code> ในสำเนาสำหรับทดสอบของหน้าเว็บ เพราะไฟล์ในเครื่องอาจไม่ตรงกันทุกไบต์ mock ชุดเดียวกันใช้ทดสอบกรณีขัดข้องได้: <code>r.abort()</code> กับ GISTDA ต้องเปลี่ยนไปถาม Longdo กับ Open-Meteo ต้องขึ้นข้อความลมสีแดง</div>
+        <h3>ตรวจด้วยมือก่อน merge</h3>
+        <ol>
+          <li>ปักหมุด 14.97, 102.10 โดยไม่กรอกวันเวลา กล่องสรุปแสดงตำบลในนครราชสีมา ลมปัจจุบันพร้อม "แบบจำลอง Open-Meteo" และเวลา และตำบลท้ายลม กรวยชี้ไปทางตรงข้ามกับทิศที่ลมพัดมา</li>
+          <li>กรอกลม 270° 3 กม./ชม. แล้วกด "✔️ ใช้ค่าที่กรอก" กรวยหันไปทางตะวันออกและกว้างขึ้น (90°) ที่มาบอกว่ากรอกเอง ลองกรอก 0.5 กม./ชม. จะไม่มีกรวย และขึ้นข้อความลมสงบ</li>
+          <li>วางลิงก์ Google Maps, "14°58'12"N 102°06'00"E" และ "102.10, 14.97" ในช่องค้นหา ทุกแบบได้จุดเดียวกัน ลิงก์ maps.app.goo.gl ได้ข้อความ "ลิงก์ย่อ…"</li>
+          <li>ติ๊ก SO₂ NH₃ และ TSP พิมพ์ 150 ใน SO₂ (ppb): สีส้ม เปลี่ยนหน่วยของ SO₂ เป็น ppm แล้วพิมพ์ 0.15: ยังเป็นสีส้ม (150 ppb) พิมพ์ 200 ใน NH₃: สีแดง (เกิน AEGL-2 คือ 160 ppm) พิมพ์ค่า TSP แล้วเปลี่ยนหน่วยเป็น ppm: สีเทา</li>
+          <li>แก้ระยะ 2 กม. เป็น 3: วงและหัวคอลัมน์เปลี่ยนตาม และรายงานใช้ 3 กม.</li>
+          <li>คัดลอกรายงาน LINE: มีเครื่องหมาย ❗ และ 🚨 บรรทัดสรุป และ "รายงานโดย …" ท้ายข้อความ</li>
+          <li>โหลดหน้าใหม่: งานกลับมา กด "🗑️ ล้าง": ถามยืนยัน แล้วลบงาน</li>
+          <li>ลบ Relay key ("🔒 Relay key" &gt; "ลบรหัสออกจากเครื่องนี้") แล้วกด "🖨️ รายงาน PDF": กล่องใส่รหัสเปิดขึ้น ใส่รหัสแล้วหน้าตัวอย่างเปิดเอง กด "📂 โหลดไฟล์ข้อมูล" โดยไม่มีรหัส: ใส่รหัสแล้วปุ่มเปลี่ยนเป็น "📂 เลือกไฟล์ข้อมูล"</li>
+          <li>เปลี่ยนเป็นภาพดาวเทียมก่อน แล้วเปิดหน้าตัวอย่าง ตรวจรูปที่ 1 ตารางที่ 1 ข้อสรุป เอกสารอ้างอิง และผู้ลงนาม บันทึก PDF แล้วตรวจว่าได้ A4 สองหน้า ไม่มีส่วนใดถูกตัด</li>
+          <li>บนจอโทรศัพท์กว้าง 375 พิกเซล: กล่องเริ่มแบบพับ ปุ่มขึ้นบรรทัดใหม่ได้ หน้าตัวอย่างพอดีความกว้าง และ Esc ปิดกล่องต่าง ๆ ได้ Console ไม่มีข้อผิดพลาด</li>
+        </ol>
+      </section>
+
+      <section id="trouble">
+        <h2 class="sec"><span>16.</span> แก้ปัญหาที่พบบ่อย</h2>
+        <p class="sum">ปัญหาที่เจอระหว่างพัฒนาและใช้งาน พร้อมวิธีแก้</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>อาการ</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+            <tbody>
+              <tr><td data-l="อาการ"><b>"ค้นชื่อพื้นที่ไม่สำเร็จ (เครือข่าย)"</b></td><td data-l="สาเหตุ">GISTDA และ Longdo relay ขัดข้องทั้งคู่</td><td data-l="วิธีแก้">ตรวจเครือข่าย แล้วกด "📍 ปักหมุด" อีกครั้ง พิกัด ลม และผลตรวจวัดยังใช้ได้</td></tr>
+              <tr><td data-l="อาการ"><b>"ไม่พบข้อมูลพื้นที่ (อาจอยู่นอกประเทศไทย)"</b></td><td data-l="สาเหตุ">จุดไม่อยู่ในตำบลใด: ทะเล ต่างประเทศ หรือ Lat กับ Lon สลับกัน</td><td data-l="วิธีแก้">ตรวจพิกัด ประเทศไทยอยู่ราว 5–21 °N, 97–106 °E</td></tr>
+              <tr><td data-l="อาการ"><b>"ดึงข้อมูลลมจากแบบจำลองไม่สำเร็จ…"</b></td><td data-l="สาเหตุ">Open-Meteo ไม่ตอบใน 10 วินาที หรือไม่มีข้อมูลของชั่วโมงนั้น (เช่น วันในอนาคต)</td><td data-l="วิธีแก้">กรอกลมที่วัดได้ที่หน้างานแล้วกด "✔️ ใช้ค่าที่กรอก" หรือกด "☁️ แบบจำลอง" ภายหลัง</td></tr>
+              <tr><td data-l="อาการ"><b>"ลิงก์ย่อของ Google Maps ไม่มีพิกัดในลิงก์…"</b></td><td data-l="สาเหตุ">ลิงก์ maps.app.goo.gl ไม่มีพิกัด และเปิดจากเว็บอื่นไม่ได้</td><td data-l="วิธีแก้">เปิดลิงก์ แตะค้างที่หมุดเพื่อคัดลอกพิกัด แล้ววาง</td></tr>
+              <tr><td data-l="อาการ"><b>"เกิดข้อผิดพลาดในการเชื่อมต่อระบบค้นหาแผนที่"</b></td><td data-l="สาเหตุ">Longdo relay ไม่ตอบใน 15 วินาที หรือเครือข่ายใช้ไม่ได้</td><td data-l="วิธีแก้">วางพิกัดหรือลิงก์ Google Maps แทน เปิด URL ทดสอบ relay ใน<a href="#install">ข้อ 7</a></td></tr>
+              <tr><td data-l="อาการ"><b>"ไม่พบสถานที่ กรุณาลองใช้คำค้นหาที่สั้นลง…" ทุกครั้งที่ค้น</b></td><td data-l="สาเหตุ">Longdo ไม่พบ หรือ relay ตอบ <code>{"error": …}</code>: เกิน <code>DAILY_LIMIT</code> หรือไม่มี <code>LONGDO_KEY</code></td><td data-l="วิธีแก้">ลองคำที่สั้นลง ถ้าค้นอะไรก็ไม่เจอ เปิด URL ทดสอบ relay ใน<a href="#install">ข้อ 7</a> แล้วอ่านข้อผิดพลาด</td></tr>
+              <tr><td data-l="อาการ"><b>ช่องค่าตรวจวัดเป็นสีเทา</b></td><td data-l="สาเหตุ">หน่วยของค่าที่วัดแปลงเป็นหน่วยของมาตรฐานไม่ได้: ฝุ่นหรือสารที่เพิ่มเองเป็น ppm หรือก๊าซที่ไม่มีมวลโมเลกุล</td><td data-l="วิธีแก้">ใช้หน่วยเดียวกับมาตรฐาน หรือพิมพ์ค่ามาตรฐานพร้อมหน่วยของค่าที่วัดในช่องนั้น</td></tr>
+              <tr><td data-l="อาการ"><b>ชื่อพื้นที่เป็นตำบลข้างเคียง</b></td><td data-l="สาเหตุ">หมุดอยู่ห่างเส้นแบ่งเขตไม่กี่ร้อยเมตร ซึ่งแต่ละแหล่งข้อมูลไม่ตรงกัน</td><td data-l="วิธีแก้">กล่องสรุปบอก "ใกล้เขต …" ไว้ด้วย ถ้าจำเป็นให้ระบุตำบลที่ถูกในชื่อเหตุการณ์</td></tr>
+              <tr><td data-l="อาการ"><b>"รหัสไม่ถูกต้อง"</b> ในกล่องใส่รหัส</td><td data-l="สาเหตุ">รหัสผิดหรือรหัสเก่า <code>RELAY_KEY</code> อาจเปลี่ยนแล้ว</td><td data-l="วิธีแก้">ขอรหัสปัจจุบันจากผู้ดูแลระบบ</td></tr>
+              <tr><td data-l="อาการ"><b>"ระบบยังไม่ได้ตั้งรหัส กรุณาแจ้งผู้ดูแลระบบ"</b></td><td data-l="สาเหตุ">relay ข่าวยังไม่มี <code>RELAY_KEY</code></td><td data-l="วิธีแก้">ตั้งค่า (<a href="socialListeningHandbookTH.html#install">Social Listening ข้อ 5</a>)</td></tr>
+              <tr><td data-l="อาการ"><b>"ตรวจรหัสไม่ได้ (ไม่มีอินเทอร์เน็ตหรือ relay ขัดข้อง)…"</b></td><td data-l="สาเหตุ">ไม่มีอินเทอร์เน็ต และรหัสนี้ยังไม่เคยผ่านการตรวจในเครื่องนี้ภายใน 30 วัน</td><td data-l="วิธีแก้">ต่ออินเทอร์เน็ตแล้วใส่รหัสครั้งหนึ่ง หลังจากนั้นใช้แบบไม่มีอินเทอร์เน็ตได้ 30 วัน</td></tr>
+              <tr><td data-l="อาการ"><b>ปุ่ม "🖨️ พิมพ์ / บันทึก PDF" ยังเป็นสีเทา</b></td><td data-l="สาเหตุ">แผนที่ของรายงานยังโหลดอยู่ (ภาพย่อยละไม่เกิน 10 วินาที)</td><td data-l="วิธีแก้">รอให้ "⏳ กำลังเตรียมรายงาน…" เปลี่ยนเป็นรายงาน</td></tr>
+              <tr><td data-l="อาการ"><b>รูปที่ 1: "โหลดแผนที่พื้นหลังไม่สำเร็จ…"</b></td><td data-l="สาเหตุ">ไม่มีภาพแผนที่ใดโหลดได้ (ไม่มีอินเทอร์เน็ต หรือเซิร์ฟเวอร์แผนที่ปฏิเสธ)</td><td data-l="วิธีแก้">วง กรวย และหมุดยังวาดครบ ลองใหม่เมื่อมีอินเทอร์เน็ต หรือสลับระหว่างแผนที่ถนนกับภาพดาวเทียม</td></tr>
+              <tr><td data-l="อาการ"><b>ฟอนต์ใน PDF ดูธรรมดา</b></td><td data-l="สาเหตุ">โหลด Sarabun จาก Google Fonts ไม่ทันใน 4 วินาที</td><td data-l="วิธีแก้">ปิดหน้าตัวอย่างแล้วเปิดใหม่ขณะมีอินเทอร์เน็ต</td></tr>
+              <tr><td data-l="อาการ"><b>กด "พิมพ์" บน iPad หรือ iPhone แล้วไม่ได้ไฟล์</b></td><td data-l="สาเหตุ">Safari แสดงหน้าตัวอย่างการพิมพ์ ส่วนไฟล์ PDF อยู่ในเมนูแชร์</td><td data-l="วิธีแก้">ในหน้าตัวอย่างการพิมพ์ แตะแชร์ แล้วบันทึกลงไฟล์</td></tr>
+              <tr><td data-l="อาการ"><b>"สร้างภาพไม่สำเร็จ กรุณาลองใหม่"</b></td><td data-l="สาเหตุ">โหลด html2canvas จาก cdnjs ไม่ได้</td><td data-l="วิธีแก้">ลองใหม่เมื่อมีอินเทอร์เน็ต หรือใช้รายงาน PDF ซึ่งไม่ต้องใช้</td></tr>
+              <tr><td data-l="อาการ"><b>"เกิดข้อผิดพลาดในการคัดลอกข้อความ"</b></td><td data-l="สาเหตุ">เบราว์เซอร์ไม่ยอมคัดลอกทั้งสองวิธี (คลิปบอร์ดและคำสั่งคัดลอกแบบเก่า)</td><td data-l="วิธีแก้">เปิดหน้าผ่าน https:// ในเบราว์เซอร์รุ่นใหม่แล้วลองอีกครั้ง หรือส่งรายงาน PDF แทน</td></tr>
+              <tr><td data-l="อาการ"><b>"บันทึกอัตโนมัติไม่ได้…"</b></td><td data-l="สาเหตุ">ที่เก็บในเบราว์เซอร์เต็มหรือปิดอยู่ (โหมดส่วนตัว)</td><td data-l="วิธีแก้">กด "💾 บันทึกไฟล์ข้อมูล" เพื่อเก็บงานไว้</td></tr>
+              <tr><td data-l="อาการ"><b>"ไฟล์ข้อมูลไม่ถูกต้องหรือเสียหาย"</b></td><td data-l="สาเหตุ">ไม่ใช่ไฟล์งานที่บันทึกจากหน้านี้</td><td data-l="วิธีแก้">เลือกไฟล์ .json ที่ได้จาก "💾 บันทึกไฟล์ข้อมูล"</td></tr>
+              <tr><td data-l="อาการ"><b>เปิดหน้าแล้วงานเก่าขึ้นมา</b></td><td data-l="สาเหตุ">ตั้งใจให้เป็นแบบนั้น: งานล่าสุดเก็บไว้ในเครื่อง</td><td data-l="วิธีแก้">กด "🗑️ ล้าง" เพื่อเริ่มงานใหม่</td></tr>
+              <tr><td data-l="อาการ"><b>merge แล้วยังไม่เห็นการเปลี่ยนแปลง</b></td><td data-l="สาเหตุ">เบราว์เซอร์เก็บหน้าเก่าไว้</td><td data-l="วิธีแก้">โหลดใหม่ด้วย Ctrl+F5 (⌘⇧R บน Mac) หรือเปิดแอปบนหน้าจอใหม่</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="code">
+        <h2 class="sec"><span>17.</span> โค้ดทุกไฟล์</h2>
+        <p class="sum">โหลดจากเว็บนี้ จึงเป็นรุ่นที่เผยแพร่อยู่เสมอ กด "คัดลอกทั้งไฟล์" แล้ววางทับโค้ดเดิมในที่ที่ระบุ</p>
+        <div class="files">
+          <div class="file" data-src="incident.html"><h4>incident.html</h4><p>ทั้งแอป อยู่ที่รากของคลังโค้ด แก้ผ่าน pull request</p></div>
+          <div class="file" data-src="manifest-incident.json"><h4>manifest-incident.json</h4><p>Web app manifest อยู่ที่รากของคลังโค้ด</p></div>
+          <div class="file" data-src="apps-script/longdo-proxy.gs"><h4>longdo-proxy.gs</h4><p>Longdo relay อยู่ในโฟลเดอร์ apps-script วางลงโปรเจกต์ Apps Script ของ relay แล้ว deploy รุ่นใหม่</p></div>
+          <div class="file" data-src="apps-script/social-listening-relay.gs"><h4>social-listening-relay.gs</h4><p>relay ข่าวที่ตรวจ Relay key อยู่ในโฟลเดอร์ apps-script วิธีติดตั้งอยู่ในคู่มือ Social Listening</p></div>
+          <div class="file" data-src="apps-script/pm25-backend.gs"><h4>pm25-backend.gs</h4><p>ระบบหลังบ้าน PM2570 คำสั่ง ?action=live_pm25 ให้ค่า PM2.5 ของ Air4Thai อยู่ในโฟลเดอร์ apps-script</p></div>
+          <div class="file" data-src="test/social-listening-relay.test.js"><h4>social-listening-relay.test.js</h4><p>ทดสอบ relay รวมถึงการตรวจรหัส อยู่ในโฟลเดอร์ test รันด้วย node --test</p></div>
+        </div>
+      </section>
+
+      <p class="sum">คู่มือนี้อธิบาย MAPS 11 Incident Command ณ วันที่ 6 ธันวาคม 2569: PR #131 เมื่อแก้โค้ด ให้แก้คู่มือนี้ไปพร้อมกัน</p>
+    </main>
+  </div>
+</div>
+
+<footer class="band foot">
+  <div class="wrap">
+    <span>&copy; 2026 The Siam Times</span>
+    <span><a href="index.html">หน้าแรก</a> &nbsp;·&nbsp; <a href="incident.html">เปิด Incident Command</a> &nbsp;·&nbsp; <a href="fireChatHandbookTH.html">คู่มือ fireChat</a> &nbsp;·&nbsp; <a href="hotspotRadarHandbookTH.html">คู่มือ Hotspot Radar</a> &nbsp;·&nbsp; <a href="socialListeningHandbookTH.html">คู่มือ Social Listening</a></span>
+  </div>
+</footer>
+
+<a class="fab" href="#toc">สารบัญ</a>
+
+<script src="fireChatHandbook.js"></script>
+<script src="incidentHandbook.js"></script>
+</body>
+</html>

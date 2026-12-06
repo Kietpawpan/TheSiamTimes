@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident Command Development Handbook | The Siam Times</title>
+<meta name="description" content="How MAPS 11 Incident Command was built: a one-page map for air pollution emergencies that pins the incident, finds the wind, the tambons downwind and the distance rings, checks field readings against Thailand's ambient air standards and US EPA AEGL levels, and makes a LINE report and an A4 PDF report. Every development step, setup, settings, troubleshooting and every source file with a copy button.">
+<link rel="alternate" hreflang="en" href="https://thesiamtimes.com/incidentHandbook.html">
+<link rel="alternate" hreflang="th" href="https://thesiamtimes.com/incidentHandbookTH.html">
+<link rel="alternate" hreflang="x-default" href="https://thesiamtimes.com/incidentHandbook.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fireChatHandbook.css">
+<link rel="stylesheet" href="incidentHandbook.css">
+</head>
+<body>
+
+<div class="site">
+  <div class="wrap">
+    <div class="brandline"><a class="logo" href="index.html">The Siam Times</a><span class="crumb">Handbooks</span></div>
+    <nav class="lang" aria-label="Language"><a href="incidentHandbook.html" hreflang="en" lang="en" aria-current="page">English</a><a href="incidentHandbookTH.html" hreflang="th" lang="th">ไทย</a></nav>
+  </div>
+</div>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>Incident Command Development Handbook</h1>
+      <p class="lead">How <b>MAPS 11 Incident Command</b> was built: a one-page map for the Environmental and Pollution Control Office 11 (สคพ.11) to use at an air pollution emergency, such as a landfill fire or a chemical leak. It pins the incident, finds the wind, the distance rings and the tambons downwind, checks field readings against Thailand's ambient air standards and the US EPA's AEGL emergency levels, and makes a report for LINE and an A4 PDF report. Every step from the first version to the current one (December 6, 2026), how to set it up, how it works inside, and every source file with a copy button.</p>
+    </div>
+    <div class="figs">
+      <div><b>12</b><span>substances to choose from, plus any the officer adds</span></div>
+      <div><b>6</b><span>of them with US EPA 60-minute AEGL-1/2/3 levels</span></div>
+      <div><b>4</b><span>sampling distances, 0.5 to 2 km by default, drawn as rings</span></div>
+      <div><b>2</b><span>A4 pages in the report: map, readings table, findings and sources</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="overview" aria-label="System map">
+  <div class="wrap mapgrid">
+    <div class="arch ic" id="icArch">
+      <svg id="icArchSvg" aria-hidden="true"></svg>
+      <div class="node s-meteo" data-n="meteo"><b>Open-Meteo</b><code>forecast · archive · air-quality</code><small>Wind at 10 m for the pin and the incident time, and model PM2.5; no key</small></div>
+      <div class="node s-gistda" data-n="gistda"><b>GISTDA tambon layer</b><code>ArcGIS MapServer/4/query</code><small>Tambon, amphoe and province of a point, and every tambon the smoke cone crosses; no key</small></div>
+      <div class="node s-longdo fall" data-n="longdo"><b>Longdo relay</b><code>apps-script/longdo-proxy.gs</code><small>Place search by name, and area names when GISTDA fails; holds the Longdo key</small></div>
+      <div class="node app hub" data-n="app"><b>Incident Command page</b><code>incident.html</code><small>One file on GitHub Pages: map, wind, smoke cone, rings, readings and standards, reports. All of it runs in the browser, and the job is kept on this device</small></div>
+      <div class="node s-pm" data-n="pm"><b>PM2.5 relay</b><code>?action=live_pm25</code><small>Air4Thai's latest reading for the 4 provinces of EPO 11, as background</small></div>
+      <div class="node s-key" data-n="key"><b>Relay key check</b><code>social-listening-relay.gs ?key=</code><small>Is the officer's key right? Unlocks printing, saving and loading</small></div>
+      <div class="node s-out" data-n="out"><b>Reports</b><small>LINE text, A4 PDF, a PNG of the map and a JSON file of the job</small></div>
+    </div>
+    <ol class="flow">
+      <li><b>Wind</b>Open-Meteo gives the wind for the pin: now, or at the incident's hour, from the forecast or archive API</li>
+      <li><b>Place names</b>GISTDA names the tambon of the pin, the tambons within 500 m, and every tambon in the 5 km smoke cone</li>
+      <li><b>Search and fallback</b>The Longdo relay finds a place by name, and names the area if GISTDA does not answer</li>
+      <li><b>PM2.5</b>The PM2.5 relay returns Air4Thai's latest reading for the pin's province, shown apart from field readings</li>
+      <li><b>Key check</b>The page asks the news relay whether the officer's key is right; printing, saving, loading and the map image need it to pass</li>
+      <li><b>Reports</b>The LINE text, the PDF report, the map image and the file are all made in the browser</li>
+    </ol>
+  </div>
+</section>
+
+<div class="band" style="padding-top:0">
+  <div class="wrap doc">
+    <nav class="toc" id="toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#files">Files and design choices</a></li>
+        <li><a href="#history">How it was built</a></li>
+        <li><a href="#install">Set it up from scratch</a></li>
+        <li><a href="#settings">Settings in the code</a></li>
+        <li><a href="#update">Updating and further work</a></li>
+        <li><a href="#use">Using the app</a></li>
+        <li><a href="#pin">Pin, place names and search</a></li>
+        <li><a href="#wind">Wind, smoke cone and rings</a></li>
+        <li><a href="#standards">Standards, AEGL and units</a></li>
+        <li><a href="#save">Autosave and files</a></li>
+        <li><a href="#reports">LINE, image and PDF reports</a></li>
+        <li><a href="#relaykey">The relay key</a></li>
+        <li><a href="#privacy">Privacy and security</a></li>
+        <li><a href="#limits">Speed and limits</a></li>
+        <li><a href="#tests">Testing</a></li>
+        <li><a href="#trouble">Troubleshooting</a></li>
+        <li><a href="#code">Source code</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="files">
+        <h2 class="sec"><span>1.</span> Files and design choices</h2>
+        <p class="sum">The app is a single web page with no build step. GitHub Pages publishes it from this repository. It has no server of its own: it reads free public services, and three small Google Apps Script web apps that it shares with other pages of the site.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>File in the repository</th><th>Runs on</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="File"><code>incident.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The whole app: HTML, CSS and JavaScript in one file. The Leaflet map, place search, the pin, wind, the smoke cone and downwind tambons, the distance rings, the substances and readings table, the standards panel, the summary box, autosave, save and load, the LINE report, the map image, the A4 PDF report and the relay key</td></tr>
+              <tr><td data-l="File"><code>manifest-incident.json</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The web app manifest ("MAPS 11 Incident Command", opens full screen), so officers can add the page to a phone's home screen</td></tr>
+              <tr><td data-l="File"><code>apps-script/longdo-proxy.gs</code></td><td data-l="Runs on">Apps Script, the Longdo relay project</td><td data-l="Does">Holds the Longdo Map key in its Script properties and does two things: the address of a point in Thailand and a search for one place by name. Caches answers for 6 hours and stops at <code>DAILY_LIMIT</code> calls a day. Shared with fireRadar.html and hotspotRadar.html</td></tr>
+              <tr><td data-l="File"><code>apps-script/social-listening-relay.gs</code></td><td data-l="Runs on">Apps Script, the news relay project</td><td data-l="Does">Social Listening's news relay. This page only asks it whether a relay key is right (a request with the key and no url); it fetches nothing for this page</td></tr>
+              <tr><td data-l="File"><code>apps-script/pm25-backend.gs</code></td><td data-l="Runs on">Apps Script, the PM2570 backend</td><td data-l="Does">The current code of the PM2570 dashboard's backend. Its <code>?action=live_pm25</code> returns Air4Thai's latest PM2.5 for the 4 provinces, the same call this page makes. This page still calls the older deployment (see <a href="#install">step 8</a>)</td></tr>
+              <tr><td data-l="File"><code>test/social-listening-relay.test.js</code></td><td data-l="Runs on">Node.js</td><td data-l="Does">The relay's tests, including the key check this page relies on: the right key with no url gets <code>bad_request</code>, a wrong one <code>unauthorized</code>, and nothing is fetched</td></tr>
+              <tr><td data-l="File"><code>index.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The "Incident" tile in the app grid, and this handbook in the Handbooks section of the front page</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Outside the repository: the three deployed Apps Script web apps; Open-Meteo; GISTDA's administrative boundary service; OpenStreetMap and Esri World Imagery map tiles; the EPO 11 boundary file <code>MAPS11_boundary_highres4K.json</code> in the Kietpawpan/hotspot repository; Leaflet 1.9.4 from unpkg and html2canvas 1.4.1 from cdnjs, both pinned with an integrity hash; and the Sarabun font from Google Fonts for the PDF report.</p>
+        <h3>Why it is built this way</h3>
+        <ol>
+          <li><b>One page, opened at the scene.</b> An officer at a fire needs a link that works on a phone, not an app to install or a system to log into. Everything is in one file, so there is nothing to build and nothing that can go out of step.</li>
+          <li><b>Free services without keys first.</b> Wind comes from Open-Meteo and place names from GISTDA, neither of which needs a key. The one service with a key, Longdo, is reached through a relay that keeps the key out of the page.</li>
+          <li><b>An estimate that says it is one.</b> The smoke cone is drawn from the wind direction only, and every screen and report says it is not a dispersion model. The rings are sampling distances, not safe zones.</li>
+          <li><b>Standards as data.</b> Each substance's standard, averaging time, molecular weight and AEGL values sit in one table in the code (<code>defaultHazardsConfig</code>), with their sources. The officer can still change a standard in the readings table.</li>
+          <li><b>Readings compared in the same unit.</b> A reading in ppm is converted before it is compared with a standard in ppb or μg/m³, and a unit that can't be converted is marked, never passed as safe.</li>
+          <li><b>Work that survives a reload.</b> Phones often reload a tab after switching to LINE, so the job is saved in the browser as it changes and comes back when the page opens.</li>
+          <li><b>Late answers are dropped.</b> Each network answer checks that it still belongs to the current pin, so moving the pin never mixes the old wind or place names into the new one.</li>
+          <li><b>Reports made in the browser.</b> The LINE text, the PDF (through the browser's own print, so no PDF library) and the map image need no server.</li>
+          <li><b>Official output behind the office's key.</b> Printing the report and saving, loading or exporting the job need the relay key Social Listening already uses, checked by its relay, so no new server or key was needed.</li>
+        </ol>
+      </section>
+
+      <section id="history">
+        <h2 class="sec"><span>2.</span> How it was built</h2>
+        <p class="sum">From October 22 to December 6, 2026: a first version in one commit, security and key fixes shared with the other map pages, then four pull requests that made its reports correct, sourced and printable. Solid circles are code changes; open circles are setup or work outside this page.</p>
+        <ol class="tl">
+          <li><h4>Version 1</h4><p>1,427 lines: a Leaflet map with the boundary of EPO 11's 4 provinces, a pin, the current wind from Open-Meteo, a smoke cone drawn with turf.js, red-to-green distance rings, substance checkboxes and a readings table, Longdo address and place search with the key written in the page, PM2.5 from Open-Meteo and Air4Thai, a LINE text, a PNG of the map through html2canvas from its own site, and save and load (file version 1.0).</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/ef8075c">ef8075c</a></p></li>
+          <li><h4>Security fixes</h4><p>A crafted job file or a hostile answer from a service could run script on the page. Everything from files and services is now escaped, a custom substance name keeps only <code>&lt;sub&gt;</code> and <code>&lt;sup&gt;</code>, readings and distances are read as numbers, and a missing PM2.5 reading shows as missing, not 0. html2canvas moved to cdnjs with an integrity hash.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/7e02322">7e02322</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/88b66c1">88b66c1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/76">PR #76</a></p></li>
+          <li><h4>The Longdo key leaves the page</h4><p>Anyone could copy the key from the page and use up its free allowance. Lookups now go through <code>apps-script/longdo-proxy.gs</code>, which holds the key, answers only address and search requests, caches them and has a daily limit. <code>LONGDO_PROXY_URL</code> points at the deployed relay.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c61e370">c61e370</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/87444c8">87444c8</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/78">PR #78</a></p></li>
+          <li class="cfg"><h4>Deploy the Longdo relay</h4><p>A new Longdo key in the relay's Script properties, deployed as a web app (Execute as Me, Anyone), and the old key deleted in the Longdo console.</p></li>
+          <li><h4>Place names from GISTDA</h4><p>Tambon, amphoe and province now come from GISTDA's tambon boundary layer (Department of Provincial Administration data, no key), with Longdo only as a fallback; names get the same ต./อ./จ. prefixes, GISTDA is credited on the map, and a pin within 500 m of another tambon says "ใกล้เขต …", naming the province when it is another one.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/11c4732">11c4732</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c9c1f9c">c9c1f9c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/80">PR #80</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c06b7a1">c06b7a1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/81">PR #81</a></p></li>
+          <li><h4>Reports that hold up without data or network</h4><p>The LINE report is built from the pinned incident, with a Google Maps link, the reporter, the wind's source and time, and the readings over a standard or AEGL. The job is saved in the browser and restored. Readings are converted between ppm, ppb, mg/m³ and μg/m³ before comparing, and AEGL-1/2/3 were added for SO₂, NO₂, CO, Cl₂ and the new NH₃ and H₂S. Wind speed can be typed, wind is fetched for the incident's time, the cone widens in light wind, downwind tambons come from a GISTDA polygon query, and late answers for an old pin are dropped. On phones the boxes start folded, the map click asks before using a point, and search reads Google Maps links, DMS and swapped coordinates. turf.js was dropped and html2canvas loads only when needed. The standards follow the 2569 ambient air announcement, with its longer averaging periods shown too.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/fcbb450">fcbb450</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/1b613b4">1b613b4</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/128">PR #128</a></p></li>
+          <li><h4>A source for every AEGL value</h4><p>Each substance's AEGL line links to its EPA "Results - AEGL Program" page, and the table legend to the EPA's AEGL values page. SO₂'s values were checked against the NRC volume 8 table.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/7c8c45c">7c8c45c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/129">PR #129</a></p></li>
+          <li><h4>Rings visible on satellite imagery</h4><p>Each ring is drawn twice, a white line under a dashed dark blue one, so it shows on both the street map and Esri imagery. The LINE report ends with "รายงานโดย สำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11 (นครราชสีมา)".</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/466fd9e">466fd9e</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/130">PR #130</a></p></li>
+          <li><h4>A4 PDF report, relay key and signer</h4><p>"🖨️ รายงาน PDF" opens an A4 preview with a map drawn for the report, the readings table against the standards and AEGL, findings, notes and sources, then prints or saves it as a PDF. Printing, saving, loading and the map image need the relay key. The signer can be the name typed in the page or the director of EPO 11.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/83b4eef">83b4eef</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/e8ec466">e8ec466</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/96988ce">96988ce</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/131">PR #131</a></p></li>
+          <li class="cfg"><h4>This handbook</h4><p>Added this handbook in English and Thai, and a fourth card in the Handbooks section of the front page.</p></li>
+        </ol>
+      </section>
+
+      <section id="install">
+        <h2 class="sec"><span>3.</span> Set it up from scratch</h2>
+        <p class="sum">The page needs only GitHub Pages. Place search needs the Longdo relay, PM2.5 the PM2.5 relay, and the report and files the relay key. Without the relays the map, wind, rings, readings and LINE report still work.</p>
+
+        <div class="grp">A. The page</div>
+        <ol class="steps" style="--start:0">
+          <li><h4>Put the files in the repository</h4><p>At these paths, through a pull request merged into main:</p>
+<pre class="cb" data-l="Files"><code>incident.html
+manifest-incident.json
+img/EPO11App.png</code></pre></li>
+          <li><h4>Publish over HTTPS</h4><p>On github.com: <span class="path">Settings &gt; Pages</span>, Source: <b>Deploy from a branch</b>, Branch: <b>main</b> / root. Custom domain: the value in the <code>CNAME</code> file, and tick <b>Enforce HTTPS</b>. Open it by https://: the clipboard, used to copy the LINE report, and Add to Home Screen work best there.</p>
+<pre class="cb" data-l="Custom domain"><code>thesiamtimes.com</code></pre></li>
+          <li><h4>Open the page</h4><p>Type a name, coordinates such as 14.97 and 102.10, and press "📍 ปักหมุด" (pin). The summary box fills with the area, the wind and the downwind tambons. On a phone, <span class="path">Share &gt; Add to Home Screen</span> puts it on the home screen.</p>
+<pre class="cb" data-l="App link"><code>https://thesiamtimes.com/incident.html</code></pre></li>
+        </ol>
+
+        <div class="grp">B. The Longdo relay (place search)</div>
+        <ol class="steps" style="--start:3">
+          <li><h4>Make a Longdo key</h4><p>In the Longdo Map API console, create a key. It goes only into the relay's Script properties, never into the page or the repository.</p></li>
+          <li><h4>Make the relay project</h4><p>At <a href="https://script.google.com">script.google.com</a>: <span class="path">New project</span>, replace the code with the whole of <code>apps-script/longdo-proxy.gs</code> (press "Copy whole file" in <a href="#code">17. Source code</a>) and save. In <span class="path">Project Settings &gt; Script properties</span> add <code>LONGDO_KEY</code> with the key, and if you like <code>DAILY_LIMIT</code> (default 3000), set below your free allowance.</p>
+<pre class="cb" data-l="Script property"><code>LONGDO_KEY</code></pre></li>
+          <li><h4>Deploy it and point the page at it</h4><p><span class="path">Deploy &gt; New deployment &gt; ⚙️ Web app</span>, Execute as: <b>Me</b>, Who has access: <b>Anyone</b> &gt; Deploy, and allow it to connect to an external service. Put the /exec URL in <code>LONGDO_PROXY_URL</code>. fireRadar.html and hotspotRadar.html use the same relay.</p>
+<pre class="cb" data-l="incident.html, line 371"><code>const LONGDO_PROXY_URL = 'https://script.google.com/macros/s/AKfycbyvXn2nf0rcPYYVjdP5D6H8XiJoiiaKU5tkX6xi2pF43X38lqD1yeomDQW19Wgq4tZr/exec';</code></pre></li>
+          <li><h4>Check the relay</h4><p>A place search must return JSON with <code>data[0].lat</code> and <code>data[0].lon</code>; an address must return <code>subdistrict</code>, <code>district</code> and <code>province</code>. An error comes back as <code>{"error": "…"}</code>.</p>
+<pre class="cb" data-l="Relay test"><code>https://script.google.com/macros/s/AKfycbyvXn2nf0rcPYYVjdP5D6H8XiJoiiaKU5tkX6xi2pF43X38lqD1yeomDQW19Wgq4tZr/exec?action=search&amp;keyword=%E0%B9%82%E0%B8%84%E0%B8%A3%E0%B8%B2%E0%B8%8A
+https://script.google.com/macros/s/AKfycbyvXn2nf0rcPYYVjdP5D6H8XiJoiiaKU5tkX6xi2pF43X38lqD1yeomDQW19Wgq4tZr/exec?action=address&amp;lat=14.97&amp;lon=102.1</code></pre></li>
+        </ol>
+
+        <div class="grp">C. The PM2.5 relay</div>
+        <ol class="steps" style="--start:7">
+          <li><h4>Use the PM2570 backend</h4><p>The page calls <code>GAS_LIVE_PM25_PROXY?action=live_pm25</code>, which answers with each province's latest reading, for example <code>{"นครราชสีมา": 48.2, "ชัยภูมิ": "Error", …}</code>. It is the older PM2570 Apps Script (the same URL as <code>LEGACY_GEMINI_URL</code> in <code>js/maps11v70.js</code>), whose code is not in the repository. <code>apps-script/pm25-backend.gs</code> answers the same call; its header explains how to deploy it. To switch, open its /exec URL with <code>?action=live_pm25</code>, check the answer has the same shape, then change the constant.</p>
+<pre class="cb" data-l="incident.html, line 451"><code>const GAS_LIVE_PM25_PROXY = 'https://script.google.com/macros/s/AKfycby2OvLen-3AxfZH2mJ9f-63DClvUT5RuSbbNDuD1_T6SqStLKDYKVapnPOVj_ir_ogj-Q/exec';</code></pre>
+            <div class="note">A province that is not one of the 4 in <code>EPO11_PROVINCES</code> gets "outside EPO 11" instead of a station reading; the Open-Meteo model value is still shown.</div></li>
+        </ol>
+
+        <div class="grp">D. The relay key</div>
+        <ol class="steps" style="--start:8">
+          <li><h4>Use Social Listening's key</h4><p>The key is the <code>RELAY_KEY</code> Script property of the news relay. If Social Listening is set up, there is nothing to make. If not, set up its relay first: <a href="socialListeningHandbook.html#install">Social Listening handbook, steps 4 to 8</a>. The page checks keys at <code>RELAY_CHECK_URL</code>.</p>
+<pre class="cb" data-l="incident.html, line 2023"><code>const RELAY_CHECK_URL = 'https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec';</code></pre></li>
+          <li><h4>Check a key</h4><p>Open this with the key in place of <code>YOUR_KEY</code>. The right key gets <code>"code":"bad_request"</code> (there is no url to fetch, so the key passed); a wrong one <code>"code":"unauthorized"</code>; a relay with no key set <code>"code":"not_configured"</code>. Nothing is fetched, so it uses no quota.</p>
+<pre class="cb" data-l="Key check"><code>https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec?key=YOUR_KEY</code></pre>
+            <div class="note warn">Never put the key in the page's code, the repository or a chat group. Officers type it into the app.</div></li>
+          <li><h4>Give the officers the key</h4><p>In the app press "🔒 Relay key", paste the key and press "ยืนยันรหัส" (confirm). The button turns green, "🔓 Relay key". The browser keeps the key, so each device needs it once; a browser that already has it from Social Listening needs nothing.</p></li>
+        </ol>
+
+        <div class="grp">E. Go live</div>
+        <ol class="steps" style="--start:11">
+          <li><h4>Run a test incident</h4><p>Pin a point, tick SO₂, type 150 in the 0.5 km column: the cell turns orange (over 100 ppb). Press "📋 คัดลอกข้อความลง LINE" and paste the text somewhere; press "🖨️ รายงาน PDF", wait for the map, and press "🖨️ พิมพ์ / บันทึก PDF".</p></li>
+          <li><h4>Check the front page</h4><p>The "Incident" tile in the app grid of index.html opens incident.html; this handbook is in the Handbooks section below the news.</p></li>
+        </ol>
+      </section>
+
+      <section id="settings">
+        <h2 class="sec"><span>4.</span> Settings in the code</h2>
+        <p class="sum">The page has no settings screen: these are constants in incident.html. Change them through a pull request. Line numbers are as of December 6, 2026.</p>
+        <h3>In incident.html</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Constant</th><th>Line</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Constant"><code>LONGDO_PROXY_URL</code></td><td data-l="Line">371</td><td data-l="Does">The Longdo relay: place search, and area names when GISTDA fails</td></tr>
+              <tr><td data-l="Constant"><code>GISTDA_TAMBON_URL</code></td><td data-l="Line">380</td><td data-l="Does">Layer 4 (tambon) of GISTDA's administrative boundary MapServer. Each query has 8 seconds before the page falls back to Longdo</td></tr>
+              <tr><td data-l="Constant"><code>NEAR_BORDER_M</code></td><td data-l="Line">383</td><td data-l="Does">500 m: tambons this close to the pin are named as "ใกล้เขต …" (near). GISTDA's and Longdo's boundaries can differ by hundreds of metres</td></tr>
+              <tr><td data-l="Constant"><code>OPEN_METEO_URL</code> <code>OPEN_METEO_ARCHIVE_URL</code> <code>OPEN_METEO_AQ_URL</code></td><td data-l="Line">448–450</td><td data-l="Does">Wind (forecast API, which keeps 92 days of the past, and the archive API for older dates) and model PM2.5</td></tr>
+              <tr><td data-l="Constant"><code>GAS_LIVE_PM25_PROXY</code></td><td data-l="Line">451</td><td data-l="Does">The PM2.5 relay (see <a href="#install">step 8</a>)</td></tr>
+              <tr><td data-l="Constant"><code>HTML2CANVAS_SRC</code> <code>HTML2CANVAS_SRI</code></td><td data-l="Line">452–453</td><td data-l="Does">html2canvas 1.4.1 from cdnjs and its integrity hash, loaded only for "📷 บันทึกภาพหน้าจอ"</td></tr>
+              <tr><td data-l="Constant"><code>geojsonBoundariesUrl</code> <code>targetKeywords</code></td><td data-l="Line">454–455</td><td data-l="Does">The boundary file and the 4 provinces drawn from it as the purple dashed outline</td></tr>
+              <tr><td data-l="Constant"><code>EPO11_PROVINCES</code></td><td data-l="Line">457</td><td data-l="Does">Provinces with an Air4Thai station in the PM2.5 relay (the same as <code>TARGET_PROVINCES</code> in pm25-backend.gs)</td></tr>
+              <tr><td data-l="Constant"><code>STORAGE_KEY</code> <code>REPORTER_KEY</code></td><td data-l="Line">460–461</td><td data-l="Does">Where the job and the reporter's name are kept in the browser (see below)</td></tr>
+              <tr><td data-l="Constant"><code>DIST_KEYS</code> <code>DEFAULT_DISTANCES</code></td><td data-l="Line">463–464</td><td data-l="Does">The 4 sampling distances, <code>d05 d10 d15 d20</code> = 0.5, 1, 1.5 and 2 km. The keys stay the same when the officer changes a distance; they are also the readings' keys in saved files</td></tr>
+              <tr><td data-l="Constant"><code>PLUME_KM</code></td><td data-l="Line">465</td><td data-l="Does">5: the length of the smoke cone in km, and the distance named in the downwind line</td></tr>
+              <tr><td data-l="Constant"><code>CALM_KMH</code></td><td data-l="Line">466</td><td data-l="Does">1: wind at or below this many km/h is calm; no cone is drawn</td></tr>
+              <tr><td data-l="Constant"><code>KEEP_MANUAL_WIND_KM</code></td><td data-l="Line">467</td><td data-l="Does">2: re-pinning within this distance, with the same date and time, keeps the wind the officer typed</td></tr>
+              <tr><td data-l="Constant"><code>RING_COLOR</code></td><td data-l="Line">468</td><td data-l="Does"><code>#1e40af</code>, the rings' dark blue, on the map and in the report</td></tr>
+              <tr><td data-l="Constant"><code>REPORT_ORG</code></td><td data-l="Line">469</td><td data-l="Does">สำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11 (นครราชสีมา): the office named at the end of the LINE report and in the PDF</td></tr>
+              <tr><td data-l="Constant"><code>plumeSpread</code></td><td data-l="Line">532</td><td data-l="Does">The cone's width: 90° below 5 km/h, 60° below 10 km/h or when the speed is unknown, 40° from 10 km/h</td></tr>
+              <tr><td data-l="Constant"><code>EPA_AEGL</code> <code>AEGL_VALUES_URL</code></td><td data-l="Line">579–580</td><td data-l="Does">The EPA AEGL pages that the substances' <code>aeglUrl</code> and the legends link to</td></tr>
+              <tr><td data-l="Constant"><code>defaultHazardsConfig</code></td><td data-l="Line">581</td><td data-l="Does">The 12 substances: unit, standard (<code>std</code>), other averaging periods (<code>stdMore</code>), molecular weight (<code>mw</code>) and AEGL-1/2/3 with their source (see <a href="#standards">9</a>)</td></tr>
+              <tr><td data-l="Constant"><code>MOLAR_VOLUME_L</code></td><td data-l="Line">595</td><td data-l="Does">24.45 L/mol: ppm ↔ mg/m³ at 25 °C and 1 atm, as the announcement's article 5 requires</td></tr>
+              <tr><td data-l="Constant"><code>OSM_TILE_URL</code> <code>ESRI_TILE_URL</code></td><td data-l="Line">713–714</td><td data-l="Does">The street map and satellite tiles, used on the page and in the report's map</td></tr>
+              <tr><td data-l="Constant"><code>RELAY_CHECK_URL</code></td><td data-l="Line">2023</td><td data-l="Does">The news relay that checks the relay key</td></tr>
+              <tr><td data-l="Constant"><code>RELAY_KEY_STORAGE</code> <code>RELAY_OK_STORAGE</code></td><td data-l="Line">2024–2025</td><td data-l="Does">Where the key and its last good check are kept (see below)</td></tr>
+              <tr><td data-l="Constant"><code>RELAY_OFFLINE_DAYS</code></td><td data-l="Line">2026</td><td data-l="Does">30: with no internet, a key that passed a check on this device within 30 days still works</td></tr>
+              <tr><td data-l="Constant"><code>RELAY_RECHECK_MS</code></td><td data-l="Line">2027</td><td data-l="Does">1 hour: when the tab comes back into view, a key checked longer ago than this is checked again</td></tr>
+              <tr><td data-l="Constant"><code>REPORT_MAP_W</code> <code>REPORT_MAP_H</code></td><td data-l="Line">2211</td><td data-l="Does">1400 × 820 px: the report's map image</td></tr>
+              <tr><td data-l="Constant"><code>REPORT_SIGNERS</code> <code>SIGNER_KEY</code></td><td data-l="Line">2426–2429</td><td data-l="Does">The signers the report can name besides the typed name: the director of EPO 11, นายมนตรี&nbsp; เกียรติเผ่าพันธ์. Add a person here and an <code>&lt;option&gt;</code> in <code>#reportSigner</code> (line 196)</td></tr>
+              <tr><td data-l="Constant"><code>AEGL_MEANING</code></td><td data-l="Line">2438</td><td data-l="Does">What AEGL-1, 2 and 3 mean, in Thai, for the report's notes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>In the relays</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Setting</th><th>Where</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Setting"><code>LONGDO_KEY</code></td><td data-l="Where">Longdo relay, Script properties</td><td data-l="Does">The Longdo Map key. Without it every lookup returns an error and the page falls back to typing coordinates</td></tr>
+              <tr><td data-l="Setting"><code>DAILY_LIMIT</code></td><td data-l="Where">Longdo relay, Script properties</td><td data-l="Does">Most calls to Longdo a day, Bangkok time (default 3000). Cached answers do not count</td></tr>
+              <tr><td data-l="Setting"><code>RELAY_KEY</code></td><td data-l="Where">News relay, Script properties</td><td data-l="Does">The relay key. Changing it locks every device out of printing, saving and loading here, and out of Social Listening's scans, until the new key is entered</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>What the page keeps in the browser</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Key</th><th>Holds</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Key"><code>maps11-incident-autosave</code></td><td data-l="Holds">localStorage: the whole job in the save-file format (see <a href="#save">10</a>), written 0.4 seconds after each change and at once when the tab is hidden. Removed by "🗑️ ล้าง" (clear) or when the page is empty</td></tr>
+              <tr><td data-l="Key"><code>maps11-incident-reporter</code></td><td data-l="Holds">localStorage: the reporter's name</td></tr>
+              <tr><td data-l="Key"><code>maps11-report-signer</code></td><td data-l="Holds">localStorage: the signer chosen in the report preview, <code>typed</code> or <code>director</code></td></tr>
+              <tr><td data-l="Key"><code>sl4_relay_key_v1</code></td><td data-l="Holds">localStorage: the relay key, shared with socialListening4.html on the same site, until "ลบรหัสออกจากเครื่องนี้" (remove from this device)</td></tr>
+              <tr><td data-l="Key"><code>maps11-relay-ok</code></td><td data-l="Holds">localStorage: when the key last passed a check, with a short fingerprint of it (FNV-1a and length), never the key itself</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="update">
+        <h2 class="sec"><span>5.</span> Updating and further work</h2>
+        <p class="sum">The page updates itself when a change is merged into main. The relays' code is in the repository too, but it only runs after it is pasted into its Apps Script project and deployed.</p>
+        <h3>5.1 Update the page</h3>
+        <p>Edit incident.html, open a pull request and merge it into <code>main</code>. GitHub Pages publishes it in one to two minutes. A browser or a phone's home-screen app may keep the old page for a while: reload with Ctrl+F5 (⌘⇧R on a Mac), or close and reopen the app.</p>
+        <h3>5.2 Update a relay</h3>
+        <ol>
+          <li>Change the <code>.gs</code> file through a pull request, like any other file. The copy in the repository is the master.</li>
+          <li>Once it is merged, open the relay's project at <a href="https://script.google.com">script.google.com</a>, replace the code with the merged file and save 💾.</li>
+          <li><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span>. The /exec URL stays the same, so the page needs no change.</li>
+          <li>The news relay must keep checking the key before it looks at the url, because that is how this page checks keys. <code>test/social-listening-relay.test.js</code> fails if the order changes.</li>
+          <li>To change the relay key (it leaked, or someone left): edit <code>RELAY_KEY</code> in the news relay's Script properties. It works at once, without deploying; give the officers the new key.</li>
+        </ol>
+        <h3>5.3 Development with git</h3>
+        <ol>
+          <li>Start from the latest main:
+<pre class="cb" data-l="bash"><code>git fetch origin main
+git checkout -B incident-update origin/main</code></pre></li>
+          <li>Change the code. Run the repository's tests, then the smoke test and the checks by hand in <a href="#tests">15. Testing</a>:
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js
+python3 -m http.server 8000</code></pre></li>
+          <li>Commit and push:
+<pre class="cb" data-l="bash"><code>git add -A
+git commit -m "incident: describe the change"
+git push -u origin incident-update</code></pre></li>
+          <li>Open the pull request and merge it, on github.com or with the GitHub REST API:
+<pre class="cb" data-l="bash"><code>gh api -X POST repos/Kietpawpan/TheSiamTimes/pulls \
+  -f title='incident: ...' -f head=incident-update -f base=main -f body='...'
+gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f merge_method=merge</code></pre></li>
+        </ol>
+        <h3>5.4 Rules when changing the code</h3>
+        <ul>
+          <li>Treat everything from outside as hostile: job files, GISTDA, Longdo, Open-Meteo and the relays. Put text on the page with <code>escapeHtml</code> or <code>textContent</code>, substance names through <code>sanitizeHazardName</code>, and loaded jobs through <code>sanitizeIncident</code> and <code>applySaveObject</code>, which read numbers as numbers and cut text to a length.</li>
+          <li>Every network answer checks a sequence number before it writes anything: <code>incidentSeq</code> for the pin, <code>downwindSeq</code> for downwind tambons, <code>reportSeq</code> for the report. A new kind of request needs the same.</li>
+          <li>No key in the page. The Longdo key lives in its relay; the relay key in the news relay and in each officer's browser.</li>
+          <li>A new substance: add it to <code>defaultHazardsConfig</code> with its unit, <code>std</code> written with its unit and averaging time, <code>stdMore</code>, <code>mw</code> for a gas, and <code>aegl</code> with <code>aeglUrl</code> if the EPA has final values; then add a checkbox whose <code>value</code> is exactly the same name. The name, with its <code>&lt;sub&gt;</code> tags, is the key everywhere.</li>
+          <li>A new standard: change <code>std</code> and <code>stdMore</code>, the source in the comment above them, the line under the standards panel (<code>updateMapPopupOnly</code>), the legend under the readings table, the LINE note in <code>buildReport</code>, and the notes and references in <code>buildPrintReportHtml</code>.</li>
+          <li>A new action that should need the key starts with <code>if (!relayState.ok) return requestRelayKey(label, retry);</code>. If it opens a file picker, pass <code>{ needsTap: true }</code>: browsers open one only from a direct tap.</li>
+          <li>Changing the save format means a new <code>version</code> and still reading the old ones: <code>applySaveObject</code> reads files from version 1.0 on.</li>
+          <li>Pin any outside script to a version, with an integrity hash.</li>
+          <li>When lines move, update the line numbers here and in the Hotspot Radar handbook, which cites <code>LONGDO_PROXY_URL</code> in incident.html.</li>
+        </ul>
+      </section>
+
+      <section id="use">
+        <h2 class="sec"><span>6.</span> Using the app</h2>
+        <p class="sum">From the first call to the report, on a phone or a computer. All the controls are in the rose-coloured box above the map.</p>
+        <h3>Step 1: where it is</h3>
+        <ol>
+          <li>Type in "🔍 ค้นหาสถานที่" (find a place) and press "ค้นหาพิกัด": a place name, coordinates (14.97, 102.10), coordinates in degrees, minutes and seconds, or a Google Maps link. The point goes into Lat and Lon.</li>
+          <li>Or tap the map: a popup shows the coordinates, with "📍 ใช้พิกัดนี้เป็นจุดเกิดเหตุ" (use as the incident point) and a Google Maps link.</li>
+          <li>Type the incident's name, and its date and time if it is not now, and press "📍 ปักหมุด". "✏️ แก้ไข" puts the pin's values back in the boxes; "🗑️ ล้าง" clears the whole job after asking.</li>
+        </ol>
+        <h3>Step 2: wind</h3>
+        <ol>
+          <li>The wind comes from Open-Meteo by itself, and its values fill the two wind boxes. If the wind at the scene is different, change where it comes from in degrees (0 = from the north, 90 = from the east), the speed in km/h, or both, and press "✔️ ใช้ค่าที่กรอก" (use typed values). Only a value you changed counts as typed.</li>
+          <li>"☁️ แบบจำลอง" (model) replaces typed wind with the model's.</li>
+          <li>"แสดงควัน" and "แสดงรัศมี" show or hide the smoke cone and the rings.</li>
+        </ol>
+        <h3>Step 3: readings</h3>
+        <ol>
+          <li>Tick the substances. The ambient air ones are on the first line, emergency chemicals on the second; "+ เพิ่มสาร" adds any other.</li>
+          <li>The table has a column for each distance. Change a distance in its header and the ring moves with it. Type each reading; change the unit or the standard in their cells if needed.</li>
+          <li>Cells turn orange over a standard or AEGL-1, red over AEGL-2, dark red over AEGL-3, and grey when the unit can't be compared.</li>
+          <li>"แสดงเกณฑ์อ้างอิงบนแผนที่" shows the standards and AEGL panel on the map; "PM₂.₅" also shows background PM2.5 under the map.</li>
+        </ol>
+        <h3>Step 4: report</h3>
+        <ol>
+          <li>Type your name in "ชื่อผู้รายงาน" (reporter). It is remembered on this device.</li>
+          <li>"📋 คัดลอกข้อความลง LINE" copies the report text; paste it into the LINE group.</li>
+          <li>"🖨️ รายงาน PDF" opens the A4 preview. Choose the signer, wait for the map, press "🖨️ พิมพ์ / บันทึก PDF" and choose "Save as PDF". On an iPad or iPhone: in the print preview, tap Share and save to Files.</li>
+          <li>"📷 บันทึกภาพหน้าจอ" saves the map and its boxes as a PNG. "💾 บันทึกไฟล์ข้อมูล" and "📂 โหลดไฟล์ข้อมูล" save the job to a file and open it again, for example on another device.</li>
+        </ol>
+        <div class="note">On a phone the summary, standards and legend boxes start folded so the map shows. Tap a box's title, or the 🔥 pin, to open it.</div>
+      </section>
+
+      <section id="pin">
+        <h2 class="sec"><span>7.</span> Pin, place names and search</h2>
+        <p class="sum">Pressing "📍 ปักหมุด" makes one incident object; everything else on the page reads it.</p>
+        <h3>The incident object</h3>
+        <p><code>createIncidentMarker</code> reads the boxes and checks the coordinates; <code>pinIncident</code> puts the 🔥 marker on the map and fills in what is missing. The object, <code>currentIncidentData</code>, holds the name, <code>lat</code>, <code>lon</code>, date, time and the time it was pinned, then <code>location</code>, <code>wind</code>, <code>downwind</code> and <code>pm25</code> as their answers arrive. A restored or loaded job brings its own answers, so they are not fetched again. Each pin adds one to <code>incidentSeq</code>; an answer for an older pin sees the number has changed and is dropped.</p>
+        <h3>Place names</h3>
+        <ol>
+          <li><code>fetchAdminArea(lat, lon, 500)</code> asks GISTDA two questions at once: which tambon is the point in, and which tambons are within 500 m of it.</li>
+          <li>GISTDA writes ตำบล, อำเภอ and จังหวัด in full; they are shortened to ต., อ. and จ. as Longdo writes them (Bangkok's แขวง and เขต stay as they are).</li>
+          <li>Tambons other than the pin's become "ใกล้เขต ต.ข, ต.ค อ.ง จ.จ" (<code>formatNearby</code>), with the amphoe when it differs and the province when it is another one.</li>
+          <li>If GISTDA fails (network, HTTP or ArcGIS error, or no answer in 8 seconds), the page asks the Longdo relay. A point in no tambon (the sea, another country, or swapped coordinates) gets "ไม่พบข้อมูลพื้นที่ (อาจอยู่นอกประเทศไทย)" and is not sent to Longdo.</li>
+        </ol>
+        <h3>Search</h3>
+        <p><code>parseCoordinates</code> reads, in this order: a Google Maps link's pin (<code>!3d…!4d…</code>, which is the place itself, not the camera's <code>@lat,lon</code>); degrees, minutes and seconds such as 14°58'12"N 102°06'00"E; and two decimal numbers, swapped if lon,lat only makes sense the other way round in Thailand. Short links (maps.app.goo.gl) carry no coordinates, so the page says how to copy them. Anything else is a place name, sent to the Longdo relay as <code>?action=search</code>; the first result goes into Lat and Lon.</p>
+      </section>
+
+      <section id="wind">
+        <h2 class="sec"><span>8.</span> Wind, smoke cone and rings</h2>
+        <p class="sum">The wind decides where the cone points and which tambons are listed downwind. It is a direction to watch, not a model of where the smoke goes.</p>
+        <h3>Which wind</h3>
+        <ul>
+          <li><code>windTargetTime</code>: with no date and time, or a time within 90 minutes of now, the current wind. A date without a time means noon that day.</li>
+          <li><code>fetchModelWind</code>: the wind at 10 m, in km/h, and the direction it comes from. The current wind from the forecast API; an hour within the last 90 days from the forecast API's hourly data; older hours from the archive API.</li>
+          <li>Direction and speed each remember where they came from (<code>dirSource</code>, <code>speedSource</code>: model, manual or unknown). A box still showing the model's value stays "model", so changing only the direction keeps the model's speed. "☁️ แบบจำลอง" replaces both with the model's. The summary, the LINE report and the PDF say which is which and the model's time.</li>
+          <li>If Open-Meteo fails, the summary says so in red and the officer types the wind.</li>
+        </ul>
+        <h3>The smoke cone</h3>
+        <p><code>plumeRing</code> starts at the pin and points away from where the wind comes from (direction + 180°), 5 km long (<code>PLUME_KM</code>), with an arc of 9 points. Light wind changes direction often, so the cone is wider: 90° under 5 km/h, 60° under 10 km/h, 40° above. At 1 km/h or less there is no cone, and the summary says "ลมสงบ ควันอาจสะสมรอบจุดเกิดเหตุ เฝ้าระวังทุกทิศ" (calm: smoke may gather around the site, watch every direction).</p>
+        <h3>Downwind tambons</h3>
+        <ol>
+          <li><code>tambonsInPlume</code> sends the whole cone to GISTDA as a polygon and gets back every tambon it crosses.</li>
+          <li>If that fails or comes back empty, <code>tambonsAlongCenter</code> names the points 1, 2.5 and 5 km along the cone's centre line (through Longdo if needed).</li>
+          <li>The pin's own tambon is left out, another province is named, and after 10 names the rest are counted ("และอีก N ตำบล"). If every tambon is the pin's own, it says so.</li>
+        </ol>
+        <h3>Rings and boxes</h3>
+        <ul>
+          <li>Each distance is drawn twice: a white line 5 px wide under a dashed dark blue line 2.5 px wide (<code>RING_COLOR</code>), so the rings show on both the street map and satellite imagery. A label on each ring's north edge gives its distance; when zooming out brings labels closer than 18 px, the inner ones hide.</li>
+          <li>The summary box (top left) shows the area, coordinates, time, substances, wind and downwind tambons. The standards panel (top right) and the legend (bottom right) follow what is ticked.</li>
+        </ul>
+      </section>
+
+      <section id="standards">
+        <h2 class="sec"><span>9.</span> Standards, AEGL and units</h2>
+        <p class="sum">Each reading is checked against two kinds of limit: Thailand's ambient air standard, and for emergency chemicals the US EPA's 60-minute AEGL levels.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Substance</th><th>Unit</th><th>Standard (colours the table)</th><th>Other periods</th><th>AEGL-1 / 2 / 3, ppm</th></tr></thead>
+            <tbody>
+              <tr><td>SO₂</td><td>ppb</td><td>100 ppb (1 hr)</td><td>50 ppb (24 hr)</td><td class="nw">0.20 / 0.75 / 30</td></tr>
+              <tr><td>NO₂</td><td>ppb</td><td>120 ppb (1 hr)</td><td>30 ppb (1 yr)</td><td class="nw">0.50 / 12 / 20</td></tr>
+              <tr><td>CO</td><td>ppm</td><td>30 ppm (1 hr)</td><td>9 ppm (8 hr)</td><td class="nw">– / 83 / 330</td></tr>
+              <tr><td>O₃</td><td>ppb</td><td>100 ppb (1 hr)</td><td>70 ppb (8 hr)</td><td>–</td></tr>
+              <tr><td>TSP</td><td>μg/m³</td><td>200 μg/m³ (24 hr)</td><td>80 μg/m³ (1 yr)</td><td>–</td></tr>
+              <tr><td>PM₁₀</td><td>μg/m³</td><td>100 μg/m³ (24 hr)</td><td>50 μg/m³ (1 yr)</td><td>–</td></tr>
+              <tr><td>PM₂.₅</td><td>μg/m³</td><td>37.5 μg/m³ (24 hr)</td><td>15 μg/m³ (1 yr)</td><td>–</td></tr>
+              <tr><td>Pb</td><td>μg/m³</td><td>1 μg/m³ (1 month)</td><td>–</td><td>–</td></tr>
+              <tr><td>VOCs</td><td>ppm</td><td>–</td><td>–</td><td>–</td></tr>
+              <tr><td>Cl₂</td><td>ppm</td><td>–</td><td>–</td><td class="nw">0.50 / 2.0 / 20</td></tr>
+              <tr><td>NH₃</td><td>ppm</td><td>–</td><td>–</td><td class="nw">30 / 160 / 1100</td></tr>
+              <tr><td>H₂S</td><td>ppm</td><td>–</td><td>–</td><td class="nw">0.51 / 27 / 50</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><b>Standards:</b> ประกาศคณะกรรมการสิ่งแวดล้อมแห่งชาติ เรื่อง กำหนดมาตรฐานคุณภาพอากาศในบรรยากาศโดยทั่วไป พ.ศ. 2569, Royal Gazette vol. 143, special part 20 ง, January 21, 2026. The table uses each substance's shortest averaging period, the closest to a reading taken on the spot; the others are shown greyed as reference.</li>
+          <li><b>AEGL:</b> the final 60-minute values from each substance's EPA "Results - AEGL Program" page (<code>aeglUrl</code>), which cite the National Research Council's <i>Acute Exposure Guideline Levels for Selected Airborne Chemicals</i>; SO₂ was checked against volume 8 (2010), table 9-1.</li>
+          <li><b>Instant against average:</b> a field reading is a moment, a standard an average over hours or a year. Going over it is a warning sign to watch, not a legal exceedance; the LINE report and the PDF both say so.</li>
+        </ul>
+        <h3>How a reading is assessed</h3>
+        <ol>
+          <li><code>parseStd</code> reads the first number in the standard's cell and any unit written there; with no unit, the substance's own unit (<code>stdUnitOf</code>) is used, not the unit of the readings.</li>
+          <li><code>convertUnit</code> converts between ppm and ppb (×1000) and between mg/m³ and μg/m³; between the two kinds it uses the molecular weight and 24.45 L/mol (25 °C, 1 atm). Without a molecular weight (dust, Pb, VOCs, an added substance) it returns NaN.</li>
+          <li><code>assessValue</code> compares the converted reading with the standard and with each AEGL from 3 down to 1. <code>exceeds</code> allows for rounding, so 0.1 ppm against 100 ppb is not over.</li>
+          <li><code>levelClass</code> picks one colour: AEGL-3, AEGL-2, then over the standard or AEGL-1, then "can't compare" if a conversion failed.</li>
+        </ol>
+      </section>
+
+      <section id="save">
+        <h2 class="sec"><span>10.</span> Autosave and files</h2>
+        <p class="sum">The job is the same object whether it is saved in the browser or in a file: <code>buildSaveObject</code> writes it, <code>applySaveObject</code> reads it.</p>
+        <ul>
+          <li><b>Autosave:</b> any change in the rose box saves the job 0.4 seconds later (<code>scheduleAutosave</code>); switching to another app or closing the tab saves at once. When the page opens, the job comes back with "💾 กู้คืนจากเครื่องนี้แล้ว" (restored from this device). "🗑️ ล้าง" deletes it.</li>
+          <li><b>File:</b> "💾 บันทึกไฟล์ข้อมูล" downloads <code>MAPS11_&lt;name&gt;_&lt;date&gt;.json</code> (the incident's date, or today). "📂 โหลดไฟล์ข้อมูล" opens one; a broken or foreign file gets "ไฟล์ข้อมูลไม่ถูกต้องหรือเสียหาย" and nothing changes.</li>
+          <li><b>Format, version 2.0:</b> the boxes' values and switches, the ticked and added substances, <code>measurementData</code> (each substance's readings <code>d05 d10 d15 d20</code>, unit, standard and the standard's unit), <code>currentDistances</code>, and <code>incident</code> with the pin's location, wind, downwind tambons and PM2.5 when they were found.</li>
+          <li><b>Old files:</b> a version 1.0 file has no incident object; the page pins it again with the wind direction it saved. A standard saved without its unit ("100 (1 ชม.)") is read as the default one.</li>
+        </ul>
+<pre class="cb" data-l="A job file, shortened"><code>{
+  "version": "2.0",
+  "incidentName": "ไฟไหม้บ่อขยะ",
+  "lat": "14.97", "lon": "102.10",
+  "checkedBaseHazards": ["SO&lt;sub&gt;2&lt;/sub&gt;"],
+  "measurementData": { "SO&lt;sub&gt;2&lt;/sub&gt;": { "d05": "150", "d10": "", "d15": "", "d20": "", "unit": "ppb", "std": "100 ppb (1 ชม.)", "stdUnit": "ppb" } },
+  "currentDistances": { "d05": 0.5, "d10": 1, "d15": 1.5, "d20": 2 },
+  "incident": { "name": "ไฟไหม้บ่อขยะ", "lat": 14.97, "lon": 102.1, "wind": { "dir": 45, "dirSource": "model", "speed": 8, "speedSource": "model" } }
+}</code></pre>
+      </section>
+
+      <section id="reports">
+        <h2 class="sec"><span>11.</span> LINE, image and PDF reports</h2>
+        <p class="sum">All three are built from the pinned incident, not from what the screen shows, so a folded box or a hidden layer doesn't change them.</p>
+        <h3>LINE text</h3>
+        <p><code>buildReport</code> writes the name, area, coordinates and a Google Maps link, the time, the wind with its source, the downwind tambons, the substances, each reading per distance with ❗ (over a standard or AEGL-1) or 🚨 (AEGL-2 or 3), summary lines for each kind, PM2.5 background if ticked, then "รายงานโดย &lt;name&gt; สำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11 (นครราชสีมา)" and when it was issued. <code>formatForLine</code> turns <code>&lt;sub&gt;2&lt;/sub&gt;</code> into ₂, since LINE shows plain text.</p>
+        <h3>Map image</h3>
+        <p>"📷 บันทึกภาพหน้าจอ" loads html2canvas the first time, opens the legend if it is folded, draws the map area at twice its size and downloads a PNG.</p>
+        <h3>A4 PDF report</h3>
+        <ol>
+          <li><b>Preview first, print second.</b> "🖨️ รายงาน PDF" opens an A4 preview (<code>#printOverlay</code>) and draws the map; the officer then presses "🖨️ พิมพ์ / บันทึก PDF". Safari on iPad and iPhone opens the print dialog only straight from a tap, not after waiting for a map.</li>
+          <li><b>A map drawn for the report.</b> <code>renderReportMap</code> does not capture the screen: it fits the outer ring and the cone into 1400 × 820 px, loads the street or satellite tiles the page is showing (at the next zoom up, scaled down for sharpness), and draws the cone, the rings with their labels, the 🔥, a north arrow, a scale bar and the credit. Tiles come with <code>crossOrigin = 'anonymous'</code>; if the canvas still can't be read, it is drawn again without tiles, and the caption says the background didn't load.</li>
+          <li><b>Contents</b> (<code>buildPrintReportHtml</code>): the office, the title รายงานสถานการณ์เหตุฉุกเฉินด้านคุณภาพอากาศ, then 1 the incident; 2 wind and areas that may be affected, with figure 1; 3 the field readings, table 1, marking readings over the standard (*) or an AEGL (A1–A3) and units that can't be compared (†); 4 findings, worst first; PM2.5 background if ticked; notes; references for only the sources this report used; and the signature.</li>
+          <li><b>Signer:</b> "ผู้รายงาน" in the preview picks the name typed in the page (or a blank line to sign by hand) or "ผอ.สคพ.11 (นายมนตรี เกียรติเผ่าพันธ์)" with his position. The choice is remembered.</li>
+          <li><b>Print CSS:</b> while the preview is open, <code>@media print</code> hides everything else; <code>@page</code> is A4 with 14 mm margins (16 mm at the bottom); the figure, table rows and signature don't break across pages. The Sarabun font comes from Google Fonts, with 4 seconds to load before Tahoma is used. The page's title becomes <code>รายงานเหตุ_&lt;name&gt;_&lt;date&gt;</code>, which browsers use as the PDF's file name, and goes back when the preview closes.</li>
+        </ol>
+      </section>
+
+      <section id="relaykey">
+        <h2 class="sec"><span>12.</span> The relay key</h2>
+        <p class="sum">Printing the report, saving or loading a job file and saving the map image need the office's relay key. The map, readings and LINE report don't.</p>
+        <ol>
+          <li><b>How a key is checked.</b> <code>checkRelayKey</code> calls the news relay with <code>?key=</code> and no url. The relay checks the key before anything else, so <code>bad_request</code> (no url) means the key passed, <code>unauthorized</code> that it is wrong, and <code>not_configured</code> that the relay has no key set. No site is fetched.</li>
+          <li><b>When.</b> A stored key is checked as the page opens, before the job is restored, so the buttons work at once; again when the tab comes back after an hour; and when another tab (such as Social Listening) changes it.</li>
+          <li><b>Without internet.</b> A key that passed on this device within 30 days still works. The page keeps the time and a fingerprint of the key in <code>maps11-relay-ok</code>, never a second copy of the key.</li>
+          <li><b>The dialog.</b> A locked action opens "🔑 Relay key" with what it needs the key for. After the key passes, the action carries on by itself, except loading a file: browsers open a file picker only from a direct tap, so the button becomes "📂 เลือกไฟล์ข้อมูล" (choose the file) to tap.</li>
+          <li><b>Changing the key</b> (<code>RELAY_KEY</code> in the news relay) locks every device at its next check, here and in Social Listening.</li>
+        </ol>
+        <div class="note warn">The check runs in the browser, so someone who edits their own copy of the page can skip it. It keeps official-looking reports and files to staff who have the key; it does not protect data, and the services the page reads are public.</div>
+      </section>
+
+      <section id="privacy">
+        <h2 class="sec"><span>13.</span> Privacy and security</h2>
+        <p class="sum">No login, no tracking, no database. What the officer types stays on the device unless they share it.</p>
+        <ul>
+          <li>The job (name, readings, reporter) is kept in this browser's localStorage and in files the officer saves. Nothing is sent to a server of the site. On a shared computer, press "🗑️ ล้าง" when done.</li>
+          <li>What leaves the device: the pin's coordinates go to Open-Meteo, GISTDA and the Longdo relay (and from it to Longdo); a place search's words go to the Longdo relay; the map tiles requested show the map area to OpenStreetMap or Esri; the PM2.5 relay receives only the request; the relay key goes to the news relay in the request URL, over HTTPS; opening the report loads a font from Google Fonts.</li>
+          <li>Text from files and services is never run: it is escaped, substance names keep only <code>&lt;sub&gt;</code> and <code>&lt;sup&gt;</code>, and loaded jobs are checked field by field with length limits.</li>
+          <li>Leaflet and html2canvas are pinned to one version with an integrity hash, so a change on someone else's server can't change the page.</li>
+          <li>No key is in the page's code. The Longdo key is in its relay's Script properties; the relay key is typed by each officer.</li>
+          <li>The director's name and position in <code>REPORT_SIGNERS</code> are in the page's code, as they are public.</li>
+        </ul>
+      </section>
+
+      <section id="limits">
+        <h2 class="sec"><span>14.</span> Speed and limits</h2>
+        <p class="sum">The work happens in the browser, so the limits are those of the services the page reads.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Part</th><th>Limit</th><th>Effect</th></tr></thead>
+            <tbody>
+              <tr><td>GISTDA</td><td class="nw">8 s</td><td>Per query; then Longdo is asked instead. A pin makes 2 queries, the downwind list 1 more</td></tr>
+              <tr><td>Longdo relay</td><td class="nw">3,000 a day</td><td>Calls that reach Longdo (default <code>DAILY_LIMIT</code>); answers are cached 6 hours. Search waits 15 s</td></tr>
+              <tr><td>Open-Meteo</td><td class="nw">10 s</td><td>Per request. Free for non-commercial use within its daily limits; a pin makes 1 wind request, PM2.5 1 more. Hours older than 90 days come from the archive</td></tr>
+              <tr><td>PM2.5 relay</td><td class="nw">15 s</td><td>Only the 4 provinces of EPO 11 have a station reading</td></tr>
+              <tr><td>Relay key check</td><td class="nw">15 s, 30 days</td><td>Once as the page opens, then at most hourly; works offline for 30 days after a good check</td></tr>
+              <tr><td>Report map</td><td class="nw">10 s a tile</td><td>1400 × 820 px at zoom 3 to 18; a tile that doesn't load is left grey, and the caption says so</td></tr>
+              <tr><td>Smoke cone</td><td class="nw">5 km</td><td>Downwind tambons only within the cone; at most 10 named</td></tr>
+              <tr><td>Browser storage</td><td class="nw">About 5 MB</td><td>A job takes a few kB. If it can't be saved, the page says to save a file instead</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tests">
+        <h2 class="sec"><span>15.</span> Testing</h2>
+        <p class="sum">The page's logic lives inside the page, so it is tested in a browser with Playwright, with every outside service answered by the test. The relay's key check has a unit test in the repository's suite.</p>
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre>
+        <h3>A smoke test</h3>
+        <p>Pins a point, checks the place name and wind, enters a reading over the standard, checks the LINE text, and saves the A4 report as a PDF. Install Playwright (<code>npm i playwright</code>, then <code>npx playwright install chromium</code>), serve the repository with <code>python3 -m http.server 8000</code>, save this as <code>smoke-incident.js</code> and run <code>node smoke-incident.js</code>. It prints "OK" and writes <code>incident-report-test.pdf</code>, two pages.</p>
+<pre class="cb" data-l="smoke-incident.js"><code>// Smoke test for incident.html: every outside service is answered by the test, so it runs the same every time
+// Run from the repository root: python3 -m http.server 8000, then in another terminal: node smoke-incident.js
+const { chromium } = require('playwright');
+const assert = require('assert');
+
+(async () =&gt; {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+  page.on('pageerror', e =&gt; console.log('PAGE ERROR:', e.message));
+
+  // Open-Meteo: wind from the NE (45°) at 8 km/h, and a PM2.5 model value
+  await page.route(/\/\/api\.open-meteo\.com\//, r =&gt; r.fulfill({ json: { current: { time: '2026-12-06T10:00', wind_speed_10m: 8, wind_direction_10m: 45 } } }));
+  await page.route(/air-quality-api\.open-meteo\.com/, r =&gt; r.fulfill({ json: { current: { time: '2026-12-06T10:00', pm2_5: 52 } } }));
+  // GISTDA: every point and the plume cone are in one tambon
+  await page.route(/gistdaportal\.gistda\.or\.th/, r =&gt; r.fulfill({ json: { features: [{ attributes: {
+    T_Name_T: 'ตำบลในเมือง', A_Name_T: 'อำเภอเมืองนครราชสีมา', P_Name_T: 'จังหวัดนครราชสีมา', Admin_code: '300101' } }] } }));
+  // The Apps Script relays: Air4Thai PM2.5, and the relay key check (the right key gets bad_request)
+  await page.route(/script\.google\.com/, r =&gt; {
+    const q = new URL(r.request().url()).searchParams;
+    if (q.get('action') === 'live_pm25') return r.fulfill({ json: { 'นครราชสีมา': 48 } });
+    return r.fulfill({ json: { status: 'error', code: q.get('key') === 'test-key' ? 'bad_request' : 'unauthorized' } });
+  });
+  await page.addInitScript(() =&gt; localStorage.setItem('sl4_relay_key_v1', 'test-key'));
+
+  await page.goto('http://localhost:8000/incident.html');
+  await page.fill('#incidentName', 'ทดสอบ ไฟไหม้บ่อขยะ');
+  await page.fill('#latInput', '14.97');
+  await page.fill('#lonInput', '102.10');
+  await page.click('#dropPinBtn');
+  await page.waitForFunction(() =&gt; /ต\.ในเมือง/.test(document.getElementById('incidentDashboard').textContent));
+
+  // 150 ppb of SO2 at 0.5 km is over the 100 ppb (1 hour) standard
+  await page.check('input[name="hazard"][value="SO&lt;sub&gt;2&lt;/sub&gt;"]');
+  await page.fill('input[data-hazard="SO&lt;sub&gt;2&lt;/sub&gt;"][data-dist="d05"]', '150');
+  assert.match(await page.getAttribute('input[data-hazard="SO&lt;sub&gt;2&lt;/sub&gt;"][data-dist="d05"]', 'class'), /lvl-exceed/);
+
+  const line = await page.evaluate(() =&gt; buildReport());
+  assert.match(line, /ลมพัดจากทิศตะวันออกเฉียงเหนือ \(45°\) → ควันลอยไปทางตะวันตกเฉียงใต้/);
+  assert.match(line, /❗ เกินค่ามาตรฐาน\/AEGL-1: SO₂ ที่ 0\.5 กม\./);
+
+  // The A4 report: open the preview, wait for the map, then save it as a PDF the way a printer would
+  await page.evaluate(() =&gt; openPrintReport());
+  await page.waitForSelector('#printReportBtn:not([disabled])', { timeout: 30000 });
+  assert.match(await page.textContent('#printReport h1'), /รายงานสถานการณ์เหตุฉุกเฉินด้านคุณภาพอากาศ/);
+  await page.emulateMedia({ media: 'print' });
+  await page.pdf({ path: 'incident-report-test.pdf', format: 'A4', printBackground: true });
+
+  console.log('OK: pin, place name, wind, standards, LINE report and PDF report');
+  await browser.close();
+})().catch(e =&gt; { console.error(e); process.exit(1); });</code></pre>
+        <div class="note">The map tiles, Leaflet and fonts still come from the internet. To test without it, answer those with <code>page.route</code> too, from local copies; then remove the <code>integrity</code> attributes in a test copy of the page, since local files may differ byte for byte. The same mocks can test failures: <code>r.abort()</code> for GISTDA should fall back to Longdo, for Open-Meteo show the red wind message.</div>
+        <h3>Check by hand before merging</h3>
+        <ol>
+          <li>Pin 14.97, 102.10 with no date: the summary shows a tambon in Nakhon Ratchasima, the current wind with "แบบจำลอง Open-Meteo" and its time, and downwind tambons. The cone points away from the wind.</li>
+          <li>Type wind 270° at 3 km/h and press "✔️ ใช้ค่าที่กรอก": the cone turns east and widens (90°); the source says typed. Type 0.5 km/h: no cone, and the calm message.</li>
+          <li>Paste a Google Maps link, "14°58'12"N 102°06'00"E" and "102.10, 14.97" into search: each gives the same point. A maps.app.goo.gl link gives the "ลิงก์ย่อ…" message.</li>
+          <li>Tick SO₂, NH₃ and TSP. Type 150 in SO₂ (ppb): orange. Change SO₂'s unit to ppm and type 0.15: still orange (150 ppb). Type 200 in NH₃: red (over AEGL-2, 160 ppm). Type a TSP reading and change its unit to ppm: grey.</li>
+          <li>Change the 2 km distance to 3: the ring and the column header move; the report uses 3 km.</li>
+          <li>Copy the LINE report: ❗ and 🚨 marks, the summary lines, and "รายงานโดย …" at the end.</li>
+          <li>Reload the page: the job comes back. Press "🗑️ ล้าง": it asks, then clears it.</li>
+          <li>Remove the relay key ("🔒 Relay key" &gt; "ลบรหัสออกจากเครื่องนี้"), then press "🖨️ รายงาน PDF": the key dialog opens, and after the key the preview opens by itself. Press "📂 โหลดไฟล์ข้อมูล" without a key: after the key, the button reads "📂 เลือกไฟล์ข้อมูล".</li>
+          <li>In the preview, switch to satellite first, then check figure 1, table 1, the findings, references and the signer; save a PDF and check it is two A4 pages with nothing cut.</li>
+          <li>On a 375 px wide phone screen: the boxes start folded, the buttons wrap, the preview fits the width, and Esc closes the dialogs. The console shows no errors.</li>
+        </ol>
+      </section>
+
+      <section id="trouble">
+        <h2 class="sec"><span>16.</span> Troubleshooting</h2>
+        <p class="sum">Problems met while building and using it, and their fixes.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Symptom"><b>"ค้นชื่อพื้นที่ไม่สำเร็จ (เครือข่าย)"</b></td><td data-l="Cause">GISTDA and the Longdo relay both failed</td><td data-l="Fix">Check the network and press "📍 ปักหมุด" again. The coordinates, wind and readings still work</td></tr>
+              <tr><td data-l="Symptom"><b>"ไม่พบข้อมูลพื้นที่ (อาจอยู่นอกประเทศไทย)"</b></td><td data-l="Cause">The point is in no tambon: the sea, another country, or Lat and Lon swapped</td><td data-l="Fix">Check the coordinates; Thailand is about 5–21 °N, 97–106 °E</td></tr>
+              <tr><td data-l="Symptom"><b>"ดึงข้อมูลลมจากแบบจำลองไม่สำเร็จ…"</b></td><td data-l="Cause">Open-Meteo didn't answer in 10 seconds, or has no data for that hour (for example, a future date)</td><td data-l="Fix">Type the wind measured at the scene and press "✔️ ใช้ค่าที่กรอก"; or press "☁️ แบบจำลอง" later</td></tr>
+              <tr><td data-l="Symptom"><b>"ลิงก์ย่อของ Google Maps ไม่มีพิกัดในลิงก์…"</b></td><td data-l="Cause">maps.app.goo.gl links hold no coordinates, and opening them from another site is blocked</td><td data-l="Fix">Open the link, press and hold the pin to copy its coordinates, paste them</td></tr>
+              <tr><td data-l="Symptom"><b>"เกิดข้อผิดพลาดในการเชื่อมต่อระบบค้นหาแผนที่"</b></td><td data-l="Cause">The Longdo relay didn't answer in 15 seconds, or the network is off</td><td data-l="Fix">Paste coordinates or a Google Maps link instead; open the relay test URL from <a href="#install">step 7</a></td></tr>
+              <tr><td data-l="Symptom"><b>"ไม่พบสถานที่ กรุณาลองใช้คำค้นหาที่สั้นลง…" for every search</b></td><td data-l="Cause">Longdo found nothing, or the relay answered <code>{"error": …}</code>: over <code>DAILY_LIMIT</code>, or <code>LONGDO_KEY</code> missing</td><td data-l="Fix">Try a shorter name. If every search fails, open the relay test URL from <a href="#install">step 7</a> and read its error</td></tr>
+              <tr><td data-l="Symptom"><b>A grey reading cell</b></td><td data-l="Cause">The reading's unit can't be converted to the standard's: dust or an added substance in ppm, or a gas with no molecular weight</td><td data-l="Fix">Use the standard's unit, or type the standard with the readings' unit in its cell</td></tr>
+              <tr><td data-l="Symptom"><b>The area name is a tambon next door</b></td><td data-l="Cause">The pin is within a few hundred metres of a boundary, where sources disagree</td><td data-l="Fix">The summary also says "ใกล้เขต …"; name the right one in the incident name if needed</td></tr>
+              <tr><td data-l="Symptom"><b>"รหัสไม่ถูกต้อง"</b> in the key dialog</td><td data-l="Cause">A wrong or old key; <code>RELAY_KEY</code> may have changed</td><td data-l="Fix">Ask the administrator for the current key</td></tr>
+              <tr><td data-l="Symptom"><b>"ระบบยังไม่ได้ตั้งรหัส กรุณาแจ้งผู้ดูแลระบบ"</b></td><td data-l="Cause">The news relay's <code>RELAY_KEY</code> is not set</td><td data-l="Fix">Set it (<a href="socialListeningHandbook.html#install">Social Listening, step 5</a>)</td></tr>
+              <tr><td data-l="Symptom"><b>"ตรวจรหัสไม่ได้ (ไม่มีอินเทอร์เน็ตหรือ relay ขัดข้อง)…"</b></td><td data-l="Cause">No internet, and this key hasn't passed on this device in the last 30 days</td><td data-l="Fix">Connect once and enter the key; it then works offline for 30 days</td></tr>
+              <tr><td data-l="Symptom"><b>"🖨️ พิมพ์ / บันทึก PDF" stays grey</b></td><td data-l="Cause">The report's map is still loading (up to 10 seconds a tile)</td><td data-l="Fix">Wait for "⏳ กำลังเตรียมรายงาน…" to be replaced by the report</td></tr>
+              <tr><td data-l="Symptom"><b>Figure 1: "โหลดแผนที่พื้นหลังไม่สำเร็จ…"</b></td><td data-l="Cause">No tiles loaded (offline, or the tile server refused)</td><td data-l="Fix">The rings, cone and pin are still drawn. Try again online, or switch between street map and satellite</td></tr>
+              <tr><td data-l="Symptom"><b>The PDF's font looks plain</b></td><td data-l="Cause">Sarabun didn't load from Google Fonts in 4 seconds</td><td data-l="Fix">Close the preview and open it again online</td></tr>
+              <tr><td data-l="Symptom"><b>Nothing happens after "พิมพ์" on iPad or iPhone</b></td><td data-l="Cause">Safari shows the print preview; the PDF is under Share</td><td data-l="Fix">In the print preview tap Share, then Save to Files</td></tr>
+              <tr><td data-l="Symptom"><b>"สร้างภาพไม่สำเร็จ กรุณาลองใหม่"</b></td><td data-l="Cause">html2canvas couldn't load from cdnjs</td><td data-l="Fix">Try again online; or use the PDF report, which doesn't need it</td></tr>
+              <tr><td data-l="Symptom"><b>"เกิดข้อผิดพลาดในการคัดลอกข้อความ"</b></td><td data-l="Cause">The browser refused both ways of copying (the clipboard and the older copy command)</td><td data-l="Fix">Open the page by https:// in an up-to-date browser and try again; or send the PDF report</td></tr>
+              <tr><td data-l="Symptom"><b>"บันทึกอัตโนมัติไม่ได้…"</b></td><td data-l="Cause">Browser storage is full or off (private browsing)</td><td data-l="Fix">Press "💾 บันทึกไฟล์ข้อมูล" to keep the job</td></tr>
+              <tr><td data-l="Symptom"><b>"ไฟล์ข้อมูลไม่ถูกต้องหรือเสียหาย"</b></td><td data-l="Cause">The file isn't a job saved by this page</td><td data-l="Fix">Choose the .json file from "💾 บันทึกไฟล์ข้อมูล"</td></tr>
+              <tr><td data-l="Symptom"><b>An old job appears when the page opens</b></td><td data-l="Cause">By design: the last job is kept on this device</td><td data-l="Fix">Press "🗑️ ล้าง" to start a new one</td></tr>
+              <tr><td data-l="Symptom"><b>A merged change doesn't show</b></td><td data-l="Cause">The browser kept the old page</td><td data-l="Fix">Reload with Ctrl+F5 (⌘⇧R on a Mac), or reopen the home-screen app</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="code">
+        <h2 class="sec"><span>17.</span> Source code</h2>
+        <p class="sum">Loaded from this site, so it is always the published version. Press "Copy whole file" and paste it over the old code where shown.</p>
+        <div class="files">
+          <div class="file" data-src="incident.html"><h4>incident.html</h4><p>The whole app, at the root of the repository. Change it through a pull request.</p></div>
+          <div class="file" data-src="manifest-incident.json"><h4>manifest-incident.json</h4><p>The web app manifest, at the root of the repository.</p></div>
+          <div class="file" data-src="apps-script/longdo-proxy.gs"><h4>longdo-proxy.gs</h4><p>The Longdo relay, in the apps-script folder. Paste it into the relay's Apps Script project and deploy a new version.</p></div>
+          <div class="file" data-src="apps-script/social-listening-relay.gs"><h4>social-listening-relay.gs</h4><p>The news relay that checks the relay key, in the apps-script folder. Its setup is in the Social Listening handbook.</p></div>
+          <div class="file" data-src="apps-script/pm25-backend.gs"><h4>pm25-backend.gs</h4><p>The PM2570 backend, whose ?action=live_pm25 gives Air4Thai's PM2.5, in the apps-script folder.</p></div>
+          <div class="file" data-src="test/social-listening-relay.test.js"><h4>social-listening-relay.test.js</h4><p>The relay's tests, including the key check, in the test folder. Run with node --test.</p></div>
+        </div>
+      </section>
+
+      <p class="sum">This handbook describes MAPS 11 Incident Command as of December 6, 2026: PR #131. When the code changes, update the handbook with it.</p>
+    </main>
+  </div>
+</div>
+
+<footer class="band foot">
+  <div class="wrap">
+    <span>&copy; 2026 The Siam Times</span>
+    <span><a href="index.html">Front page</a> &nbsp;·&nbsp; <a href="incident.html">Open Incident Command</a> &nbsp;·&nbsp; <a href="fireChatHandbook.html">fireChat Handbook</a> &nbsp;·&nbsp; <a href="hotspotRadarHandbook.html">Hotspot Radar Handbook</a> &nbsp;·&nbsp; <a href="socialListeningHandbook.html">Social Listening Handbook</a></span>
+  </div>
+</footer>
+
+<a class="fab" href="#toc">Contents</a>
+
+<script src="fireChatHandbook.js"></script>
+<script src="incidentHandbook.js"></script>
+</body>
+</html>
