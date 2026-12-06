@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Listening Development Handbook | The Siam Times</title>
+<meta name="description" content="How Social Listening 4 was built: a one-page news monitor that sweeps Google News for environmental and pollution stories in Nakhon Ratchasima, Chaiyaphum, Buriram and Surin (or the whole country), files them by province, problem and urgency, and turns them into a LINE report. Every development step, setup, settings, troubleshooting and every source file with a copy button.">
+<link rel="alternate" hreflang="en" href="https://thesiamtimes.com/socialListeningHandbook.html">
+<link rel="alternate" hreflang="th" href="https://thesiamtimes.com/socialListeningHandbookTH.html">
+<link rel="alternate" hreflang="x-default" href="https://thesiamtimes.com/socialListeningHandbook.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fireChatHandbook.css">
+<link rel="stylesheet" href="socialListeningHandbook.css">
+</head>
+<body>
+
+<div class="site">
+  <div class="wrap">
+    <div class="brandline"><a class="logo" href="index.html">The Siam Times</a><span class="crumb">Handbooks</span></div>
+    <nav class="lang" aria-label="Language"><a href="socialListeningHandbook.html" hreflang="en" lang="en" aria-current="page">English</a><a href="socialListeningHandbookTH.html" hreflang="th" lang="th">ไทย</a></nav>
+  </div>
+</div>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>Social Listening Development Handbook</h1>
+      <p class="lead">How <b>Social Listening 4</b> was built: a one-page news monitor for the Environmental and Pollution Control Office 11 (สคพ.11) that sweeps Google News for environmental and pollution stories in Nakhon Ratchasima, Chaiyaphum, Buriram and Surin, or the whole country, files each one by province, problem and urgency, and turns them into a report for a LINE group. Every step from the first version to the current one (December 6, 2026), how to set it up, how it works inside, and every source file with a copy button.</p>
+    </div>
+    <div class="figs">
+      <div><b>160</b><span>search keywords in 5 topics</span></div>
+      <div><b>104</b><span>Google News searches in a deep scan of the 4 provinces</span></div>
+      <div><b>77</b><span>provinces in the nationwide scan</span></div>
+      <div><b>0</b><span>API keys needed to scan and classify (Gemini is optional)</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="overview" aria-label="System map">
+  <div class="wrap mapgrid">
+    <div class="arch sl" id="slArch">
+      <svg id="slArchSvg" aria-hidden="true"></svg>
+      <div class="node s-news" data-n="news"><b>Google News RSS</b><code>news.google.com/rss/search</code><small>Up to 100 stories per search; no key</small></div>
+      <div class="node s-relay" data-n="relay"><b>RSS relay</b><code>Apps Script ?url=</code><small>Fetches feeds a browser may not read itself and returns the text as JSON</small></div>
+      <div class="node s-air" data-n="air"><b>Air4Thai</b><code>getNewAQI_JSON.php</code><small>PM2.5 from Pollution Control Department stations</small></div>
+      <div class="node app hub" data-n="app"><b>Social Listening page</b><code>socialListening4.html</code> <code>js/social-listening-plus.js</code><small>Two files on GitHub Pages. Searching, filtering, place matching, grouping and classifying all run in the browser; results are kept on this computer</small></div>
+      <div class="node s-paste" data-n="paste"><b>Google News tab</b><small>A results page copied with Ctrl+A Ctrl+C and pasted into the page</small></div>
+      <div class="node s-gem fall" data-n="gem"><b>Gemini API</b><small>Optional written analysis, with the user's own key</small></div>
+      <div class="node s-out" data-n="out"><b>Reports</b><small>LINE text, CSV, summary table, print or PDF</small></div>
+    </div>
+    <ol class="flow">
+      <li><b>News</b>For every search the page plans, the relay fetches one Google News RSS feed (52 to 143 searches a scan, 6 at a time)</li>
+      <li><b>PM2.5</b>When the page opens, the relay also fetches Air4Thai's latest readings</li>
+      <li><b>Back to the page</b>The relay returns the text as JSON; the page keeps environmental stories in the chosen area and classifies them</li>
+      <li><b>Paste</b>Or copy a Google News results page and paste it: the same place matching and classification apply</li>
+      <li><b>Gemini</b>Optional: up to 60 stories (80 nationwide) go to Gemini for a written analysis</li>
+      <li><b>Reports</b>The LINE text, CSV, summary table and printout are all made in the browser</li>
+    </ol>
+  </div>
+</section>
+
+<div class="band" style="padding-top:0">
+  <div class="wrap doc">
+    <nav class="toc" id="toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#files">Files and design choices</a></li>
+        <li><a href="#history">How it was built</a></li>
+        <li><a href="#install">Set it up from scratch</a></li>
+        <li><a href="#settings">Settings in the code</a></li>
+        <li><a href="#update">Updating and further work</a></li>
+        <li><a href="#use">Using the app</a></li>
+        <li><a href="#scan">How a scan works</a></li>
+        <li><a href="#places">Matching places</a></li>
+        <li><a href="#classify">Categories and urgency</a></li>
+        <li><a href="#paste">Pasting news</a></li>
+        <li><a href="#reports">Reports, Gemini and PM2.5</a></li>
+        <li><a href="#privacy">Privacy and security</a></li>
+        <li><a href="#limits">Speed and limits</a></li>
+        <li><a href="#tests">Testing</a></li>
+        <li><a href="#trouble">Troubleshooting</a></li>
+        <li><a href="#code">Source code</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="files">
+        <h2 class="sec"><span>1.</span> Files and design choices</h2>
+        <p class="sum">The app is a web page and one script, with no build step. GitHub Pages publishes them from this repository. The only server of its own is a small Google Apps Script relay that fetches news feeds for the page.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>File in the repository</th><th>Runs on</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="File"><code>socialListening4.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The page: search settings, the scan and Google buttons, the paste box, the dashboard, the executive summary, Gemini, the LINE report, CSV and print. Holds the keyword bank (<code>TOPIC_CONFIG</code>), the 4 provinces, the time windows, the urgency rules and the relay's URL</td></tr>
+              <tr><td data-l="File"><code>js/social-listening-plus.js</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">Loaded last. Its first half, <code>SocialListeningPlus</code>, is plain logic with no page: districts and places, the 77 provinces, relevance scores, the search plan, grouping one story from several outlets, PM2.5 bands. Its second half replaces the page's scan with a better one and adds the scan modes, the PM2.5 panel, the "new" badge and sorting</td></tr>
+              <tr><td data-l="File"><code>test/social-listening.test.js</code></td><td data-l="Runs on">Node.js</td><td data-l="Does">16 unit tests for <code>SocialListeningPlus</code></td></tr>
+              <tr><td data-l="File"><code>js/vendor/tailwindcss-3.4.17.js</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">Tailwind's browser build, served from the site instead of Tailwind's CDN. Shared with other pages</td></tr>
+              <tr><td data-l="File"><code>index.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The "Social Listening" tile in the app grid, and this handbook in the Handbooks section of the front page</td></tr>
+              <tr><td data-l="File"><code>socialListening.html</code> <code>socialListening2.html</code> <code>SocialListening3.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">Versions 1 to 3. Still published, but nothing on the site links to them any more</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Outside the repository: the <b>RSS relay</b>, an Apps Script web app whose code is kept in its own Apps Script project (a replacement is in <a href="#install">step 5</a>); Google News RSS; Air4Thai; the Gemini API; Google Fonts; and the Lucide icons from unpkg, pinned to version 1.78.0 with an integrity hash.</p>
+        <h3>Why it is built this way</h3>
+        <ol>
+          <li><b>A page, not a system to run.</b> Browsers can't read Google News RSS or Air4Thai straight from another site, so a free Apps Script web app fetches them and passes the text on. Everything else, from the search plan to the report, runs in the officer's browser.</li>
+          <li><b>Useful without any key.</b> Built-in Thai keyword rules find the province, the problem and the urgency of every story. Gemini only adds a written analysis, with a key each user brings and that is deleted when the tab closes.</li>
+          <li><b>Two ways in.</b> The automatic scan, or copy a Google News page and paste it. Pasting still works when the relay is down, and takes in what RSS doesn't reach: Facebook posts found through Google, or a list of headlines forwarded in LINE.</li>
+          <li><b>Logic that can be tested.</b> The rules that decide what counts live in <code>SocialListeningPlus</code>, which runs in Node with no browser, so each rule has a unit test.</li>
+          <li><b>The officer has the last word.</b> Every story's province and category can be changed, and any story can be dropped; all counts, tables and reports follow at once.</li>
+          <li><b>Results stay on the computer.</b> The last results are saved in the browser and come back after a refresh; there is no database to look after.</li>
+        </ol>
+      </section>
+
+      <section id="history">
+        <h2 class="sec"><span>2.</span> How it was built</h2>
+        <p class="sum">From October 19 to November 27, 2026: four versions as separate pages, then four pull requests that fixed and extended them. Solid circles are code changes; open circles are setup or work done outside this repository.</p>
+        <ol class="tl">
+          <li><h4>Version 1: the dashboard</h4><p><code>socialListening.html</code>: the 4 provinces of EPO 11, 5 topic groups of a few keywords each, 12 time windows from 24 hours to 10 years, Google News RSS read through public CORS proxies (allorigins, rss2json, corsproxy.io), a keyword classifier with 6 categories and 3 urgency levels, a Gemini analysis, the LINE report, CSV and print.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c7f3b4f">c7f3b4f</a></p></li>
+          <li><h4>Version 2: its own relay, and the paste box</h4><p><code>socialListening2.html</code>: feeds come through the site's own Apps Script relay instead of public proxies. A paste box reads a copied Google News page, with a choice to file every pasted story under one province. The front-page tile now opened version 2.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/0d32b9f">0d32b9f</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/5d47084">5d47084</a></p></li>
+          <li class="cfg"><h4>Deploy the relay</h4><p>An Apps Script web app that fetches a URL and returns <code>{status, content}</code>, deployed as Execute as Me, Anyone can access. Its /exec URL went into <code>fetchRssXmlWithFallback</code>. Its code is not in this repository.</p></li>
+          <li><h4>Version 3: a 160-keyword bank</h4><p><code>SocialListening3.html</code>: 32 keywords per topic (Google Search reads at most 32 words), queries joined with <code>|</code> instead of OR to save words, a choice between "fill Google's 32 words" and "every keyword", and links that cover all 160 keywords one topic at a time.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/b29f116">b29f116</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/0cd81b9">0cd81b9</a></p></li>
+          <li><h4>Version 4 and social-listening-plus.js</h4><p><code>socialListening4.html</code> with a new script: every keyword searched in groups of 8 (the page had searched only the first 14 of each topic), every district and landmark searched too, a relevance score so meeting and training news alone no longer counts, the same story from several outlets shown once, a "ใหม่" (new) badge, quick and deep scans, live PM2.5 from Air4Thai, and one more Gemini model to fall back on. The tile on the front page moved to version 4.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/15ed8a1">15ed8a1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/1faf795">1faf795</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/8fe10ce">8fe10ce</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/41cbc99">41cbc99</a></p></li>
+          <li><h4>Paste fix, saved results, safer reports</h4><p>Each pasted story had been counted twice; the parser was rewritten to read outlet, headline, snippet and time blocks, Thai and English dates, and links. Pasted news uses the same place matching as the scan. Demo news no longer loads by itself and is badged. Results, the Gemini analysis and settings survive a refresh. A failed scan keeps the old results. Campaigns are no longer "เร่งด่วนมาก" (very urgent). CSV cells are quoted and formula-safe. Dialogs close with Esc. The first unit tests.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/80a2e7c">80a2e7c</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/66">PR #66</a></p></li>
+          <li><h4>Security fixes</h4><p>Feed text was stripped of tags with innerHTML, so an <code>&lt;img onerror&gt;</code> in a relayed feed could run on the site; it is now parsed with DOMParser. The Gemini key moved from localStorage to sessionStorage. Tailwind is served from the site, and the Lucide script carries an integrity hash.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/7e02322">7e02322</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/76">PR #76</a></p></li>
+          <li><h4>Gemini key out of URLs in versions 1 to 3</h4><p>The older pages sent the key in the request URL; they now use the <code>x-goog-api-key</code> header, as version 4 already did.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c61e370">c61e370</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/78">PR #78</a></p></li>
+          <li><h4>Nationwide scan</h4><p>A new area choice, "🗺️ ทั่วประเทศ" (whole country), adds searches with no place name and files stories under any of the 77 provinces, by name, alias or well-known place, or under "ไม่ระบุจังหวัด" (no province). Outlet names are not read as places and foreign news is dropped. The dashboard gains a nationwide panel by region and province, an "outside area" column, and nationwide sections in the summary, LINE report and Gemini analysis.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/446d902">446d902</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/92">PR #92</a></p></li>
+          <li class="cfg"><h4>This handbook</h4><p>Added this handbook in English and Thai, and a third card in the Handbooks section of the front page.</p></li>
+        </ol>
+      </section>
+
+      <section id="install">
+        <h2 class="sec"><span>3.</span> Set it up from scratch</h2>
+        <p class="sum">The page needs only GitHub Pages. The relay needs one Google account and about 10 minutes. Gemini is optional and needs no setup in the code.</p>
+
+        <div class="grp">A. The page</div>
+        <ol class="steps" style="--start:0">
+          <li><h4>Put the files in the repository</h4><p>At these paths, through a pull request merged into main:</p>
+<pre class="cb" data-l="Files"><code>socialListening4.html
+js/social-listening-plus.js
+js/vendor/tailwindcss-3.4.17.js
+test/social-listening.test.js</code></pre></li>
+          <li><h4>Publish over HTTPS</h4><p>On github.com: <span class="path">Settings &gt; Pages</span>, Source: <b>Deploy from a branch</b>, Branch: <b>main</b> / root. Custom domain: the value in the <code>CNAME</code> file, and tick <b>Enforce HTTPS</b>. The one-click paste button reads the clipboard, which browsers allow only on https:// pages.</p>
+<pre class="cb" data-l="Custom domain"><code>thesiamtimes.com</code></pre></li>
+          <li><h4>Open the page</h4><p>Press "โหลดข่าวตัวอย่าง" (load sample news) in the header: 10 made-up stories fill the dashboard, with a yellow notice that they are not real.</p>
+<pre class="cb" data-l="App link"><code>https://thesiamtimes.com/socialListening4.html</code></pre></li>
+        </ol>
+
+        <div class="grp">B. The RSS relay</div>
+        <ol class="steps" style="--start:3">
+          <li><h4>Check the relay</h4><p>Open this URL in a browser. It asks the relay for a Google News search for "Korat" and must return JSON with <code>"status":"success"</code> and the feed's XML in <code>content</code>. The relay's URL is in <code>fetchRssXmlWithFallback</code> (socialListening4.html, line 1718).</p>
+<pre class="cb" data-l="Relay test"><code>https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec?url=https%3A%2F%2Fnews.google.com%2Frss%2Fsearch%3Fq%3DKorat%26hl%3Dth%26gl%3DTH%26ceid%3DTH%3Ath</code></pre>
+            <p>Or, on the app's page, open the browser's developer tools and run this in the Console; it should print the start of an RSS feed:</p>
+<pre class="cb" data-l="Console"><code>fetchRssXmlWithFallback('https://news.google.com/rss/search?q=โคราช&amp;hl=th&amp;gl=TH&amp;ceid=TH:th').then(r =&gt; console.log(r &amp;&amp; r.content.slice(0, 300)))</code></pre></li>
+          <li><h4>If the relay must be rebuilt</h4><p>The live relay's code is not in the repository. This one does the same job and fetches only the two sites the page needs, so it can't be used as an open proxy. Open <a href="https://script.google.com">script.google.com</a> &gt; <span class="path">New project</span>, name it, for example News relay, replace the code with this and save 💾.</p>
+<pre class="cb" data-l="news-relay.gs"><code>// news-relay.gs: fetches Google News RSS and Air4Thai for socialListening4.html
+// GET ?url=&lt;encoded URL&gt;  -&gt;  {"status":"success","content":"&lt;the text&gt;"}  or  {"status":"error","message":"..."}
+// Only fetches the two hosts the page needs, so it cannot be used as an open proxy.
+var ALLOWED_HOSTS = ['news.google.com', 'air4thai.pcd.go.th'];
+
+function doGet(e) {
+  var url = String((e &amp;&amp; e.parameter &amp;&amp; e.parameter.url) || '');
+  var host = (url.match(/^https?:\/\/([^\/?#:@]+)(?=[\/?#:]|$)/i) || [])[1] || '';
+  if (ALLOWED_HOSTS.indexOf(host.toLowerCase()) &lt; 0) return reply_({ status: 'error', message: 'url not allowed' });
+  try {
+    var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+    var code = res.getResponseCode();
+    if (code !== 200) return reply_({ status: 'error', message: 'HTTP ' + code });
+    return reply_({ status: 'success', content: res.getContentText('UTF-8') });
+  } catch (err) {
+    return reply_({ status: 'error', message: String((err &amp;&amp; err.message) || err) });
+  }
+}
+
+function reply_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}</code></pre></li>
+          <li><h4>Deploy as a web app</h4><p><span class="path">Deploy &gt; New deployment &gt; ⚙️ Web app</span>, Execute as: <b>Me</b>, Who has access: <b>Anyone</b> &gt; Deploy. Allow the script to "connect to an external service" when Google asks. Copy the URL ending in <code>/exec</code> into this line of socialListening4.html (line 1718), then repeat step 4 with the new URL.</p>
+<pre class="cb" data-l="socialListening4.html, line 1718"><code>const gasUrl = 'https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec';</code></pre></li>
+        </ol>
+
+        <div class="grp">C. Gemini (optional)</div>
+        <ol class="steps" style="--start:6">
+          <li><h4>Each user adds their own key</h4><p>Get a key at <a href="https://aistudio.google.com/apikey">Google AI Studio</a>. In the app press "ตั้งค่า Gemini AI" (Gemini settings), paste the key and press "บันทึกการตั้งค่า" (save). The button then reads "Gemini AI พร้อมใช้งาน" (ready). The key stays in that tab only.</p>
+            <div class="note warn">Never put a Gemini key in the page's code or the repository: anyone could copy it from the site.</div></li>
+        </ol>
+
+        <div class="grp">D. Go live</div>
+        <ol class="steps" style="--start:7">
+          <li><h4>Run a scan</h4><p>Pick "รอบ 24 ชม." (24 hours) and "⚡ เร็ว" (quick), then press "ดึงข่าวจริง &amp; วิเคราะห์ทันที" (fetch real news and analyse). The banner counts "ค้นแล้ว N/52 ชุดคำค้น" (searches done) and the dashboard fills in as results arrive.</p></li>
+          <li><h4>Try the paste path</h4><p>Press "เปิดดู Google News (เต็มความจุ)" (open Google News), select the results page with Ctrl+A, copy with Ctrl+C, come back and press "วางข่าวที่ก๊อปปี้ &amp; จัดประเภททันที" (paste and classify). A sample to paste is in <a href="#tests">14. Testing</a>.</p></li>
+          <li><h4>Check the front page</h4><p>The "Social Listening" tile in the app grid of index.html opens socialListening4.html; this handbook is in the Handbooks section below the news.</p></li>
+        </ol>
+      </section>
+
+      <section id="settings">
+        <h2 class="sec"><span>4.</span> Settings in the code</h2>
+        <p class="sum">The page has no settings screen for these: they are constants in the two files. Change them through a pull request.</p>
+        <h3>In socialListening4.html</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Constant</th><th>Line</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Constant"><code>GOOGLE_MAX_WORD_LIMIT</code></td><td data-l="Line">898</td><td data-l="Does">32: the most words Google Search reads, used to build the query for the Google News and Search buttons</td></tr>
+              <tr><td data-l="Constant"><code>TIMEFRAMES</code></td><td data-l="Line">900</td><td data-l="Does">The 12 time windows: their label, Google Search's <code>tbs</code> value (<code>qdr:d</code> … <code>qdr:y10</code>) and their length in hours, which the scan turns into a date limit</td></tr>
+              <tr><td data-l="Constant"><code>PROVINCE_CONFIG</code></td><td data-l="Line">915</td><td data-l="Does">The 4 provinces: names to search (นครราชสีมา also as โคราช), badge colours, and the district lists used only if social-listening-plus.js fails to load</td></tr>
+              <tr><td data-l="Constant"><code>TOPIC_CONFIG</code></td><td data-l="Line">970</td><td data-l="Does">The 5 topics. <code>searchTerms</code>: the 32 keywords searched for each. <code>detectKeywords</code>: the words that decide a story's category</td></tr>
+              <tr><td data-l="Constant"><code>SESSION_KEY</code> <code>PREFS_KEY</code></td><td data-l="Line">1161</td><td data-l="Does">Where results and settings are saved in the browser (see below)</td></tr>
+              <tr><td data-l="Constant"><code>gasUrl</code></td><td data-l="Line">1718</td><td data-l="Does">The RSS relay. A request that takes longer than 15 seconds is cancelled</td></tr>
+              <tr><td data-l="Constant"><code>URGENT_KEYWORDS</code> <code>INCIDENT_KEYWORDS</code> <code>CAMPAIGN_KEYWORDS</code> <code>PREVENTIVE_KEYWORDS</code> <code>WATCH_KEYWORDS</code></td><td data-l="Line">2050</td><td data-l="Does">The urgency rules (see <a href="#classify">9</a>)</td></tr>
+              <tr><td data-l="Constant"><code>categoryRules</code></td><td data-l="Line">2104</td><td data-l="Does">Category weights: water, air and waste 1.3; complaints 1.1; conservation 0.9. A word in the headline counts 1.5 times</td></tr>
+              <tr><td data-l="Constant"><code>URGENT_SHOWN</code></td><td data-l="Line">2777</td><td data-l="Does">15: urgent stories listed in the executive summary</td></tr>
+              <tr><td data-l="Constant"><code>GEMINI_MODELS</code></td><td data-l="Line">2900</td><td data-l="Does">Tried in order: gemini-2.5-flash, gemini-flash-latest, gemini-2.0-flash</td></tr>
+              <tr><td data-l="Constant">Stories sent to Gemini</td><td data-l="Line">2991</td><td data-l="Does">60, or 80 nationwide, urgent ones first, with 300 characters of each snippet</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>In js/social-listening-plus.js</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Constant</th><th>Line</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Constant"><code>LOCATIONS</code></td><td data-l="Line">30</td><td data-l="Does">For each of the 4 provinces: its names, its districts, <code>ambiguous</code> district names that are everyday words and count only as อ./อำเภอ, and well-known <code>places</code> such as เขาใหญ่, ทับลาน and พนมรุ้ง</td></tr>
+              <tr><td data-l="Constant"><code>OTHER_PROVINCES</code> <code>REGIONS</code></td><td data-l="Line">67, 79</td><td data-l="Does">The other provinces, and all 77 in the 6 regions used by the nationwide panel</td></tr>
+              <tr><td data-l="Constant"><code>PROVINCE_ALIASES</code> <code>NEEDS_PROVINCE_PREFIX</code> <code>NATIONAL_PLACES</code></td><td data-l="Line">101–107</td><td data-l="Does">กทม. and อยุธยา; ตาก, เลย and แพร่, which count only as จ./จังหวัด; places like มาบตาพุด or แม่เมาะ that name their province</td></tr>
+              <tr><td data-l="Constant"><code>OUTLET_NAMES</code> <code>FOREIGN_PLACES</code></td><td data-l="Line">132, 137</td><td data-l="Does">Outlet names that contain a province (กรุงเทพธุรกิจ), and foreign places whose stories are dropped</td></tr>
+              <tr><td data-l="Constant"><code>WEAK_TERMS</code> <code>EXTRA_TOPIC_TERMS</code> <code>CONTEXT_TERMS</code> <code>NOISE</code></td><td data-l="Line">148–164</td><td data-l="Does">The relevance word lists (see <a href="#scan">7</a>) and pages that are not news, such as IQAir</td></tr>
+              <tr><td data-l="Constant"><code>PERSON_TITLE</code> <code>PERSON_SURNAME</code></td><td data-l="Line">245, 249</td><td data-l="Does">A place name right after ดร., นาย, อธิบดี and so on, or before the surname วรกิจธำรง, is a person, not a place</td></tr>
+              <tr><td data-l="Constant"><code>groupSize</code> <code>perTopic</code></td><td data-l="Line">388, 401, 432</td><td data-l="Does">8 keywords per province search, 4 per nationwide search; 2 (quick) or 4 (deep) words per topic in district searches</td></tr>
+              <tr><td data-l="Constant"><code>threshold</code></td><td data-l="Line">503</td><td data-l="Does">0.5: how alike two headlines must be to count as one story</td></tr>
+              <tr><td data-l="Constant"><code>PARALLEL_SEARCHES</code></td><td data-l="Line">606</td><td data-l="Does">6 searches at a time through the relay</td></tr>
+              <tr><td data-l="Constant"><code>RESULT_CAP</code></td><td data-l="Line">607</td><td data-l="Does">95: a search that returns this many (Google News gives at most 100) is split in two and searched again</td></tr>
+              <tr><td data-l="Constant"><code>SEEN_KEY</code></td><td data-l="Line">608</td><td data-l="Does">Stories already shown, for the "ใหม่" badge: kept 90 days, at most 6,000 entries</td></tr>
+              <tr><td data-l="Constant">Relevance threshold</td><td data-l="Line">645</td><td data-l="Does">A story needs a score of 2 or more to be kept</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>What the page keeps in the browser</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Key</th><th>Holds</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Key"><code>sl4_session_v1</code></td><td data-l="Holds">localStorage: the last results (stories, their time window and area, the Gemini analysis). Not saved for demo news. If storage is full, saved without the list of outlets</td></tr>
+              <tr><td data-l="Key"><code>sl4_prefs_v1</code></td><td data-l="Holds">localStorage: time window, area, provinces, topics, capacity mode and extra keywords</td></tr>
+              <tr><td data-l="Key"><code>slp_scan_mode</code></td><td data-l="Holds">localStorage: quick or deep</td></tr>
+              <tr><td data-l="Key"><code>slp_seen_v1</code></td><td data-l="Holds">localStorage: headlines and links already shown, with the time they were seen</td></tr>
+              <tr><td data-l="Key"><code>env_gemini_api_key</code></td><td data-l="Holds">sessionStorage: the Gemini key, deleted when the tab closes. An old copy in localStorage is moved over once and deleted</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="update">
+        <h2 class="sec"><span>5.</span> Updating and further work</h2>
+        <p class="sum">The page updates itself when a change is merged into main. The relay is changed in its own Apps Script project.</p>
+        <h3>5.1 Update the page</h3>
+        <p>Edit the files, open a pull request and merge it into <code>main</code>. GitHub Pages publishes it in one to two minutes. Browsers may keep the old <code>js/social-listening-plus.js</code> for a while: reload with Ctrl+F5 (⌘⇧R on a Mac) to see a change at once.</p>
+        <h3>5.2 Update the relay</h3>
+        <ol>
+          <li>Open the relay's project at <a href="https://script.google.com">script.google.com</a>, change the code and save 💾.</li>
+          <li><span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span>. The /exec URL stays the same, so the page needs no change.</li>
+          <li>If the page starts reading another site, add its host to the relay's allowed hosts first.</li>
+        </ol>
+        <h3>5.3 Development with git</h3>
+        <ol>
+          <li>Start from the latest main:
+<pre class="cb" data-l="bash"><code>git fetch origin main
+git checkout -B socialListening-update origin/main</code></pre></li>
+          <li>Change the code. Run this file's tests, and the whole suite so nothing else breaks, then check the page in a browser (see <a href="#tests">14. Testing</a>):
+<pre class="cb" data-l="bash"><code>node --test test/social-listening.test.js
+node --test test/*.test.js</code></pre></li>
+          <li>Commit and push:
+<pre class="cb" data-l="bash"><code>git add -A
+git commit -m "Social Listening 4: describe the change"
+git push -u origin socialListening-update</code></pre></li>
+          <li>Open the pull request and merge it, on github.com or with the GitHub REST API:
+<pre class="cb" data-l="bash"><code>gh api -X POST repos/Kietpawpan/TheSiamTimes/pulls \
+  -f title='Social Listening 4: ...' -f head=socialListening-update -f base=main -f body='...'
+gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f merge_method=merge</code></pre></li>
+        </ol>
+        <h3>5.4 Rules when changing the code</h3>
+        <ul>
+          <li>Logic that doesn't need the page goes into <code>SocialListeningPlus</code>, with a test in <code>test/social-listening.test.js</code>.</li>
+          <li>Treat feed text as hostile. Put it on the page with <code>escapeHtml</code> or <code>textContent</code>, strip tags with <code>stripHtmlTags</code> (DOMParser), and pass links through <code>safeUrl</code>, which allows only http and https. Never put raw feed text into innerHTML.</li>
+          <li>No API key in the code. The Gemini key stays in sessionStorage and goes in the <code>x-goog-api-key</code> header, never in a URL.</li>
+          <li>A new keyword goes into <code>searchTerms</code> to be searched and into <code>detectKeywords</code> to be classified. A place name goes into <code>LOCATIONS</code>, not a topic list: place names are not counted as pollution words.</li>
+          <li>A district name that is also an everyday word goes into <code>ambiguous</code>, so it counts only as อ./อำเภอ.</li>
+          <li>The 4 province names must be spelled the same in <code>PROVINCE_CONFIG</code>, <code>HOME_PROVINCES</code>, <code>LOCATIONS</code> and <code>REGIONS</code>: they are used as keys.</li>
+          <li>Changing what a saved story holds means a new key (<code>sl4_session_v2</code>) and deleting the old one, so old results can't break the page.</li>
+          <li>Pin any outside script to a version, with an integrity hash.</li>
+        </ul>
+      </section>
+
+      <section id="use">
+        <h2 class="sec"><span>6.</span> Using the app</h2>
+        <p class="sum">The app is in Thai and has three steps on one page: settings, fetching news, and the dashboard. Below are its controls, with the Thai labels as they appear on screen.</p>
+        <h3>Step 1: what to search</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Control</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Control">Time window</td><td data-l="Does">12 buttons: 24 hours, 2 to 6 days, a week, a month, then 1, 3, 5 and 10 years</td></tr>
+              <tr><td data-l="Control"><b>📍 เฉพาะเขต สคพ.11</b> / <b>🗺️ ทั่วประเทศ</b></td><td data-l="Does">Only the provinces chosen below, or the whole country (which always covers all 4 provinces down to their districts)</td></tr>
+              <tr><td data-l="Control">Province buttons</td><td data-l="Does">นครราชสีมา, ชัยภูมิ, บุรีรัมย์, สุรินทร์; at least one. "เลือกครบ 4 จังหวัด" selects all four</td></tr>
+              <tr><td data-l="Control">Topic buttons</td><td data-l="Does">💧 water, 💨 air, dust, fire, smell and noise, ☣️ waste and chemicals, 🏭 complaints, factories and farms, 🌳 general environment and EPO 11; 32 keywords each</td></tr>
+              <tr><td data-l="Control">Extra keywords</td><td data-l="Does">Comma-separated, for example ลำตะคอง, โรงงานน้ำตาล. Searched before the topic keywords, and always count as relevant</td></tr>
+              <tr><td data-l="Control">Capacity</td><td data-l="Does">"⚡ เต็มเพดาน Google" fits the query into Google's 32 words; "🚀 จัดเต็มทุกคำค้น" puts every keyword in. Affects only the Google buttons, not the scan</td></tr>
+              <tr><td data-l="Control"><b>QUERY PREVIEW</b></td><td data-l="Does">The query the Google buttons will open. "ลิงก์แยกหมวดครบ 160 คำค้น" lists one link per topic so all 160 keywords are covered; "คัดลอกคำค้น" copies the query</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Step 2: get the news</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Control</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Control"><b>⚡ เร็ว / 🔎 ละเอียด</b></td><td data-l="Does">Quick or deep scan; the line next to them gives the number of searches each will run</td></tr>
+              <tr><td data-l="Control"><b>ดึงข่าวจริง &amp; วิเคราะห์ทันที</b></td><td data-l="Does">The automatic scan (see <a href="#scan">7</a>). It replaces the stories on screen</td></tr>
+              <tr><td data-l="Control"><b>เปิดดู Google News</b>, <b>Google Search ทั้งหมด</b>, <b>กวาดโพสต์ Facebook / Social</b></td><td data-l="Does">Open Google in a new tab with the query and time window. The social one adds site:facebook.com, site:tiktok.com, site:x.com and เพจร้องเรียน</td></tr>
+              <tr><td data-l="Control">📰 Province shortcuts</td><td data-l="Does">Google News for one province, and set the paste box to file pasted stories under that province</td></tr>
+              <tr><td data-l="Control"><b>วางข่าวที่ก๊อปปี้ &amp; จัดประเภททันที</b></td><td data-l="Does">Read the clipboard and add its stories to those on screen. "วางทับ" (replace) clears them first. Pressing Ctrl+V in the box does the same while "⚡ จัดประเภท…อัตโนมัติ" is ticked</td></tr>
+              <tr><td data-l="Control">"บังคับระบุจังหวัด" (force province)</td><td data-l="Does">AUTO reads the province from each story; a province files every pasted story under it</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Step 3: the dashboard</h3>
+        <ul>
+          <li>PM2.5 now, one card per Air4Thai station in the 4 provinces, coloured by the Thai AQI bands. "รีเฟรช" reloads it.</li>
+          <li>Cards for the total, the very urgent, and each province. Clicking one filters the news list; the total shows every story again.</li>
+          <li>The nationwide panel (only for nationwide data): chips for in-area, other provinces and no province, a bar per region and the 12 provinces with the most stories.</li>
+          <li>Bars for the 6 categories, and a table of categories by province; "คัดลอกตารางสรุป" copies it for Excel or Sheets.</li>
+          <li>The executive summary, "วิเคราะห์เชิงลึกด้วย Gemini AI" and "คัดลอกบทสรุป" (see <a href="#reports">11</a>).</li>
+          <li>The news list, with filters by province, category and urgency, a search box, sorting (newest, most outlets, new first) and CSV. Each story shows its badges, a link, its other outlets, two menus to change its province and category, and "คัดออก" to drop it.</li>
+          <li>In the header, "สร้างรายงานส่ง LINE" opens the report; in the footer, "พิมพ์รายงาน / PDF" prints and "ล้างข้อมูลทั้งหมด" clears everything after asking.</li>
+        </ul>
+      </section>
+
+      <section id="scan">
+        <h2 class="sec"><span>7.</span> How a scan works</h2>
+        <p class="sum"><code>scanNews</code> in social-listening-plus.js replaces the page's original <code>fetchGoogleNewsAndAnalyze</code>. It plans many small searches, runs them through the relay, and keeps only stories that are about the environment and about the chosen area.</p>
+        <h3>1. The search plan</h3>
+        <ol>
+          <li><b>Province searches:</b> the province's names × the topic keywords, 8 at a time. Quick uses the first 16 keywords of each topic, deep all 32. Extra keywords come first.</li>
+          <li><b>District searches:</b> the province's districts and places, 8 at a time × the most telling words of each topic (2 quick, 4 deep), 10 at a time.</li>
+          <li><b>Nationwide searches</b> (whole country only): the topic keywords with no place, 4 at a time, leaving out river and place names of the 4 provinces.</li>
+        </ol>
+<pre class="cb" data-l="Examples (Chaiyaphum, quick, 24 hours)"><code>(ชัยภูมิ) (น้ำเสีย OR น้ำเน่า OR ปลาตาย OR ปลาน็อกน้ำ OR ปล่อยน้ำเสีย OR บำบัดน้ำเสีย OR มลพิษทางน้ำ OR น้ำดำ) when:1d
+(ภูเขียว OR แก้งคร้อ OR เกษตรสมบูรณ์ OR บำเหน็จณรงค์ OR คอนสวรรค์ OR หนองบัวแดง OR บ้านเขว้า OR คอนสาร) (น้ำเสีย OR น้ำเน่า OR PM2.5 OR ฝุ่นละออง OR ขยะ OR บ่อขยะ OR ร้องเรียน OR เหตุรำคาญ OR สิ่งแวดล้อม OR มลพิษ) when:1d</code></pre>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>All 5 topics</th><th class="c">Quick</th><th class="c">Deep</th></tr></thead>
+            <tbody>
+              <tr><td>One province (นครราชสีมา / ชัยภูมิ / บุรีรัมย์ / สุรินทร์)</td><td class="c">14 / 13 / 13 / 12</td><td class="c">28 / 26 / 26 / 24</td></tr>
+              <tr><td>All 4 provinces</td><td class="c">52</td><td class="c">104</td></tr>
+              <tr><td>Whole country (the 4 provinces plus searches with no place)</td><td class="c">72</td><td class="c">143</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>2. The date limit</h3>
+        <p>The window's hours become <code>when:1d</code>, <code>when:7d</code> … <code>when:365d</code>. Longer windows use <code>after:YYYY-MM-DD</code>, because Google News ignores <code>when:</code> beyond a year (and <code>when:1m</code>, which version 3 used for a month, returns nothing). Stories older than the window are dropped again on the page.</p>
+        <h3>3. Fetching</h3>
+        <ul>
+          <li>6 searches at a time through the relay, each cancelled after 15 seconds and retried once after 0.8 seconds.</li>
+          <li>A search that returns 95 stories or more has probably been cut off at Google's 100, so it is split in two and both halves are searched (once).</li>
+          <li>If the first 12 searches all fail, the scan stops. If every search failed, the stories already on screen stay, with an error message.</li>
+          <li>The dashboard redraws at most every 1.5 seconds while results arrive.</li>
+        </ul>
+        <h3>4. Which stories are kept</h3>
+        <ol>
+          <li>Within the time window, and not a page like IQAir's "คุณภาพอากาศใน…".</li>
+          <li>A relevance score of 2 or more (table below).</li>
+          <li>About one of the selected provinces (see <a href="#places">8</a>). Nationwide: about any province, or no province at all, but not a foreign story.</li>
+          <li>Reports of the same story are merged: the same link, or headlines at least 0.5 alike (letter pairs, after removing tags like "ด่วน!" and punctuation). The newest report's headline and link are kept, with the list of outlets.</li>
+          <li>Each story is given a category and urgency (see <a href="#classify">9</a>), and the "ใหม่" badge if its headline or links were not seen in the last 90 days.</li>
+        </ol>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Word found</th><th class="c">Score</th><th>Examples</th></tr></thead>
+            <tbody>
+              <tr><td>A pollution word from any topic, or a forest word, or an extra keyword</td><td class="c">3 in the headline, 2 elsewhere</td><td>ปลาตาย, PM2.5, บ่อขยะ, บุกรุกป่า</td></tr>
+              <tr><td>A weak word: hints, but doesn't prove it</td><td class="c">1 each</td><td>ร้องเรียน, โรงงาน, ฟาร์ม, ควัน, ชาวบ้านโวย</td></tr>
+              <tr><td>A context word, only when there is a weak word</td><td class="c">+1</td><td>ประชุม, อบรม, ตรวจสอบ, น้ำท่วม, ลงพื้นที่</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>So "ชาวบ้านพบปลาตายจำนวนมาก" (villagers find many dead fish) counts, "ชาวบ้านร้องเรียน โรงงาน" (villagers complain about a factory) counts with two weak words, and "ประชุมอบรมเจ้าหน้าที่ประจำปี" (annual staff training meeting) does not.</p>
+      </section>
+
+      <section id="places">
+        <h2 class="sec"><span>8.</span> Matching places</h2>
+        <p class="sum"><code>matchLocations</code> decides which of the 4 provinces a story is about, best match first. The first one is the story's province in every count; the others show as "+ province" badges.</p>
+        <ul>
+          <li><b>Names:</b> นครราชสีมา or โคราช, ชัยภูมิ, บุรีรัมย์, สุรินทร์.</li>
+          <li><b>Districts:</b> 63 district names count on their own (ปากช่อง, ภูเขียว, นางรอง, ศีขรภูมิ…).</li>
+          <li><b>Everyday words:</b> 21 district names, such as คง, โชคชัย, คูเมือง and ปราสาท, count only as "อ.ปราสาท" or "อำเภอปราสาท". So "ปราสาทหินพนมรุ้ง" is Buriram (from พนมรุ้ง), and "ชาวบ้าน อ.ปราสาท" is Surin.</li>
+          <li><b>Places:</b> เขาใหญ่, ลำตะคอง, ทับลาน, ลำพระเพลิง, ลำมูลบน, ลำปะทาว, ชีลอง, ป่าหินงาม, ตาดโตน, พนมรุ้ง, ห้วยตลาด, ลำนางรอง, ห้วยเสนง.</li>
+          <li><b>Headline first:</b> a match in the headline ranks ahead of any match in the summary.</li>
+          <li><b>People are not places:</b> a name right after a title (ดร., นาย, ผู้ว่าฯ, อธิบดี…) or before the surname วรกิจธำรง is skipped, so the Pollution Control Department's Director-General, ดร.สุรินทร์ วรกิจธำรง, is not Surin.</li>
+          <li><b>Another province named:</b> if the story names one of the other provinces and not ours, a bare district or place name is probably a road or village elsewhere, so it then needs อ./อำเภอ too.</li>
+          <li><b>Related headlines:</b> Google's summaries list other headlines. If the headline is about another province, a mention of ours only in the summary doesn't count.</li>
+        </ul>
+        <h3>Nationwide</h3>
+        <p><code>matchProvincesNationwide</code> adds the other 73 provinces: by name; by alias (กรุงเทพ, กทม., อยุธยา); ตาก, เลย and แพร่ only as จ./จังหวัด, since they are everyday words; and by well-known places such as มาบตาพุด (Rayong), แม่เมาะ (Lampang), หาดใหญ่ (Songkhla) or เกาะสมุย (Surat Thani). The outlet's own name is removed first, so กรุงเทพธุรกิจ at the end of a summary isn't Bangkok. A headline about a foreign place that names no Thai province and not ไทย is dropped; neighbouring countries and China are kept, because haze from across the border and Chinese-owned factories in Thailand are local news. A story naming no province is filed as "ไม่ระบุจังหวัด (ระดับประเทศ)".</p>
+        <div class="note">Pasted news goes through the same matching. In the 4-province mode a pasted story is kept only if it names a selected province, district or place, unless a province is forced.</div>
+      </section>
+
+      <section id="classify">
+        <h2 class="sec"><span>9.</span> Categories and urgency</h2>
+        <p class="sum"><code>classifySingleNewsItem</code> gives every story one of 6 categories and one of 3 urgency levels, with keyword rules in Thai.</p>
+        <h3>Category</h3>
+        <p>For each topic, every <code>detectKeywords</code> word in the story adds its weight, or 1.5 times its weight in the headline. The highest score wins; no word at all is "📌 อื่นๆ" (other).</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Category</th><th class="c">Weight</th><th>Example words</th></tr></thead>
+            <tbody>
+              <tr><td>💧 มลพิษทางน้ำ (water)</td><td class="c">1.3</td><td>น้ำเสีย, ปลาตาย, คราบน้ำมัน, ลำน้ำมูล</td></tr>
+              <tr><td>💨 อากาศ/PM2.5/กลิ่น/เสียง (air, smell, noise)</td><td class="c">1.3</td><td>ฝุ่น, เผาอ้อย, จุดความร้อน, กลิ่นเหม็น, เสียงดัง</td></tr>
+              <tr><td>☣️ ขยะ/สารเคมี/ของเสีย (waste, chemicals)</td><td class="c">1.3</td><td>บ่อขยะ, ขยะติดเชื้อ, กากอุตสาหกรรม, สารเคมีรั่วไหล</td></tr>
+              <tr><td>🏭 ร้องเรียน/โรงงาน/ฟาร์ม (complaints, factories, farms)</td><td class="c">1.1</td><td>ร้องเรียน, โรงงาน, ฟาร์มสุกร, ลานมัน, เหมือง</td></tr>
+              <tr><td>🌳 อนุรักษ์/รณรงค์/แผนงาน (conservation, campaigns)</td><td class="c">0.9</td><td>สิ่งแวดล้อม, ปลูกป่า, ธนาคารขยะ, EIA</td></tr>
+              <tr><td>📌 อื่นๆ ที่เกี่ยวข้อง (other)</td><td class="c">–</td><td>No category word</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Urgency</h3>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Level</th><th>When</th></tr></thead>
+            <tbody>
+              <tr><td>🔴 เร่งด่วนมาก (very urgent)</td><td>An urgent word (ปลาตาย, ลักลอบทิ้ง, รั่วไหล, ไฟไหม้บ่อขยะ, เกินมาตรฐาน, ร้องเรียน…), and either an incident word (ปลาตาย, รั่วไหล, ร้องเรียน, สั่งปิด…) or no campaign or prevention word</td></tr>
+              <tr><td>🟢 ทั่วไป (general)</td><td>A campaign word (รณรงค์, โครงการ, อบรม, ปลูกป่า, ธนาคารขยะ…) with no urgent or incident word</td></tr>
+              <tr><td>🟡 เฝ้าระวัง (watch)</td><td>Otherwise: an urgent word, a watch word (เฝ้าระวัง, ค่าฝุ่น, เผาอ้อย, บ่อขยะ…), or a water, air, waste or complaint story</td></tr>
+              <tr><td>🟢 ทั่วไป (general)</td><td>Anything else (conservation or other)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>So a waste bank collecting ขยะอันตราย (hazardous waste) is a campaign, not an emergency, and a fire-prevention drill (ป้องกัน, ซักซ้อม) is "เฝ้าระวัง" unless something has actually happened. The 10 demo stories come out as 3 very urgent, 5 watch and 2 general.</p>
+        <p>Province and category can be changed on each story; urgency follows the rules only. Any change, a dropped story or new data clears a Gemini analysis, since it no longer matches the list.</p>
+      </section>
+
+      <section id="paste">
+        <h2 class="sec"><span>10.</span> Pasting news</h2>
+        <p class="sum"><code>smartParseGoogleNewsText</code> turns copied text into stories. It reads the page line by line and recognises outlets, headlines, snippets, times and links.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Copied from</th><th>Each story looks like</th></tr></thead>
+            <tbody>
+              <tr><td data-l="From">Google Search, News tab</td><td data-l="Looks like">outlet / headline / snippet / time</td></tr>
+              <tr><td data-l="From">Google Search</td><td data-l="Looks like">headline - outlet / "2 วันที่ผ่านมา — snippet"</td></tr>
+              <tr><td data-l="From">news.google.com</td><td data-l="Looks like">outlet / headline / time</td></tr>
+              <tr><td data-l="From">A LINE message</td><td data-l="Looks like">one headline per line, optionally followed by a link</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><b>Times:</b> "3 ชั่วโมงที่ผ่านมา", "2 days ago", "เมื่อวานนี้" or "yesterday", "12 พ.ย. 2568" (a 2-digit year such as 68 is Buddhist Era), "Nov 12, 2025", "12 Nov 2025" and "2025-11-12". A date with no year that is still to come is last year's. A story with no time gets the time of pasting.</li>
+          <li><b>Ignored:</b> Google's own words (ทั้งหมด, ข่าวสาร, รูปภาพ, เครื่องมือ, Top stories…), page numbers and "about N results".</li>
+          <li><b>Headlines</b> shorter than 12 characters are dropped, longer than 220 are cut.</li>
+          <li><b>Duplicates:</b> a headline already in the list (ignoring tags, spaces and punctuation) is skipped. The message says how many were skipped as duplicates and how many were outside the area.</li>
+          <li><b>Demo news</b> is removed as soon as real news is pasted or fetched.</li>
+        </ul>
+      </section>
+
+      <section id="reports">
+        <h2 class="sec"><span>11.</span> Reports, Gemini and PM2.5</h2>
+        <p class="sum">Everything below is made from the stories on screen, in the browser, and follows any change to them.</p>
+        <h3>Executive summary</h3>
+        <p>Without Gemini, the page writes it from the counts: totals by urgency and the most common problem, up to 15 very urgent stories (stories in the 4 provinces first), and up to 4 headlines per province. Nationwide, it adds the split between the 4 provinces, other provinces and no province, and a card of stories outside the area, urgent ones first.</p>
+        <h3>Gemini analysis</h3>
+        <ul>
+          <li>Sends up to 60 stories (80 nationwide), very urgent ones first, each as its province, urgency, headline, outlet and the first 300 characters of its snippet.</li>
+          <li>The instruction tells Gemini it analyses for EPO 11, to answer in Thai and to use only facts from the list. The answer must be JSON with <code>executive_overview</code>, <code>urgent_alerts</code>, <code>province_summaries</code> (korat, chaiyaphum, buriram, surin) and, nationwide, <code>nationwide_summary</code>.</li>
+          <li>Models are tried in order. A 429 or 5xx is retried after 1, 2 and 4 seconds; a rejected key stops at once. The message gives Gemini's own error.</li>
+          <li>The analysis is saved with the results and added to the LINE report. It says it was written by AI and should be checked against the stories.</li>
+        </ul>
+        <h3>LINE report</h3>
+        <p>"สร้างรายงานส่ง LINE" opens the text in an editable box; "คัดลอกข้อความรายงาน" copies it. It holds: the area, date and time window; counts by urgency, province and category (and, nationwide, outside the area, the top other provinces and the regions); up to 8 stories per province and 10 outside the area, very urgent first; the Gemini analysis if there is one; PM2.5 by station; and the top 5 stories reported by several outlets. With demo news it starts with a warning not to forward it.</p>
+        <h3>CSV, table and print</h3>
+        <ul>
+          <li><b>CSV:</b> 12 columns, from province to links from other outlets, saved as <code>รายงานข่าวสิ่งแวดล้อม_สคพ11_YYYY-MM-DD.csv</code> (with <code>_ทั่วประเทศ</code> nationwide). UTF-8 with a byte-order mark so Excel shows Thai; every cell quoted; text starting with = + - @ gets an apostrophe so Excel doesn't run it as a formula.</li>
+          <li><b>"คัดลอกตารางสรุป":</b> the category by province table, tab-separated, ready to paste into Excel or Sheets.</li>
+          <li><b>Print / PDF:</b> the print layout hides every control and adds a header with the area and time printed.</li>
+        </ul>
+        <h3>PM2.5</h3>
+        <p>When the page opens (and on "รีเฟรช"), the relay fetches Air4Thai's <code>getNewAQI_JSON.php</code>. Every station whose area names one of the 4 provinces gets a card with its latest PM2.5 and the Thai band: up to 15 µg/m³ very good, 25 good, 37.5 moderate, 75 starting to affect health, above that affecting health.</p>
+      </section>
+
+      <section id="privacy">
+        <h2 class="sec"><span>12.</span> Privacy and security</h2>
+        <p class="sum">No login, no tracking, no database. The page handles public news; the only secret is a user's own Gemini key.</p>
+        <ul>
+          <li>Results are saved in the browser of the computer that ran the scan, and nowhere else. On a shared computer, press "ล้างข้อมูลทั้งหมด" when done.</li>
+          <li>The relay, under the Google account that deployed it, receives the search URLs: keywords and place names, nothing about the user.</li>
+          <li>With Gemini, the stories' headlines and snippets go to Google's Gemini API under the user's own key. The key stays in that tab and is sent in a header.</li>
+          <li>Feed and pasted text is never run: tags are stripped with DOMParser, everything shown is escaped, and only http and https links are made clickable.</li>
+          <li>Tailwind is served from the site, Lucide is pinned to one version with an integrity hash, so a change on someone else's server can't change the page.</li>
+          <li>A relay that fetches any URL can be used by anyone as a proxy, on the owner's quota. The relay in step 5 fetches only news.google.com and air4thai.pcd.go.th.</li>
+        </ul>
+      </section>
+
+      <section id="limits">
+        <h2 class="sec"><span>13.</span> Speed and limits</h2>
+        <p class="sum">The work happens in the browser, so the limits are those of the services the page reads.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Part</th><th>Limit</th><th>Effect</th></tr></thead>
+            <tbody>
+              <tr><td>Google News RSS</td><td class="nw">100 stories</td><td>Per search. Searches that fill up are split; long windows give mostly the newest and top stories, not every story of those years</td></tr>
+              <tr><td>The relay</td><td class="nw">6 at a time, 15 s</td><td>A quick scan of the 4 provinces is 52 searches, a deep nationwide scan 143. Each relay request is one Apps Script URL fetch; Google allows 20,000 a day on a personal account and 100,000 on Google Workspace</td></tr>
+              <tr><td>Google Search buttons</td><td class="nw">32 words</td><td>"Fill Google's 32 words" mode stays within it; the per-topic links cover every keyword</td></tr>
+              <tr><td>Gemini</td><td class="nw">60 / 80 stories</td><td>The most urgent first, 300 characters of each snippet. Free keys have per-minute limits, which show as a 429 message</td></tr>
+              <tr><td>Browser storage</td><td class="nw">About 5 MB</td><td>If the results don't fit, they are saved without the list of outlets; if they still don't fit, they are not saved</td></tr>
+              <tr><td>"ใหม่" badge</td><td class="nw">90 days</td><td>At most 6,000 headlines and links remembered, on this browser only</td></tr>
+              <tr><td>Summary and report</td><td class="nw">15 / 8 / 10</td><td>Very urgent stories in the summary; stories per province and outside the area in the LINE report. The news list and CSV have them all</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tests">
+        <h2 class="sec"><span>14.</span> Testing</h2>
+        <p class="sum">16 unit tests cover the logic in <code>SocialListeningPlus</code>. The page itself is checked by hand in a browser.</p>
+<pre class="cb" data-l="bash"><code>node --test test/social-listening.test.js</code></pre>
+        <p>What the tests check:</p>
+        <ul>
+          <li>Provinces found from a name, short name, district or landmark; a headline match ranks first; ปราสาท needs อ.; ดร.สุรินทร์ and สุรินทร์ วรกิจธำรง are people; bare district names don't count in a story about another province.</li>
+          <li>Relevance: ปลาตาย counts, a training meeting doesn't, two weak words do.</li>
+          <li>Date limits, grouping of the same story from two outlets (keeping the newest link), every keyword searched in deep mode, the PM2.5 bands.</li>
+          <li>Nationwide: 77 provinces in 6 regions, aliases and places, ตาก and เลย as words, an outlet's name, foreign news, and national searches without regional river names.</li>
+        </ul>
+        <h3>Check by hand before merging</h3>
+        <ol>
+          <li>Press "โหลดข่าวตัวอย่าง": 10 stories, 3 very urgent; นครราชสีมา 4, the other provinces 2 each; the yellow notice shows.</li>
+          <li>Tick "📍 เฉพาะเขต สคพ.11" with all 4 provinces, paste this into the box and press "วิเคราะห์เฉพาะข้อความที่วางใหม่": 2 stories (Nakhon Ratchasima, water, very urgent; Buriram, waste, very urgent) and "นอกพื้นที่ 1". Switch to "🗺️ ทั่วประเทศ" and do it again: 3 stories, the third under เชียงใหม่.
+<pre class="cb" data-l="Sample to paste"><code>ไทยรัฐออนไลน์
+ชาวบ้านสีคิ้ว โคราช ร้องโรงงานปล่อยน้ำเสียลงลำตะคอง ปลาตายเกลื่อน
+ชาวบ้านในพื้นที่ อ.สีคิ้ว ร้องเรียนหน่วยงาน
+3 ชั่วโมงที่ผ่านมา
+มติชนออนไลน์
+บุรีรัมย์เร่งดับไฟไหม้บ่อขยะ ควันลอยปกคลุมชุมชน
+เทศบาลระดมรถน้ำ
+เมื่อวานนี้
+ข่าวสด
+เชียงใหม่ฝุ่น PM2.5 เกินมาตรฐานต่อเนื่อง
+12 พ.ย. 2568</code></pre></li>
+          <li>Run a quick scan for 24 hours: the banner counts searches, the toast gives stories, reports and new ones.</li>
+          <li>In the developer tools, set the network to Offline and scan again: after about 12 failed searches it stops, and the stories on screen stay.</li>
+          <li>Refresh the page: the results come back with a message saying when they were saved.</li>
+          <li>Open the LINE report, download a CSV and open it in Excel (Thai must read correctly), and look at the print preview.</li>
+          <li>Esc closes both dialogs; on a 375 px wide phone screen the buttons wrap; the console shows no errors.</li>
+        </ol>
+      </section>
+
+      <section id="trouble">
+        <h2 class="sec"><span>15.</span> Troubleshooting</h2>
+        <p class="sum">Problems met while building and using it, and their fixes.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Symptom"><b>"เชื่อมต่อบริการดึงข่าวไม่สำเร็จ … ยังแสดงข่าวชุดเดิมอยู่"</b></td><td data-l="Cause">Every search failed: the relay is down, over its daily quota, or the network is off</td><td data-l="Fix">Open the relay test URL from step 4. Meanwhile, use the Google News button and paste</td></tr>
+              <tr><td data-l="Symptom"><b>"(ไม่สำเร็จ N)" in the progress badge</b></td><td data-l="Cause">Some searches timed out after 15 seconds</td><td data-l="Fix">The results are partial: scan again, or use quick mode</td></tr>
+              <tr><td data-l="Symptom"><b>"ไม่พบข่าวสิ่งแวดล้อมในพื้นที่ช่วงนี้"</b></td><td data-l="Cause">Nothing passed the relevance and place checks</td><td data-l="Fix">Choose a longer window, the deep scan, or the whole country</td></tr>
+              <tr><td data-l="Symptom"><b>"ไม่พบหัวข้อข่าวที่สมบูรณ์"</b></td><td data-l="Cause">No line in the pasted text was long enough to be a headline</td><td data-l="Fix">Copy the whole results page (Ctrl+A), not just a few words</td></tr>
+              <tr><td data-l="Symptom"><b>"ข่าวที่วาง N เรื่องไม่ได้ระบุจังหวัด…"</b></td><td data-l="Cause">In the 4-province mode, the pasted stories name no selected province, district or place</td><td data-l="Fix">If they are local, choose the province in "บังคับระบุจังหวัด"; or switch to the whole country</td></tr>
+              <tr><td data-l="Symptom"><b>The paste button only puts the cursor in the box</b></td><td data-l="Cause">The browser didn't allow reading the clipboard (Firefox, http://, or permission refused)</td><td data-l="Fix">Press Ctrl+V in the box; with "⚡ จัดประเภท…อัตโนมัติ" ticked it is analysed at once</td></tr>
+              <tr><td data-l="Symptom"><b>Pasted stories all have the time of pasting</b></td><td data-l="Cause">No line of the copied text was recognised as a time</td><td data-l="Fix">Copy from the News tab, where each story has its time; or correct dates in the CSV</td></tr>
+              <tr><td data-l="Symptom"><b>A story is under the wrong province</b></td><td data-l="Cause">A person's or road's name looks like a place</td><td data-l="Fix">Change it in the story's province menu. If it keeps happening, add the surname to <code>PERSON_SURNAME</code> or the name to <code>ambiguous</code></td></tr>
+              <tr><td data-l="Symptom"><b>"ต้องใส่ Gemini API Key ก่อน…"</b></td><td data-l="Cause">No key in this tab (keys are deleted when a tab closes)</td><td data-l="Fix">Enter the key again in "ตั้งค่า Gemini AI"</td></tr>
+              <tr><td data-l="Symptom"><b>"Gemini ปฏิเสธคำขอ: API Key อาจไม่ถูกต้อง…"</b></td><td data-l="Cause">The key is wrong, deleted, or not allowed to use the Gemini API</td><td data-l="Fix">Make a new key in Google AI Studio</td></tr>
+              <tr><td data-l="Symptom"><b>"Gemini ใช้งานเกินโควตาชั่วคราว"</b></td><td data-l="Cause">The key's per-minute or daily limit</td><td data-l="Fix">Wait a minute and try again. The built-in summary still works</td></tr>
+              <tr><td data-l="Symptom"><b>PM2.5: "โหลดข้อมูลไม่สำเร็จ"</b></td><td data-l="Cause">The relay or Air4Thai did not answer</td><td data-l="Fix">Press "รีเฟรช" later</td></tr>
+              <tr><td data-l="Symptom"><b>Old results appear when the page opens</b></td><td data-l="Cause">By design: the last results are saved in the browser</td><td data-l="Fix">Scan again, or press "ล้างข้อมูลทั้งหมด"</td></tr>
+              <tr><td data-l="Symptom"><b>Yellow "กำลังแสดงข่าวตัวอย่าง" notice</b></td><td data-l="Cause">Demo news is loaded</td><td data-l="Fix">Press "ล้างข่าวตัวอย่าง", or fetch or paste real news, which replaces it</td></tr>
+              <tr><td data-l="Symptom"><b>A merged change doesn't show</b></td><td data-l="Cause">The browser kept the old script</td><td data-l="Fix">Reload with Ctrl+F5 (⌘⇧R on a Mac)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="code">
+        <h2 class="sec"><span>16.</span> Source code</h2>
+        <p class="sum">Loaded from this site, so it is always the published version. Press "Copy whole file" and paste it over the old code where shown.</p>
+        <div class="files">
+          <div class="file" data-src="socialListening4.html"><h4>socialListening4.html</h4><p>The page, at the root of the repository. Change it through a pull request.</p></div>
+          <div class="file" data-src="js/social-listening-plus.js"><h4>social-listening-plus.js</h4><p>The scan, place matching, relevance, grouping and PM2.5, in the js folder.</p></div>
+          <div class="file" data-src="test/social-listening.test.js"><h4>social-listening.test.js</h4><p>The unit tests, in the test folder. Run with node --test.</p></div>
+        </div>
+        <p>The relay's code is in <a href="#install">step 5</a>.</p>
+      </section>
+
+      <p class="sum">This handbook describes Social Listening 4 as of December 6, 2026 (PR #92). When the code changes, update the handbook with it.</p>
+    </main>
+  </div>
+</div>
+
+<footer class="band foot">
+  <div class="wrap">
+    <span>&copy; 2026 The Siam Times</span>
+    <span><a href="index.html">Front page</a> &nbsp;·&nbsp; <a href="socialListening4.html">Open Social Listening</a> &nbsp;·&nbsp; <a href="fireChatHandbook.html">fireChat Handbook</a> &nbsp;·&nbsp; <a href="hotspotRadarHandbook.html">Hotspot Radar Handbook</a></span>
+  </div>
+</footer>
+
+<a class="fab" href="#toc">Contents</a>
+
+<script src="fireChatHandbook.js"></script>
+<script src="socialListeningHandbook.js"></script>
+</body>
+</html>
