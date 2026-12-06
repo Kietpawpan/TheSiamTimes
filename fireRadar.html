@@ -1168,6 +1168,16 @@
         let boundaryGeoJSON = null;
 
         let rawHotspotPoints = [];
+        // สถานะการโหลดจุดความร้อน: 'loading' ยังไม่เคยโหลดสำเร็จ, 'ok' มีข้อมูลแล้ว, 'error' โหลดไม่สำเร็จและยังไม่มีข้อมูล
+        // ใช้แยก "ไม่พบจุดความร้อน" (โหลดสำเร็จแต่ไม่มีจุด) ออกจาก "ยังไม่ทราบ" (โหลดไม่ได้) ผู้ใช้จะได้ไม่เข้าใจผิดว่าไม่มีไฟ
+        let hotspotLoadState = 'loading';
+        const HOTSPOT_RETRY_MS = 5 * 60 * 1000;     // โหลดไม่สำเร็จ: ลองใหม่ทุก 5 นาที
+        let hotspotRetryTimer = null;               // มีนัดลองใหม่ได้ครั้งละหนึ่งนัด
+        function hotspotStatusText() {
+            return hotspotLoadState === 'error'
+                ? '⚠️ โหลดข้อมูลจุดความร้อนไม่สำเร็จ จึงยังไม่ทราบว่ามีจุดความร้อนหรือไม่ ระบบจะลองใหม่ทุก 5 นาที'
+                : 'กำลังโหลดข้อมูลจุดความร้อน...';
+        }
         let rawLandfillRows = [];
 
         let globalCoreFeatures = [];
@@ -1930,7 +1940,9 @@ if (primarySource && primarySource.features) {
             if (activeLayers.has("🔥 จุดความร้อน (NASA)")) {
                 html += `<div class="legend-title">🔥 สรุปจุดความร้อน (${regionLabel()})</div>`;
                 const satTxt = currentSatellite === 'all' ? '' : ` · ${satelliteName(currentSatellite)}`;
-                if (currentFilteredHotspots.length === 0) {
+                if (hotspotLoadState !== 'ok') {
+                    html += `<div style="color:#b91c1c; font-weight:bold; margin-bottom:10px;">${hotspotLoadState === 'error' ? '⚠️ โหลดข้อมูลจุดความร้อนไม่สำเร็จ' : 'กำลังโหลดข้อมูลจุดความร้อน...'}</div>`;
+                } else if (currentFilteredHotspots.length === 0) {
                     html += `<div style="color:#d84315; font-weight:bold; margin-bottom:10px;">ไม่พบจุดความร้อนในช่วงเวลาที่กำหนด${currentSatellite === 'all' ? '' : 'จากดาวเทียม ' + satelliteName(currentSatellite)}</div>`;
                 } else {
                     html += `<div>รวมพบ: <b>${currentFilteredHotspots.length}</b> จุด (${timeWindowShort()}${satTxt})</div>`;
@@ -2212,6 +2224,7 @@ if (primarySource && primarySource.features) {
                     rawHotspotPoints = Array.isArray(data.points) ? data.points : [];
                     lastSyncIso = data.updated || null;
                     renderLastSync();
+                    hotspotLoadState = 'ok';
 
                     let loadingOverlay = document.getElementById('loadingOverlay');
                     if (loadingOverlay) {
@@ -2224,10 +2237,18 @@ if (primarySource && primarySource.features) {
                 })
                 .catch(error => {
                     console.error('เกิดข้อผิดพลาดในการดึงข้อมูลจุดความร้อน', error);
-                    if (quiet) return;
-                    document.getElementById('lastUpdateDisplay').innerText = "เกิดข้อผิดพลาดในการเชื่อมต่อข้อมูลส่วนกลาง";
                     let loadingOverlay = document.getElementById('loadingOverlay');
-                    if (loadingOverlay) loadingOverlay.style.display = 'none';
+                    if (loadingOverlay) {
+                        loadingOverlay.style.display = 'none';
+                        clearInterval(loadingInterval);
+                    }
+                    if (hotspotLoadState === 'ok') return; // ข้อมูลเดิมยังแสดงอยู่ ใช้ต่อไปจนโหลดรอบหน้าสำเร็จ
+                    // ยังไม่มีข้อมูลเลย: บอกว่าโหลดไม่สำเร็จ (ไม่ใช่ "ไม่พบจุดความร้อน") แล้วลองใหม่เป็นระยะ
+                    hotspotLoadState = 'error';
+                    processRegionalData();
+                    if (!quiet) showToast("โหลดข้อมูลจุดความร้อนไม่สำเร็จ ระบบจะลองใหม่ทุก 5 นาที", "error");
+                    clearTimeout(hotspotRetryTimer);
+                    hotspotRetryTimer = setTimeout(() => fetchNasaData(true), HOTSPOT_RETRY_MS);
                 });
         }
 
@@ -2385,7 +2406,9 @@ if (primarySource && primarySource.features) {
             filteredFeatures = filteredFeatures.filter(satelliteMatches);
 
             let displayTxt;
-            if (filteredFeatures.length === 0 && globalCoreFeatures.length === 0) {
+            if (hotspotLoadState !== 'ok') {
+                displayTxt = hotspotStatusText();
+            } else if (filteredFeatures.length === 0 && globalCoreFeatures.length === 0) {
                 displayTxt = isNational()
                     ? `ไม่พบจุดความร้อนทั่วประเทศไทย (${timeWindowShort()})`
                     : `ไม่พบจุดความร้อนในเขต สคพ. ${currentEpoId} (${timeWindowShort()})`;
@@ -2394,7 +2417,7 @@ if (primarySource && primarySource.features) {
                 if (currentSatellite !== 'all') displayTxt += ` · ${satelliteName(currentSatellite)}`;
                 displayTxt += ")";
             }
-            if (shownRound && shownRound.waiting) displayTxt += ` · ${roundWaitingText()} จึงแสดงรอบล่าสุดที่มี (ระบบจะโหลดซ้ำทุก 10 นาที)`;
+            if (hotspotLoadState === 'ok' && shownRound && shownRound.waiting) displayTxt += ` · ${roundWaitingText()} จึงแสดงรอบล่าสุดที่มี (ระบบจะโหลดซ้ำทุก 10 นาที)`;
             document.getElementById('lastUpdateDisplay').innerText = displayTxt;
 
             currentFilteredHotspots = filteredFeatures;
@@ -4368,7 +4391,9 @@ if (primarySource && primarySource.features) {
         }
         function waterNearestText(st) {
             const n = waterNearestHotspot(st);
-            if (!n) return `<span style="color:#64748b;">ไม่พบจุดความร้อนในพื้นที่และช่วงเวลาที่เลือก</span>`;
+            if (!n) return hotspotLoadState !== 'ok'
+                ? `<span style="color:#64748b;">ยังไม่มีข้อมูลจุดความร้อน</span>`
+                : `<span style="color:#64748b;">ไม่พบจุดความร้อนในพื้นที่และช่วงเวลาที่เลือก</span>`;
             const km = n.km < 10 ? n.km.toFixed(1) : fmtInt(n.km);
             return `<b style="color:${n.km <= 5 ? '#b91c1c' : '#0f172a'};">${km} กม.</b> <span style="color:#64748b;">(${timeWindowShort()})</span>`;
         }
@@ -4899,6 +4924,11 @@ if (primarySource && primarySource.features) {
         }
 
         document.getElementById('exportPdfBtn').addEventListener('click', () => {
+            if (hotspotLoadState !== 'ok') {
+                // รายงานจะเขียนว่า "ไม่พบจุดความร้อน" ทั้งที่จริงคือยังไม่มีข้อมูล จึงไม่ให้ส่งออก
+                showToast(hotspotLoadState === 'error' ? 'โหลดข้อมูลจุดความร้อนไม่สำเร็จ จึงยังส่งออกรายงานไม่ได้' : 'รอให้โหลดข้อมูลจุดความร้อนเสร็จก่อน', 'error');
+                return;
+            }
             try {
                 const region = isNational() ? 'ทั่วประเทศ' : `สคพ${currentEpoId}`;
                 printPdfReport(buildFireRadarReport(), `FireRadar_${region}_${pdfFileStamp(new Date())}`);
