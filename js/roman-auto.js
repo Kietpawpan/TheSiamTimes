@@ -28,7 +28,8 @@
     "ภูมิภาค": "PHUMIPHAK", "ภูมิศาสตร์": "PHUMISAT", "เศรษฐกิจ": "SETTHAKIT",
     "อากาศ": "AKAT", "มลพิษ": "MONLAPHIT", "คุณภาพ": "KHUNNAPHAP", "อนุรักษ์": "ANURAK",
     "พัฒนา": "PHATTHANA", "สถาบัน": "SATHABAN", "ปฏิบัติ": "PATIBAT", "ศึกษา": "SUEKSA",
-    "ประชาชน": "PRACHACHON", "จิตรา": "CHITTRA",
+    "ประชาชน": "PRACHACHON", "จิตรา": "CHITTRA", "โคราช": "KHORAT",
+    "ผลกระทบ": "PHONKRATHOP",   // the word dictionary splits it ผลก|ระ|ทบ
     // Words with ฯ are written out in full (Royal Institute rules 8.2–8.4)
     "กรุงเทพฯ": "KRUNG THEP MAHA NAKHON", "โปรดเกล้าฯ": "PROTKLAO PROTKRAMOM",
     "ทูลเกล้าฯ": "THUNKLAO THUNKRAMOM", "น้อมเกล้าฯ": "NOMKLAO NOMKRAMOM",
@@ -86,6 +87,36 @@
   var LONG_VOWELS = "าีืู"; // า ี ื ู
   var LEADING_VOWELS = "เแโ";    // เ แ โ
   var VOWELS = "AEIOU";
+
+  // Thai word breaks from the browser's dictionary (Intl.Segmenter), used to settle syllable
+  // splits that the table alone can't: จริงราว is จริง|ราว, not จริ|งราว; ปริมาณขยะ is
+  // ปริมาณ|ขยะ, not …ณข-ยะ. A syllable that crosses a word break costs 4 more: enough to beat
+  // the 3 that a single letter adds, far less than an unknown character, so a name or
+  // loanword the dictionary splits badly still splits by the table. 2 left many words wrong;
+  // 6 and more broke loanwords (ซิงก์, โซเชียล). Without Intl.Segmenter everything works as before.
+  // On iOS, CFStringTokenizer with a Thai locale gives the same word breaks.
+  var WORD_BREAK_COST = 4;
+  var wordSegmenter = null;
+  try {
+    if (typeof Intl !== "undefined" && Intl.Segmenter) wordSegmenter = new Intl.Segmenter("th", { granularity: "word" });
+  } catch (e) { wordSegmenter = null; }
+
+  /** Marks, for each position of the normalized text, whether a word starts there. */
+  function wordStarts(original, origins) {
+    var starts = new Array(origins.length + 1).fill(false);
+    if (!wordSegmenter || origins.length < 2) return starts;
+    var unitToChar = [], units = 0, i;
+    for (i = 0; i < original.length; i++) { unitToChar[units] = i; units += original[i].length; }
+    unitToChar[units] = original.length;
+    var segments = wordSegmenter.segment(original.join("")), k = 0;
+    for (var it = segments[Symbol.iterator](), step = it.next(); !step.done; step = it.next()) {
+      var at = unitToChar[step.value.index];
+      if (!at) continue;
+      while (k < origins.length && origins[k] < at) k++;
+      starts[k] = true;
+    }
+    return starts;
+  }
 
   function isConsonant(ch) { return ch >= "ก" && ch <= "ฮ"; }
   function isThai(ch) { return ch >= "฀" && ch <= "๿"; }
@@ -240,10 +271,14 @@
     this.maxKeyLength = longest;
   }
 
-  /** Splits a word into the fewest syllables; single letters cost a little more, exceptions win. */
-  Romanizer.prototype.segment = function (s) {
+  /**
+   * Splits a word into the fewest syllables; single letters cost a little more, exceptions win,
+   * and a syllable across a word break (starts[k] true for k inside it) a little more again.
+   */
+  Romanizer.prototype.segment = function (s, starts) {
     var n = s.length, INF = Infinity;
     if (!n) return [];
+    starts = starts || [];
     var cost = new Array(n + 1).fill(INF), back = new Array(n + 1).fill(null);
     cost[0] = 0;
     for (var i = 0; i < n; i++) {
@@ -256,27 +291,42 @@
         }
         else if (key in this.table) { step = j - i === 1 ? 13 : 10; part = { kind: "syllable", thai: key, roman: this.table[key] }; }
         else continue;
+        for (var k = i + 1; k < j; k++) if (starts[k]) step += WORD_BREAK_COST;
         if (cost[i] + step < cost[j]) { cost[j] = cost[i] + step; part.start = i; part.end = j; back[j] = part; }
       }
       if (cost[i] + 100 < cost[i + 1]) { cost[i + 1] = cost[i] + 100; back[i + 1] = { kind: "other", ch: s[i], start: i, end: i + 1 }; }
     }
     var parts = [], pos = n;
     while (pos > 0 && back[pos]) { parts.unshift(back[pos]); pos = back[pos].start; }
-    return this.mergeSilentFinalVowel(parts, s);
+    return this.mergeSilentFinalVowel(parts, s, starts);
   };
 
-  /** ชาติ, ภูมิ, เหตุ: the final ิ/ุ isn't pronounced after a long open syllable (ต and ม only). */
-  Romanizer.prototype.mergeSilentFinalVowel = function (parts, s) {
-    if (parts.length < 2) return parts;
-    var last = parts[parts.length - 1], prev = parts[parts.length - 2];
-    if (last.kind !== "syllable" || prev.kind !== "syllable" || last.end - last.start !== 2) return parts;
+  /**
+   * ชาติ, ภูมิ, เหตุ: the final ิ/ุ isn't pronounced after a long open syllable (ต and ม only).
+   * Applies at the end of the text, and for ต at the end of each word too (ชาติไทย Chat Thai,
+   * เหตุรำคาญ Hetramkhan); ภูมิ keeps its vowel inside compounds (ภูมิอากาศ Phumi-akat).
+   */
+  Romanizer.prototype.mergeSilentFinalVowel = function (parts, s, starts) {
+    starts = starts || [];
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var last = parts[i], prev = out[out.length - 1], merged = this.mergeAt(prev, last, s, starts);
+      if (merged) out[out.length - 1] = merged; else out.push(last);
+    }
+    return out;
+  };
+
+  Romanizer.prototype.mergeAt = function (prev, last, s, starts) {
+    if (!prev || prev.kind !== "syllable" || last.kind !== "syllable" || last.end - last.start !== 2) return null;
     var c = s[last.start], v = s[last.start + 1];
-    if ((c !== "ต" && c !== "ม") || (v !== SARA_I && v !== SARA_U)) return parts;
+    if ((c !== "ต" && c !== "ม") || (v !== SARA_I && v !== SARA_U)) return null;
+    var atEnd = last.end === s.length, atWordEnd = c === "ต" && starts[last.end] && !starts[last.start];
+    if (!atEnd && !atWordEnd) return null;
     var p = s.slice(prev.start, prev.end);
     var longOpen = LONG_VOWELS.indexOf(p[p.length - 1]) >= 0 || (p.length === 2 && LEADING_VOWELS.indexOf(p[0]) >= 0);
     var merged = p.join("") + c;
-    if (!longOpen || !(merged in this.table)) return parts;
-    return parts.slice(0, -2).concat([{ kind: "syllable", thai: merged, roman: this.table[merged], start: prev.start, end: last.end }]);
+    if (!longOpen || !(merged in this.table)) return null;
+    return { kind: "syllable", thai: merged, roman: this.table[merged], start: prev.start, end: last.end };
   };
 
   /** Adds a syllable, with roman.js's dash rules: before a vowel, and between a vowel and "ng". */
@@ -348,7 +398,7 @@
     var self = this, parts = [], pieces = [];
     word.split("-").filter(Boolean).forEach(function (chunk) {
       var original = Array.from(chunk), norm = normalize(original);
-      var chunkParts = self.segment(norm.chars), prevOther = false;
+      var chunkParts = self.segment(norm.chars, wordStarts(original, norm.origins)), prevOther = false;
       chunkParts.forEach(function (part, index) {
         var start = norm.origins[part.start];
         var end = index + 1 < chunkParts.length ? norm.origins[chunkParts[index + 1].start] : original.length;
