@@ -39,13 +39,39 @@
  * It checks a key by calling ?key=<key> with no url: "bad_request" means the key is right,
  * "unauthorized" that it is wrong. Nothing is fetched. So keep the key check before the url
  * check, and changing RELAY_KEY locks incident.html too.
+ *
+ * Names for roman.html
+ * The Thai–Roman page (roman.html) keeps a shared list of names and other words whose
+ * romanization the rules can't work out (จีรวิชญ์ Chirawit). Anyone can read the list, since
+ * every visitor needs it; adding, changing or removing a word takes the same RELAY_KEY.
+ * The list lives in this script's properties (ROMAN_WORDS_PARTS, ROMAN_WORDS_0, 1, …), so
+ * it needs no setup beyond deploying this file. Nothing here uses UrlFetch.
+ *
+ *   GET ?action=romanWords
+ *       {"status":"success","words":{"จีรวิชญ์":"CHIRAWIT", …}}
+ *   POST (body: JSON, sent as text/plain so the browser needs no preflight)
+ *       {"action":"saveRomanWord","key":"<RELAY_KEY>","thai":"จีรวิชญ์","roman":"Chirawit"}
+ *       {"action":"deleteRomanWord","key":"<RELAY_KEY>","thai":"จีรวิชญ์"}
+ *       Reply: {"status":"success","words":{…the whole list after the change…}}, or an error
+ *       with code not_configured, unauthorized, invalid_word (the message says what is wrong),
+ *       too_many_words or busy (another change is being saved; try again).
+ * An older copy of this script answers the GET with "unauthorized" and the POST not at all,
+ * which roman.html takes to mean the feature hasn't been deployed yet.
  */
 
 var ALLOWED_HOSTS = ['news.google.com', 'air4thai.pcd.go.th'];
 var MAX_REDIRECTS = 3;
 
+var ROMAN_WORDS_MAX = 2000;
+var ROMAN_PART_CHARS = 2500;        // a property value holds 9 KB; Thai takes 3 bytes a letter
+var ROMAN_CACHE_KEY = 'roman_words_v1';
+var ROMAN_CACHE_SECONDS = 6 * 3600;
+
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  // The names list is public: roman.html reads it for every visitor, without a key.
+  if (p.action === 'romanWords') return reply_({ status: 'success', words: romanWordsCached_() });
+
   var secret = PropertiesService.getScriptProperties().getProperty('RELAY_KEY');
   if (!secret) return fail_('not_configured', 'RELAY_KEY is not set in Script properties');
   if (!sameKey_(String(p.key || ''), String(secret))) return fail_('unauthorized', 'wrong or missing key');
@@ -113,6 +139,77 @@ function sameKey_(given, secret) {
   var diff = 0;
   for (var i = 0; i < secret.length; i++) diff |= given.charCodeAt(i) ^ secret.charCodeAt(i);
   return diff === 0;
+}
+
+/** Changes to roman.html's names list. Needs RELAY_KEY, like the news relay. */
+function doPost(e) {
+  var body;
+  try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { body = null; }
+  if (!body || typeof body !== 'object') return fail_('bad_request', 'the body is not JSON');
+  var secret = PropertiesService.getScriptProperties().getProperty('RELAY_KEY');
+  if (!secret) return fail_('not_configured', 'RELAY_KEY is not set in Script properties');
+  if (!sameKey_(String(body.key || ''), String(secret))) return fail_('unauthorized', 'wrong or missing key');
+  if (body.action !== 'saveRomanWord' && body.action !== 'deleteRomanWord') return fail_('bad_request', 'unknown action');
+
+  var thai = String(body.thai || '').trim();
+  if (!/^[\u0E01-\u0E4E]{2,40}$/.test(thai) || /[ฯๆ]/.test(thai) || !/[ก-ฮ]/.test(thai)) {
+    return fail_('invalid_word', 'คำไทยต้องเป็นอักษรไทย 2–40 ตัว ไม่มีช่องว่าง ตัวเลข ฯ หรือ ๆ (Thai: 2–40 Thai letters, one word)');
+  }
+  var roman = '';
+  if (body.action === 'saveRomanWord') {
+    roman = String(body.roman || '').trim().replace(/\s+/g, ' ');
+    if (!/^[A-Za-z]+(?:[ -][A-Za-z]+)*$/.test(roman) || roman.length > 60) {
+      return fail_('invalid_word', 'อักษรโรมันต้องเป็นตัวอักษร A–Z ไม่เกิน 60 ตัว เว้นวรรคหรือขีดได้ (Roman: letters A–Z, spaces or hyphens, up to 60)');
+    }
+    roman = roman.toUpperCase();
+  }
+
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); } catch (err) { return fail_('busy', 'another change is being saved; try again'); }
+  try {
+    var words = readRomanWords_();
+    if (body.action === 'saveRomanWord') {
+      if (!(thai in words) && Object.keys(words).length >= ROMAN_WORDS_MAX) {
+        return fail_('too_many_words', 'the list already has ' + ROMAN_WORDS_MAX + ' words');
+      }
+      words[thai] = roman;
+    } else {
+      delete words[thai];
+    }
+    writeRomanWords_(words);
+    return reply_({ status: 'success', words: words });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function romanWordsCached_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get(ROMAN_CACHE_KEY);
+  if (hit) { try { return JSON.parse(hit); } catch (err) { /* read it again below */ } }
+  var words = readRomanWords_();
+  try { cache.put(ROMAN_CACHE_KEY, JSON.stringify(words), ROMAN_CACHE_SECONDS); } catch (err) { /* too big to cache: fine */ }
+  return words;
+}
+
+/** The list is one JSON object split across ROMAN_WORDS_0, ROMAN_WORDS_1, … */
+function readRomanWords_() {
+  var props = PropertiesService.getScriptProperties();
+  var parts = Number(props.getProperty('ROMAN_WORDS_PARTS') || 0), text = '';
+  for (var i = 0; i < parts; i++) text += props.getProperty('ROMAN_WORDS_' + i) || '';
+  if (!text) return {};
+  try { return JSON.parse(text); } catch (err) { return {}; }
+}
+
+function writeRomanWords_(words) {
+  var props = PropertiesService.getScriptProperties();
+  var text = JSON.stringify(words), values = {}, parts = 0;
+  for (var i = 0; i < text.length; i += ROMAN_PART_CHARS) values['ROMAN_WORDS_' + parts++] = text.slice(i, i + ROMAN_PART_CHARS);
+  var before = Number(props.getProperty('ROMAN_WORDS_PARTS') || 0);
+  values.ROMAN_WORDS_PARTS = String(parts);
+  props.setProperties(values);
+  for (var j = parts; j < before; j++) props.deleteProperty('ROMAN_WORDS_' + j);
+  CacheService.getScriptCache().remove(ROMAN_CACHE_KEY);
 }
 
 function fail_(code, message) {

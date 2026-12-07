@@ -257,21 +257,35 @@
   function Romanizer(rawTable) {
     var table = normalizeTable(rawTable);
     this.table = table;
-    this.exceptions = Object.create(null);
     var longest = 1, key;
     for (key in table) longest = Math.max(longest, Array.from(key).length);
-    for (key in EXCEPTIONS) {
-      var k = normalize(Array.from(key)).chars.join("");
-      this.exceptions[k] = EXCEPTIONS[key];
-      longest = Math.max(longest, Array.from(k).length);
-    }
     this.abbreviations = Object.create(null);
     for (key in ABBREVIATIONS) {
       this.abbreviations[key] = ABBREVIATIONS[key];
       longest = Math.max(longest, Array.from(key).length);
     }
-    this.maxKeyLength = longest;
+    this.baseKeyLength = longest;
+    this.setCustomWords({});
   }
+
+  /**
+   * Adds words to EXCEPTIONS for this romanizer, replacing any added before: the shared names
+   * list that roman.html keeps on the relay ({"จีรวิชญ์": "CHIRAWIT"}). They win over the
+   * built-in exceptions, and like them apply wherever they appear in the text.
+   */
+  Romanizer.prototype.setCustomWords = function (words) {
+    var exceptions = Object.create(null), longest = this.baseKeyLength, key, k;
+    function add(thai, roman) {
+      k = normalize(Array.from(thai)).chars.join("");
+      if (!k || !roman) return;
+      exceptions[k] = String(roman).toUpperCase();
+      longest = Math.max(longest, Array.from(k).length);
+    }
+    for (key in EXCEPTIONS) add(key, EXCEPTIONS[key]);
+    for (key in (words || {})) if (Object.prototype.hasOwnProperty.call(words, key)) add(key, words[key]);
+    this.exceptions = exceptions;
+    this.maxKeyLength = longest;
+  };
 
   /**
    * Splits a word into the fewest syllables; single letters cost a little more, exceptions win,
