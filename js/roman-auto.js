@@ -30,6 +30,8 @@
     "พัฒนา": "PHATTHANA", "สถาบัน": "SATHABAN", "ปฏิบัติ": "PATIBAT", "ศึกษา": "SUEKSA",
     "ประชาชน": "PRACHACHON", "จิตรา": "CHITTRA", "โคราช": "KHORAT",
     "ผลกระทบ": "PHONKRATHOP",   // the word dictionary splits it ผลก|ระ|ทบ
+    // Personal names, written the way their owners write them (Prime Minister's announcement, 1999)
+    "จีรวิชญ์": "CHIRAWIT",
     // Words with ฯ are written out in full (Royal Institute rules 8.2–8.4)
     "กรุงเทพฯ": "KRUNG THEP MAHA NAKHON", "โปรดเกล้าฯ": "PROTKLAO PROTKRAMOM",
     "ทูลเกล้าฯ": "THUNKLAO THUNKRAMOM", "น้อมเกล้าฯ": "NOMKLAO NOMKRAMOM",
