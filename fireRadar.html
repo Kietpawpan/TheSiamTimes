@@ -931,6 +931,7 @@
         const PM25_LABEL_ZOOM = 8;           // ซูมตั้งแต่ระดับนี้แสดงตัวเลขบนหมุดสถานี (ต่ำกว่านี้แสดงเป็นจุดสี)
         const PM25_STALE_HOURS = 3;          // ข้อมูลเก่ากว่าเวลาล่าสุดของทั้งชุดตั้งแต่กี่ชั่วโมง ถือว่าล่าช้า (ยังนับ แต่ติดป้าย)
         const PM25_EXPIRE_HOURS = 24;        // เก่ากว่านี้ไม่นำมาคิดค่าจังหวัด/จัดอันดับ (บางสถานีค้างเป็นสัปดาห์)
+        const PM25_OLD_COLOR = '#94a3b8';    // สีเทา: สถานีและจังหวัดที่มีแต่ข้อมูลเก่าเกิน PM25_EXPIRE_HOURS
         const ALL_TH_PROVINCES = Object.keys(PROVINCE_TO_EPO).concat(["กรุงเทพมหานคร"]);
 
         // เส้นลม (Open-Meteo + leaflet-velocity)
@@ -1968,8 +1969,15 @@ if (primarySource && primarySource.features) {
                 pmScale.levels.forEach(lv => {
                     html += `<div><span class="pm-swatch" style="background:${lv.color};"></span>${lv.range} ${lv.label}</div>`;
                 });
+                if (pm25LegendSummary && (pm25LegendSummary.expiredCount || pm25LegendSummary.oldProvs.length)) {
+                    html += `<div><span class="pm-swatch" style="background:${PM25_OLD_COLOR};"></span>ข้อมูลเก่าเกิน ${PM25_EXPIRE_HOURS} ชม. (ไม่นำมาจัดอันดับ)</div>`;
+                }
                 if (pm25LegendSummary) {
-                    html += `<div style="margin-top:4px; font-size:13px;">มีข้อมูล <b>${pm25LegendSummary.provinces}</b> จังหวัด · ${pmScale.alertShort} <b style="color:#b91c1c;">${pm25LegendSummary.overStd}</b> จังหวัด</div>`;
+                    const oldProvs = pm25LegendSummary.oldProvs;
+                    const oldTxt = oldProvs.length
+                        ? ` · ข้อมูลเก่า <b style="color:#475569;">${oldProvs.length}</b> จังหวัด (${oldProvs.slice(0, 5).map(escHtml).join(', ')}${oldProvs.length > 5 ? ' ฯลฯ' : ''})`
+                        : '';
+                    html += `<div style="margin-top:4px; font-size:13px;">มีข้อมูล <b>${pm25LegendSummary.provinces}</b> จังหวัด · ${pmScale.alertShort} <b style="color:#b91c1c;">${pm25LegendSummary.overStd}</b> จังหวัด${oldTxt}</div>`;
                 } else if (pm25LoadError) {
                     html += '<div style="margin-top:4px; font-size:13px; color:#b91c1c;">โหลดข้อมูล PM2.5 ไม่สำเร็จ</div>';
                 } else {
@@ -3213,6 +3221,8 @@ if (primarySource && primarySource.features) {
             const ranked = scopeRows.filter(r => r.value !== null).sort((a, b) => b.value - a.value || a.prov.localeCompare(b.prov, 'th'));
             const scopeProvs = isNational() ? ALL_TH_PROVINCES : EPO_REGIONS[currentEpoId].provincesTH;
             const missing = scopeProvs.filter(p => !ranked.some(r => r.prov === p));
+            // จังหวัดที่มีสถานีแต่ข้อมูลเก่าเกิน PM25_EXPIRE_HOURS ทั้งหมด: ระบายสีเทา (ต่างจากจังหวัดที่ไม่มีสถานีเลย ซึ่งไม่ระบายสี)
+            const oldProvs = missing.filter(p => activeStations.some(s => s.prov === p && s.expired));
 
             // ข้อมูลล่าช้า (ยังนับ แต่ติดป้าย) — ข้อมูลที่เก่าเกิน 24 ชม. ถูกตัดออกตั้งแต่ขั้นสรุปรายจังหวัดแล้ว
             const isStale = st => !!st && !st.expired && st.ageHours >= PM25_STALE_HOURS;
@@ -3234,11 +3244,12 @@ if (primarySource && primarySource.features) {
                 if (!boundaryGeoms.has(th)) boundaryGeoms.set(th, []);
                 boundaryGeoms.get(th).push(f.geometry);
             });
+            const provColor = new Map(ranked.map(r => [r.prov, getPm25Level(r.value).color]));
+            oldProvs.forEach(p => provColor.set(p, PM25_OLD_COLOR));
             const provFeatures = [];
             getPm25ProvinceIndex().forEach(pi => {
-                const row = ranked.find(r => r.prov === pi.th);
-                if (!row) return;
-                const color = getPm25Level(row.value).color;
+                const color = provColor.get(pi.th);
+                if (!color) return;
                 (boundaryGeoms.get(pi.th) || [pi.feature.geometry]).forEach(g =>
                     provFeatures.push({ type: 'Feature', properties: { color: color }, geometry: g }));
             });
@@ -3251,7 +3262,7 @@ if (primarySource && primarySource.features) {
             // --- แผนที่: หมุดค่าสถานี ---
             activeStations.filter(st => st.prov && pm25InScope(st.prov)).forEach(st => {
                 const lv = st.expired ? null : getPm25Level(st.pm25); // ข้อมูลเก่าเกิน 24 ชม. แสดงเป็นสีเทา
-                const bg = lv ? lv.color : '#cbd5e1';
+                const bg = lv ? lv.color : PM25_OLD_COLOR;
                 const fg = lv ? lv.text : '#475569';
                 const icon = detailed
                     ? L.divIcon({
@@ -3314,7 +3325,7 @@ if (primarySource && primarySource.features) {
             summaryEl.innerHTML = `จังหวัดที่มีข้อมูล <b>${ranked.length}</b> จังหวัด · ` +
                 `${pm25Scale().alertText} <b style="color:#b91c1c;">${overStd}</b> จังหวัด` +
                 (ranked.length ? ` · สูงสุด <b>${escHtml(ranked[0].prov)}</b> ${fmtPm(ranked[0].value)} มคก./ลบ.ม.` : '');
-            pm25LegendSummary = { provinces: ranked.length, overStd: overStd };
+            pm25LegendSummary = { provinces: ranked.length, overStd: overStd, oldProvs: oldProvs, expiredCount: expiredCount };
 
             tbody.innerHTML = ranked.map((r, i) => {
                 const lv = getPm25Level(r.value);
@@ -3350,7 +3361,8 @@ if (primarySource && primarySource.features) {
                 return ` (ข้อมูลล่าสุด ${escHtml(formatAir4ThaiTime(newest.date, newest.time))})`;
             };
             missingEl.innerHTML = missing.length
-                ? `ไม่มีข้อมูล PM2.5 ที่เป็นปัจจุบัน (${missing.length} จังหวัด): ${missing.map(p => escHtml(p) + lastOldReading(p)).join(', ')}`
+                ? `ไม่มีข้อมูล PM2.5 ที่เป็นปัจจุบัน (${missing.length} จังหวัด): ${missing.map(p => escHtml(p) + lastOldReading(p)).join(', ')}` +
+                    (oldProvs.length ? ` · จังหวัดที่มีแต่ข้อมูลเก่าเกิน ${PM25_EXPIRE_HOURS} ชม. ระบายสีเทาบนแผนที่` : '')
                 : '';
             if (pm25LoadError) {
                 missingEl.innerHTML += `<div style="color:#b45309;">⚠️ รีเฟรชล่าสุดไม่สำเร็จ แสดงข้อมูลชุดก่อนหน้า</div>`;
@@ -4776,7 +4788,8 @@ if (primarySource && primarySource.features) {
                     pmRows.map((r, i) => {
                         const lv = getPm25Level(r.value);
                         const badge = lv ? `<span class="pdf-badge" style="background:${lv.color};color:${lv.text}">${pdfEsc(fmtPm(r.value))}</span>` : '-';
-                        return [i + 1, pdfEsc(r.prov), badge, pdfEsc(lv ? lv.label : 'ไม่มีข้อมูล'), `${pdfNum(r.validCount)}/${pdfNum(r.stations.length)}`,
+                        const noValue = r.stations.some(s => s.expired) ? `ข้อมูลเก่าเกิน ${PM25_EXPIRE_HOURS} ชม.` : 'ไม่มีข้อมูล';
+                        return [i + 1, pdfEsc(r.prov), badge, pdfEsc(lv ? lv.label : noValue), `${pdfNum(r.validCount)}/${pdfNum(r.stations.length)}`,
                             pdfNum(byProv.has(r.prov) ? byProv.get(r.prov).total : 0)];
                     }), [0, 2, 4, 5]);
             } else {
