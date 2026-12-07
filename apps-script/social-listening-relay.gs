@@ -212,6 +212,30 @@ function writeRomanWords_(words) {
   CacheService.getScriptCache().remove(ROMAN_CACHE_KEY);
 }
 
+/**
+ * If a page says RELAY_KEY is not set: open this project in the editor, pick checkSetup in the
+ * function menu at the top and press Run. The execution log says what this project holds, but
+ * never the key itself. If RELAY_KEY is here and the web app still answers not_configured, the
+ * /exec URL the pages call belongs to another project or deployment: compare it with the URL
+ * shown in Deploy > Manage deployments.
+ */
+function checkSetup() {
+  var props = PropertiesService.getScriptProperties().getProperties(), key = props.RELAY_KEY, lines = [];
+  lines.push(key ? 'RELAY_KEY is set in this project (' + key.length + ' characters).' : 'RELAY_KEY is NOT set in this project.');
+  if (key && key !== key.trim()) lines.push('RELAY_KEY starts or ends with a space: remove it, or no page will match it.');
+  Object.keys(props).forEach(function (name) {
+    if (name !== 'RELAY_KEY' && name.replace(/\s/g, '').toUpperCase() === 'RELAY_KEY') {
+      lines.push('The property "' + name + '" must be named exactly RELAY_KEY.');
+    }
+  });
+  lines.push('Names list for roman.html: ' + Object.keys(readRomanWords_()).length + ' words.');
+  lines.push('The pages call https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec,' +
+             ' which must be the Web app URL in this project\'s Deploy > Manage deployments.');
+  var report = lines.join('\n');
+  console.log(report);
+  return report;
+}
+
 function fail_(code, message) {
   return reply_({ status: 'error', code: code, message: message });
 }

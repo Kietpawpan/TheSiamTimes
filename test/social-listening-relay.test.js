@@ -15,7 +15,7 @@ const RSS = '<?xml version="1.0"?><rss><channel><item><title>ข่าว</title
 
 function relay(opts = {}) {
   const t = createEnv({ props: "props" in opts ? opts.props : { RELAY_KEY: KEY }, fetch: opts.fetch || (() => ({ code: 200, body: RSS })) });
-  const ctx = t.load(FILE);
+  const ctx = t.ctx = t.load(FILE);
   t.get = (params) => JSON.parse(ctx.doGet({ parameter: params }).getContent());
   t.post = (body) => JSON.parse(ctx.doPost({ postData: { contents: typeof body === "string" ? body : JSON.stringify(body) } }).getContent());
   return t;
@@ -238,4 +238,14 @@ test("the news relay and the key check work as before alongside the names list",
   assert.equal(t.get({ key: "wrong" }).code, "unauthorized");
   assert.equal(t.get({ url: NEWS }).code, "unauthorized");
   assert.equal(t.get({ url: NEWS, key: KEY }).status, "success");
+});
+
+test("checkSetup reports what the project holds, never the key", () => {
+  const report = relay().ctx.checkSetup();
+  assert.match(report, /RELAY_KEY is set in this project \(48 characters\)/);
+  assert.ok(!report.includes(KEY));
+  const missing = relay({ props: { "RELAY_KEY ": KEY } }).ctx.checkSetup();
+  assert.match(missing, /RELAY_KEY is NOT set/);
+  assert.match(missing, /"RELAY_KEY " must be named exactly RELAY_KEY/);
+  assert.match(relay({ props: { RELAY_KEY: KEY + " " } }).ctx.checkSetup(), /starts or ends with a space/);
 });
