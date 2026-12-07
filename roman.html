@@ -84,7 +84,7 @@
             color: var(--text-main);
         }
 
-        input[type="text"], textarea {
+        input[type="text"], input[type="password"], textarea {
             width: 100%;
             padding: 12px 16px;
             border: 1px solid var(--border-color);
@@ -95,7 +95,7 @@
             transition: border-color 0.3s;
         }
 
-        input[type="text"]:focus, textarea:focus {
+        input[type="text"]:focus, input[type="password"]:focus, textarea:focus {
             outline: none;
             border-color: var(--primary-color);
             box-shadow: 0 0 0 3px rgba(0, 86, 179, 0.1);
@@ -233,6 +233,57 @@
         }
 
         .notice.visible { display: block; }
+
+        /* เพิ่มคำเฉพาะ (ชื่อบุคคล ฯลฯ) ลงรายการกลางบน relay: ต้องใช้ Relay key */
+        .custom-words {
+            margin-top: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 0.9rem;
+        }
+
+        .custom-words summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .custom-words summary .muted { color: var(--text-muted); font-weight: 400; }
+        .custom-words .help { color: var(--text-muted); margin: 10px 0; }
+        .custom-words label { display: block; font-weight: 600; margin: 10px 0 6px; }
+        .custom-words .pair { display: flex; gap: 10px; }
+        .custom-words .pair > div { flex: 1; min-width: 0; }
+        .custom-words .action-buttons { margin: 14px 0 6px; }
+        .custom-words .status { min-height: 1.2em; margin: 6px 0; }
+        .custom-words .status.error { color: #b91c1c; }
+        .custom-words .status.ok { color: #15803d; }
+
+        .custom-words .forget {
+            background: none;
+            border: none;
+            padding: 0;
+            color: var(--text-muted);
+            font: inherit;
+            font-size: 0.8rem;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .custom-words .list { margin-top: 12px; border-top: 1px solid var(--border-color); padding-top: 10px; }
+        .custom-words ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 180px; overflow-y: auto; }
+
+        .custom-words li button {
+            background: none;
+            border: none;
+            padding: 3px 0;
+            font: inherit;
+            color: var(--text-main);
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .custom-words li button:hover { color: var(--primary-color); text-decoration: underline; }
     </style>
 </head>
 <body>
@@ -272,6 +323,35 @@
                 <div><span class="label">Read as</span><span id="readingText"></span></div>
                 <button type="button" id="editSyllables" title="Put the syllables in the box so you can correct them">Edit syllables</button>
             </div>
+
+            <details class="custom-words" id="customWords">
+                <summary>Add a name or word <span class="muted">(Relay key required)</span></summary>
+                <p class="help">For names and words the rules get wrong, e.g. จีรวิชญ์ → Chirawit. A saved word is used for everyone who opens this page.</p>
+                <form id="cwForm" autocomplete="off">
+                    <div class="pair">
+                        <div>
+                            <label for="cwThai">Thai</label>
+                            <input type="text" id="cwThai" placeholder="จีรวิชญ์" spellcheck="false">
+                        </div>
+                        <div>
+                            <label for="cwRoman">Roman</label>
+                            <input type="text" id="cwRoman" placeholder="Chirawit" spellcheck="false">
+                        </div>
+                    </div>
+                    <label for="cwKey">Relay key</label>
+                    <input type="password" id="cwKey" placeholder="From the system administrator" spellcheck="false">
+                    <div class="action-buttons">
+                        <button type="submit" class="btn btn-primary" id="cwSave"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+                        <button type="button" class="btn btn-secondary" id="cwDelete"><i class="fa-solid fa-trash-can"></i> Delete</button>
+                    </div>
+                    <div class="status" id="cwStatus" role="status"></div>
+                    <button type="button" class="forget" id="cwForget">Forget the key on this device</button>
+                </form>
+                <div class="list">
+                    <b>Added words (<span id="cwCount">0</span>)</b>
+                    <ul id="cwList"></ul>
+                </div>
+            </details>
         </div>
 
         <div class="references">
@@ -339,15 +419,129 @@
             input.focus();
         });
 
+        // ---------- Names and words added by officers ----------
+        // The list is kept on the Social Listening relay (apps-script/social-listening-relay.gs):
+        // anyone can read it, and saving or deleting a word takes the office's Relay key, the
+        // same one socialListening4.html and incident.html use. The key stays on this device
+        // under the same name as on those pages, so entering it on any of them is enough.
+        var RELAY_URL = "https://script.google.com/macros/s/AKfycbxcDZLaWUG4JDxs1W7SyKZDQ0IR0N6FDjQlhqkP0P9w3B9lwDhi6AYksNK8Uxvcz9WUmg/exec";
+        var KEY_STORAGE = "sl4_relay_key_v1";
+        var WORDS_STORAGE = "roman_custom_words_v1";   // the last list read, so it applies at once
+        var cw = {
+            box: document.getElementById("customWords"), form: document.getElementById("cwForm"),
+            thai: document.getElementById("cwThai"), roman: document.getElementById("cwRoman"),
+            key: document.getElementById("cwKey"), status: document.getElementById("cwStatus"),
+            list: document.getElementById("cwList"), count: document.getElementById("cwCount"),
+            save: document.getElementById("cwSave"), del: document.getElementById("cwDelete")
+        };
+        var customWords = readStored(WORDS_STORAGE, true) || {};
+        cw.key.value = readStored(KEY_STORAGE) || "";
+
+        function readStored(name, json) {
+            try { var v = localStorage.getItem(name); return json ? JSON.parse(v) : v; } catch (e) { return null; }
+        }
+        function store(name, value) {
+            try { if (value) localStorage.setItem(name, value); else localStorage.removeItem(name); } catch (e) { /* private mode */ }
+        }
+        function titleCase(roman) {
+            return String(roman).toLowerCase().replace(/(^| )([a-z])/g, function (m, sep, ch) { return sep + ch.toUpperCase(); });
+        }
+
+        function applyWords(words) {
+            customWords = words || {};
+            store(WORDS_STORAGE, JSON.stringify(customWords));
+            if (auto) auto.setCustomWords(customWords);
+            var thaiWords = Object.keys(customWords).sort(function (a, b) { return a.localeCompare(b, "th"); });
+            cw.count.textContent = thaiWords.length;
+            cw.list.textContent = "";
+            thaiWords.forEach(function (thai) {
+                var item = document.createElement("li"), pick = document.createElement("button");
+                pick.type = "button";
+                pick.title = "Edit or delete this word";
+                pick.textContent = thai + " → " + titleCase(customWords[thai]);
+                pick.addEventListener("click", function () {
+                    cw.thai.value = thai;
+                    cw.roman.value = titleCase(customWords[thai]);
+                    showStatus("", "");
+                    cw.roman.focus();
+                });
+                item.appendChild(pick);
+                cw.list.appendChild(item);
+            });
+            update();
+        }
+
+        function showStatus(text, kind) {
+            cw.status.textContent = text;
+            cw.status.className = "status" + (kind ? " " + kind : "");
+        }
+
+        var MESSAGES = {
+            unauthorized: "Wrong Relay key.",
+            not_configured: "The relay has no Relay key set yet. Please tell the system administrator.",
+            too_many_words: "The list is full. Please delete words that are no longer needed.",
+            busy: "Someone else is saving a word. Please try again.",
+            not_deployed: "The relay can't store words yet. The system administrator needs to deploy the new apps-script/social-listening-relay.gs."
+        };
+
+        function send(action) {
+            var thai = cw.thai.value.trim(), roman = cw.roman.value.trim().replace(/\s+/g, " "), key = cw.key.value.trim();
+            if (!thai) { showStatus("Type the Thai word.", "error"); cw.thai.focus(); return; }
+            if (action === "saveRomanWord" && !/^[A-Za-z]+(?:[ -][A-Za-z]+)*$/.test(roman)) {
+                showStatus("Type the Roman spelling: letters A–Z, with spaces or hyphens if needed.", "error"); cw.roman.focus(); return;
+            }
+            if (!key) { showStatus("Type the Relay key.", "error"); cw.key.focus(); return; }
+            cw.save.disabled = cw.del.disabled = true;
+            showStatus(action === "saveRomanWord" ? "Saving…" : "Deleting…", "");
+            // A text/plain body keeps this a simple request, which Apps Script can answer across sites.
+            fetch(RELAY_URL, { method: "POST", body: JSON.stringify({ action: action, key: key, thai: thai, roman: roman }) })
+                .then(function (response) { return response.text(); })
+                .then(function (text) {
+                    var reply;
+                    try { reply = JSON.parse(text); } catch (e) { reply = { status: "error", code: "not_deployed" }; }
+                    // An older relay checks the key, then wants a url: bad_request means it has no names list.
+                    if (reply.code === "bad_request") reply.code = "not_deployed";
+                    if (reply.status === "success") {
+                        store(KEY_STORAGE, key);
+                        applyWords(reply.words);
+                        showStatus(action === "saveRomanWord" ? "Saved: " + thai + " → " + titleCase(roman) : "Deleted: " + thai, "ok");
+                        return;
+                    }
+                    if (reply.code === "unauthorized" && readStored(KEY_STORAGE) === key) store(KEY_STORAGE, "");
+                    showStatus(MESSAGES[reply.code] || reply.message || "Could not save. Please try again.", "error");
+                })
+                .catch(function () { showStatus("Could not reach the relay. Check the internet connection and try again.", "error"); })
+                .then(function () { cw.save.disabled = cw.del.disabled = false; });
+        }
+
+        cw.form.addEventListener("submit", function (event) { event.preventDefault(); send("saveRomanWord"); });
+        cw.del.addEventListener("click", function () { send("deleteRomanWord"); });
+        document.getElementById("cwForget").addEventListener("click", function () {
+            store(KEY_STORAGE, "");
+            cw.key.value = "";
+            showStatus("The key was removed from this device.", "ok");
+        });
+        // Opening the panel with one word in the box puts that word in the form.
+        cw.box.addEventListener("toggle", function () {
+            var text = input.value.trim();
+            if (cw.box.open && !cw.thai.value && text && !/\s/.test(text)) cw.thai.value = text.replace(/-/g, "");
+        });
+
         output.placeholder = "Loading the syllable table...";
         RomanAuto.load(TABLE).then(function (romanizer) {
             auto = romanizer;
             output.placeholder = "Result will appear here...";
-            update();
+            applyWords(customWords);
         }).catch(function (error) {
             output.placeholder = "Could not load the syllable table. Please reload the page.";
             console.warn("Syllable table unavailable:", error);
         });
+
+        // The current list from the relay. An older relay answers "unauthorized": keep what we have.
+        fetch(RELAY_URL + "?action=romanWords")
+            .then(function (response) { return response.json(); })
+            .then(function (reply) { if (reply && reply.status === "success" && reply.words) applyWords(reply.words); })
+            .catch(function (error) { console.warn("Names list unavailable:", error); });
     })();
 </script>
 

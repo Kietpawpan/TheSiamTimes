@@ -17,6 +17,7 @@ function relay(opts = {}) {
   const t = createEnv({ props: "props" in opts ? opts.props : { RELAY_KEY: KEY }, fetch: opts.fetch || (() => ({ code: 200, body: RSS })) });
   const ctx = t.load(FILE);
   t.get = (params) => JSON.parse(ctx.doGet({ parameter: params }).getContent());
+  t.post = (body) => JSON.parse(ctx.doPost({ postData: { contents: typeof body === "string" ? body : JSON.stringify(body) } }).getContent());
   return t;
 }
 
@@ -130,4 +131,111 @@ test("a site that can't be reached is reported, not thrown", () => {
   assert.equal(r.status, "error");
   assert.equal(r.code, "fetch_failed");
   assert.match(r.message, /DNS error/);
+});
+
+// ---------- names list for roman.html ----------
+
+test("the names list can be read without a key, and starts empty", () => {
+  const t = relay();
+  assert.deepEqual(t.get({ action: "romanWords" }), { status: "success", words: {} });
+  assert.deepEqual(t.get({ action: "romanWords", key: "wrong" }), { status: "success", words: {} });
+  // Even before RELAY_KEY is set: the list holds nothing secret.
+  assert.equal(relay({ props: {} }).get({ action: "romanWords" }).status, "success");
+  assert.equal(t.fetches.length, 0);
+});
+
+test("reading the list never returns other script properties", () => {
+  const t = relay();
+  t.post({ action: "saveRomanWord", key: KEY, thai: "จีรวิชญ์", roman: "Chirawit" });
+  const text = JSON.stringify(t.get({ action: "romanWords" }));
+  assert.ok(!text.includes(KEY));
+  assert.ok(!text.includes("ROMAN_WORDS"));
+});
+
+test("saving a word needs the key, and the key is checked before anything else", () => {
+  const t = relay();
+  for (const key of [undefined, "", "wrong", KEY.slice(0, -1), KEY.toUpperCase()]) {
+    const r = t.post({ action: "saveRomanWord", key, thai: "จีรวิชญ์", roman: "Chirawit" });
+    assert.equal(r.code, "unauthorized", String(key));
+  }
+  assert.equal(t.post({ action: "saveRomanWord", key: "wrong", thai: "", roman: "" }).code, "unauthorized");
+  assert.equal(relay({ props: {} }).post({ action: "saveRomanWord", key: "", thai: "จีรวิชญ์", roman: "Chirawit" }).code, "not_configured");
+  assert.deepEqual(t.get({ action: "romanWords" }).words, {});
+});
+
+test("a saved word is in the list, upper case, and saving it again changes it", () => {
+  const t = relay();
+  let r = t.post({ action: "saveRomanWord", key: KEY, thai: " จีรวิชญ์ ", roman: " Chirawit " });
+  assert.deepEqual(r, { status: "success", words: { "จีรวิชญ์": "CHIRAWIT" } });
+  t.post({ action: "saveRomanWord", key: KEY, thai: "สมศรี", roman: "Som  Si" });
+  r = t.post({ action: "saveRomanWord", key: KEY, thai: "จีรวิชญ์", roman: "Jirawit" });
+  assert.deepEqual(r.words, { "จีรวิชญ์": "JIRAWIT", "สมศรี": "SOM SI" });
+  assert.deepEqual(t.get({ action: "romanWords" }).words, r.words);
+});
+
+test("deleting a word needs the key and removes it", () => {
+  const t = relay();
+  t.post({ action: "saveRomanWord", key: KEY, thai: "จีรวิชญ์", roman: "Chirawit" });
+  assert.equal(t.post({ action: "deleteRomanWord", key: "wrong", thai: "จีรวิชญ์" }).code, "unauthorized");
+  assert.deepEqual(t.get({ action: "romanWords" }).words, { "จีรวิชญ์": "CHIRAWIT" });
+  assert.deepEqual(t.post({ action: "deleteRomanWord", key: KEY, thai: "จีรวิชญ์" }), { status: "success", words: {} });
+  assert.deepEqual(t.get({ action: "romanWords" }).words, {});
+  // Deleting a word that isn't there is not an error.
+  assert.equal(t.post({ action: "deleteRomanWord", key: KEY, thai: "สมศรี" }).status, "success");
+});
+
+test("words that the page couldn't use are refused", () => {
+  const t = relay();
+  const thai = ["", "ก", "abc", "จีร วิชญ์", "จีรวิชญ์1", "๑๒๓", "ต่างๆ", "กรุงเทพฯ", "่่่", "ก".repeat(41), "<script>"];
+  for (const w of thai) assert.equal(t.post({ action: "saveRomanWord", key: KEY, thai: w, roman: "Name" }).code, "invalid_word", w);
+  const roman = ["", "Chirawit1", "จีรวิชญ์", "Chi<b>", "-Chi", "Chi-", "Chi  -Ra", "x".repeat(61), "Chi'rawit"];
+  for (const w of roman) assert.equal(t.post({ action: "saveRomanWord", key: KEY, thai: "จีรวิชญ์", roman: w }).code, "invalid_word", w);
+  assert.equal(t.post({ action: "saveRomanWord", key: KEY, thai: "จีรวิชญ์", roman: "Chi-ra Wit" }).status, "success");
+  assert.equal(t.post({ action: "renameRomanWord", key: KEY, thai: "จีรวิชญ์" }).code, "bad_request");
+  assert.equal(t.post("not json").code, "bad_request");
+});
+
+test("a long list is split across several properties and read back whole", () => {
+  const t = relay();
+  const thai = (i) => "ทดสอบ" + Array.from(String(i), (d) => "กขคงจฉชซญด"[d]).join("");
+  for (let i = 0; i < 400; i++) assert.equal(t.post({ action: "saveRomanWord", key: KEY, thai: thai(i), roman: "Test Name" }).status, "success");
+  const parts = Number(t.props.ROMAN_WORDS_PARTS);
+  assert.ok(parts > 1, "parts: " + parts);
+  for (let i = 0; i < parts; i++) assert.ok(Buffer.byteLength(t.props["ROMAN_WORDS_" + i], "utf8") <= 9 * 1024);
+  assert.equal(Object.keys(t.get({ action: "romanWords" }).words).length, 400);
+  // Shrinking the list removes the properties it no longer needs.
+  for (let i = 0; i < 399; i++) t.post({ action: "deleteRomanWord", key: KEY, thai: thai(i) });
+  assert.equal(t.props.ROMAN_WORDS_PARTS, "1");
+  assert.ok(!("ROMAN_WORDS_1" in t.props));
+  assert.deepEqual(t.get({ action: "romanWords" }).words, { [thai(399)]: "TEST NAME" });
+});
+
+test("the list is cached for readers and the cache is cleared by every change", () => {
+  const t = relay();
+  t.get({ action: "romanWords" });
+  assert.ok(t.cache.size > 0);
+  t.post({ action: "saveRomanWord", key: KEY, thai: "จีรวิชญ์", roman: "Chirawit" });
+  assert.deepEqual(t.get({ action: "romanWords" }).words, { "จีรวิชญ์": "CHIRAWIT" });
+  t.post({ action: "deleteRomanWord", key: KEY, thai: "จีรวิชญ์" });
+  assert.deepEqual(t.get({ action: "romanWords" }).words, {});
+});
+
+test("the list has a limit, but a word already in it can still be changed", () => {
+  const t = relay();
+  const ctx = t.load(FILE);
+  ctx.ROMAN_WORDS_MAX = 2;
+  const post = (body) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).getContent());
+  assert.equal(post({ action: "saveRomanWord", key: KEY, thai: "จีรวิชญ์", roman: "Chirawit" }).status, "success");
+  assert.equal(post({ action: "saveRomanWord", key: KEY, thai: "สมศรี", roman: "Somsi" }).status, "success");
+  assert.equal(post({ action: "saveRomanWord", key: KEY, thai: "สมชาย", roman: "Somchai" }).code, "too_many_words");
+  assert.equal(post({ action: "saveRomanWord", key: KEY, thai: "สมศรี", roman: "Som Si" }).status, "success");
+});
+
+test("the news relay and the key check work as before alongside the names list", () => {
+  const t = relay();
+  t.post({ action: "saveRomanWord", key: KEY, thai: "จีรวิชญ์", roman: "Chirawit" });
+  assert.equal(t.get({ key: KEY }).code, "bad_request");
+  assert.equal(t.get({ key: "wrong" }).code, "unauthorized");
+  assert.equal(t.get({ url: NEWS }).code, "unauthorized");
+  assert.equal(t.get({ url: NEWS, key: KEY }).status, "success");
 });
