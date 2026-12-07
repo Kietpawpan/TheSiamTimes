@@ -249,3 +249,18 @@ test("checkSetup reports what the project holds, never the key", () => {
   assert.match(missing, /"RELAY_KEY " must be named exactly RELAY_KEY/);
   assert.match(relay({ props: { RELAY_KEY: KEY + " " } }).ctx.checkSetup(), /starts or ends with a space/);
 });
+
+test("makeRelayKey sets a random key once, and never replaces one", () => {
+  const t = relay({ props: {} });
+  assert.equal(t.get({ action: "romanWords" }).status, "success");
+  assert.equal(t.post({ action: "saveRomanWord", key: "", thai: "พริษฐ์", roman: "Pharit" }).code, "not_configured");
+  const key = t.ctx.makeRelayKey();
+  assert.match(key, /^[0-9a-f]{48}$/);
+  assert.equal(t.props.RELAY_KEY, key);
+  assert.ok(t.logs.some((l) => l[1].includes(key)));
+  assert.equal(t.post({ action: "saveRomanWord", key, thai: "พริษฐ์", roman: "Pharit" }).words["พริษฐ์"], "PHARIT");
+  assert.equal(t.ctx.makeRelayKey(), "");
+  assert.equal(t.props.RELAY_KEY, key);
+  assert.notEqual(relay({ props: {} }).ctx.makeRelayKey(), key);
+});
+

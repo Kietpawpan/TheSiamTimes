@@ -236,6 +236,25 @@ function checkSetup() {
   return report;
 }
 
+/**
+ * Makes a random RELAY_KEY and saves it in Script properties, if this project has none yet.
+ * Run it in the editor (pick makeRelayKey in the function menu, press Run) and copy the key
+ * from the execution log. It won't replace a key that is set: a new key locks every officer
+ * out until they enter it, so change a key on purpose, in Project Settings > Script properties.
+ */
+function makeRelayKey() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('RELAY_KEY')) {
+    console.log('RELAY_KEY is already set in this project, so it was left as it is.');
+    return '';
+  }
+  var key = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 48);
+  props.setProperty('RELAY_KEY', key);
+  console.log('New RELAY_KEY (saved in Script properties):\n' + key +
+              '\nGive it to the officers: each enters it once on socialListening4.html, incident.html or roman.html.');
+  return key;
+}
+
 function fail_(code, message) {
   return reply_({ status: 'error', code: code, message: message });
 }
