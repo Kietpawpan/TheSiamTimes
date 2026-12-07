@@ -1,13 +1,18 @@
 /* roman-auto.js: romanize ordinary Thai without dashes between syllables.
  *
- * Works alongside roman.js (Copyright © 2023 Montri Kiatphaophan, MIT License) and uses its
- * syllable table, so the results match. roman.js needs each syllable separated by a dash;
- * this finds the syllables itself by splitting each word into the fewest syllables that are
- * in the table. Dashes typed by the reader still mark syllable breaks, so any word that
- * comes out wrong can be corrected the old way.
+ * Uses the syllable table of roman.js (Copyright © 2023 Montri Kiatphaophan, MIT License),
+ * kept in this repository as js/roman-table.json so the page no longer depends on how
+ * roman.js is formatted. roman.js needs each syllable separated by a dash; this finds the
+ * syllables itself by splitting each word into the fewest syllables that are in the table.
+ * Dashes typed by the reader still mark syllable breaks, so any word that comes out wrong
+ * can be corrected the old way.
+ *
+ * js/roman-table.json started from roman.js v2.0 and has since been corrected (ปลัด Palat,
+ * วัว Wua, จริง Ching, the silent ร in ศร/สร, เ-ิ as OE, …), so edit it directly. To compare
+ * it with a newer roman.js, RomanAuto.parseTable(source) reads that file's table.
  *
  * The same rules are used in The Siam Times iOS app (SiamTimesKit/ThaiRomanizer.swift).
- * Keep EXCEPTIONS and LINKING below in step with RomanizationExceptions.swift.
+ * Keep EXCEPTIONS, ABBREVIATIONS and LINKING below in step with RomanizationExceptions.swift.
  */
 (function (global) {
   "use strict";
@@ -23,7 +28,11 @@
     "ภูมิภาค": "PHUMIPHAK", "ภูมิศาสตร์": "PHUMISAT", "เศรษฐกิจ": "SETTHAKIT",
     "อากาศ": "AKAT", "มลพิษ": "MONLAPHIT", "คุณภาพ": "KHUNNAPHAP", "อนุรักษ์": "ANURAK",
     "พัฒนา": "PHATTHANA", "สถาบัน": "SATHABAN", "ปฏิบัติ": "PATIBAT", "ศึกษา": "SUEKSA",
-    "ประชาชน": "PRACHACHON",
+    "ประชาชน": "PRACHACHON", "จิตรา": "CHITTRA",
+    // Words with ฯ are written out in full (Royal Institute rules 8.2–8.4)
+    "กรุงเทพฯ": "KRUNG THEP MAHA NAKHON", "โปรดเกล้าฯ": "PROTKLAO PROTKRAMOM",
+    "ทูลเกล้าฯ": "THUNKLAO THUNKRAMOM", "น้อมเกล้าฯ": "NOMKLAO NOMKRAMOM",
+    "ฯพณฯ": "PHANATHAN", "ฯลฯ": "LA",
     // All 77 provinces, as the Royal Institute writes them
     "กรุงเทพมหานคร": "KRUNG THEP MAHA NAKHON", "กระบี่": "KRABI", "กาญจนบุรี": "KANCHANABURI",
     "กาฬสินธุ์": "KALASIN", "กำแพงเพชร": "KAMPHAENG PHET", "ขอนแก่น": "KHON KAEN",
@@ -51,6 +60,14 @@
     "อุทัยธานี": "UTHAI THANI", "อุบลราชธานี": "UBON RATCHATHANI"
   };
 
+  // Abbreviations are written out as read (Royal Institute rule 9.1). They count only at the
+  // start of a word, or after a number (10.00 น.), so that น. in the middle of a word isn't one.
+  var ABBREVIATIONS = {
+    "จ.": "CHANGWAT", "อ.": "AMPHOE", "ชม.": "CHUAMONG", "น.": "NALIKA",
+    "พ.ศ.": "PHUTTHASAKKARAT", "รร.": "RONGRIAN",
+    "น.ส.": "NANGSAO"   // so that น.ส. isn't read as นาฬิกา + ส.
+  };
+
   // Syllables that join onto the next syllable in compound words, when one follows.
   var LINKING = {
     "ราช": "RATCHA",    // ราชการ Ratchakan
@@ -61,6 +78,8 @@
   };
 
   var TONE_MARKS = /[่-๋]/;
+  var MAI_YAMOK = "ๆ";
+  var THAI_LETTER = /[ก-ฺเ-๎]/;   // letters, vowels and marks, not digits or ฯ
   var THANTHAKHAT = "์";            // ์
   var SARA_I = "ิ", SARA_U = "ุ";
   var SILENT_PAIR_STARTS = "ทตดกปพ";     // ทร์ in จันทร์, ตร์ in ศาสตร์
@@ -80,7 +99,8 @@
     var pair = /\[\s*'([^']*)'\s*\x2c\s*'([^']*)'\s*\]/g;
     var m;
     while ((m = pair.exec(body))) {
-      if (m[1] && /^[฀-๿]+$/.test(m[1]) && /^[A-Z]+$/.test(m[2])) table[m[1]] = m[2];
+      // Values may have a dash, as roman.js writes อจ A-CHA.
+      if (m[1] && /^[฀-๿]+$/.test(m[1]) && /^[A-Z]+(-[A-Z]+)*$/.test(m[2])) table[m[1]] = m[2];
     }
 
     // กำหนดค่าพยางค์สระ แ-บ ที่ตกหล่นหรือคลาดเคลื่อนเพิ่มเติม
@@ -183,7 +203,26 @@
     return { chars: out, origins: origins };
   }
 
-  function Romanizer(table) {
+  /**
+   * Writes the table's keys the way normalize() writes the reader's text, without tone marks
+   * or letters silenced by ์, so that keys like กุ้ง and ฤทธิ์ can be found. When two keys
+   * become the same, the one that was already written that way wins (กุง over กุ้ง).
+   */
+  function normalizeTable(raw) {
+    var table = Object.create(null), key, k;
+    for (key in raw) {
+      k = normalize(Array.from(key)).chars.join("");
+      if (k === key) table[k] = raw[key];
+    }
+    for (key in raw) {
+      k = normalize(Array.from(key)).chars.join("");
+      if (k && !(k in table)) table[k] = raw[key];
+    }
+    return table;
+  }
+
+  function Romanizer(rawTable) {
+    var table = normalizeTable(rawTable);
     this.table = table;
     this.exceptions = Object.create(null);
     var longest = 1, key;
@@ -192,6 +231,11 @@
       var k = normalize(Array.from(key)).chars.join("");
       this.exceptions[k] = EXCEPTIONS[key];
       longest = Math.max(longest, Array.from(k).length);
+    }
+    this.abbreviations = Object.create(null);
+    for (key in ABBREVIATIONS) {
+      this.abbreviations[key] = ABBREVIATIONS[key];
+      longest = Math.max(longest, Array.from(key).length);
     }
     this.maxKeyLength = longest;
   }
@@ -207,6 +251,9 @@
       for (var j = i + 1; j <= Math.min(n, i + this.maxKeyLength); j++) {
         var key = s.slice(i, j).join(""), step, part;
         if (key in this.exceptions) { step = 1; part = { kind: "exception", roman: this.exceptions[key] }; }
+        else if (key in this.abbreviations && (i === 0 || !THAI_LETTER.test(s[i - 1]))) {
+          step = 1; part = { kind: "exception", roman: this.abbreviations[key], standalone: true };
+        }
         else if (key in this.table) { step = j - i === 1 ? 13 : 10; part = { kind: "syllable", thai: key, roman: this.table[key] }; }
         else continue;
         if (cost[i] + step < cost[j]) { cost[j] = cost[i] + step; part.start = i; part.end = j; back[j] = part; }
@@ -243,19 +290,17 @@
   }
 
   Romanizer.prototype.assemble = function (parts) {
-    var words = [], current = "", previous = "";
+    var words = [], current = "", last = "";
     function flush() { if (current) words.push(current); current = ""; }
     for (var i = 0; i < parts.length; i++) {
       var part = parts[i], isLast = i === parts.length - 1;
-      if (part.kind === "exception" && part.roman.indexOf(" ") >= 0) {
-        flush(); current = part.roman; flush(); previous = part.roman;
+      if (part.kind === "exception" && (part.standalone || part.roman.indexOf(" ") >= 0)) {
+        flush(); current = part.roman; flush(); last = part.roman;   // a word or words of its own
       } else if (part.kind === "exception") {
-        current = appendSyllable(current, part.roman); previous = part.roman;
+        current = appendSyllable(current, part.roman); last = part.roman;
       } else if (part.kind === "syllable") {
-        var roman = (!isLast && LINKING[part.thai]) || part.roman;
-        current = appendSyllable(current, roman); previous = roman;
-      } else if (part.ch === "ๆ") {                       // ๆ repeats the previous word
-        flush(); current = previous.split(" ").pop();
+        last = (!isLast && LINKING[part.thai]) || part.roman;
+        current = appendSyllable(current, last);
       } else if (part.ch >= "๐" && part.ch <= "๙") { // Thai digits
         current += String(part.ch.charCodeAt(0) - 0x0E50);
       } else if (!isThai(part.ch)) {                           // keep numbers, Latin, punctuation
@@ -263,30 +308,32 @@
       }
     }
     flush();
-    return words.join(" ");
+    return { roman: words.join(" "), last: last };
   };
 
-  /** Returns { roman: "Maenam Chaophraya", syllables: "แม่-น้ำ เจ้า-พระ-ยา" }. */
+  /**
+   * Returns { roman: "Maenam Chaophraya", syllables: "แม่-น้ำ เจ้า-พระ-ยา" }.
+   * ๆ repeats the word before it (Royal Institute rule 8.1). After a space it repeats the whole
+   * word, as the reader separated it: "ทำ บ่อย ๆ" is Tham Boi Boi, "ไฟไหม้ ๆ" Faimai Faimai.
+   * Written straight after a word it repeats the last syllable, because Thai text usually has
+   * no spaces and most repeated words have one syllable: ปุ่มต่างๆ is Pumtang Tang.
+   */
   Romanizer.prototype.romanize = function (text) {
-    var self = this, romanWords = [], syllableWords = [];
+    var self = this, romanWords = [], syllableWords = [], lastWord = "", lastSyllable = "";
     String(text).split(/\s+/).filter(Boolean).forEach(function (word) {
-      var parts = [], pieces = [];
-      word.split("-").filter(Boolean).forEach(function (chunk) {
-        var original = Array.from(chunk), norm = normalize(original);
-        var chunkParts = self.segment(norm.chars), prevOther = false;
-        chunkParts.forEach(function (part, index) {
-          var start = norm.origins[part.start];
-          var end = index + 1 < chunkParts.length ? norm.origins[chunkParts[index + 1].start] : original.length;
-          var piece = original.slice(start, end).join(""), isOther = part.kind === "other";
-          // Keep numbers and non-Thai text together rather than dashing every character.
-          if (isOther && prevOther && pieces.length) pieces[pieces.length - 1] += piece; else pieces.push(piece);
-          prevOther = isOther;
-        });
-        if (!chunkParts.length && original.length) pieces.push(chunk);
-        parts = parts.concat(chunkParts);
+      word.split(new RegExp("(" + MAI_YAMOK + ")")).filter(Boolean).forEach(function (segment, index) {
+        if (segment === MAI_YAMOK) {
+          var repeat = index === 0 ? lastWord : lastSyllable;
+          if (repeat) romanWords.push(repeat);
+          syllableWords.push(MAI_YAMOK);
+          lastSyllable = repeat;
+          return;
+        }
+        var result = self.romanizeWord(segment);
+        romanWords.push(result.roman);
+        syllableWords.push(result.syllables);
+        if (result.roman) { lastWord = result.roman; lastSyllable = result.last; }
       });
-      romanWords.push(self.assemble(parts));
-      syllableWords.push(pieces.join("-"));
     });
     var roman = romanWords.join(" ").split(" ").filter(Boolean).map(function (w) {
       w = w.toLowerCase();
@@ -296,17 +343,42 @@
     return { roman: roman, syllables: syllableWords.join(" ") };
   };
 
+  /** Romanizes one word (no spaces, no ๆ); dashes in it mark syllable breaks. */
+  Romanizer.prototype.romanizeWord = function (word) {
+    var self = this, parts = [], pieces = [];
+    word.split("-").filter(Boolean).forEach(function (chunk) {
+      var original = Array.from(chunk), norm = normalize(original);
+      var chunkParts = self.segment(norm.chars), prevOther = false;
+      chunkParts.forEach(function (part, index) {
+        var start = norm.origins[part.start];
+        var end = index + 1 < chunkParts.length ? norm.origins[chunkParts[index + 1].start] : original.length;
+        var piece = original.slice(start, end).join(""), isOther = part.kind === "other";
+        // Keep numbers and non-Thai text together rather than dashing every character.
+        if (isOther && prevOther && pieces.length) pieces[pieces.length - 1] += piece; else pieces.push(piece);
+        prevOther = isOther;
+      });
+      if (!chunkParts.length && original.length) pieces.push(chunk);
+      parts = parts.concat(chunkParts);
+    });
+    var assembled = self.assemble(parts);
+    return { roman: assembled.roman, last: assembled.last, syllables: pieces.join("-") };
+  };
+
   global.RomanAuto = {
     Romanizer: Romanizer,
     parseTable: parseTable,
+    normalizeTable: normalizeTable,
     EXCEPTIONS: EXCEPTIONS,
+    ABBREVIATIONS: ABBREVIATIONS,
     LINKING: LINKING,
-    /** Downloads roman.js and builds a romanizer from its syllable table. */
+    /** Downloads the syllable table (js/roman-table.json, or roman.js itself) and builds a romanizer. */
     load: function (url) {
       return fetch(url).then(function (response) {
         if (!response.ok) throw new Error("HTTP " + response.status);
         return response.text();
-      }).then(function (source) { return new Romanizer(parseTable(source)); });
+      }).then(function (source) {
+        return new Romanizer(/\.json(\?|#|$)/.test(url) ? JSON.parse(source) : parseTable(source));
+      });
     }
   };
 })(typeof window !== "undefined" ? window : this);

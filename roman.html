@@ -224,6 +224,15 @@
         }
 
         .reading button:hover { text-decoration: underline; }
+
+        .notice {
+            display: none;
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #b45309;
+        }
+
+        .notice.visible { display: block; }
     </style>
 </head>
 <body>
@@ -235,9 +244,10 @@
         <div class="input-group">
             <label for="thaiName">Thai</label>
             <input type="text" id="thaiName" placeholder="e.g. แม่น้ำเจ้าพระยา" autocomplete="off" autofocus>
+            <div class="notice" id="notThai" role="status">โปรดกรอกภาษาไทย (Please type in Thai.)</div>
             <div class="instructions">
                 <p>1. Type Thai normally. <strong>No dashes needed</strong>; the result appears as you type</p>
-                <p>2. Use <strong>space</strong> to separate words</p>
+                <p>2. Use <strong>space</strong> to separate words; ๆ repeats the word before it</p>
                 <p>3. If a word comes out wrong, add <strong>dashes (-)</strong> between its syllables as pronounced, e.g. ราด-ชะ-บุ-รี</p>
             </div>
         </div>
@@ -266,14 +276,14 @@
 
         <div class="references">
             <b>References:</b><br>
-            1. Announcement of the Office of the Prime Minister on Romanization (2000)<br>
+            1. Announcement of the Office of the Prime Minister on Romanization (1999)<br>
             2. Announcement of the Royal Institute on Romanization (1999)<br>
             3. Regulation of the Ministry of Foreign Affairs on Passport Issuance (2005) Clause 39<br>
             4. United Nations Romanization Systems for Geographical Names (2013)<br>
             5. ISO 11940-2<br>
-            Exceptions:<br>
-            &nbsp;&nbsp;&nbsp;- Sound 'จ' uses 'CH-' instead of 'C-'<br>
-            &nbsp;&nbsp;&nbsp;- Do not add prime (') before the sound 'อ'
+            Notes:<br>
+            &nbsp;&nbsp;&nbsp;- 'จ' is written 'ch', not 'c', as the Royal Institute rules specify<br>
+            &nbsp;&nbsp;&nbsp;- A syllable that starts with a vowel is set off with a hyphen (sa-at), not an apostrophe
         </div>
 
         <div style="text-align: center;">
@@ -284,21 +294,21 @@
     </div>
 </div>
 
-<!-- เรียกใช้งานไฟล์ JS ของคุณจาก GitHub โดยตรง -->
-<script src="https://kietpawpan.github.io/roman/js/roman.js"></script>
-<!-- แบ่งพยางค์อัตโนมัติ: ใช้ตารางพยางค์เดียวกับ roman.js โดยไม่ต้องใส่ขีด -->
+<!-- แบ่งพยางค์อัตโนมัติ: ใช้ตารางพยางค์ของ roman.js ที่เก็บไว้ใน js/roman-table.json -->
 <script src="js/roman-auto.js"></script>
 <script>
     (function () {
-        var ROMAN_JS = "https://kietpawpan.github.io/roman/js/roman.js";
+        var TABLE = "js/roman-table.json";
         var input = document.getElementById("thaiName");
         var output = document.getElementById("romanize");
         var reading = document.getElementById("reading");
         var readingText = document.getElementById("readingText");
-        var dashRomanize = window.romanize; // the original, which needs dashes
+        var notThai = document.getElementById("notThai");
         var auto = null;
 
         function update() {
+            // Thai, dashes, spaces, digits and dots (จ., 10.00 น.) are expected; point out anything else without blocking it.
+            notThai.classList.toggle("visible", /[^\u0E00-\u0E7F\s\-0-9.]/.test(input.value));
             if (!auto) return;
             var text = input.value.trim();
             var result = text ? auto.romanize(text) : { roman: "", syllables: "" };
@@ -309,10 +319,8 @@
             reading.classList.toggle("visible", !!show);
         }
 
-        // The Romanize button: automatic syllables once the table has loaded, the original until then.
-        window.romanize = function () {
-            if (auto) { update(); } else { dashRomanize(); }
-        };
+        // The Romanize button. Until the table has loaded there is nothing to do: update() runs when it arrives.
+        window.romanize = update;
 
         window.clearText = function () {
             input.value = "";
@@ -331,17 +339,19 @@
             input.focus();
         });
 
-        RomanAuto.load(ROMAN_JS).then(function (romanizer) {
+        output.placeholder = "Loading the syllable table...";
+        RomanAuto.load(TABLE).then(function (romanizer) {
             auto = romanizer;
+            output.placeholder = "Result will appear here...";
             update();
         }).catch(function (error) {
-            // Without the table, the page keeps working the original way, with dashes.
-            console.warn("Automatic syllables unavailable:", error);
+            output.placeholder = "Could not load the syllable table. Please reload the page.";
+            console.warn("Syllable table unavailable:", error);
         });
     })();
 </script>
 
-<!-- ฟังก์ชันเสริมสำหรับ Copy และ Clear (หากในไฟล์ roman.js ไม่มีฟังก์ชันนี้) -->
+<!-- ฟังก์ชัน Copy -->
 <script>
     function copy() {
         var copyText = document.getElementById("romanize");
