@@ -7,8 +7,9 @@
  * Dashes typed by the reader still mark syllable breaks, so any word that comes out wrong
  * can be corrected the old way.
  *
- * To rebuild js/roman-table.json from a newer roman.js, in Node:
- *   JSON.stringify(RomanAuto.parseTable(fs.readFileSync("roman.js", "utf8")), null, 1)
+ * js/roman-table.json started from roman.js v2.0 and has since been corrected (ปลัด Palat,
+ * วัว Wua, จริง Ching, the silent ร in ศร/สร, เ-ิ as OE, …), so edit it directly. To compare
+ * it with a newer roman.js, RomanAuto.parseTable(source) reads that file's table.
  *
  * The same rules are used in The Siam Times iOS app (SiamTimesKit/ThaiRomanizer.swift).
  * Keep EXCEPTIONS and LINKING below in step with RomanizationExceptions.swift.
