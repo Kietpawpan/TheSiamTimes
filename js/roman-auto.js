@@ -1,10 +1,14 @@
 /* roman-auto.js: romanize ordinary Thai without dashes between syllables.
  *
- * Works alongside roman.js (Copyright © 2023 Montri Kiatphaophan, MIT License) and uses its
- * syllable table, so the results match. roman.js needs each syllable separated by a dash;
- * this finds the syllables itself by splitting each word into the fewest syllables that are
- * in the table. Dashes typed by the reader still mark syllable breaks, so any word that
- * comes out wrong can be corrected the old way.
+ * Uses the syllable table of roman.js (Copyright © 2023 Montri Kiatphaophan, MIT License),
+ * kept in this repository as js/roman-table.json so the page no longer depends on how
+ * roman.js is formatted. roman.js needs each syllable separated by a dash; this finds the
+ * syllables itself by splitting each word into the fewest syllables that are in the table.
+ * Dashes typed by the reader still mark syllable breaks, so any word that comes out wrong
+ * can be corrected the old way.
+ *
+ * To rebuild js/roman-table.json from a newer roman.js, in Node:
+ *   JSON.stringify(RomanAuto.parseTable(fs.readFileSync("roman.js", "utf8")), null, 1)
  *
  * The same rules are used in The Siam Times iOS app (SiamTimesKit/ThaiRomanizer.swift).
  * Keep EXCEPTIONS and LINKING below in step with RomanizationExceptions.swift.
@@ -80,7 +84,8 @@
     var pair = /\[\s*'([^']*)'\s*\x2c\s*'([^']*)'\s*\]/g;
     var m;
     while ((m = pair.exec(body))) {
-      if (m[1] && /^[฀-๿]+$/.test(m[1]) && /^[A-Z]+$/.test(m[2])) table[m[1]] = m[2];
+      // Values may have a dash, as roman.js writes อจ A-CHA.
+      if (m[1] && /^[฀-๿]+$/.test(m[1]) && /^[A-Z]+(-[A-Z]+)*$/.test(m[2])) table[m[1]] = m[2];
     }
 
     // กำหนดค่าพยางค์สระ แ-บ ที่ตกหล่นหรือคลาดเคลื่อนเพิ่มเติม
@@ -183,7 +188,26 @@
     return { chars: out, origins: origins };
   }
 
-  function Romanizer(table) {
+  /**
+   * Writes the table's keys the way normalize() writes the reader's text, without tone marks
+   * or letters silenced by ์, so that keys like กุ้ง and ฤทธิ์ can be found. When two keys
+   * become the same, the one that was already written that way wins (กุง over กุ้ง).
+   */
+  function normalizeTable(raw) {
+    var table = Object.create(null), key, k;
+    for (key in raw) {
+      k = normalize(Array.from(key)).chars.join("");
+      if (k === key) table[k] = raw[key];
+    }
+    for (key in raw) {
+      k = normalize(Array.from(key)).chars.join("");
+      if (k && !(k in table)) table[k] = raw[key];
+    }
+    return table;
+  }
+
+  function Romanizer(rawTable) {
+    var table = normalizeTable(rawTable);
     this.table = table;
     this.exceptions = Object.create(null);
     var longest = 1, key;
@@ -299,14 +323,17 @@
   global.RomanAuto = {
     Romanizer: Romanizer,
     parseTable: parseTable,
+    normalizeTable: normalizeTable,
     EXCEPTIONS: EXCEPTIONS,
     LINKING: LINKING,
-    /** Downloads roman.js and builds a romanizer from its syllable table. */
+    /** Downloads the syllable table (js/roman-table.json, or roman.js itself) and builds a romanizer. */
     load: function (url) {
       return fetch(url).then(function (response) {
         if (!response.ok) throw new Error("HTTP " + response.status);
         return response.text();
-      }).then(function (source) { return new Romanizer(parseTable(source)); });
+      }).then(function (source) {
+        return new Romanizer(/\.json(\?|#|$)/.test(url) ? JSON.parse(source) : parseTable(source));
+      });
     }
   };
 })(typeof window !== "undefined" ? window : this);
