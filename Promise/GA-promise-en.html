@@ -1629,26 +1629,28 @@ function sceneMonument(c, t) {
 function motorbike(c, x, y, s, o = {}) { // a V-twin cruiser side on, front to the right; (x, y) is the ground under the rear wheel
   c.save(); c.translate(x, y); c.scale(s, s);
   const R = 58, fx = 350, wy = -R, paint = o.paint || '#121316', chrome = '#c9ced4';
-  c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(175, 2, 250, 13, 0, 0, 7); c.fill();
-  for (const wx of [0, fx]) {
-    circ(c, wx, wy, R, '#0a0b0d'); circ(c, wx, wy, R * 0.7, '#22262b');
+  // a chopper: the front wheel is smaller, with a thinner tyre, out ahead on a fork raked about 36°
+  const Rf = 48, ax = 420, ay = -Rf;
+  c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(200, 2, 280, 13, 0, 0, 7); c.fill();
+  for (const [wx, cy, r, rim] of [[0, wy, R, 0.7], [ax, ay, Rf, 0.82]]) {
+    circ(c, wx, cy, r, '#0a0b0d'); circ(c, wx, cy, r * rim, '#22262b');
     c.strokeStyle = 'rgba(201,206,212,.75)'; c.lineWidth = 1.6; c.beginPath();
-    for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; c.moveTo(wx, wy); c.lineTo(wx + Math.cos(a) * R * 0.68, wy + Math.sin(a) * R * 0.68); }
-    c.stroke(); circ(c, wx, wy, 26, 'rgba(201,206,212,.22)'); circ(c, wx, wy, 11, chrome);
+    for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; c.moveTo(wx, cy); c.lineTo(wx + Math.cos(a) * r * (rim - 0.02), cy + Math.sin(a) * r * (rim - 0.02)); }
+    c.stroke(); circ(c, wx, cy, 26 * r / R, 'rgba(201,206,212,.22)'); circ(c, wx, cy, 11, chrome);
   }
   c.lineCap = 'butt'; c.strokeStyle = paint; c.lineWidth = 18;
-  c.beginPath(); c.arc(0, wy, R + 12, Math.PI * 1.02, Math.PI * 1.9); c.stroke();
-  c.beginPath(); c.arc(fx, wy, R + 10, Math.PI * 1.15, Math.PI * 1.75); c.stroke();
+  c.beginPath(); c.arc(0, wy, R + 12, Math.PI * 1.02, Math.PI * 1.9); c.stroke();   // a rear fender only: the front wheel runs bare, chopper style
   // frame
   c.strokeStyle = '#08090b'; c.lineWidth = 12; c.lineJoin = 'round';
   c.beginPath(); c.moveTo(fx - 58, wy - 160); c.lineTo(110, wy - 40); c.lineTo(20, wy - 10); c.moveTo(fx - 58, wy - 150); c.lineTo(250, wy + 10); c.lineTo(60, wy + 14); c.stroke();
-  // fork, clamp and bars
+  // fork, clamp and tall ape-hanger bars, chopper style: straight up from the clamp, over a bend and back to the grip
   c.lineCap = 'round';
-  c.strokeStyle = '#8f969e'; c.lineWidth = 12; c.beginPath(); c.moveTo(fx, wy); c.lineTo(fx - 64, wy - 176); c.stroke();
-  c.strokeStyle = chrome; c.lineWidth = 5; c.beginPath(); c.moveTo(fx + 2, wy - 6); c.lineTo(fx - 61, wy - 178); c.stroke();
+  c.strokeStyle = '#8f969e'; c.lineWidth = 12; c.beginPath(); c.moveTo(ax, ay); c.lineTo(fx - 64, wy - 176); c.stroke();
+  c.strokeStyle = chrome; c.lineWidth = 5; c.beginPath(); c.moveTo(ax + 2, ay - 6); c.lineTo(fx - 61, wy - 178); c.stroke();
   box(c, fx - 82, wy - 188, 32, 14, '#3a3f46');
-  c.strokeStyle = chrome; c.lineWidth = 6; c.beginPath(); c.moveTo(fx - 68, wy - 186); c.lineTo(fx - 78, wy - 226); c.quadraticCurveTo(fx - 98, wy - 236, fx - 128, wy - 232); c.stroke();
-  c.strokeStyle = '#111'; c.lineWidth = 9; c.beginPath(); c.moveTo(fx - 118, wy - 233); c.lineTo(fx - 138, wy - 231); c.stroke();
+  c.strokeStyle = chrome; c.lineWidth = 6; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(fx - 68, wy - 186); c.lineTo(fx - 72, wy - 280); c.quadraticCurveTo(fx - 74, wy - 302, fx - 96, wy - 298); c.lineTo(fx - 122, wy - 290); c.stroke();
+  c.strokeStyle = '#111'; c.lineWidth = 9; c.beginPath(); c.moveTo(fx - 114, wy - 292); c.lineTo(fx - 140, wy - 285); c.stroke();
   // the V-twin: two finned cylinders over the crankcase
   for (const [cx, a] of [[160, -0.42], [228, 0.42]]) {
     c.save(); c.translate(cx, wy - 34); c.rotate(a);
@@ -1663,9 +1665,11 @@ function motorbike(c, x, y, s, o = {}) { // a V-twin cruiser side on, front to t
   c.beginPath(); c.moveTo(150, wy - 8); c.quadraticCurveTo(120, wy + 30, 40, wy + 28); c.lineTo(-92, wy + 16); c.stroke();
   c.beginPath(); c.moveTo(240, wy - 18); c.quadraticCurveTo(170, wy + 46, 40, wy + 44); c.lineTo(-82, wy + 34); c.stroke();
   // tank, seat, headlight
-  c.beginPath(); c.moveTo(118, wy - 112); c.quadraticCurveTo(170, wy - 152, 282, wy - 134); c.quadraticCurveTo(302, wy - 104, 270, wy - 92); c.lineTo(126, wy - 92); c.closePath();
+  // the tank: a teardrop tipped up along the backbone, big and high at the front, small and low at the tail
+  const tankTop = () => { c.moveTo(132, wy - 100); c.quadraticCurveTo(178, wy - 120, 224, wy - 154); c.quadraticCurveTo(262, wy - 180, 292, wy - 164); };
+  c.beginPath(); tankTop(); c.quadraticCurveTo(314, wy - 142, 290, wy - 116); c.quadraticCurveTo(222, wy - 98, 142, wy - 93); c.quadraticCurveTo(124, wy - 93, 132, wy - 100); c.closePath();
   c.fillStyle = paint; c.fill();
-  c.fillStyle = 'rgba(255,240,210,.35)'; c.beginPath(); c.ellipse(205, wy - 129, 52, 6, -0.08, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,240,210,.35)'; c.beginPath(); c.ellipse(236, wy - 150, 40, 6, -0.5, 0, 7); c.fill();
   c.beginPath(); c.moveTo(-18, wy - 100); c.quadraticCurveTo(40, wy - 96, 66, wy - 124); c.quadraticCurveTo(108, wy - 132, 126, wy - 100); c.quadraticCurveTo(60, wy - 84, -12, wy - 84); c.closePath();
   c.fillStyle = '#2a1a10'; c.fill();
   circ(c, fx - 34, wy - 158, 24, chrome); circ(c, fx - 28, wy - 158, 16, '#fff3cf');
@@ -1676,7 +1680,7 @@ function motorbike(c, x, y, s, o = {}) { // a V-twin cruiser side on, front to t
   c.font = '700 14px Sarabun, sans-serif'; c.fillText('3ขษ', -34, wy - 57);
   c.font = '8px Sarabun, sans-serif'; c.fillText('กรุงเทพมหานคร', -34, wy - 45);
   c.font = '700 14px Sarabun, sans-serif'; c.fillText('988', -34, wy - 32);
-  if (o.rim) { c.strokeStyle = o.rim; c.lineWidth = 3; c.beginPath(); c.moveTo(130, wy - 116); c.quadraticCurveTo(176, wy - 150, 280, wy - 134); c.stroke(); }
+  if (o.rim) { c.strokeStyle = o.rim; c.lineWidth = 3; c.beginPath(); tankTop(); c.stroke(); }
   c.restore();
 }
 function pigeon(c, x, y, s, t, flying) { // a white pigeon facing right; (x, y) is its middle
