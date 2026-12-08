@@ -38,7 +38,9 @@
  * incident.html uses the same key to unlock printing its report and saving or loading files.
  * It checks a key by calling ?key=<key> with no url: "bad_request" means the key is right,
  * "unauthorized" that it is wrong. Nothing is fetched. So keep the key check before the url
- * check, and changing RELAY_KEY locks incident.html too.
+ * check, and changing RELAY_KEY locks incident.html too. The story game Chandler's Promise
+ * (Promise/GA-promise-*.html, on the website) checks a key the same way, under About, to open
+ * every chapter for staff.
  *
  * Names for roman.html
  * The Thai–Roman page (roman.html) keeps a shared list of names and other words whose
