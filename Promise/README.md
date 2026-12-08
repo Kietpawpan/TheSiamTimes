@@ -43,6 +43,15 @@ Eleven of the games in `games/` are copies of the site's games (both language pa
 
 Chapters open strictly in order: a chapter's game has to be played to the end before the next one opens. Finishing earns a **lead** sort; winning, or playing well, earns a **brass** one. The final level opens once the ending (the evening edition) has been seen; it wins the watch instead of a sort, and its frame turns gold for a ride without a single red light.
 
+## Staff: every chapter at once (Relay key)
+
+On the website, *About* (เกี่ยวกับเกม) on the title screen ends with a box *For Siam Times staff* (สำหรับเจ้าหน้าที่ The Siam Times). Typing the office **Relay key** there and pressing *Unlock every chapter* (ปลดล็อกทุกด่าน) opens all twelve chapters, the ending and the final level at once, to be played in any order, on that device. The title line then adds *every chapter open*, and *Back to playing in order* (กลับไปเล่นตามลำดับ) in the same box closes them again; sorts already won are kept either way. *Start over* also clears it.
+
+- The key is the one the office's other pages use (`socialListening4.html`, `incident.html`, `roman.html`), and the box fills itself in if one of them has already saved it on this site (local storage `sl4_relay_key_v1`). A key that works is saved there too.
+- The page holds neither the key nor anything made from it. It asks the relay (`apps-script/social-listening-relay.gs`) with `?key=` and no url: `bad_request` means the key is right, `unauthorized` that it is wrong, `not_configured` that the relay has no key; nothing is fetched. After `RELAY_KEY` is changed in the relay, the old key no longer opens anything (devices already opened stay open).
+- Only on the website, over http(s): the box is left out when the page runs from `file:`, `capacitor:` or `localhost`, so the iPhone and iPad app still plays offline and connects to no server.
+- The unlock is a convenience for checking chapters, not a lock on anything secret: every chapter is in the page anyway.
+
 ## The chapters
 
 | # | Sort | Time | Place | Game | Brass for |
@@ -101,7 +110,7 @@ Safari on iPhone and iPad lets people zoom whatever a page asks, so the pages al
 
 The games still get every finger: the driving game's wheel and pedals are held with two or three at once, and those touches reach the game as pointer events as before. A browser's own zoom setting (in its menu or accessibility settings) still works; a page cannot and should not override that.
 
-Progress (the sort won in each chapter, the watch from the final level, whether the prologue and ending have been seen, where the apprentice stands on the map, the sound setting) is kept in the browser's local storage under `tst-promise-v1`. *Start over* on the contents page clears it.
+Progress (the sort won in each chapter, the watch from the final level, whether the prologue and ending have been seen, where the apprentice stands on the map, the sound setting, and `unlocked` once a staff member has typed the Relay key) is kept in the browser's local storage under `tst-promise-v1`. *Start over* on the contents page clears it.
 
 ## How the games report back
 
