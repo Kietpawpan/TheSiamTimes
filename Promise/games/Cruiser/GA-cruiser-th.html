@@ -3061,7 +3061,9 @@ function siamTimesBlock(b, X0, Z0, X1, Z1) {
 /* =====================================================================
    The bike: a big-twin cruiser built from primitives, merged by material.
    Local frame: forward is −z, x to the right, y up, origin on the ground
-   midway between the tyre contact points. Wheelbase 1.62 m.
+   0.13 m behind the middle of the wheelbase. A chopper: the fork raked out about 36°, so the small,
+   narrow front wheel stands well ahead, for a wheelbase of 1.89 m (the handling model keeps the 1.62 m
+   numbers of the stock cruiser it was tuned on).
    ===================================================================== */
 const BM = {};
 function bikeMaterials() {
@@ -3128,6 +3130,7 @@ function makeWheel(R0, tubeR, widen, rimR, spokes, disc) {
 }
 
 const BIKE = {};
+const FRONT_R = 0.29, FRONT_Z = 1.08;   // the front tyre's radius, and how far ahead of the origin it touches the ground
 function buildBike() {
   bikeMaterials();
   const root = new THREE.Group(), lean = new THREE.Group(), body = new THREE.Group();
@@ -3209,8 +3212,10 @@ function buildBike() {
   const rearW = makeWheel(0.26, 0.074, 1.28, 0.205, 40, 0); rearW.position.set(0, 0.333, 0.81); body.add(rearW);
 
   /* front end: built in bike coordinates, then moved into the steering pivot */
-  const H = new THREE.Vector3(0, 1.0, -0.56), A = new THREE.Vector3(0, 0.335, -0.82);
-  const axis = H.clone().sub(A).normalize();
+  // the steering head stays where the frame meets it; the axle goes out on a long fork raked about 36°
+  const H = new THREE.Vector3(0, 1.0, -0.56), A = new THREE.Vector3(0, FRONT_R, -1.08);
+  const axis = H.clone().sub(A).normalize(), rake = Math.atan2(H.z - A.z, H.y - A.y);
+  const onAxis = (y, ahead) => H.z + (y - H.y) * Math.tan(rake) - ahead;   // z of the steering axis at height y, less a bit ahead of it
   const pivot = new THREE.Group(); pivot.position.copy(H); pivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
   body.add(pivot);
   const steer = new THREE.Group(); pivot.add(steer);
@@ -3224,9 +3229,10 @@ function buildBike() {
     frod('chrome', bot, mid, 0.031); frod('chrome', mid, top, 0.025);
     frod('paint', [s * 0.1, lerp(A.y, H.y, 0.72), lerp(A.z, H.z, 0.72)], [s * 0.1, H.y - 0.06, lerp(A.z, H.z, 0.96)], 0.042, 20);
   }
-  fadd('chrome', new RoundedBoxGeometry(0.28, 0.035, 0.08, 2, 0.012), mat(0, H.y + 0.01, H.z - 0.01, 0, 1, 1, 1, -0.4));
-  fadd('chrome', new RoundedBoxGeometry(0.28, 0.035, 0.08, 2, 0.012), mat(0, H.y - 0.17, H.z - 0.08, 0, 1, 1, 1, -0.4));
-  fadd('paint', new RoundedBoxGeometry(0.25, 0.15, 0.22, 3, 0.05), mat(0, H.y - 0.06, H.z - 0.1, 0, 1, 1, 1, -0.4));
+  // triple clamps and the nacelle, square to the raked fork
+  fadd('chrome', new RoundedBoxGeometry(0.28, 0.035, 0.08, 2, 0.012), mat(0, H.y + 0.01, onAxis(H.y + 0.01, 0.01), 0, 1, 1, 1, rake));
+  fadd('chrome', new RoundedBoxGeometry(0.28, 0.035, 0.08, 2, 0.012), mat(0, H.y - 0.17, onAxis(H.y - 0.17, 0.014), 0, 1, 1, 1, rake));
+  fadd('paint', new RoundedBoxGeometry(0.25, 0.15, 0.22, 3, 0.05), mat(0, H.y - 0.06, onAxis(H.y - 0.06, 0.06), 0, 1, 1, 1, rake));
   // headlight bucket, lens, passing lamps
   fadd('chrome', new THREE.SphereGeometry(0.11, 32, 20), mat(0, 0.93, -0.745, 0, 1, 1, 0.82));
   fadd('chrome', new THREE.TorusGeometry(0.096, 0.012, 10, 40), mat(0, 0.93, -0.83));
@@ -3255,7 +3261,8 @@ function buildBike() {
     const l = new THREE.Mesh(new THREE.CircleGeometry(r, 28), BM.lens); l.position.set(x, y, z); l.rotation.y = Math.PI; l.applyMatrix4(inv); steer.add(l);
   }
   for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 8), BM.amber); a.position.set(s * 0.21, 0.97, -0.63); a.scale.set(1, 1, 1.5); a.applyMatrix4(inv); steer.add(a); }
-  const frontW = makeWheel(0.285, 0.055, 1.0, 0.235, 40, 0.075);
+  // the front wheel is smaller and much narrower than the rear: 58 cm across and a 7 cm tyre, against 67 cm and 19 cm
+  const frontW = makeWheel(FRONT_R - 0.035, 0.035, 1.0, FRONT_R - 0.072, 40, 0.07);
   const fHold = new THREE.Group(); fHold.position.copy(A).applyMatrix4(inv);
   fHold.quaternion.copy(pivot.quaternion).invert();   // keep the wheel's axle along x so it spins about x
   fHold.add(frontW); steer.add(fHold);
@@ -3473,6 +3480,7 @@ function setOutfit(i) { settings.outfit = i; save(); buildRider(); }
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // E S W N
 const LIGHT_CYCLE = 26;
 function lightState(node, axis, time) {
+  if (TRAFFIC.off) return 'g';                     // the city tour: no red lights anywhere
   const t = ((time + node.offset) % LIGHT_CYCLE + LIGHT_CYCLE) % LIGHT_CYCLE;
   if (axis === 'x') return t < 11 ? 'g' : t < 13 ? 'a' : 'r';
   return t >= 13 && t < 24 ? 'g' : t >= 24 ? 'a' : 'r';
@@ -3724,8 +3732,24 @@ function placeCar(car, px, pz, dMin, dMax, rr = Math.random) {
 }
 let recycleT = 0;
 const _m = new THREE.Matrix4(), _m0 = new THREE.Matrix4().makeScale(0, 0, 0), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _y = new THREE.Vector3(0, 1, 0);
+/* The city tour (ขับชมเมือง): not one other vehicle on the road (no cars, buses, tuk-tuks, scooters or
+   sirens) and every light green. The vehicles wait off the road, and come back round the rider when
+   another mode is chosen. */
+const PARKED = [];
+function trafficOff(off, player) {
+  if (off === !!TRAFFIC.off) return;
+  TRAFFIC.off = off; lastLightSig = '';
+  if (off) {
+    endEvent();
+    PARKED.push(...CARS.splice(0));
+    for (const M of Object.values(TRAFFIC.meshes)) for (const m of Object.values(M)) { for (let k = 0; k < m.count; k++) m.setMatrixAt(k, _m0); m.instanceMatrix.needsUpdate = true; }
+    if (TRAFFIC.wave) TRAFFIC.wave.visible = false;
+  } else for (const car of PARKED.splice(0)) { CARS.push(car); if (player) placeCar(car, player.x, player.z, 60, 380); }
+}
 function updateTraffic(dt, player) {
   TRAFFIC.time += dt;
+  trafficOff(settings.mode === 'tour', player);
+  if (TRAFFIC.off) { updateLights(TRAFFIC.time); return; }
   riderSignals(dt, player);
   emergencyPre(dt, player);
   const tnow = TRAFFIC.time;
@@ -4395,8 +4419,8 @@ function ambientOneShot(s) {
     if (!look.night && look.lamps < 0.5) { const f = 2600 + Math.random() * 1800; for (let k = 0; k < 3; k++) setTimeout(() => { const o = voice('sine', f, 0.09, 0.02 * (1 - dP / 90)); o.frequency.exponentialRampToValueAtTime(f * 1.4, AUDIO.ctx.currentTime + 0.08); }, k * 110); }
     else for (let k = 0; k < 6; k++) setTimeout(() => voice('sine', 4600 + Math.random() * 300, 0.04, 0.008 * (1 - dP / 90)), k * 55);
   }
-  // distant horns
-  if (Math.random() < 0.18) { const f = pick([380, 440, 520, 610], Math.random); const pan = Math.random() * 1.6 - 0.8; voice('square', f, 0.25, 0.006, null, 0.01, pan); voice('square', f * 1.2, 0.25, 0.005, null, 0.01, pan); }
+  // distant horns (none on the city tour, with no traffic in town)
+  if (!TRAFFIC.off && Math.random() < 0.18) { const f = pick([380, 440, 520, 610], Math.random); const pan = Math.random() * 1.6 - 0.8; voice('square', f, 0.25, 0.006, null, 0.01, pan); voice('square', f * 1.2, 0.25, 0.005, null, 0.01, pan); }
 }
 
 /* one-shot effects */
@@ -4792,7 +4816,7 @@ FX.update = (dt) => {
   if (!FX.ready) { if (typeof scene !== 'undefined' && WORLD.blocks.length) FX.init(); else return; }
   const riding = state === 'ride' && bike.started;
   const sp = Math.abs(bike.v), fx = -Math.sin(bike.yaw), fz = -Math.cos(bike.yaw), rx = -fz, rz = fx;
-  const wheels = [[bike.x - fx * 0.81, bike.z - fz * 0.81, 0.26], [bike.x + fx * 0.82, bike.z + fz * 0.82, 0.19]];   // rear, front contact
+  const wheels = [[bike.x - fx * 0.81, bike.z - fz * 0.81, 0.26], [bike.x + fx * FRONT_Z, bike.z + fz * FRONT_Z, 0.12]];   // rear, front contact
   if (riding && sp > 0.4) {
     if (bike.surf === 'grass') {
       // clippings and earth thrown back and up off the tyres; more with the throttle open or the bars over
@@ -4887,7 +4911,8 @@ const MS = { here: null, lock: null, stillT: 0, honks: [], cut: null, box: null,
 const baht = n => '฿' + Math.round(n).toLocaleString('en-US');
 const MX = TH ? {
   offer: 'อยากได้นาฬิกา VERDANT รุ่น 1864 ไหมคะ? รุ่นนี้หายากมาก ลองเริ่มภารกิจตามหาดูสิคะ (เริ่มที่ตึก The Siam Times)',
-  title: 'ภารกิจ · นาฬิกา 1864', modeMission: 'ภารกิจ: ตามหานาฬิกา 1864', modeFree: 'ขี่เล่นอิสระ', mode: 'โหมด',
+  title: 'ภารกิจ · นาฬิกา 1864', modeMission: 'ภารกิจ: ตามหานาฬิกา 1864', modeFree: 'ขี่เล่นอิสระ', modeTour: 'ขับชมเมือง', mode: 'โหมด',
+  tourOn: 'ขับชมเมือง · ไม่มีไฟแดง ไม่มีรถคันอื่น ถนนเป็นของคุณ', tourP: 'ไม่มีไฟแดง ไม่มีรถคันอื่น',
   find: n => `ตามหาร้าน VERDANT สีเขียว ${n}/${NS} (จุดเขียวบนแผนที่)`, again: 'ยังไม่มีร้านไหนขาย 1864 ให้คุณ · ลองแวะร้าน VERDANT อีกครั้ง',
   earn: (g, n) => `เงินขาดอีก ${baht(g)} · ทำงานที่ตึก The Siam Times หรือบีบแตร 2 ครั้งทักสาวไบค์เกอร์ (ได้ทิปแล้ว ${n} คน)`, buyAt: s => `เงินพอแล้ว! กลับไปซื้อ 1864 ที่ ${s}`,
   money: 'เงิน', reds: 'ฝ่าไฟแดง', shops: 'ร้าน', enter: s => `เข้าร้าน ${s}`, enterST: 'เข้าตึก The Siam Times',
@@ -4921,7 +4946,8 @@ const MX = TH ? {
   roleWL: 'ลง Want List แล้ว', roleNone: 'ไม่มีของ', roleOffer: 'ให้ซื้อรุ่นอื่นก่อน', roleBundle: 'ปฏิเสธการซื้อพ่วง', roleBought: 'ซื้อ Mariner 300 แล้ว', roleStock: 'มีของ 1864',
 } : {
   offer: 'Looking for a VERDANT 1864? It is very hard to find. Why not start the mission to track one down (it begins at The Siam Times)?',
-  title: 'Mission · the 1864 watch', modeMission: 'Mission: find the 1864 watch', modeFree: 'Free ride', mode: 'Mode',
+  title: 'Mission · the 1864 watch', modeMission: 'Mission: find the 1864 watch', modeFree: 'Free ride', modeTour: 'City tour', mode: 'Mode',
+  tourOn: 'City tour · no red lights and no other traffic: the road is yours', tourP: 'No red lights, no other traffic',
   find: n => `Find the green VERDANT shops ${n}/${NS} (green dots on the map)`, again: 'No shop has sold you an 1864 yet · try the VERDANT shops again',
   earn: (g, n) => `${baht(g)} short · work at The Siam Times, or give two toots to the women riders (${n} have tipped so far)`, buyAt: s => `You have enough! Go back to ${s} and buy the 1864`,
   money: 'Money', reds: 'Red lights', shops: 'Shops', enter: s => `Go into ${s}`, enterST: 'Go into The Siam Times',
@@ -4956,7 +4982,7 @@ const MX = TH ? {
 };
 const shopName = S => TH ? S.th : S.en;
 // the mission in progress, or null (free ride, finished, failed)
-function mission() { const m = settings.mission; return settings.mode !== 'free' && m && m.v === 2 && !m.done && !m.failed ? m : null; }
+function mission() { const m = settings.mission; return (settings.mode || 'mission') === 'mission' && m && m.v === 2 && !m.done && !m.failed ? m : null; }
 function newMission() { MS.goal = null; settings.watch = false; settings.mission = { v: 2, money: MISSION.start, reds: 0, order: [], roles: {}, wl: [], refused: false, bundled: false, called: false, callIn: 0, last: null, worked: 0, tips: 0, tipN: 0, tipped: [], t0: Date.now(), done: false, failed: '' }; save(); }
 const stockShop = m => SHOPS.find(S => m.roles[S.id] === 'stock');
 function missionObjective(m) {
@@ -5213,6 +5239,7 @@ function cutFrame(dt) {
   if (Math.abs(camera.fov - 50) > 0.01) { camera.fov = cam.fov = 50; camera.updateProjectionMatrix(); }
 }
 function missionStart(restart) {
+  if (settings.mode === 'tour') { missionHUD(null); setTimeout(() => { if (state === 'ride' && settings.mode === 'tour') toast(MX.tourOn, 3.4); }, 4200); return; }   // after the hint to pull away
   if (settings.mode === 'free') { missionHUD(null); return; }
   const fresh = restart || !settings.mission || settings.mission.v !== 2 || settings.mission.done || settings.mission.failed;
   if (fresh) newMission();
@@ -5295,16 +5322,22 @@ function missionFail(why) {
 function missionPauseBox() {
   const b = $('mbox'), m = mission(); b.hidden = false; b.innerHTML = '';
   const line = (k, v) => { const d = document.createElement('div'); d.innerHTML = '<b></b> <span></span>'; d.querySelector('b').textContent = k; d.querySelector('span').textContent = v; b.appendChild(d); };
+  const toMode = n => () => { settings.mode = n; save(); pause(false); missionHUD(null); if (n === 'tour') toast(MX.tourOn, 3.2); };
+  if (settings.mode === 'tour') {
+    line(MX.modeTour, MX.tourP);
+    b.appendChild(buttonRow([[MX.restart, () => { pause(false); missionRestart(); }], [MX.free, toMode('free')]]));
+    return;
+  }
   if (!m) {
     line(MX.title, settings.mission && settings.mission.done ? MX.doneP : settings.mission && settings.mission.failed ? MX.failH : MX.modeFree);
-    b.appendChild(buttonRow([[MX.restart, () => { pause(false); missionRestart(); }]]));
+    b.appendChild(buttonRow([[MX.restart, () => { pause(false); missionRestart(); }], [MX.modeTour, toMode('tour')]]));
     return;
   }
   line(MX.title, missionObjective(m));
   line(MX.money, `${baht(m.money)} / ${baht(MISSION.price)} · ${MX.reds} ${m.reds}/${MISSION.reds}`);
   const st = m.order.map(id => { const S = SHOPS.find(s => s.id === id), r = m.roles[id]; return `${shopName(S)}: ${r === 'bundle' ? (m.bundled ? MX.roleBought : m.refused ? MX.roleBundle : MX.roleOffer) : r === 'stock' && m.called ? MX.roleStock : m.wl.includes(id) ? MX.roleWL : MX.roleNone}`; });
   if (st.length) line(MX.shops, st.join(' · '));
-  b.appendChild(buttonRow([[MX.restart, () => { pause(false); missionRestart(); }], [MX.free, () => { settings.mode = 'free'; save(); pause(false); missionHUD(null); }]]));
+  b.appendChild(buttonRow([[MX.restart, () => { pause(false); missionRestart(); }], [MX.free, toMode('free')], [MX.modeTour, toMode('tour')]]));
 }
 function missionRestart() { settings.mode = 'mission'; save(); MS.hud = ''; missionStart(true); }
 
@@ -6250,7 +6283,7 @@ function poseBike(dt, parked) {
   BIKE.body.position.y = Math.sin(time * f) * shakeAmp + Math.sin(time * f * 0.5 + 1) * shakeAmp * 0.6;
   BIKE.body.rotation.z = Math.sin(time * f * 0.5) * shakeAmp * 1.5;
   const sp = Math.abs(bike.v);
-  BIKE.frontW.rotation.x -= bike.v / 0.34 * dt;
+  BIKE.frontW.rotation.x -= bike.v / FRONT_R * dt;
   BIKE.rearW.rotation.x -= bike.v / 0.334 * dt;
   BIKE.steer.rotation.y = parked ? 0.5 : bike.steer * turnModel(sp).lock;
   BIKE.stand.visible = parked;
@@ -6605,7 +6638,7 @@ function chip(row, label, pressed, fn, cls = 'chip', style) {
 }
 function chipsUI() {
   const mr = $('modeRow'); mr.innerHTML = '';
-  [['mission', MX.modeMission], ['free', MX.modeFree]].forEach(([n, l]) => chip(mr, l, (settings.mode || 'mission') === n, () => { settings.mode = n; save(); chipsUI(); }));
+  [['mission', MX.modeMission], ['free', MX.modeFree], ['tour', MX.modeTour]].forEach(([n, l]) => chip(mr, l, (settings.mode || 'mission') === n, () => { settings.mode = n; save(); chipsUI(); }));
   const pr = $('paintRow'); pr.innerHTML = '';
   PAINTS.forEach((p, i) => chip(pr, T.paints[i], settings.paint === i, () => { setPaint(i); chipsUI(); }, 'swatch', p.css));
   const nm = document.createElement('span'); nm.className = 'paintname'; nm.textContent = T.paints[settings.paint]; pr.appendChild(nm);
