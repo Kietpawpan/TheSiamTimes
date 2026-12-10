@@ -45,6 +45,42 @@
 .shots .small figure{max-width:380px}
   .shothead{margin:16px 0 4px;font-weight:700}
   @media(max-width:760px){.pick .wrap{grid-template-columns:minmax(0,1fr)}}
+  /* บันทึกเป็น PDF: ปุ่มเปิดหน้าต่างพิมพ์ของเบราว์เซอร์ ส่วน @media print จัดหน้าให้พอดี A4 */
+  .pdf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px}
+  .pdf .hint{margin:0;flex:1 1 240px}
+  .pdfbtn{appearance:none;border:0;background:var(--brandbg);color:#fff;border-radius:10px;font:600 15px/1.2 var(--font);padding:10px 16px;min-height:42px;cursor:pointer;white-space:nowrap}
+  .pdfbtn:hover{filter:brightness(1.12)}
+  .pdfbtn:focus-visible{outline:3px solid var(--brandbg);outline-offset:2px}
+  .pdfbtn:disabled{opacity:.75;cursor:progress}
+  .printinfo{display:none}
+  @media print{
+    @page{size:A4;margin:14mm 12mm 16mm}
+    :root{color-scheme:light}
+    html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{font-size:14.5px}
+    .fab,.shotview,.pdf,.pick label,.pick select,.pick .hint,.cp,details.src{display:none!important}
+    html:not([data-epo]) .pick{display:none}
+    .band,.site{padding-left:0;padding-right:0}
+    .band{padding-block:0 14px}
+    .site{margin-bottom:14px}
+    .top{background:none;color:var(--ink)}
+    .top .lead,.top .lead b{color:var(--ink)}
+    .figs div{background:none;border-color:var(--line)}
+    .figs span{color:var(--muted)}
+    .pick{background:none;border:0}
+    .pick .wrap{grid-template-columns:minmax(0,1fr)}
+    .pick .wrap>div:first-child{display:none}
+    .vals{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .printinfo{display:block;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:0 0 16px;overflow-wrap:anywhere}
+    .scroll{overflow:visible}
+    .out,.cbw pre{white-space:pre-wrap;overflow:visible;overflow-wrap:anywhere}
+    .cbw pre code{white-space:pre-wrap}
+    .file a.meta::after{content:" " attr(href)}
+    .file .row::after{content:'ปุ่ม "คัดลอกทั้งไฟล์" อยู่ในหน้าเว็บของคู่มือ ตามลิงก์ที่หน้าแรกของ PDF นี้';flex-basis:100%;font-size:13px;color:var(--muted)}
+    main section{margin-bottom:18px}
+    .shots li,figure,.note,.out,.cbw,.file,tr,.vals div,.figs div,.dodont div{break-inside:avoid}
+    h2,h3,h4,.grp{break-after:avoid}
+  }
 </style>
 </head>
 <body>
@@ -78,6 +114,10 @@
         <option value="">— เลือก สคพ. —</option>
       </select>
       <p class="hint">ค่าของ สคพ. ที่เลือกจะเติมลงในทุกขั้นตอนด้านล่าง ส่วนกลางส่งลิงก์ที่เลือกไว้แล้วให้แต่ละ สคพ. ได้ เช่น <code>lineAlertGuideTH.html?epo=9</code></p>
+      <div class="pdf">
+        <button type="button" class="pdfbtn" id="pdfBtn">บันทึกเป็น PDF</button>
+        <p class="hint">PDF จะใช้ค่าของ สคพ. ที่เลือกไว้ เมื่อหน้าต่างพิมพ์เปิดขึ้น ให้เลือก <b>บันทึกเป็น PDF</b> (Save as PDF) ใน iPhone และ iPad ให้กดปุ่มแชร์ในหน้าต่างนั้น แล้วเลือก Save to Files ควรใช้ปุ่มนี้แทน Ctrl+P เพราะปุ่มจะโหลดภาพประกอบให้ครบก่อน</p>
+      </div>
     </div>
     <div class="vals" aria-live="polite">
       <div class="key"><b>ALERT_EPOS</b><span data-v="n">—</span></div>
@@ -102,6 +142,7 @@
     </nav>
 
     <main>
+      <p class="printinfo" id="printInfo"></p>
       <section id="before">
         <h2 class="sec"><span>1.</span> ก่อนเริ่ม</h2>
         <p class="sum">เตรียม 3 อย่าง และทำตามกติกาด้านล่าง ใช้เวลาติดตั้งบนคอมพิวเตอร์ครั้งเดียว</p>
@@ -421,6 +462,7 @@ OK   ขอบเขต: สคพ. <span data-v="n">[เลข]</span> · ด�
     const r = Object.prototype.hasOwnProperty.call(EPOS, n) ? EPOS[n] : null;
     const set = (sel, text) => document.querySelectorAll(sel).forEach(el => { el.textContent = text; });
     set('[data-v="n"]', r ? n : '[เลข]');
+    if (r) document.documentElement.dataset.epo = n; else delete document.documentElement.dataset.epo;
     set('.vals [data-v="n"]', r ? n : '—');
     set('[data-v="prov"]', r ? r.prov : '—');
     set('[data-v="sites"]', r ? r.sites.toLocaleString('th-TH') : '…');
@@ -437,6 +479,45 @@ OK   ขอบเขต: สคพ. <span data-v="n">[เลข]</span> · ด�
   if (Object.prototype.hasOwnProperty.call(EPOS, fromUrl)) pick.value = fromUrl;
   pick.addEventListener('change', () => apply(pick.value));
   apply(pick.value);
+}
+
+// บันทึกเป็น PDF: ภาพประกอบโหลดเมื่อเลื่อนไปถึง (loading=lazy) จึงโหลดภาพที่เหลือให้ครบก่อน แล้วเปิดหน้าต่างพิมพ์ของเบราว์เซอร์
+// ชื่อหน้าเปลี่ยนชั่วคราวระหว่างพิมพ์ เพื่อให้ชื่อไฟล์ PDF บอก สคพ. ที่เลือก
+{
+  const btn = document.getElementById('pdfBtn');
+  const info = document.getElementById('printInfo');
+  const label = btn.textContent;
+  const baseTitle = document.title;
+  const imgs = [...document.querySelectorAll('.shots img')];
+  const ready = im => im.complete && im.naturalWidth > 0;
+  function prep() {
+    let src = location.href;
+    try { const u = new URL(location.href); u.hash = ''; src = u.href; } catch (e) { /* ใช้ลิงก์เดิม */ }
+    const day = new Date().toLocaleDateString('th-TH', { dateStyle: 'long' });
+    info.textContent = 'ฉบับ PDF บันทึกเมื่อ ' + day + ' จาก ' + src + ' ฉบับล่าสุดดูได้ที่ลิงก์นี้';
+    const n = document.documentElement.dataset.epo;
+    document.title = 'คู่มือแจ้งเตือนไฟบ่อขยะเข้ากลุ่ม LINE ' + (n ? 'สคพ.' + n : 'สคพ. 1–16');
+    imgs.forEach(im => { im.loading = 'eager'; });
+  }
+  addEventListener('beforeprint', prep);
+  addEventListener('afterprint', () => { document.title = baseTitle; });
+  btn.addEventListener('click', async () => {
+    prep();
+    const left = imgs.filter(im => !ready(im));
+    if (left.length) {
+      let done = imgs.length - left.length;
+      const show = () => { btn.textContent = 'กำลังโหลดภาพ ' + done + '/' + imgs.length; };
+      btn.disabled = true;
+      show();
+      await Promise.race([
+        Promise.allSettled(left.map(im => im.decode().finally(() => { done++; show(); }))),
+        new Promise(r => setTimeout(r, 30000))
+      ]);
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+    window.print();
+  });
 }
 
 // ภาพประกอบ: กดภาพเล็กเพื่อเปิดภาพเต็มในหน้าเดียวกัน ปุ่ม ‹ › หรือลูกศรซ้าย/ขวาเลื่อนภาพในขั้นเดียวกัน
