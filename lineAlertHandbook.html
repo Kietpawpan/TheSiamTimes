@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINE Fire-Alert Development Handbook | The Siam Times</title>
+<meta name="description" content="How the LINE landfill-fire alert was built: a Google Apps Script that checks satellite hotspots every 10 minutes and messages a LINE group when one is within 500 metres of a waste disposal site. Every development step, setup for each regional office, settings, the message quota, troubleshooting and the source code with a copy button.">
+<link rel="alternate" hreflang="en" href="https://thesiamtimes.com/lineAlertHandbook.html">
+<link rel="alternate" hreflang="th" href="https://thesiamtimes.com/lineAlertHandbookTH.html">
+<link rel="alternate" hreflang="x-default" href="https://thesiamtimes.com/lineAlertHandbook.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fireChatHandbook.css">
+<link rel="stylesheet" href="lineAlertHandbook.css">
+</head>
+<body>
+
+<div class="site">
+  <div class="wrap">
+    <div class="brandline"><a class="logo" href="index.html">The Siam Times</a><span class="crumb">Handbooks</span></div>
+    <nav class="lang" aria-label="Language"><a href="lineAlertHandbook.html" hreflang="en" lang="en" aria-current="page">English</a><a href="lineAlertHandbookTH.html" hreflang="th" lang="th">ไทย</a></nav>
+  </div>
+</div>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>LINE Fire-Alert Development Handbook</h1>
+      <p class="lead">How the <b>LINE landfill-fire alert</b> was built: a Google Apps Script that checks satellite hotspots every 10 minutes and messages a LINE group when one is within 500 metres of a waste disposal site. It reads the same data and uses the same rule as the Fire Radar map, so LINE says what the map says, a few minutes later, without anyone opening the map. Every step from the first version to the current one (December 6, 2026), how each of the 16 regional offices sets it up, how it works inside, and every source file with a copy button.</p>
+    </div>
+    <div class="figs">
+      <div><b>10</b><span>minutes between checks, run by Google on its own</span></div>
+      <div><b>500</b><span>metres around each waste disposal site: the same rule as the map</span></div>
+      <div><b>3,431</b><span>sites in the national list for the 16 regional offices</span></div>
+      <div><b>300</b><span>free LINE messages a month, counted per person who receives one</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="overview" aria-label="System map">
+  <div class="wrap mapgrid">
+    <div class="arch la" id="laArch">
+      <svg id="laArchSvg" aria-hidden="true"></svg>
+      <div class="node s-trig" data-n="trig"><b>Time trigger</b><code>installTriggers</code><small>Runs <code>checkLandfillFireRisk</code> every 10 minutes on Google's servers</small></div>
+      <div class="node s-feed" data-n="feed"><b>Hotspot feed</b><code>hotspot-feed/hotspots.json</code><small>NASA FIRMS VIIRS hotspots, synced every 30 minutes by the central system. Its web app is the fallback</small></div>
+      <div class="node s-sites" data-n="sites"><b>Waste disposal sites</b><code>landfill_sites_epo1-16.json</code><small>The national list, with the Google Sheet's rows laid over it site by site</small></div>
+      <div class="node app hub" data-n="app"><b>The alert script</b><code>apps-script/landfill-fire-line-alert.gs</code><small>One Apps Script project for each office: finds new hotspots within 500 m of a site, writes one message, sends it and remembers what it sent</small></div>
+      <div class="node s-line" data-n="line"><b>LINE Messaging API</b><code>/message/push · /message/broadcast</code><small>To the group or people in <code>LINE_TO</code>, through the office's LINE Official Account</small></div>
+      <div class="node s-chat fall" data-n="chat"><b>fireChat room</b><code>apps-script/fire-chat-backend.gs</code><small>Optional: an alert card in the chat room, with no LINE quota</small></div>
+      <div class="node s-hook fall" data-n="hook"><b>LINE webhook</b><code>doPost</code><small>At setup: the bot replies in the group with the group ID</small></div>
+    </div>
+    <ol class="flow">
+      <li><b>Every 10 minutes</b>A time trigger starts a round. A round that finds the same data as the last one ends after one request</li>
+      <li><b>Hotspots</b>The script reads the file the central system publishes on GitHub Pages; the web app only if the file is missing or old, and it asks for a NASA sync if the data is over 75 minutes old</li>
+      <li><b>Sites</b>The national list of 3,431 sites and the Google Sheet, read from their published copies first</li>
+      <li><b>LINE</b>Every site found in the round goes out in one push, up to 5 message boxes, to the IDs in <code>LINE_TO</code></li>
+      <li><b>fireChat</b>If <code>CHAT_URL</code> is set, the same alert is posted to the chat room as cards, and the local government that runs the site is notified directly</li>
+      <li><b>Group ID</b>When the bot joins a group, LINE calls the script's web app and the bot answers with the group's ID for <code>LINE_TO</code>. Replies are free</li>
+    </ol>
+  </div>
+</section>
+
+<div class="band" style="padding-top:0">
+  <div class="wrap doc">
+    <nav class="toc" id="toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#files">Files and design choices</a></li>
+        <li><a href="#history">How it was built</a></li>
+        <li><a href="#install">Set it up from scratch</a></li>
+        <li><a href="#settings">Settings</a></li>
+        <li><a href="#update">Updating and further work</a></li>
+        <li><a href="#round">One round, step by step</a></li>
+        <li><a href="#feed">Hotspot data</a></li>
+        <li><a href="#sites">The list of sites</a></li>
+        <li><a href="#distance">The 500-metre rule</a></li>
+        <li><a href="#message">The message</a></li>
+        <li><a href="#deliver">Sending: LINE and fireChat</a></li>
+        <li><a href="#sent">Never twice: the sent record</a></li>
+        <li><a href="#webhook">The webhook and group IDs</a></li>
+        <li><a href="#functions">Functions to run by hand</a></li>
+        <li><a href="#quota">Message quota and cost</a></li>
+        <li><a href="#security">Security and limits</a></li>
+        <li><a href="#tests">Testing</a></li>
+        <li><a href="#trouble">Troubleshooting</a></li>
+        <li><a href="#code">Source code</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="files">
+        <h2 class="sec"><span>1.</span> Files and design choices</h2>
+        <p class="sum">The alert is one Apps Script file with no build step and no server of its own. Each regional office pastes it into its own Apps Script project and its own settings. It reads data that other parts of the site already publish.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>File in the repository</th><th>Runs on</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="File"><code>apps-script/landfill-fire-line-alert.gs</code></td><td data-l="Runs on">Apps Script, one alert project per office</td><td data-l="Does">The whole alert: reads hotspots and sites, finds hotspots within 500 m of a site, writes the LINE message, sends it to LINE and/or fireChat, remembers what it sent, replies with group IDs, and the functions to run by hand. 1,026 lines</td></tr>
+              <tr><td data-l="File"><code>apps-script/maps11-backend.gs</code></td><td data-l="Runs on">Apps Script, the MAPS11 Backend (central, EPO 11)</td><td data-l="Does">The central hotspot system. Every 30 minutes it fetches NASA FIRMS hotspots for Thailand and publishes <code>hotspots.json</code> and <code>landfill-sheet.json</code> to GitHub Pages. Its web app answers <code>?action=hotspots</code> and <code>?action=force_sync_nasa</code>, which the alert uses as fallbacks. Shared with Fire Radar and Hotspot Radar</td></tr>
+              <tr><td data-l="File"><code>apps-script/landfill-sheet.gs</code></td><td data-l="Runs on">Apps Script, bound to the waste-site Google Sheet</td><td data-l="Does">Serves the Sheet's rows as JSON. The alert reads the published copy first and asks this only when the copy fails</td></tr>
+              <tr><td data-l="File"><code>landfill_sites_epo1-16.json</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The national list of 3,431 waste disposal sites in the 16 regional offices' areas: office, site ID, province, name, operator, coordinates, status and more</td></tr>
+              <tr><td data-l="File"><code>apps-script/fire-chat-backend.gs</code></td><td data-l="Runs on">Apps Script, the fireChat project</td><td data-l="Does">Optional second channel. Its <code>bot</code> action takes the alert as structured sites and posts it to the fireChat room; <code>botPing</code> answers <code>checkSetup</code>. See the <a href="fireChatHandbook.html">fireChat handbook</a></td></tr>
+              <tr><td data-l="File"><code>fireRadar.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The map every alert links to, opened on the office in the alert (<code>?epo=11&amp;sat=all</code>). Its <code>RISK_RADIUS_KM</code> is the same 500 m</td></tr>
+              <tr><td data-l="File"><code>test/landfill-fire-line-alert.test.js</code></td><td data-l="Runs on">Node.js</td><td data-l="Does">10 tests of where the alert gets its data: file first, web app as fallback, the forced sync, the Sheet copy</td></tr>
+              <tr><td data-l="File"><code>test/fire-chat-backend.test.js</code></td><td data-l="Runs on">Node.js</td><td data-l="Does">fireChat's tests, including the alert posting a hotspot to the room once and a wrong <code>CHAT_BOT_SECRET</code> being reported</td></tr>
+              <tr><td data-l="File"><code>test/helpers/apps-script-env.js</code></td><td data-l="Runs on">Node.js</td><td data-l="Does">In-memory stand-ins for <code>UrlFetchApp</code>, <code>PropertiesService</code>, <code>LockService</code> and the other Apps Script services, so the real <code>.gs</code> file runs under Node</td></tr>
+              <tr><td data-l="File"><code>691127lineAlert.html</code> <code>691127lineAlertTH.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The newspaper article about the alert, in English and Thai, linked under Wastes in the front page's menu</td></tr>
+              <tr><td data-l="File"><code>lineAlertGuideTH.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">The short Thai setup guide for the 16 offices. Pick an office (or open <code>?epo=9</code>) and every step shows that office's values</td></tr>
+              <tr><td data-l="File"><code>index.html</code></td><td data-l="Runs on">GitHub Pages</td><td data-l="Does">This handbook and the quick guide in the Handbooks section of the front page</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Outside the repository: each office's Apps Script project and its time trigger; each office's LINE Official Account, its Messaging API channel and its LINE group; NASA FIRMS; the <code>Kietpawpan/hotspot-feed</code> repository, published at kietpawpan.github.io/hotspot-feed; the copy of the site list in the <code>Kietpawpan/hotspot</code> repository, used when the site's own copy can't be read; and the waste-site Google Sheet.</p>
+        <h3>Why it is built this way</h3>
+        <ol>
+          <li><b>It runs by itself.</b> The map warns only the person looking at it. A time trigger on Google's servers checks every 10 minutes, day and night, with no page open and no computer left on.</li>
+          <li><b>The same data and rule as the map.</b> One hotspot feed, one list of sites and one 500 m rule, the Earth radius included, so what arrives on LINE is what officers see on Fire Radar.</li>
+          <li><b>The Messaging API, not LINE Notify.</b> Most Thai agencies built their alerts on LINE Notify, which closed on March 31, 2025. The Messaging API needs a LINE Official Account and more setup, but its free plan costs nothing.</li>
+          <li><b>Published files first.</b> The central system publishes its data as files on GitHub Pages, which can be read any number of times without using its Apps Script quota. The web app is asked only when a file is missing or old, and the script asks for a NASA sync itself when the data is stale, so an alert never waits for someone to open the map.</li>
+          <li><b>Cheap when nothing is new.</b> The central data changes every 30 minutes, the script checks every 10. A round that finds the data it has already checked ends after one request, in a few seconds.</li>
+          <li><b>One message a round, each hotspot once.</b> Every site found in a round goes into one send, which LINE counts once per person. A hotspot is recorded as sent only after a send succeeds, so a failed send is tried again in the next round.</li>
+          <li><b>Each office installs its own copy.</b> Its own LINE account, quota, group and Google account. The code is the same for all 16 offices; only the Script properties differ, chiefly <code>ALERT_EPOS</code>.</li>
+          <li><b>A webhook that only replies.</b> Apps Script can't read LINE's signature header, so the webhook can't prove a request came from LINE. It therefore changes nothing: it only replies with an ID.</li>
+          <li><b>Tools that send nothing.</b> <code>checkSetup</code>, <code>previewAlert</code> and <code>diagnoseNoAlert</code> show the setup, the next message and why a hotspot was or wasn't sent, without sending or using quota.</li>
+          <li><b>Two channels, one record.</b> LINE and the fireChat room can be used together. A send that reaches either counts, so a used-up LINE quota doesn't make the chat room repeat the alert every 10 minutes.</li>
+        </ol>
+      </section>
+
+      <section id="history">
+        <h2 class="sec"><span>2.</span> How it was built</h2>
+        <p class="sum">From November 27 to December 9, 2026: a first version, a trial at EPO 11 that showed why alerts seemed late, three rounds of fixes, a second channel, and guides for the other 15 offices. Solid circles are code changes; open circles are setup, documents or work outside the script.</p>
+        <ol class="tl">
+          <li><h4>Version 1</h4><p>649 lines: a standalone Apps Script that ran every 30 minutes, read the same hotspot feed and site list as fireRadar.html, found hotspots within 500 m of a site and sent one LINE message per run through the Messaging API. Each hotspot was reported once and a failed send was retried. Recipients in <code>LINE_TO</code>, or every friend of the account; <code>ALERT_EPOS</code> and <code>ALERT_SATELLITES</code> to narrow it; <code>checkSetup</code> with the quota left; and a bot that replies with the group ID. The Sheet was laid over the national file site by site, so a province the Sheet only partly covers keeps its other sites.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/4dfff7d">4dfff7d</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/95">PR #95</a></p></li>
+          <li class="cfg"><h4>A guide, then an article</h4><p>A setup guide in Markdown, replaced the same day by a newspaper article in English and Thai (691127lineAlert.html and 691127lineAlertTH.html), linked under Wastes on the front page.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c1df8e3">c1df8e3</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/92c42fe">92c42fe</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/95">PR #95</a></p></li>
+          <li class="cfg"><h4>Trial at EPO 11</h4><p>The first real installation met three problems that looked like bugs but were settings: the bot left the group at once (group joining was off), the webhook's Verify button showed "302 Found" (normal for Apps Script), and the bot didn't reply (a token copied only in part, HTTP 401). In the first week, officers also noticed that LINE alerts came only after someone had opened the map.</p></li>
+          <li><h4>Every row the map shows, and diagnoseNoAlert</h4><p>Sites were keyed by province and site ID, so when the file used one ID for two sites, the second row replaced the first: site 678 in Uttaradit is both อบต.บ้านหม้อ and ทต.บ้านโคก, and อบต.บ้านหม้อ was never checked though the map flagged it. Every row is now watched as its own point, rows of one site within 100 m are merged in the message, and rows with identical coordinates are dropped. <code>diagnoseNoAlert</code> explains, hotspot by hotspot, why each one was or wasn't sent.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/0028a24">0028a24</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/103">PR #103</a></p></li>
+          <li><h4>No more waiting for a map visit</h4><p>The script and the map read the same central feed, so a feed that hadn't refreshed held back both, until a visitor's button press refreshed it. Each round now checks the feed's sync time and, if it is old, asks the central system to sync with NASA (<code>?action=force_sync_nasa</code>) and reads it again. A failed read is retried twice, 20 seconds apart, and the log shows how old the data is.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/17c744a">17c744a</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/103">PR #103</a></p></li>
+          <li><h4>Every 10 minutes</h4><p>The map shows a new round of data as soon as it lands; the script, on its own 30-minute timer, saw it up to 30 minutes later, so officers always saw the map first. <code>installTriggers</code> now sets 10 minutes, and a round whose data and settings match the last fully checked round ends after one request. The central system moved from twice a day to every hour at the same time, and the forced sync to 90 minutes. Existing installs had to run <code>installTriggers</code> again.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c2679d0">c2679d0</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/bcc3d53">bcc3d53</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/103">PR #103</a></p></li>
+          <li class="cfg"><h4>The article catches up</h4><p>Both articles describe the 10-minute check, the upgrade steps, <code>diagnoseNoAlert</code>, and a fourth lesson: alerts seemed to wait for a map visit because the central system fetched from NASA only twice a day.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/96b654e">96b654e</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/104">PR #104</a></p></li>
+          <li><h4>A second channel: fireChat</h4><p><code>CHAT_URL</code> and <code>CHAT_BOT_SECRET</code> send the alert to the fireChat room instead of, or as well as, LINE: the sites as structured cards, and a notification straight to the local government that runs each site, matched by its name and province. One channel that succeeds counts as sent. LINE-only installs work as before. The tests run the real script against in-memory Apps Script services.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/4e82e58">4e82e58</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/111">PR #111</a></p></li>
+          <li><h4>The map's sync button goes; the alert keeps the sync</h4><p>Fire Radar's "update satellites now" button was removed. The central system keeps <code>?action=force_sync_nasa</code> for the alert, which asks for a sync by itself when the data is stale.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/5941fa1">5941fa1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/136">PR #136</a></p></li>
+          <li><h4>Published files first</h4><p>The script now reads <code>hotspots.json</code> and <code>landfill-sheet.json</code> from GitHub Pages, like the two radars, and asks Apps Script only as a fallback. The hotspot file is read with <code>?t=</code> so a new publish is seen at once. The web app is asked when the file is missing, broken or more than 45 minutes old, and the newer copy wins; with a file in hand it is asked once, so a web app that is down doesn't add 40 seconds of retries. The forced sync moved to 75 minutes, as the central sync is now every 30. The log says where the data came from. Ten new tests, seven of which fail on the previous script.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/5f00ad0">5f00ad0</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/139">PR #139</a></p></li>
+          <li class="cfg"><h4>A quick guide for the 16 offices</h4><p>lineAlertGuideTH.html: 14 steps for each office to install its own copy with a group of the bot and two officers, with each office's values filled in, the quota for a two-person group and common problems. Linked from the front page.</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/ff1e23a">ff1e23a</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/150">PR #150</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/151">PR #151</a></p></li>
+          <li class="cfg"><h4>This handbook</h4><p>Added this handbook in English and Thai, and a card in the Handbooks section of the front page.</p></li>
+        </ol>
+      </section>
+
+      <section id="install">
+        <h2 class="sec"><span>3.</span> Set it up from scratch</h2>
+        <p class="sum">One office, one LINE group of the bot and two officers. About an hour on a computer: copying the token and the Apps Script steps go wrong often on a phone or tablet. The <a href="lineAlertGuideTH.html" hreflang="th">quick guide</a> has the same 14 steps in Thai, with each office's values filled in.</p>
+        <div class="dodont">
+          <div class="do"><h4>Do</h4><ul><li>Use the office's own Google account, not a personal one: the script runs as whoever installed it</li><li>Use the office's own LINE Official Account</li><li>Keep the group to the bot and the officers who will go out</li><li>Set <code>ALERT_EPOS</code> before switching it on</li><li>Add a backup admin in LINE Official Account Manager and a backup editor to the Apps Script project</li></ul></div>
+          <div class="dont"><h4>Don't</h4><ul><li>Share one LINE account between offices: they would share one quota</li><li>Add more people to the group than need the alert: each one uses quota</li><li>Paste the code into a project that holds other scripts</li><li>Send the token by chat or email, or take a screenshot that shows it</li></ul></div>
+        </div>
+
+        <div class="grp">A. The LINE Official Account</div>
+        <ol class="steps" style="--start:0">
+          <li><h4>Create the account</h4><p>At <a href="https://manager.line.biz">manager.line.biz</a>, create a new account on the free plan. Name it after the office, for example:</p>
+<pre class="cb" data-l="Account name"><code>ไฟบ่อขยะ สคพ.11</code></pre></li>
+          <li><h4>Enable the Messaging API</h4><p><span class="path">Settings &gt; Messaging API &gt; Enable Messaging API</span>. When asked for a provider, name it after the agency: it can't be moved later.</p></li>
+          <li><h4>Issue the channel access token</h4><p>At <a href="https://developers.line.biz/console/">developers.line.biz/console</a>: the channel of this account &gt; <span class="path">Messaging API</span> tab &gt; <span class="path">Channel access token (long-lived) &gt; Issue</span>. Copy it with the copy icon beside it.</p>
+            <div class="note warn">The token is the bot's password: anyone who has it can post as the bot. Don't drag to select it, which often copies only part, and don't use the shorter Channel secret instead. If it leaks, press Reissue at once.</div></li>
+          <li><h4>Let the bot join groups, and turn off auto-reply</h4><p>Back in LINE Official Account Manager: <span class="path">Settings &gt; Account settings</span>, turn on <b>Allow bot to join group chats</b> (some screens say "Allow account to join groups and multi-person chats"). Then <span class="path">Settings &gt; Response settings</span>, turn off <b>Auto-reply messages</b>. Without the first, the bot leaves a group as soon as it is invited.</p></li>
+        </ol>
+
+        <div class="grp">B. The alert script</div>
+        <ol class="steps" style="--start:4">
+          <li><h4>Make the project and paste the code</h4><p>Signed in with the office's Google account, at <a href="https://script.google.com">script.google.com</a>: <span class="path">New project</span>, name it after the office, delete the sample code, paste the whole of <code>apps-script/landfill-fire-line-alert.gs</code> (press "Copy whole file" in <a href="#code">19. Source code</a>) and save 💾. Every office uses the same file unchanged.</p>
+<pre class="cb" data-l="Project name"><code>แจ้งเตือนไฟบ่อขยะ สคพ.11</code></pre></li>
+          <li><h4>Add the Script properties</h4><p><span class="path">Project Settings (⚙️) &gt; Script properties &gt; Add script property</span>: the token from step 3, and the office's number. All the properties are in <a href="#settings">4. Settings</a>.</p>
+<pre class="cb" data-l="Script properties"><code>LINE_CHANNEL_ACCESS_TOKEN
+ALERT_EPOS</code></pre>
+            <div class="note warn">Without <code>ALERT_EPOS</code>, the alert covers all 16 offices and a free quota is gone in days.</div></li>
+          <li><h4>Deploy it as a web app</h4><p><span class="path">Deploy &gt; New deployment &gt; Select type (⚙️) &gt; Web app</span>, Execute as: <b>Me</b>, Who has access: <b>Anyone</b> &gt; Deploy, allow the permissions it asks for, and copy the URL that ends in /exec. The web app is only the webhook that answers with group IDs; the alert itself runs from the trigger.</p></li>
+          <li><h4>Set the webhook</h4><p>LINE Developers console &gt; <span class="path">Messaging API</span> tab &gt; <b>Webhook URL</b>: paste the URL from step 7 &gt; Update. Turn <b>Use webhook</b> on and <b>Webhook redelivery</b> off.</p>
+            <div class="note">The Verify button may show "302 Found". That is normal for Apps Script, which answers with a redirect; LINE's messages still reach the script.</div></li>
+        </ol>
+
+        <div class="grp">C. The LINE group</div>
+        <ol class="steps" style="--start:8">
+          <li><h4>Make the group and invite the bot</h4><p>Add the LINE account as a friend (scan its QR code in LINE Official Account Manager), make a group of the officers, and invite the bot. It replies with the group's ID, which starts with C. If it stays silent, type <b>รหัสกลุ่ม</b> (or <b>group id</b>) on its own in the group. A group can hold only one LINE Official Account, and the reply uses no quota.</p>
+<pre class="cb" data-l="Group name"><code>แจ้งเตือนไฟบ่อขยะ สคพ.11</code></pre></li>
+          <li><h4>Add the group ID</h4><p>Back in Script properties, add the third property, with the ID from step 9. Several IDs can be separated by commas.</p>
+<pre class="cb" data-l="Script property"><code>LINE_TO</code></pre></li>
+        </ol>
+
+        <div class="grp">D. Check and switch on</div>
+        <ol class="steps" style="--start:10">
+          <li><h4>Check the setup</h4><p>In Apps Script, choose <code>checkSetup</code> in the bar at the top &gt; Run (allow the permissions if asked) and read the Execution log. It sends nothing and uses no quota. Check that the scope names only your office, that the group has the number of people you expect, and that the number of sites watched is near your office's figure in the quick guide, not about 3,400.</p>
+<pre class="cb" data-l="Execution log"><code>OK   LINE token: บัญชี ไฟบ่อขยะ สคพ.11 (@…)
+OK   โควตาเดือนนี้: ใช้ไป 0 จาก 300 ข้อความ
+OK   ผู้รับ C…: กลุ่ม "แจ้งเตือนไฟบ่อขยะ สคพ.11" สมาชิก 2 คน (แจ้งเตือน 1 ครั้งใช้โควตา 2 ข้อความ)
+OK   ห้องแชท: ไม่ได้ใช้ (ไม่ได้ใส่ CHAT_URL)
+OK   ข้อมูล: จุดความร้อนในระบบ … จุด (ซิงก์ … · อ่านจากไฟล์บน GitHub) · สถานที่กำจัดขยะที่เฝ้าระวัง 319 แห่ง · …
+OK   ขอบเขต: สคพ. 11 · ดาวเทียม ทุกดวง · จุดที่ตรวจพบภายใน 24 ชม.
+ผิดพลาด ทริกเกอร์: ยังไม่ได้ตั้ง (Run installTriggers)</code></pre>
+            <p>The last line is normal at this step. To see the message the next round would send, run <code>previewAlert</code>; it also sends nothing.</p></li>
+          <li><h4>Send a test message</h4><p>Run <code>sendTestMessage</code>. The group gets one test message; it uses one message of quota for each person in the group.</p></li>
+          <li><h4>Switch on the automatic check</h4><p>Run <code>installTriggers</code> once. The script now checks every 10 minutes on its own. The first round sends every hotspot of the past 24 hours; after that, only new ones.</p></li>
+          <li><h4>Check again</h4><p>Run <code>checkSetup</code> again. Every line must start with OK, including "ทริกเกอร์: ตั้งแล้ว". The alert is installed.</p></li>
+        </ol>
+
+        <div class="grp">E. fireChat, instead of or as well as LINE (optional)</div>
+        <ol class="steps" style="--start:14">
+          <li><h4>Connect the chat room</h4><p>Set up <code>apps-script/fire-chat-backend.gs</code> as the <a href="fireChatHandbook.html#install">fireChat handbook</a> shows, then add two properties to this project: the fireChat web app's /exec URL, and the <code>BOT_SECRET</code> from fireChat's Script properties. With the chat room only, <code>LINE_CHANNEL_ACCESS_TOKEN</code> isn't needed.</p>
+<pre class="cb" data-l="Script properties"><code>CHAT_URL
+CHAT_BOT_SECRET</code></pre></li>
+          <li><h4>Check the chat room</h4><p>Run <code>checkSetup</code>: it must show "OK ห้องแชท" with the room's name and members. Then <code>sendTestMessage</code> posts a test into the room without a notification.</p></li>
+        </ol>
+      </section>
+
+      <section id="settings">
+        <h2 class="sec"><span>4.</span> Settings</h2>
+        <p class="sum">What each office sets is in Script properties, so every office runs the same code. The constants in the code are the same for everyone and change only through a pull request. Line numbers are as of December 6, 2026.</p>
+        <h3>Script properties</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Property</th><th>Value</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Property"><code>LINE_CHANNEL_ACCESS_TOKEN</code></td><td data-l="Value">Long-lived token, a few hundred characters. <b>Secret</b></td><td data-l="Does">Sends to LINE, reads the quota and recipients for <code>checkSetup</code>, and replies with IDs. Without it the webhook stays silent. This or <code>CHAT_URL</code> is required</td></tr>
+              <tr><td data-l="Property"><code>LINE_TO</code></td><td data-l="Value">IDs separated by commas or spaces: C… a group, R… a multi-person chat, U… a person</td><td data-l="Does">Who gets the alert, each by its own push. Empty: a broadcast to every friend of the account, which counts every friend against the quota</td></tr>
+              <tr><td data-l="Property"><code>ALERT_EPOS</code></td><td data-l="Value"><code>11</code>, or <code>11,12</code>. Empty or <code>all</code>: all 16</td><td data-l="Does">Only sites in these regional offices. Only the digits are read, so <code>สคพ.11</code> also works. The office of a site comes from its province</td></tr>
+              <tr><td data-l="Property"><code>ALERT_SATELLITES</code></td><td data-l="Value"><code>N20</code>, <code>N21</code> or <code>N20,N21</code>. Empty: all</td><td data-l="Does">Only hotspots from these satellites. <code>J1</code>/<code>J2</code> and <code>N</code>/<code>NPP</code>/<code>SNPP</code> are read as NOAA-20/NOAA-21 and Suomi NPP. A code it doesn't know is kept as typed and matches nothing</td></tr>
+              <tr><td data-l="Property"><code>ALERT_MAX_AGE_HOURS</code></td><td data-l="Value">Hours, default 24</td><td data-l="Does">Only hotspots the satellite saw within this many hours. Also how far back the first round, and a round after <code>resetSentHistory</code>, reaches</td></tr>
+              <tr><td data-l="Property"><code>CHAT_URL</code></td><td data-l="Value">The fireChat web app's /exec URL</td><td data-l="Does">Also, or only, post alerts to the fireChat room</td></tr>
+              <tr><td data-l="Property"><code>CHAT_BOT_SECRET</code></td><td data-l="Value">fireChat's <code>BOT_SECRET</code>. <b>Secret</b></td><td data-l="Does">Proves to fireChat that the post comes from this script</td></tr>
+              <tr><td data-l="Property"><code>LAST_CHECKED_FEED</code></td><td data-l="Value">Written by the script</td><td data-l="Does">The last data set checked in full (see <a href="#round">6</a>). Don't edit it</td></tr>
+              <tr><td data-l="Property"><code>SENT_HOTSPOTS_0</code>, <code>_1</code>…</td><td data-l="Value">Written by the script</td><td data-l="Does">The hotspots already sent (see <a href="#sent">12</a>). Clear them with <code>resetSentHistory</code>, not by hand</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A change to a property works from the next round, with no saving or deploying. A change to <code>LINE_TO</code>, <code>ALERT_EPOS</code>, <code>ALERT_SATELLITES</code>, <code>ALERT_MAX_AGE_HOURS</code> or the channels also makes the next round check the data again, even if it hasn't changed.</p>
+        <h3>Constants in the code</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Constant</th><th>Line</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Constant"><code>FEED_BASE</code> <code>HOTSPOT_FILE_URL</code></td><td data-l="Line">84–85</td><td data-l="Does">The central system's files on GitHub Pages, the same as Fire Radar and Hotspot Radar read</td></tr>
+              <tr><td data-l="Constant"><code>HOTSPOT_FEED_URL</code> <code>HOTSPOT_SYNC_URL</code></td><td data-l="Line">87–89</td><td data-l="Does">The central web app: <code>?action=hotspots</code> as the fallback, and <code>?action=force_sync_nasa</code> to make it sync now</td></tr>
+              <tr><td data-l="Constant"><code>FILE_STALE_MINUTES</code></td><td data-l="Line">90</td><td data-l="Does">45: a file older than this means a sync may have worked but its publish failed, so the web app is asked too and the newer copy wins</td></tr>
+              <tr><td data-l="Constant"><code>FEED_STALE_MINUTES</code></td><td data-l="Line">91</td><td data-l="Does">75: data older than this missed at least one 30-minute sync, so the script asks for a sync</td></tr>
+              <tr><td data-l="Constant"><code>FEED_TRIES</code> <code>FEED_RETRY_WAIT_MS</code></td><td data-l="Line">92–93</td><td data-l="Does">3 tries, 20 seconds apart, when the web app is the only source; one try when a file is in hand</td></tr>
+              <tr><td data-l="Constant"><code>CHECK_EVERY_MINUTES</code></td><td data-l="Line">94</td><td data-l="Does">10: the trigger that <code>installTriggers</code> sets. Apps Script allows 1, 5, 10, 15 or 30</td></tr>
+              <tr><td data-l="Constant"><code>LAST_CHECK_PROP</code></td><td data-l="Line">95</td><td data-l="Does">The name of the property that holds the last checked data set</td></tr>
+              <tr><td data-l="Constant"><code>LANDFILL_JSON_URLS</code></td><td data-l="Line">96</td><td data-l="Does">The national site list on this site, then on raw.githubusercontent.com</td></tr>
+              <tr><td data-l="Constant"><code>LANDFILL_SHEET_URLS</code></td><td data-l="Line">101</td><td data-l="Does">The Sheet's published copy, then its web app (<code>landfill-sheet.gs</code>)</td></tr>
+              <tr><td data-l="Constant"><code>FIRE_RADAR_URL</code></td><td data-l="Line">105</td><td data-l="Does">The map at the end of every alert and test message</td></tr>
+              <tr><td data-l="Constant"><code>RISK_RADIUS_M</code></td><td data-l="Line">107</td><td data-l="Does">500 m. Keep it equal to <code>RISK_RADIUS_KM</code> in fireRadar.html and <code>LANDFILL_RISK_M</code> in hotspotRadar.html</td></tr>
+              <tr><td data-l="Constant"><code>EARTH_RADIUS_M</code></td><td data-l="Line">108</td><td data-l="Does">6,371,008.8 m, the radius turf.distance uses on the map, so a hotspot at 499 m is inside on both</td></tr>
+              <tr><td data-l="Constant"><code>GRID_DEG</code> <code>M_PER_DEG</code></td><td data-l="Line">109–110</td><td data-l="Does">Sites are put in cells of 0.01° (about 1.1 km); a hotspot is compared only with sites in the cells around it</td></tr>
+              <tr><td data-l="Constant"><code>SAME_SITE_M</code></td><td data-l="Line">111</td><td data-l="Does">100 m: rows with the same site ID or name this close are one site in the message</td></tr>
+              <tr><td data-l="Constant"><code>DEFAULT_MAX_AGE_HOURS</code></td><td data-l="Line">112</td><td data-l="Does">24, when <code>ALERT_MAX_AGE_HOURS</code> is empty or not a positive number</td></tr>
+              <tr><td data-l="Constant"><code>SENT_EXTRA_KEEP_HOURS</code></td><td data-l="Line">113</td><td data-l="Does">24: a sent hotspot is remembered this long after it stops being eligible</td></tr>
+              <tr><td data-l="Constant"><code>SENT_PREFIX</code> <code>SENT_CHUNK_CHARS</code></td><td data-l="Line">114–115</td><td data-l="Does">The sent record's property names, and 8,000 characters each, under Apps Script's 9 KB a property</td></tr>
+              <tr><td data-l="Constant"><code>LINE_API</code></td><td data-l="Line">117</td><td data-l="Does">https://api.line.me/v2/bot</td></tr>
+              <tr><td data-l="Constant"><code>LINE_TEXT_LIMIT</code> <code>LINE_MAX_MESSAGES</code></td><td data-l="Line">118–119</td><td data-l="Does">4,800 characters a box (LINE takes 5,000) and 5 boxes a send, which LINE counts as one message</td></tr>
+              <tr><td data-l="Constant"><code>SATELLITE_NAMES</code></td><td data-l="Line">122</td><td data-l="Does">FIRMS satellite codes to names, the same table as fireRadar.html</td></tr>
+              <tr><td data-l="Constant"><code>TH_MONTHS</code></td><td data-l="Line">123</td><td data-l="Does">Thai month abbreviations for times in the message</td></tr>
+              <tr><td data-l="Constant"><code>DIAG_RADIUS_M</code> <code>DIAG_MAX_LINES</code></td><td data-l="Line">931–932</td><td data-l="Does">2 km and 80 lines: how far and how much <code>diagnoseNoAlert</code> lists</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="update">
+        <h2 class="sec"><span>5.</span> Updating and further work</h2>
+        <p class="sum">The copy in the repository is the master. Each office's project runs whatever was last pasted into it, so a change reaches an office only when someone pastes it there.</p>
+        <h3>5.1 Update an office's script</h3>
+        <ol>
+          <li>Open the office's project, the one whose Script properties hold its token. Replace the code with the new file and save 💾. The trigger runs the saved code from its next round. Settings and the sent record are in Script properties, so they carry over and nothing is sent twice.</li>
+          <li>If the change touches the webhook (<code>doPost</code> or <code>handleLineEvent_</code>): <span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span>. The /exec URL stays the same, so LINE needs no change. Without this the bot keeps replying with the old code.</li>
+          <li>If the change touches the trigger, or the office installed a version before December 2 (which checked every 30 minutes), run <code>installTriggers</code> again. It removes the old trigger before it sets the new one.</li>
+          <li>Run <code>checkSetup</code>.</li>
+        </ol>
+        <h3>5.2 Rolling a change out to the offices</h3>
+        <p>EPO 11 announces a new version to the other offices with what it changes and whether it needs step 2 or 3 above. The quick guide's last troubleshooting row tells offices what to do. Changes to the central system (<code>maps11-backend.gs</code>, the files on GitHub Pages) reach every office at once, as long as the files keep the same shape: <code>points</code>, each with <code>lat</code>, <code>lon</code>, <code>date</code>, <code>time</code> and <code>satellite</code>, and <code>updated</code>.</p>
+        <h3>5.3 Development with git</h3>
+        <ol>
+          <li>Start from the latest main:
+<pre class="cb" data-l="bash"><code>git fetch origin main
+git checkout -B line-alert-update origin/main</code></pre></li>
+          <li>Change the code and run the tests (<a href="#tests">17. Testing</a>):
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre></li>
+          <li>Commit and push:
+<pre class="cb" data-l="bash"><code>git add -A
+git commit -m "LINE alert: describe the change"
+git push -u origin line-alert-update</code></pre></li>
+          <li>Open the pull request and merge it, on github.com or with the GitHub REST API:
+<pre class="cb" data-l="bash"><code>gh api -X POST repos/Kietpawpan/TheSiamTimes/pulls \
+  -f title='LINE alert: ...' -f head=line-alert-update -f base=main -f body='...'
+gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;PR number&gt;/merge -f merge_method=merge</code></pre></li>
+          <li>Paste the merged file into EPO 11's project first, run <code>checkSetup</code> and <code>previewAlert</code>, and watch a few rounds in Executions before telling the other offices.</li>
+        </ol>
+        <h3>5.4 Rules when changing the code</h3>
+        <ul>
+          <li>Keep the rule the same as the map: <code>RISK_RADIUS_M</code>, <code>EARTH_RADIUS_M</code>, the satellite table and the way the site list is merged. If the map changes, the script changes with it, and the other way round.</li>
+          <li>Record a hotspot as sent, and save <code>LAST_CHECKED_FEED</code>, only after a send succeeds. Anything that throws before then must leave both alone, so the next round tries again.</li>
+          <li>A new setting that changes which hotspots are sent, or to whom, goes into <code>checkKey_</code>, so changing it makes the next round check again.</li>
+          <li>Keep the webhook reply-only. It can't check LINE's signature, so it must never change a setting or send anything but a reply.</li>
+          <li>Keep each box under <code>LINE_TEXT_LIMIT</code> and each send to <code>LINE_MAX_MESSAGES</code> boxes. A longer site block needs more room reserved for the footer in <code>buildMessages_</code>.</li>
+          <li>Treat every source as unreliable: a file can be an HTML error page, hold <code>{"error": …}</code>, be missing <code>updated</code>, or have rows without coordinates. <code>fetchJson_</code>, <code>feedFrom_</code> and <code>toSite_</code> already handle these.</li>
+          <li>No key, token or secret in the code. They belong in Script properties.</li>
+          <li>Logs are in Thai, for the offices; keep them saying what happened and what to do.</li>
+          <li>When behaviour changes, update the articles, the quick guide and this handbook; when lines move, the line numbers in <a href="#settings">4</a>.</li>
+        </ul>
+      </section>
+
+      <section id="round">
+        <h2 class="sec"><span>6.</span> One round, step by step</h2>
+        <p class="sum">Every 10 minutes the trigger runs <code>checkLandfillFireRisk</code>. Most rounds end after step 4; a round that sends something takes a few seconds more.</p>
+        <ol>
+          <li><b>One round at a time.</b> It takes the script lock, waiting one second. If the previous round is still running (for example, waiting between retries), this round logs "รอบก่อนหน้ายังทำงานอยู่ ข้ามรอบนี้" and stops.</li>
+          <li><b>Settings.</b> It reads the Script properties. With neither a token nor <code>CHAT_URL</code> it stops with an error.</li>
+          <li><b>Hotspots.</b> It loads the hotspot feed (<a href="#feed">7</a>).</li>
+          <li><b>Already checked?</b> It builds a key from the feed's sync time, the number of hotspots, <code>ALERT_EPOS</code>, <code>ALERT_SATELLITES</code>, <code>ALERT_MAX_AGE_HOURS</code>, <code>LINE_TO</code> and the channels in use. If it matches <code>LAST_CHECKED_FEED</code>, the round logs "ข้อมูลยังเป็นชุดเดิมที่ตรวจแล้ว" and ends. A feed without a sync time is always checked.</li>
+          <li><b>Find new hotspots.</b> It loads the sent record and the site list (<a href="#sites">8</a>), keeps the sites in <code>ALERT_EPOS</code>, and finds the hotspots within 500 m of one that are recent enough, from the chosen satellites and not yet sent (<a href="#distance">9</a>).</li>
+          <li><b>Log a summary.</b> "จุดความร้อนในระบบ … จุด · สถานที่กำจัดขยะที่เฝ้าระวัง … แห่ง · พบใหม่ใกล้ … แห่ง (… จุด) · แจ้งไปแล้วก่อนหน้า … จุด".</li>
+          <li><b>Nothing new:</b> it prunes old entries from the sent record, saves the key and ends.</li>
+          <li><b>Send</b> the message to LINE and/or fireChat (<a href="#deliver">11</a>). If no channel succeeds, the round throws "ส่งแจ้งเตือนไม่สำเร็จ: …", Executions shows it as Failed and Google emails the owner. Nothing is recorded, so the next round tries again.</li>
+          <li><b>Remember.</b> Each new hotspot is recorded with the current hour, the record and the key are saved, and the log says where it went: "ส่งแจ้งเตือนแล้ว 2 แห่ง: LINE 1 ราย".</li>
+        </ol>
+        <h3>Why every 10 minutes</h3>
+        <p>The central system syncs with NASA every 30 minutes and the map shows a new sync as soon as it is opened. A script on its own 30-minute timer could see it up to 30 minutes later. Checking every 10 minutes keeps LINE within about 10 minutes of the map, and costs little, because two rounds in three find the data they already checked and end after one request.</p>
+      </section>
+
+      <section id="feed">
+        <h2 class="sec"><span>7.</span> Hotspot data</h2>
+        <p class="sum">Hotspots come from NASA FIRMS (VIIRS on NOAA-20 and NOAA-21) through the central system that also feeds the two radars. The script reads the copy that costs nothing to read, and asks Apps Script only when that copy fails.</p>
+        <h3>Where it comes from</h3>
+        <p>Every 30 minutes, the MAPS11 Backend (<code>apps-script/maps11-backend.gs</code>, trigger <code>scheduledSync</code>) fetches FIRMS hotspots for Thailand, keeps them in its Sheet and publishes them as <code>hotspots.json</code> at kietpawpan.github.io/hotspot-feed. Each hotspot has a latitude and longitude, the date and time of the satellite's pass in UTC (<code>"2026-12-09"</code>, <code>"0612"</code>), a confidence and the satellite's code; the file has the time of the sync in <code>updated</code>.</p>
+<pre class="cb" data-l="hotspots.json (shape)"><code>{
+  "counts": { … },
+  "points": [ { "lat": 14.98, "lon": 102.1, "prov": "นครราชสีมา", "date": "2026-12-09", "time": "0612", "confidence": "n", "satellite": "N20" } ],
+  "updated": "2026-12-09T07:30:12.000Z"
+}</code></pre>
+        <h3>How it is read</h3>
+        <ol>
+          <li><b>The file first.</b> <code>hotspots.json?t=&lt;now&gt;</code>: the <code>?t=</code> skips the copy GitHub Pages keeps for about 10 minutes, so a new publish is seen at once. If it loads, has the right shape and is at most 45 minutes old, it is used.</li>
+          <li><b>The web app if the file fails or is old.</b> <code>?action=hotspots</code> returns the same shape. If a file was loaded, the web app is asked once and the copy synced later is used; if the web app fails, the file is used. With no file, the web app gets 3 tries, 20 seconds apart.</li>
+          <li><b>A sync if the data is stale.</b> If the data is more than 75 minutes old, the central sync missed a round. The script calls <code>?action=force_sync_nasa</code> (the central system refuses if it synced less than 10 minutes ago, or is syncing), then reads again. The log, <code>checkSetup</code> and <code>diagnoseNoAlert</code> say the data was stale and point to the central system's trigger.</li>
+        </ol>
+        <p>An answer that isn't HTTP 200, that is an HTML page (a Google sign-in or error page) instead of JSON, that holds <code>{"error": …}</code>, or that isn't an object counts as a failure. Every summary line says where the data came from and how old it is, for example "ซิงก์ 9 ธ.ค. 14:30 น. (12 นาทีก่อน) · อ่านจากไฟล์บน GitHub".</p>
+        <h3>Times</h3>
+        <p>FIRMS gives each pass's date and time in UTC. The script turns them into a timestamp for the age check and shows them in Thai time (UTC+7), as "9 ธ.ค. 14:12 น.". NASA usually publishes a pass about three hours after it, so a new hotspot is often three hours old when the script first sees it; the 24-hour window allows for that.</p>
+      </section>
+
+      <section id="sites">
+        <h2 class="sec"><span>8.</span> The list of sites</h2>
+        <p class="sum">The same list of waste disposal sites as the map: the national file, with the Google Sheet laid over it site by site, so a correction in the Sheet reaches the map and the alert alike.</p>
+        <h3>Two sources</h3>
+        <ul>
+          <li><b>The national file</b>, <code>landfill_sites_epo1-16.json</code> on this site (the copy in Kietpawpan/hotspot if it can't be read): 3,431 rows as <code>{ source, columns, rows }</code>. A plain array of row objects is read too.</li>
+          <li><b>The Google Sheet</b>, from its copy <code>landfill-sheet.json</code> that the central system publishes at every sync, or from the Sheet's own web app if the copy fails.</li>
+        </ul>
+        <p>Either can fail and the round goes on with the other; if both fail, the round stops with "โหลดรายชื่อสถานที่กำจัดขยะไม่สำเร็จทั้งไฟล์และ Sheet" and tries again next time. The columns used are จังหวัด (province), สคพ. (office), site ID, ชื่อสถานที่ (name), ชื่อผู้ดำเนินการ (operator), ละติจูด, ลองจิจูด (latitude, longitude) and สถานะการดำเนินงานในปัจจุบัน (status). A row without valid coordinates is skipped; a row without a name is "ไม่ระบุชื่อ".</p>
+        <h3>How they are merged</h3>
+        <ol>
+          <li>The office of each site comes from its province, as the national file files it, not from the row's own office column, so Sheet rows are filed the same way as on the map.</li>
+          <li>A site is its province plus its site ID, or its name if it has no ID. A Sheet row replaces the file's row for the same site; sites only in the file are still watched.</li>
+          <li>Within one source, two rows with the same ID are both watched: site 678 in Uttaradit is อบต.บ้านหม้อ and ทต.บ้านโคก, and both are checked, as on the map.</li>
+          <li>Rows with the same ID or name within 100 m are one site for the message (one group), so a site listed twice isn't named twice. Rows with exactly the same coordinates are dropped.</li>
+        </ol>
+        <p>With <code>ALERT_EPOS</code> set, only sites of those offices are watched. A hotspot just over a provincial border is still sent if the site it is near belongs to the office.</p>
+      </section>
+
+      <section id="distance">
+        <h2 class="sec"><span>9.</span> The 500-metre rule</h2>
+        <p class="sum">A hotspot is sent if it is within 500 m of a site, measured the way the map measures it, and it passes the satellite and age filters and hasn't been sent before.</p>
+        <ul>
+          <li><b>Distance</b> is the haversine great-circle distance with an Earth radius of 6,371,008.8 m, the same as turf.distance on fireRadar.html.</li>
+          <li><b>Only nearby sites are compared.</b> Sites are put into cells of 0.01° (about 1.1 km). A hotspot is compared only with sites in the cells around it: one cell each way for 500 m, two for <code>diagnoseNoAlert</code>'s 2 km, a little wider east and west as the longitude lines close in. So the check stays quick however many hotspots the feed holds.</li>
+          <li><b>Filters</b>, in order: valid coordinates; the satellite in <code>ALERT_SATELLITES</code> if set; a pass within <code>ALERT_MAX_AGE_HOURS</code>; a site of the chosen offices within 500 m.</li>
+          <li><b>One key per hotspot:</b> satellite, date, time and coordinates to 4 decimal places, such as <code>NOAA-20|2026-12-09|0612|14.9022|102.0508</code>. A hotspot listed twice in the feed counts once; one already in the sent record is skipped.</li>
+          <li><b>Counted once per site.</b> A hotspot near two rows of the same site counts once, at the nearer distance. A hotspot near two different sites is listed under both.</li>
+        </ul>
+        <p>Sites are sorted by office number, then province (in Thai order), then the nearest hotspot.</p>
+      </section>
+
+      <section id="message">
+        <h2 class="sec"><span>10.</span> The message</h2>
+        <p class="sum">One message for every site found in the round: a heading, a block for each site, and a footer with a caution and the map. The same text goes to LINE and, with cards, to fireChat.</p>
+        <p>A message with invented sites, as <code>previewAlert</code> shows it:</p>
+        <div class="bubble" lang="th"><b>🔥 พบจุดความร้อนใกล้สถานที่กำจัดขยะ</b>
+ในรัศมี 500 ม. · 2 แห่ง · จุดความร้อนใหม่ 3 จุด
+
+📍 1) บ่อขยะตัวอย่าง ทต.ตัวอย่าง
+จ.นครราชสีมา (สคพ.11)
+🔥 2 จุด · ใกล้สุด 259 ม. · ล่าสุด 9 ธ.ค. 14:12 น. (NOAA-20, NOAA-21)
+https://www.google.com/maps?q=14.9,102.05
+
+📍 2) สถานที่กำจัดขยะตัวอย่าง
+อบต.ตัวอย่าง · จ.บุรีรัมย์ (สคพ.11)
+🔥 1 จุด · ใกล้สุด 412 ม. · ล่าสุด 9 ธ.ค. 14:02 น. (NOAA-20)
+สถานะ: ปิดดำเนินงาน
+https://www.google.com/maps?q=15,103.1
+
+ℹ️ จุดความร้อนจากดาวเทียม NASA FIRMS (VIIRS) ตำแหน่งคลาดเคลื่อนได้ราว 375 ม. ควรตรวจสอบในพื้นที่
+🗺️ https://thesiamtimes.com/fireRadar.html?epo=11&amp;sat=all</div>
+        <h3>What each part says</h3>
+        <ul>
+          <li><b>Heading:</b> the number of sites and of new hotspots in this round.</li>
+          <li><b>Each site:</b> its name; its operator, if the name doesn't already contain it; its province and office; the number of new hotspots, the nearest in metres, the latest pass in Thai time and the satellites; its status, if it isn't "เปิดดำเนินงาน" (operating); and a Google Maps link to the site, for directions.</li>
+          <li><b>Footer:</b> where the hotspots come from, that VIIRS can be off by about 375 m and the site should be checked, and Fire Radar opened on the office of the sites (<code>?epo=11</code>), or on the whole country (<code>?epo=all</code>) if they are in more than one office.</li>
+        </ul>
+        <h3>Long messages</h3>
+        <p>LINE takes up to 5,000 characters in a box and up to 5 boxes in one send, which it counts as one message. <code>buildMessages_</code> fills boxes of up to 4,800 characters, never splitting a site's block. The fifth box keeps room for the footer, and if sites are still left it ends with "…และอีก N แห่ง ดูทั้งหมดบนแผนที่" (and N more, see the map). That is roughly a hundred sites in one send; in practice an office sees one to a few.</p>
+      </section>
+
+      <section id="deliver">
+        <h2 class="sec"><span>11.</span> Sending: LINE and fireChat</h2>
+        <p class="sum">A round sends to every channel that is set. If at least one gets the alert, the hotspots count as sent.</p>
+        <h3>LINE</h3>
+        <ul>
+          <li>Each ID in <code>LINE_TO</code> gets its own push (<code>POST /message/push</code>) with all the boxes. With <code>LINE_TO</code> empty, one broadcast (<code>/message/broadcast</code>) goes to every friend of the account.</li>
+          <li>LINE counts as sent if any recipient got it; the others are logged with the reason, as "ส่งไม่ถึงบางช่องทาง/ผู้รับ: …".</li>
+          <li>Errors come with a hint: HTTP 401, the token is wrong or expired; 429, the month's quota is used up or the sends are too fast; 400, a wrong ID, or the bot isn't in the group or isn't a friend.</li>
+        </ul>
+        <h3>fireChat</h3>
+        <ul>
+          <li>The script posts to <code>CHAT_URL</code>: <code>{ action: "bot", secret, title, text, mapUrl, sites }</code> as JSON. <code>text</code> is the LINE text, up to 6,000 characters, and <code>sites</code> the first 40 sites with their name, operator, province, office, status, coordinates, count, nearest distance, latest time and satellites.</li>
+          <li>fireChat checks the secret, posts an alert card to the room, notifies everyone in the room, and notifies directly the members of the local government whose name and province match the site's operator. The log says how many: "ห้องแชท (แจ้งตรงถึง อปท. ผู้ดำเนินการ 1 ราย)".</li>
+          <li>A wrong secret comes back as "BOT_SECRET ไม่ถูกต้อง"; a wrong URL as an HTTP code with a hint to check <code>CHAT_URL</code>.</li>
+        </ul>
+        <h3>Which result counts</h3>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>LINE</th><th>fireChat</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>Sent</td><td>Sent, or not used</td><td>Recorded as sent</td></tr>
+              <tr><td>Refused (e.g., quota)</td><td>Sent</td><td>Recorded as sent; the LINE error is logged. LINE misses these hotspots</td></tr>
+              <tr><td>Refused</td><td>Refused, or not used</td><td>The round fails and nothing is recorded; the next round tries again</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="sent">
+        <h2 class="sec"><span>12.</span> Never twice: the sent record</h2>
+        <p class="sum">The script remembers every hotspot it has sent, in its own Script properties, long enough that it can never become eligible again.</p>
+        <ul>
+          <li>Each sent hotspot's key is stored with the hour it was sent (hours since 1970) in JSON in <code>SENT_HOTSPOTS_0</code>, <code>SENT_HOTSPOTS_1</code> and so on, up to 8,000 characters each, as Apps Script allows 9 KB a property.</li>
+          <li>Entries are kept for <code>ALERT_MAX_AGE_HOURS</code> + 24 hours (48 by default). A hotspot older than <code>ALERT_MAX_AGE_HOURS</code> is no longer eligible anyway, so the extra day only guards the edge. Older entries are dropped whenever the record is saved, and unused properties are deleted.</li>
+          <li>The record and <code>LAST_CHECKED_FEED</code> are saved only after a successful send, or after a round that found nothing new.</li>
+          <li>The first round after installing sends every eligible hotspot of the past <code>ALERT_MAX_AGE_HOURS</code>. So does the first round after <code>resetSentHistory</code>, which clears the record and the key.</li>
+          <li>Changing a setting doesn't clear the record: a hotspot already sent stays sent, even to a group added to <code>LINE_TO</code> later.</li>
+        </ul>
+        <p>The same fire can still bring a second alert: a later pass, of the same or another satellite, makes new hotspots with new keys. That is on purpose, as it says the heat is still there.</p>
+      </section>
+
+      <section id="webhook">
+        <h2 class="sec"><span>13.</span> The webhook and group IDs</h2>
+        <p class="sum">LINE doesn't show a group's ID anywhere in the app. The script's web app answers it, and does nothing else.</p>
+        <ul>
+          <li>LINE posts events to the web app's <code>doPost</code>. The script answers two kinds: the bot joining a group or chat, and a text message that is exactly <b>รหัส</b>, <b>รหัสกลุ่ม</b>, <b>group id</b>, <b>groupid</b> or <b>id</b> (any case).</li>
+          <li>The reply gives the ID of the group, the multi-person chat, or the person (in a one-to-one chat), and whether it is already in <code>LINE_TO</code>. It uses the event's reply token, so it costs no quota.</li>
+          <li>Every other event is ignored, and <code>doPost</code> always returns "OK". If the token isn't set, nothing is replied.</li>
+          <li>Apps Script can't read the <code>X-Line-Signature</code> header, so the script can't tell LINE's requests from anyone else's. That is why the webhook changes nothing: a stranger who invites the bot to their group learns only that group's ID, and alerts still go only to <code>LINE_TO</code>.</li>
+          <li>The webhook runs the deployed version of the code, not the last saved one; the trigger runs the saved one. Deploy a new version after changing the webhook (<a href="#update">5.1</a>).</li>
+          <li>The Verify button in the LINE console may show "302 Found", because Apps Script answers through a redirect. LINE still delivers. Under Executions, each delivery shows as <code>doPost</code>; none at all usually means Who has access isn't Anyone.</li>
+        </ul>
+      </section>
+
+      <section id="functions">
+        <h2 class="sec"><span>14.</span> Functions to run by hand</h2>
+        <p class="sum">Choose the function in the bar at the top of the Apps Script editor, press Run and read the Execution log. Only two of them send anything.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Function</th><th class="c">Sends</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Function"><code>checkSetup</code></td><td data-l="Sends" class="c"><span class="n">No</span></td><td data-l="Does">One line for each check, OK or ผิดพลาด (error): the token and the account's name; the month's quota used and left; each recipient, with a group's name and size and what one alert costs; the chat room; the data, with where it came from and how many new hotspots are waiting; the scope; and the trigger</td></tr>
+              <tr><td data-l="Function"><code>previewAlert</code></td><td data-l="Sends" class="c"><span class="n">No</span></td><td data-l="Does">Writes the boxes the next round would send, with their length, or says there is nothing to send. Records nothing</td></tr>
+              <tr><td data-l="Function"><code>diagnoseNoAlert</code></td><td data-l="Sends" class="c"><span class="n">No</span></td><td data-l="Does">Every hotspot within 2 km of any site, in every office, nearest first, up to 80 lines, each with why: sent (and the hour), waiting for the next round, more than 500 m, outside <code>ALERT_EPOS</code>, a satellite not in <code>ALERT_SATELLITES</code>, or older than <code>ALERT_MAX_AGE_HOURS</code>. Warns when hotspots are waiting that should have gone</td></tr>
+              <tr><td data-l="Function"><code>sendTestMessage</code></td><td data-l="Sends" class="c"><span class="y">Yes</span></td><td data-l="Does">One test message to LINE (one message of quota per person) and a test post in the chat room without a notification</td></tr>
+              <tr><td data-l="Function"><code>checkLandfillFireRisk</code></td><td data-l="Sends" class="c"><span class="y">If new</span></td><td data-l="Does">A round, now, instead of waiting for the trigger</td></tr>
+              <tr><td data-l="Function"><code>installTriggers</code></td><td data-l="Sends" class="c"><span class="n">No</span></td><td data-l="Does">Removes this project's <code>checkLandfillFireRisk</code> triggers and sets one every 10 minutes. Safe to run again</td></tr>
+              <tr><td data-l="Function"><code>removeTriggers</code></td><td data-l="Sends" class="c"><span class="n">No</span></td><td data-l="Does">Stops the automatic check</td></tr>
+              <tr><td data-l="Function"><code>resetSentHistory</code></td><td data-l="Sends" class="c"><span class="n">No</span></td><td data-l="Does">Forgets every hotspot sent. The next round sends everything eligible in the past <code>ALERT_MAX_AGE_HOURS</code> again, and uses quota for it</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Reading diagnoseNoAlert</h3>
+<pre class="cb" data-l="Execution log"><code>จุดความร้อนในระบบ 412 จุด (ซิงก์ 9 ธ.ค. 14:30 น. (8 นาทีก่อน) · อ่านจากไฟล์บน GitHub) · สถานที่กำจัดขยะ 3422 แห่ง
+ขอบเขตการแจ้ง: สคพ. 11 · ดาวเทียม ทุกดวง · ภายใน 24 ชม. · ผู้รับ LINE C…
+ทริกเกอร์: ตั้งแล้ว (ดูหน้า Executions ว่า checkLandfillFireRisk ทำงานทุก 10 นาทีและไม่ Failed)
+จุดความร้อนที่ห่างสถานที่กำจัดขยะไม่เกิน 2 กม.: 3 จุด · รอแจ้งรอบถัดไป 0 · ห่างเกิน 500 ม. 1 · สถานที่อยู่นอก ALERT_EPOS 1 · …
+-----
+[แจ้งแล้ว 9 ธ.ค. 14:00–14:59 น.] 259 ม. · บ่อขยะตัวอย่าง ทต.ตัวอย่าง จ.นครราชสีมา (สคพ.11) · NOAA-20 9 ธ.ค. 14:12 น. · จุดความร้อน 14.90220,102.05080
+[สถานที่อยู่นอก ALERT_EPOS] 310 ม. · … จ.ขอนแก่น (สคพ.10) · NOAA-21 9 ธ.ค. 13:20 น. · จุดความร้อน …
+[ห่างเกิน 500 ม. (หน้าเว็บก็ไม่นับ)] 870 ม. · … จ.สุรินทร์ (สคพ.11) · NOAA-20 9 ธ.ค. 14:12 น. · จุดความร้อน …</code></pre>
+        <p>The site count here is every site in the list, with rows of one site counted once; <code>checkSetup</code> counts only the sites in <code>ALERT_EPOS</code>. A hotspot that isn't listed is more than 2 km from every site, or no longer in the central feed.</p>
+      </section>
+
+      <section id="quota">
+        <h2 class="sec"><span>15.</span> Message quota and cost</h2>
+        <p class="sum">Google runs the script for free. The only limit that matters is LINE's monthly message quota.</p>
+        <ul>
+          <li>LINE counts one message for each person who receives it: an alert to a group of 10 counts 10. One send of up to 5 boxes counts once. Replies with an ID are free. A broadcast counts every friend of the account.</li>
+          <li>LINE's plans in Thailand, as of November 2026, before VAT: free, 300 messages a month; Basic, 1,280 baht for 15,000; Pro, 1,780 baht for 35,000. The quota starts again on the first of each month.</li>
+          <li>On the free plan, a group of 2 officers gets about 150 alerts a month, a group of 3 about 100, a group of 10 about 30. The burning season, January to April, can bring several alerts a day, most of all in EPO 1 and 2, which have the most sites in the north.</li>
+        </ul>
+        <h3>Making the quota last</h3>
+        <ol>
+          <li><code>ALERT_EPOS</code> to the office's own number: the biggest saving.</li>
+          <li>A small group: only the officers who will go out.</li>
+          <li><code>ALERT_SATELLITES</code> = <code>N20</code>, to send from one satellite instead of two.</li>
+          <li>The fireChat channel, which has no quota.</li>
+          <li>Run <code>checkSetup</code> every week in the burning season to see what is left.</li>
+        </ol>
+        <h3>When the quota runs out</h3>
+        <p>LINE refuses with HTTP 429. With LINE alone, the round fails, nothing is recorded, and every round tries again: Executions fills with Failed runs and Google emails the owner. Hotspots that grow older than <code>ALERT_MAX_AGE_HOURS</code> meanwhile are never sent. When the quota starts again, or after an upgrade, the next round sends what is still eligible.</p>
+        <h3>Google's side</h3>
+        <p>A round that ends at step 4 makes one or two requests and takes a few seconds; a full round makes three, plus one for each recipient. At 144 rounds a day, that is far inside the limits of a free Google account for URL fetches and for trigger run time.</p>
+      </section>
+
+      <section id="security">
+        <h2 class="sec"><span>16.</span> Security and limits</h2>
+        <h3>Security</h3>
+        <ul>
+          <li><b>The token is the bot's password.</b> Only in Script properties: never in the code, the repository, a chat, an email or a screenshot. If it leaks, Reissue it in the LINE console and paste the new one into Script properties. <code>CHAT_BOT_SECRET</code> is secret too.</li>
+          <li><b>Set <code>LINE_TO</code>.</b> With it empty, the alert is broadcast to every friend of the account, so anyone who adds it as a friend gets the alerts and uses up the quota.</li>
+          <li><b>The webhook only replies</b> (<a href="#webhook">13</a>).</li>
+          <li><b>The project runs as the person who installed it.</b> If that account is closed or loses access, the trigger stops. Use the office's Google account, and add a backup editor to the project (Share) and a backup admin to the LINE account. A new owner must run <code>installTriggers</code> from their own account, as triggers belong to the account that made them.</li>
+          <li><b>Only public data.</b> The script reads public hotspots and the public site list, and sends site names, places and links. The sent record holds only hotspot keys. It handles no personal data; the only IDs it sees are the LINE IDs in its replies and in <code>LINE_TO</code>.</li>
+        </ul>
+        <h3>Limits</h3>
+        <ul>
+          <li><b>An alert is a prompt to check, not proof of a fire.</b> VIIRS measures heat in cells about 375 m wide, so a hotspot within 500 m may be burning on the land next door.</li>
+          <li><b>Some fires are never seen.</b> Each satellite passes over Thailand about twice a day. A fire that starts and dies between passes, or burns under cloud or smoke, has no hotspot.</li>
+          <li><b>Hours, not minutes.</b> NASA usually publishes a pass about three hours after it; the central system syncs every 30 minutes and the script checks every 10. A message can come three to four hours after the satellite passed.</li>
+          <li><b>No all-clear.</b> The alert says when heat is seen, not when a fire is out.</li>
+          <li><b>Only sites in the list.</b> A site missing from the list, or with wrong coordinates, isn't watched. Correct it in the Google Sheet and the next sync carries it to the map and the alert.</li>
+        </ul>
+      </section>
+
+      <section id="tests">
+        <h2 class="sec"><span>17.</span> Testing</h2>
+        <p class="sum">The real <code>.gs</code> file runs under Node.js against in-memory Apps Script services, with every outside request answered by the test, so tests need no Google account, no LINE account and no network.</p>
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre>
+        <ul>
+          <li><code>test/landfill-fire-line-alert.test.js</code>, 10 tests: a fresh file is used without calling Apps Script; no file, a broken file, or one holding an error falls back to the web app; an old file loses to newer web app data; an old file with the web app down is kept after one try; both missing retries and then fails; stale data everywhere forces a sync; an hour-old file doesn't force one when the web app has the same data; the Sheet comes from its copy first; and a full <code>previewAlert</code> runs on the GitHub files alone.</li>
+          <li><code>test/fire-chat-backend.test.js</code> includes the alert posting a hotspot to the chat room once (and not again on the next rounds), <code>checkSetup</code> and <code>sendTestMessage</code> with the chat room, and a wrong secret reported without marking hotspots as sent.</li>
+        </ul>
+        <h3>A smoke test of the LINE path</h3>
+        <p>Sends a hotspot 300 m from a real EPO 11 site to a test group and checks the message, that a second round sends nothing, that a hotspot 700 m away sends nothing, and that a refused send (quota used up) records nothing. Save it as <code>test/line-alert-smoke.test.js</code> and run <code>node --test test/line-alert-smoke.test.js</code>; it prints 3 passing tests.</p>
+<pre class="cb" data-l="test/line-alert-smoke.test.js"><code>// Smoke test for the LINE path of apps-script/landfill-fire-line-alert.gs: LINE and the data files are answered by the test
+// Save as test/line-alert-smoke.test.js and run: node --test test/line-alert-smoke.test.js
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { createEnv } = require("./helpers/apps-script-env.js");
+
+const ROOT = path.join(__dirname, "..");
+const LANDFILLS = JSON.parse(fs.readFileSync(path.join(ROOT, "landfill_sites_epo1-16.json"), "utf8"));
+const col = (n) =&gt; LANDFILLS.columns.indexOf(n);
+const site = LANDFILLS.rows.find((r) =&gt; String(r[col("สคพ.")]) === "11");
+const name = site[col("ชื่อสถานที่")];
+
+// A hotspot `metres` north of the site, seen by NOAA-20 40 minutes ago
+function feedWith(metres) {
+  const when = new Date(Date.now() - 40 * 60000).toISOString();
+  return {
+    updated: new Date().toISOString(),
+    points: [{ lat: site[col("ละติจูด")] + metres / 111195, lon: site[col("ลองจิจูด")], satellite: "N20",
+      date: when.slice(0, 10), time: when.slice(11, 16).replace(":", "") }],
+  };
+}
+
+function alertWith(feed, lineCode = 200) {
+  const l = createEnv({ props: { LINE_CHANNEL_ACCESS_TOKEN: "test-token", LINE_TO: "C0123456789abcdef", ALERT_EPOS: "11" } });
+  const pushes = [];
+  l.setFetch((url, o) =&gt; {
+    if (url.startsWith("https://kietpawpan.github.io/hotspot-feed/hotspots.json")) return { body: feed };
+    if (url.endsWith("landfill_sites_epo1-16.json")) return { body: LANDFILLS };
+    if (url.includes("landfill-sheet.json")) return { body: [] };
+    if (url === "https://api.line.me/v2/bot/message/push") {
+      pushes.push(JSON.parse(o.payload));
+      return lineCode === 200 ? { body: {} } : { code: lineCode, body: { message: "You have reached your monthly limit." } };
+    }
+    return { code: 404, body: "unexpected " + url };
+  });
+  return { alert: l.load(path.join(ROOT, "apps-script/landfill-fire-line-alert.gs")), l, pushes };
+}
+
+test("a hotspot 300 m from a site is pushed to LINE_TO once", () =&gt; {
+  const { alert, l, pushes } = alertWith(feedWith(300));
+  alert.checkLandfillFireRisk();
+  assert.equal(pushes.length, 1);
+  assert.equal(pushes[0].to, "C0123456789abcdef");
+  const text = pushes[0].messages.map((m) =&gt; m.text).join("\n");
+  assert.match(text, /^🔥 พบจุดความร้อนใกล้สถานที่กำจัดขยะ/);
+  assert.ok(text.includes(name), "names the site");
+  assert.match(text, /ใกล้สุด 30\d ม\./);
+  assert.match(text, /fireRadar\.html\?epo=11&amp;sat=all/);
+
+  alert.checkLandfillFireRisk();          // same feed: skipped after one request
+  l.props.LAST_CHECKED_FEED = "";         // a new sync that still holds the same hotspot
+  alert.checkLandfillFireRisk();
+  assert.equal(pushes.length, 1, "never sent twice");
+});
+
+test("a hotspot 700 m away sends nothing", () =&gt; {
+  const { alert, pushes } = alertWith(feedWith(700));
+  alert.checkLandfillFireRisk();
+  assert.equal(pushes.length, 0);
+});
+
+test("a refused send (quota used up) is not marked as sent", () =&gt; {
+  const { alert, l, pushes } = alertWith(feedWith(300), 429);
+  assert.throws(() =&gt; alert.checkLandfillFireRisk(), /HTTP 429/);
+  assert.equal(Object.keys(l.props).filter((k) =&gt; k.startsWith("SENT_HOTSPOTS_")).length, 0);
+  assert.equal(l.props.LAST_CHECKED_FEED, undefined);
+  assert.equal(pushes.length, 1);
+});</code></pre>
+        <h3>Checks in Apps Script</h3>
+        <ol>
+          <li><code>checkSetup</code>: every line OK.</li>
+          <li><code>previewAlert</code>: the message reads right, or "no new hotspot" when the map shows none within 500 m.</li>
+          <li><code>sendTestMessage</code>: the message arrives in the group.</li>
+          <li>Invite the bot to a test group, or type <b>รหัสกลุ่ม</b>: it replies with an ID.</li>
+          <li>After a day, Executions shows <code>checkLandfillFireRisk</code> every 10 minutes and no Failed runs; <code>diagnoseNoAlert</code> shows nothing waiting.</li>
+        </ol>
+      </section>
+
+      <section id="trouble">
+        <h2 class="sec"><span>18.</span> Troubleshooting</h2>
+        <p class="sum">Problems met in the trial and since, and their fixes. <code>checkSetup</code> and <code>diagnoseNoAlert</code> send nothing, so run them whenever in doubt.</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead>
+            <tbody>
+              <tr><td data-l="Symptom"><b>The bot leaves the group as soon as it is invited</b></td><td data-l="Cause">Allow bot to join group chats is off, or the group already has another LINE Official Account</td><td data-l="Fix">Turn it on (<a href="#install">step 4</a>) and invite it again</td></tr>
+              <tr><td data-l="Symptom"><b>The bot doesn't reply with the group ID</b></td><td data-l="Cause">The token is wrong (<code>checkSetup</code> shows HTTP 401) or not set; Use webhook is off; or Who has access isn't Anyone</td><td data-l="Fix">Reissue the token, copy it with the icon and paste it over the old value; check steps 7–8. Executions should show <code>doPost</code></td></tr>
+              <tr><td data-l="Symptom"><b>Verify shows "302 Found"</b></td><td data-l="Cause">Apps Script answers through a redirect</td><td data-l="Fix">Nothing to fix</td></tr>
+              <tr><td data-l="Symptom"><b>"ผิดพลาด LINE token: HTTP 401 … (token ไม่ถูกต้องหรือหมดอายุ)"</b></td><td data-l="Cause">Part of the token was copied, the Channel secret was pasted, or the token was reissued</td><td data-l="Fix">Copy the current token with the copy icon and paste it over the old value</td></tr>
+              <tr><td data-l="Symptom"><b>"ผิดพลาด ผู้รับ C…: HTTP 4xx …"</b></td><td data-l="Cause">A wrong ID, or the bot isn't in that group any more</td><td data-l="Fix">Invite the bot again and type <b>รหัสกลุ่ม</b>; put that ID in <code>LINE_TO</code></td></tr>
+              <tr><td data-l="Symptom"><b>"รหัสต้องขึ้นต้นด้วย C (กลุ่ม) R (ห้องแชท) หรือ U (บุคคล)"</b></td><td data-l="Cause"><code>LINE_TO</code> holds a group name or something else that isn't an ID</td><td data-l="Fix">Use the ID the bot replied with</td></tr>
+              <tr><td data-l="Symptom"><b>"… ผู้รับต้องเพิ่มบัญชีนี้เป็นเพื่อนก่อน"</b></td><td data-l="Cause">A person's ID (U…) whose owner hasn't added the account as a friend</td><td data-l="Fix">Have them add it as a friend</td></tr>
+              <tr><td data-l="Symptom"><b>The scope says "สคพ. ทั้งหมด" and about 3,400 sites are watched</b></td><td data-l="Cause"><code>ALERT_EPOS</code> is empty, or its name is misspelled</td><td data-l="Fix">Correct the name and value, then run <code>checkSetup</code></td></tr>
+              <tr><td data-l="Symptom"><b>No alerts at all, and the scope shows an odd satellite</b></td><td data-l="Cause">A code in <code>ALERT_SATELLITES</code> that isn't N20 or N21 matches no hotspot</td><td data-l="Fix">Use <code>N20</code>, <code>N21</code> or leave it empty</td></tr>
+              <tr><td data-l="Symptom"><b>The group has more people than expected</b></td><td data-l="Cause">Someone added others; each uses quota</td><td data-l="Fix">Remove those who don't need the alert</td></tr>
+              <tr><td data-l="Symptom"><b>"ยังไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN หรือ CHAT_URL ใน Script properties"</b></td><td data-l="Cause">No channel is set, or a property name is misspelled</td><td data-l="Fix">Add the token (step 6) or the chat room (step 15)</td></tr>
+              <tr><td data-l="Symptom"><b>Failed runs: "ส่งแจ้งเตือนไม่สำเร็จ: LINE C…: HTTP 429 … (โควตาข้อความเดือนนี้หมด…)"</b></td><td data-l="Cause">The month's quota is used up</td><td data-l="Fix">See <a href="#quota">15</a>: wait for the 1st, upgrade, narrow the scope or add fireChat</td></tr>
+              <tr><td data-l="Symptom"><b>A hotspot near a site on the map, but no LINE</b></td><td data-l="Cause">More than 500 m, outside <code>ALERT_EPOS</code>, filtered by satellite or age, or waiting for the next round</td><td data-l="Fix">Run <code>diagnoseNoAlert</code>: it says which, hotspot by hotspot</td></tr>
+              <tr><td data-l="Symptom"><b>"⚠️ มีจุดที่ควรแจ้งแต่ยังไม่ได้แจ้ง"</b> in diagnoseNoAlert</td><td data-l="Cause">The rounds aren't running, or they fail to send</td><td data-l="Fix">Look for errors under Executions; run <code>checkSetup</code>; run <code>installTriggers</code> if there is no trigger</td></tr>
+              <tr><td data-l="Symptom"><b>"ข้อมูลส่วนกลางค้าง" in the log, often</b></td><td data-l="Cause">The central system's sync isn't running</td><td data-l="Fix">The script asks for a sync itself, but tell EPO 11, which runs the central system, to check its <code>scheduledSync</code> trigger</td></tr>
+              <tr><td data-l="Symptom"><b>"ไฟล์จุดความร้อนบน GitHub เก่า … นาที ถามเว็บแอประบบส่วนกลางด้วย"</b></td><td data-l="Cause">The central system synced but couldn't publish the file</td><td data-l="Fix">Nothing to do in the office: the web app's newer data is used. EPO 11 checks the central system's GitHub settings</td></tr>
+              <tr><td data-l="Symptom"><b>"โหลดจุดความร้อนจากระบบส่วนกลางไม่สำเร็จ 3 ครั้ง"</b></td><td data-l="Cause">Neither the file nor the web app answered</td><td data-l="Fix">Usually passes by the next round. If it lasts, tell EPO 11</td></tr>
+              <tr><td data-l="Symptom"><b>"โหลดรายชื่อสถานที่กำจัดขยะไม่สำเร็จทั้งไฟล์และ Sheet"</b></td><td data-l="Cause">Neither the site list nor the Sheet could be read</td><td data-l="Fix">Usually passes by the next round; the round is tried again</td></tr>
+              <tr><td data-l="Symptom"><b>"รอบก่อนหน้ายังทำงานอยู่ ข้ามรอบนี้"</b></td><td data-l="Cause">The previous round was still running, for example waiting between retries</td><td data-l="Fix">Nothing, if it is now and then</td></tr>
+              <tr><td data-l="Symptom"><b>"ข้อมูลยังเป็นชุดเดิมที่ตรวจแล้ว" in most rounds</b></td><td data-l="Cause">By design: the data changes every 30 minutes</td><td data-l="Fix">Nothing</td></tr>
+              <tr><td data-l="Symptom"><b>Many alerts in the first round</b></td><td data-l="Cause">The first round sends the past 24 hours</td><td data-l="Fix">Nothing; after that only new hotspots are sent</td></tr>
+              <tr><td data-l="Symptom"><b>A second alert for the same site</b></td><td data-l="Cause">A later pass found heat again: new hotspots</td><td data-l="Fix">By design. A hotspot is never sent twice</td></tr>
+              <tr><td data-l="Symptom"><b>An alert hours after the satellite passed</b></td><td data-l="Cause">NASA publishes about three hours after a pass</td><td data-l="Fix">Nothing; see <a href="#security">16</a></td></tr>
+              <tr><td data-l="Symptom"><b>"ห้องแชท: BOT_SECRET ไม่ถูกต้อง"</b></td><td data-l="Cause"><code>CHAT_BOT_SECRET</code> doesn't match fireChat's <code>BOT_SECRET</code></td><td data-l="Fix">Copy it again from fireChat's Script properties</td></tr>
+              <tr><td data-l="Symptom"><b>"ห้องแชท: HTTP … (ตรวจ CHAT_URL ว่าเป็น URL /exec ของ fire-chat-backend)"</b></td><td data-l="Cause">A wrong URL, or one ending in /dev</td><td data-l="Fix">Use fireChat's /exec URL</td></tr>
+              <tr><td data-l="Symptom"><b>The bot replies with old text after an update</b></td><td data-l="Cause">The webhook runs the deployed version</td><td data-l="Fix">Deploy a new version (<a href="#update">5.1</a>)</td></tr>
+              <tr><td data-l="Symptom"><b>Alerts stop after the installer leaves</b></td><td data-l="Cause">The trigger belongs to their Google account</td><td data-l="Fix">From the office's account: open the project, run <code>installTriggers</code>, then <code>checkSetup</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="code">
+        <h2 class="sec"><span>19.</span> Source code</h2>
+        <p class="sum">Loaded from this site, so it is always the published version. Press "Copy whole file" and paste it over the old code where shown.</p>
+        <div class="files">
+          <div class="file" data-src="apps-script/landfill-fire-line-alert.gs"><h4>landfill-fire-line-alert.gs</h4><p>The alert, in the apps-script folder. Paste it into the office's Apps Script project and save; deploy a new version if the webhook changed.</p></div>
+          <div class="file" data-src="test/landfill-fire-line-alert.test.js"><h4>landfill-fire-line-alert.test.js</h4><p>The tests of where the alert gets its data, in the test folder. Run with node --test.</p></div>
+          <div class="file" data-src="test/helpers/apps-script-env.js"><h4>apps-script-env.js</h4><p>The in-memory Apps Script services the tests run on, in test/helpers.</p></div>
+          <div class="file" data-src="apps-script/maps11-backend.gs"><h4>maps11-backend.gs</h4><p>The central hotspot system that syncs NASA and publishes the files. Run by EPO 11 for every office.</p></div>
+          <div class="file" data-src="apps-script/landfill-sheet.gs"><h4>landfill-sheet.gs</h4><p>The waste-site Sheet's web app, the fallback for its published copy.</p></div>
+          <div class="file" data-src="apps-script/fire-chat-backend.gs"><h4>fire-chat-backend.gs</h4><p>The fireChat back end, for alerts in the chat room. Its setup is in the fireChat handbook.</p></div>
+        </div>
+      </section>
+
+      <p class="sum">This handbook describes the LINE landfill-fire alert as of December 10, 2026: the script as changed by PR #139. When the code changes, update the handbook with it.</p>
+    </main>
+  </div>
+</div>
+
+<footer class="band foot">
+  <div class="wrap">
+    <span>&copy; 2026 The Siam Times</span>
+    <span><a href="index.html">Front page</a> &nbsp;·&nbsp; <a href="fireRadar.html">Open Fire Radar</a> &nbsp;·&nbsp; <a href="lineAlertGuideTH.html" hreflang="th">Quick guide (Thai)</a> &nbsp;·&nbsp; <a href="691127lineAlert.html">The article</a> &nbsp;·&nbsp; <a href="fireChatHandbook.html">fireChat Handbook</a> &nbsp;·&nbsp; <a href="hotspotRadarHandbook.html">Hotspot Radar Handbook</a></span>
+  </div>
+</footer>
+
+<a class="fab" href="#toc">Contents</a>
+
+<script src="fireChatHandbook.js"></script>
+<script src="lineAlertHandbook.js"></script>
+</body>
+</html>
