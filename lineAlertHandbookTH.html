@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือพัฒนาระบบแจ้งเตือนไฟบ่อขยะทาง LINE | The Siam Times</title>
+<meta name="description" content="ระบบแจ้งเตือนไฟบ่อขยะทาง LINE สร้างขึ้นอย่างไร: Google Apps Script ที่ตรวจจุดความร้อนจากดาวเทียมทุก 10 นาที แล้วส่งข้อความเข้ากลุ่ม LINE เมื่อพบจุดในรัศมี 500 เมตรรอบสถานที่กำจัดขยะ ทุกขั้นตอนการพัฒนา การติดตั้งของแต่ละ สคพ. ค่าตั้งต้น โควตาข้อความ การแก้ปัญหา และโค้ดพร้อมปุ่มคัดลอก">
+<link rel="alternate" hreflang="en" href="https://thesiamtimes.com/lineAlertHandbook.html">
+<link rel="alternate" hreflang="th" href="https://thesiamtimes.com/lineAlertHandbookTH.html">
+<link rel="alternate" hreflang="x-default" href="https://thesiamtimes.com/lineAlertHandbook.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fireChatHandbook.css">
+<link rel="stylesheet" href="lineAlertHandbook.css">
+</head>
+<body>
+
+<div class="site">
+  <div class="wrap">
+    <div class="brandline"><a class="logo" href="index.html">The Siam Times</a><span class="crumb">คู่มือ</span></div>
+    <nav class="lang" aria-label="ภาษา"><a href="lineAlertHandbook.html" hreflang="en" lang="en">English</a><a href="lineAlertHandbookTH.html" hreflang="th" lang="th" aria-current="page">ไทย</a></nav>
+  </div>
+</div>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>คู่มือพัฒนาระบบแจ้งเตือนไฟบ่อขยะทาง&nbsp;LINE</h1>
+      <p class="lead"><b>ระบบแจ้งเตือนไฟบ่อขยะทาง LINE</b> คือ Google Apps Script ที่ตรวจจุดความร้อนจากดาวเทียมทุก 10 นาที แล้วส่งข้อความเข้ากลุ่ม LINE เมื่อพบจุดในรัศมี 500 เมตรรอบสถานที่กำจัดขยะ ใช้ข้อมูลชุดเดียวกันและเกณฑ์เดียวกับแผนที่ Fire Radar สิ่งที่ LINE แจ้งจึงตรงกับแผนที่ ช้ากว่าไม่กี่นาที โดยไม่ต้องมีใครเปิดแผนที่ คู่มือนี้เล่าทุกขั้นตั้งแต่รุ่นแรกถึงรุ่นปัจจุบัน (6 ธันวาคม 2569) วิธีที่ สคพ. ทั้ง 16 แห่งติดตั้ง การทำงานภายใน และโค้ดทุกไฟล์พร้อมปุ่มคัดลอก</p>
+    </div>
+    <div class="figs">
+      <div><b>10</b><span>นาทีต่อการตรวจหนึ่งรอบ Google รันให้เอง</span></div>
+      <div><b>500</b><span>เมตรรอบสถานที่กำจัดขยะแต่ละแห่ง เกณฑ์เดียวกับแผนที่</span></div>
+      <div><b>3,431</b><span>สถานที่ในรายชื่อกลางของ สคพ. 1–16</span></div>
+      <div><b>300</b><span>ข้อความ LINE ฟรีต่อเดือน นับตามจำนวนคนที่ได้รับ</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="overview" aria-label="แผนผังระบบ">
+  <div class="wrap mapgrid">
+    <div class="arch la" id="laArch">
+      <svg id="laArchSvg" aria-hidden="true"></svg>
+      <div class="node s-trig" data-n="trig"><b>ทริกเกอร์ตามเวลา</b><code>installTriggers</code><small>รัน <code>checkLandfillFireRisk</code> ทุก 10 นาทีบนเซิร์ฟเวอร์ของ Google</small></div>
+      <div class="node s-feed" data-n="feed"><b>ข้อมูลจุดความร้อน</b><code>hotspot-feed/hotspots.json</code><small>จุดความร้อน NASA FIRMS (VIIRS) ที่ระบบส่วนกลางซิงก์ทุก 30 นาที เว็บแอปของระบบส่วนกลางเป็นตัวสำรอง</small></div>
+      <div class="node s-sites" data-n="sites"><b>สถานที่กำจัดขยะ</b><code>landfill_sites_epo1-16.json</code><small>รายชื่อกลางทั้งประเทศ โดยใช้แถวใน Google Sheet แทนทีละสถานที่</small></div>
+      <div class="node app hub" data-n="app"><b>สคริปต์แจ้งเตือน</b><code>apps-script/landfill-fire-line-alert.gs</code><small>โปรเจกต์ Apps Script ของแต่ละ สคพ.: หาจุดความร้อนใหม่ในรัศมี 500 ม. จากสถานที่ เขียนข้อความเดียว ส่ง แล้วจำว่าส่งอะไรไปแล้ว</small></div>
+      <div class="node s-line" data-n="line"><b>LINE Messaging API</b><code>/message/push · /message/broadcast</code><small>ส่งถึงกลุ่มหรือบุคคลใน <code>LINE_TO</code> ผ่านบัญชี LINE Official Account ของ สคพ.</small></div>
+      <div class="node s-chat fall" data-n="chat"><b>ห้องแชท fireChat</b><code>apps-script/fire-chat-backend.gs</code><small>ไม่บังคับ: การ์ดแจ้งเตือนในห้องแชท ไม่ใช้โควตา LINE</small></div>
+      <div class="node s-hook fall" data-n="hook"><b>Webhook ของ LINE</b><code>doPost</code><small>ตอนติดตั้ง: บอทตอบรหัสกลุ่มในกลุ่ม</small></div>
+    </div>
+    <ol class="flow">
+      <li><b>ทุก 10 นาที</b>ทริกเกอร์เริ่มการตรวจหนึ่งรอบ รอบที่พบข้อมูลชุดเดียวกับรอบก่อนจะจบหลังคำขอเดียว</li>
+      <li><b>จุดความร้อน</b>สคริปต์อ่านไฟล์ที่ระบบส่วนกลางเผยแพร่บน GitHub Pages ถามเว็บแอปเฉพาะเมื่อไม่มีไฟล์หรือไฟล์เก่า และสั่งซิงก์ NASA เองถ้าข้อมูลเก่ากว่า 75 นาที</li>
+      <li><b>สถานที่</b>รายชื่อกลาง 3,431 แห่ง และ Google Sheet อ่านจากสำเนาที่เผยแพร่ไว้ก่อน</li>
+      <li><b>LINE</b>ทุกแห่งที่พบในรอบเดียวรวมเป็นการส่งครั้งเดียว ไม่เกิน 5 กล่องข้อความ ถึงรหัสใน <code>LINE_TO</code></li>
+      <li><b>fireChat</b>ถ้าใส่ <code>CHAT_URL</code> การแจ้งเตือนเดียวกันจะโพสต์เข้าห้องแชทเป็นการ์ด และแจ้งตรงถึง อปท. ผู้ดำเนินการสถานที่นั้น</li>
+      <li><b>รหัสกลุ่ม</b>เมื่อบอทเข้ากลุ่ม LINE จะเรียกเว็บแอปของสคริปต์ และบอทตอบรหัสกลุ่มสำหรับใส่ <code>LINE_TO</code> การตอบนี้ฟรี</li>
+    </ol>
+  </div>
+</section>
+
+<div class="band" style="padding-top:0">
+  <div class="wrap doc">
+    <nav class="toc" id="toc" aria-label="สารบัญ">
+      <h2>สารบัญ</h2>
+      <ol>
+        <li><a href="#files">ไฟล์และเหตุผลการออกแบบ</a></li>
+        <li><a href="#history">ลำดับการพัฒนา</a></li>
+        <li><a href="#install">ติดตั้งตั้งแต่ศูนย์</a></li>
+        <li><a href="#settings">ค่าตั้งต้น</a></li>
+        <li><a href="#update">อัปเดตและพัฒนาต่อ</a></li>
+        <li><a href="#round">การตรวจหนึ่งรอบ ทีละขั้น</a></li>
+        <li><a href="#feed">ข้อมูลจุดความร้อน</a></li>
+        <li><a href="#sites">รายชื่อสถานที่</a></li>
+        <li><a href="#distance">เกณฑ์ 500 เมตร</a></li>
+        <li><a href="#message">ข้อความแจ้งเตือน</a></li>
+        <li><a href="#deliver">การส่ง: LINE และ fireChat</a></li>
+        <li><a href="#sent">ไม่แจ้งซ้ำ: บันทึกจุดที่แจ้งแล้ว</a></li>
+        <li><a href="#webhook">Webhook และรหัสกลุ่ม</a></li>
+        <li><a href="#functions">ฟังก์ชันที่กด Run เอง</a></li>
+        <li><a href="#quota">โควตาข้อความและค่าใช้จ่าย</a></li>
+        <li><a href="#security">ความปลอดภัยและข้อจำกัด</a></li>
+        <li><a href="#tests">การทดสอบ</a></li>
+        <li><a href="#trouble">แก้ปัญหาที่พบบ่อย</a></li>
+        <li><a href="#code">โค้ดทุกไฟล์</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="files">
+        <h2 class="sec"><span>1.</span> ไฟล์และเหตุผลการออกแบบ</h2>
+        <p class="sum">ระบบแจ้งเตือนเป็นไฟล์ Apps Script ไฟล์เดียว ไม่ต้อง build และไม่มีเซิร์ฟเวอร์ของตัวเอง แต่ละ สคพ. วางไฟล์นี้ลงโปรเจกต์ Apps Script ของตนพร้อมค่าตั้งต้นของตน แล้วอ่านข้อมูลที่ส่วนอื่นของเว็บเผยแพร่ไว้แล้ว</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ไฟล์ในคลังโค้ด</th><th>ทำงานที่</th><th>หน้าที่</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ไฟล์"><code>apps-script/landfill-fire-line-alert.gs</code></td><td data-l="ทำงานที่">Apps Script โปรเจกต์แจ้งเตือนของแต่ละ สคพ.</td><td data-l="หน้าที่">ระบบแจ้งเตือนทั้งหมด: อ่านจุดความร้อนและสถานที่ หาจุดในรัศมี 500 ม. เขียนข้อความ LINE ส่งเข้า LINE และ/หรือ fireChat จำว่าส่งอะไรไปแล้ว ตอบรหัสกลุ่ม และฟังก์ชันที่กด Run เอง 1,026 บรรทัด</td></tr>
+              <tr><td data-l="ไฟล์"><code>apps-script/maps11-backend.gs</code></td><td data-l="ทำงานที่">Apps Script โปรเจกต์ MAPS11 Backend (ส่วนกลาง สคพ.11)</td><td data-l="หน้าที่">ระบบจุดความร้อนส่วนกลาง ดึงจุดความร้อน NASA FIRMS ของประเทศไทยทุก 30 นาที แล้วเผยแพร่ <code>hotspots.json</code> และ <code>landfill-sheet.json</code> ขึ้น GitHub Pages เว็บแอปของระบบตอบ <code>?action=hotspots</code> และ <code>?action=force_sync_nasa</code> ซึ่งสคริปต์แจ้งเตือนใช้เป็นตัวสำรอง ใช้ร่วมกับ Fire Radar และ Hotspot Radar</td></tr>
+              <tr><td data-l="ไฟล์"><code>apps-script/landfill-sheet.gs</code></td><td data-l="ทำงานที่">Apps Script ที่ผูกกับ Google Sheet สถานที่กำจัดขยะ</td><td data-l="หน้าที่">ส่งแถวใน Sheet เป็น JSON สคริปต์แจ้งเตือนอ่านสำเนาที่เผยแพร่ไว้ก่อน และเรียกตัวนี้เฉพาะเมื่อสำเนาใช้ไม่ได้</td></tr>
+              <tr><td data-l="ไฟล์"><code>landfill_sites_epo1-16.json</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">รายชื่อกลางของสถานที่กำจัดขยะ 3,431 แห่งในเขต สคพ. 1–16: สคพ. site ID จังหวัด ชื่อ ผู้ดำเนินการ พิกัด สถานะ และอื่น ๆ</td></tr>
+              <tr><td data-l="ไฟล์"><code>apps-script/fire-chat-backend.gs</code></td><td data-l="ทำงานที่">Apps Script โปรเจกต์ fireChat</td><td data-l="หน้าที่">ช่องทางที่สอง ไม่บังคับ คำสั่ง <code>bot</code> รับการแจ้งเตือนเป็นรายการสถานที่แล้วโพสต์เข้าห้องแชท fireChat ส่วน <code>botPing</code> ตอบ <code>checkSetup</code> ดู<a href="fireChatHandbookTH.html">คู่มือ fireChat</a></td></tr>
+              <tr><td data-l="ไฟล์"><code>fireRadar.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">แผนที่ที่ทุกข้อความแจ้งเตือนลิงก์ไป เปิดที่ สคพ. ในข้อความ (<code>?epo=11&amp;sat=all</code>) ค่า <code>RISK_RADIUS_KM</code> ของหน้านี้คือ 500 ม. เท่ากัน</td></tr>
+              <tr><td data-l="ไฟล์"><code>test/landfill-fire-line-alert.test.js</code></td><td data-l="ทำงานที่">Node.js</td><td data-l="หน้าที่">ทดสอบ 10 กรณีว่าสคริปต์ได้ข้อมูลจากไหน: ไฟล์ก่อน เว็บแอปเป็นตัวสำรอง การสั่งซิงก์ และสำเนาของ Sheet</td></tr>
+              <tr><td data-l="ไฟล์"><code>test/fire-chat-backend.test.js</code></td><td data-l="ทำงานที่">Node.js</td><td data-l="หน้าที่">ทดสอบของ fireChat รวมถึงกรณีสคริปต์แจ้งเตือนโพสต์จุดความร้อนเข้าห้องครั้งเดียว และรายงาน <code>CHAT_BOT_SECRET</code> ที่ผิด</td></tr>
+              <tr><td data-l="ไฟล์"><code>test/helpers/apps-script-env.js</code></td><td data-l="ทำงานที่">Node.js</td><td data-l="หน้าที่">บริการ Apps Script จำลองในหน่วยความจำ เช่น <code>UrlFetchApp</code> <code>PropertiesService</code> <code>LockService</code> ให้ไฟล์ <code>.gs</code> ตัวจริงรันบน Node ได้</td></tr>
+              <tr><td data-l="ไฟล์"><code>691127lineAlert.html</code> <code>691127lineAlertTH.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">บทความข่าวเรื่องระบบแจ้งเตือน ภาษาอังกฤษและไทย ลิงก์อยู่ใต้หมวด Wastes ในเมนูหน้าแรก</td></tr>
+              <tr><td data-l="ไฟล์"><code>lineAlertGuideTH.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">คู่มือย่อการติดตั้งสำหรับ สคพ. 1–16 เลือก สคพ. (หรือเปิด <code>?epo=9</code>) แล้วทุกขั้นแสดงค่าของ สคพ. นั้น</td></tr>
+              <tr><td data-l="ไฟล์"><code>index.html</code></td><td data-l="ทำงานที่">GitHub Pages</td><td data-l="หน้าที่">คู่มือนี้และคู่มือย่อ ในส่วน Handbooks ของหน้าแรก</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>นอกคลังโค้ด: โปรเจกต์ Apps Script และทริกเกอร์ของแต่ละ สคพ. บัญชี LINE Official Account ช่อง Messaging API และกลุ่ม LINE ของแต่ละ สคพ. NASA FIRMS คลังโค้ด <code>Kietpawpan/hotspot-feed</code> ที่เผยแพร่ที่ kietpawpan.github.io/hotspot-feed สำเนารายชื่อสถานที่ในคลังโค้ด <code>Kietpawpan/hotspot</code> ซึ่งใช้เมื่ออ่านสำเนาบนเว็บนี้ไม่ได้ และ Google Sheet สถานที่กำจัดขยะ</p>
+        <h3>ทำไมจึงออกแบบแบบนี้</h3>
+        <ol>
+          <li><b>ทำงานเอง</b> แผนที่เตือนเฉพาะคนที่กำลังดูอยู่ ทริกเกอร์บนเซิร์ฟเวอร์ของ Google ตรวจทุก 10 นาทีทั้งวันทั้งคืน ไม่ต้องเปิดหน้าเว็บหรือเปิดคอมพิวเตอร์ทิ้งไว้</li>
+          <li><b>ข้อมูลและเกณฑ์เดียวกับแผนที่</b> ข้อมูลจุดความร้อนชุดเดียว รายชื่อสถานที่ชุดเดียว และเกณฑ์ 500 ม. เดียวกัน รวมถึงค่ารัศมีโลก สิ่งที่มาถึง LINE จึงตรงกับที่เจ้าหน้าที่เห็นบน Fire Radar</li>
+          <li><b>ใช้ Messaging API ไม่ใช่ LINE Notify</b> หน่วยงานไทยส่วนใหญ่เคยใช้ LINE Notify ซึ่งปิดบริการเมื่อ 31 มีนาคม 2568 Messaging API ต้องมีบัญชี LINE Official Account และตั้งค่ามากกว่า แต่แผนฟรีไม่มีค่าใช้จ่าย</li>
+          <li><b>อ่านไฟล์ที่เผยแพร่ไว้ก่อน</b> ระบบส่วนกลางเผยแพร่ข้อมูลเป็นไฟล์บน GitHub Pages อ่านกี่ครั้งก็ไม่ใช้โควตา Apps Script ของระบบส่วนกลาง ถามเว็บแอปเฉพาะเมื่อไม่มีไฟล์หรือไฟล์เก่า และสคริปต์สั่งซิงก์ NASA เองเมื่อข้อมูลค้าง การแจ้งเตือนจึงไม่ต้องรอให้มีคนเปิดแผนที่</li>
+          <li><b>ประหยัดเมื่อไม่มีอะไรใหม่</b> ข้อมูลส่วนกลางเปลี่ยนทุก 30 นาที แต่สคริปต์ตรวจทุก 10 นาที รอบที่พบข้อมูลชุดที่ตรวจแล้วจะจบหลังคำขอเดียว ใช้เวลาไม่กี่วินาที</li>
+          <li><b>รอบละข้อความเดียว จุดละครั้งเดียว</b> ทุกแห่งที่พบในรอบเดียวรวมเป็นการส่งครั้งเดียว ซึ่ง LINE นับคนละ 1 ข้อความ จุดความร้อนจะถูกบันทึกว่าแจ้งแล้วหลังส่งสำเร็จเท่านั้น ถ้าส่งไม่สำเร็จ รอบถัดไปจะลองใหม่</li>
+          <li><b>แต่ละ สคพ. ติดตั้งเอง</b> มีบัญชี LINE โควตา กลุ่ม และบัญชี Google ของตัวเอง ทั้ง 16 สคพ. ใช้โค้ดเดียวกัน ต่างกันเฉพาะ Script properties โดยเฉพาะ <code>ALERT_EPOS</code></li>
+          <li><b>Webhook ที่ตอบอย่างเดียว</b> Apps Script อ่าน header ลายเซ็นของ LINE ไม่ได้ จึงพิสูจน์ไม่ได้ว่าคำขอมาจาก LINE จริง Webhook จึงไม่เปลี่ยนอะไรเลย ทำแค่ตอบรหัส</li>
+          <li><b>เครื่องมือที่ไม่ส่งข้อความ</b> <code>checkSetup</code> <code>previewAlert</code> และ <code>diagnoseNoAlert</code> แสดงการตั้งค่า ข้อความรอบถัดไป และเหตุผลที่จุดหนึ่งแจ้งหรือไม่แจ้ง โดยไม่ส่งและไม่ใช้โควตา</li>
+          <li><b>สองช่องทาง บันทึกเดียว</b> ใช้ LINE คู่กับห้องแชท fireChat ได้ ส่งถึงช่องทางใดช่องทางหนึ่งก็นับว่าแจ้งแล้ว โควตา LINE หมดจึงไม่ทำให้ห้องแชทได้ข้อความซ้ำทุก 10 นาที</li>
+        </ol>
+      </section>
+
+      <section id="history">
+        <h2 class="sec"><span>2.</span> ลำดับการพัฒนา</h2>
+        <p class="sum">ระหว่าง 27 พฤศจิกายน ถึง 9 ธันวาคม 2569: รุ่นแรก การทดลองใช้ที่ สคพ.11 ซึ่งเผยว่าทำไมการแจ้งเตือนดูช้า การแก้ไข 3 รอบ ช่องทางที่สอง และคู่มือสำหรับอีก 15 สคพ. วงกลมทึบคือการแก้โค้ด วงกลมโปร่งคือการตั้งค่า เอกสาร หรืองานนอกสคริปต์</p>
+        <ol class="tl">
+          <li><h4>รุ่น 1</h4><p>649 บรรทัด: Apps Script แยกต่างหากที่ทำงานทุก 30 นาที อ่านข้อมูลจุดความร้อนและรายชื่อสถานที่ชุดเดียวกับ fireRadar.html หาจุดในรัศมี 500 ม. จากสถานที่ แล้วส่งข้อความ LINE รอบละครั้งผ่าน Messaging API แจ้งจุดละครั้ง และลองใหม่เมื่อส่งไม่สำเร็จ ผู้รับอยู่ใน <code>LINE_TO</code> หรือเพื่อนทุกคนของบัญชี มี <code>ALERT_EPOS</code> และ <code>ALERT_SATELLITES</code> ให้จำกัดขอบเขต <code>checkSetup</code> บอกโควตาคงเหลือ และบอทตอบรหัสกลุ่ม แถวใน Sheet ใช้แทนแถวในไฟล์ทีละสถานที่ จังหวัดที่ Sheet มีไม่ครบจึงยังเฝ้าระวังสถานที่อื่นต่อ</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/4dfff7d">4dfff7d</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/95">PR #95</a></p></li>
+          <li class="cfg"><h4>คู่มือ แล้วเป็นบทความ</h4><p>คู่มือติดตั้งแบบ Markdown ซึ่งวันเดียวกันถูกแทนด้วยบทความข่าวภาษาอังกฤษและไทย (691127lineAlert.html และ 691127lineAlertTH.html) ลิงก์ใต้หมวด Wastes ในหน้าแรก</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c1df8e3">c1df8e3</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/92c42fe">92c42fe</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/95">PR #95</a></p></li>
+          <li class="cfg"><h4>ทดลองใช้ที่ สคพ.11</h4><p>การติดตั้งจริงครั้งแรกเจอ 3 ปัญหาที่ดูเหมือนบั๊กแต่เป็นการตั้งค่า: บอทออกจากกลุ่มทันที (ยังไม่เปิดสิทธิ์เข้ากลุ่ม) ปุ่ม Verify ของ webhook ขึ้น "302 Found" (ปกติของ Apps Script) และบอทไม่ตอบ (คัดลอก token ไม่ครบ HTTP 401) ในสัปดาห์แรกเจ้าหน้าที่ยังสังเกตว่าข้อความ LINE มาหลังจากมีคนเปิดแผนที่แล้วเท่านั้น</p></li>
+          <li><h4>ทุกแถวที่แผนที่แสดง และ diagnoseNoAlert</h4><p>สถานที่เคยใช้จังหวัดกับ site ID เป็นรหัส เมื่อไฟล์ใช้ ID เดียวกับสองสถานที่ แถวหลังจึงทับแถวแรก: site 678 จ.อุตรดิตถ์ เป็นทั้ง อบต.บ้านหม้อ และ ทต.บ้านโคก อบต.บ้านหม้อ จึงไม่เคยถูกตรวจแม้แผนที่จะเตือน ตอนนี้ทุกแถวเฝ้าระวังเป็นจุดของตัวเอง แถวของสถานที่เดียวกันที่ห่างกันไม่เกิน 100 ม. รวมเป็นรายการเดียวในข้อความ และแถวที่พิกัดตรงกันทุกตำแหน่งตัดทิ้ง <code>diagnoseNoAlert</code> บอกทีละจุดว่าแจ้งหรือไม่แจ้งเพราะอะไร</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/0028a24">0028a24</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/103">PR #103</a></p></li>
+          <li><h4>เลิกรอให้มีคนเปิดแผนที่</h4><p>สคริปต์และแผนที่อ่านข้อมูลส่วนกลางชุดเดียวกัน ข้อมูลที่ไม่อัปเดตเองจึงทำให้ทั้งสองช้า จนกว่าผู้เข้าชมจะกดปุ่มอัปเดต ตอนนี้ทุกรอบตรวจเวลาซิงก์ของข้อมูล ถ้าเก่าไปจะสั่งให้ระบบส่วนกลางซิงก์ NASA (<code>?action=force_sync_nasa</code>) แล้วอ่านใหม่ อ่านไม่สำเร็จลองใหม่อีก 2 ครั้ง ห่างกัน 20 วินาที และ log บอกว่าข้อมูลเก่าเท่าไร</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/17c744a">17c744a</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/103">PR #103</a></p></li>
+          <li><h4>ทุก 10 นาที</h4><p>แผนที่แสดงข้อมูลรอบใหม่ทันทีที่มาถึง แต่สคริปต์ที่มีนาฬิกา 30 นาทีของตัวเองเห็นช้ากว่าได้ถึง 30 นาที เจ้าหน้าที่จึงเห็นบนแผนที่ก่อนเสมอ <code>installTriggers</code> ตั้งเป็น 10 นาที และรอบที่ข้อมูลและการตั้งค่าตรงกับรอบล่าสุดที่ตรวจครบแล้วจะจบหลังคำขอเดียว ช่วงเดียวกันระบบส่วนกลางเปลี่ยนจากวันละสองครั้งเป็นทุกชั่วโมง และการสั่งซิงก์เปลี่ยนเป็น 90 นาที ระบบที่ติดตั้งแล้วต้อง Run <code>installTriggers</code> ใหม่</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/c2679d0">c2679d0</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/bcc3d53">bcc3d53</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/103">PR #103</a></p></li>
+          <li class="cfg"><h4>ปรับบทความให้ตรง</h4><p>บทความทั้งสองภาษาอธิบายการตรวจทุก 10 นาที วิธีอัปเกรด <code>diagnoseNoAlert</code> และบทเรียนข้อที่ 4: การแจ้งเตือนดูเหมือนรอให้มีคนเปิดแผนที่ เพราะระบบส่วนกลางดึงจาก NASA วันละสองครั้งเท่านั้น</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/96b654e">96b654e</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/104">PR #104</a></p></li>
+          <li><h4>ช่องทางที่สอง: fireChat</h4><p><code>CHAT_URL</code> และ <code>CHAT_BOT_SECRET</code> ส่งการแจ้งเตือนเข้าห้องแชท fireChat แทนหรือคู่กับ LINE: รายการสถานที่เป็นการ์ด และแจ้งตรงถึง อปท. ผู้ดำเนินการแต่ละสถานที่ จับคู่ด้วยชื่อและจังหวัด ช่องทางใดสำเร็จก็นับว่าแจ้งแล้ว ระบบที่ใช้ LINE อย่างเดียวทำงานเหมือนเดิม การทดสอบรันสคริปต์ตัวจริงบนบริการ Apps Script จำลองในหน่วยความจำ</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/4e82e58">4e82e58</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/111">PR #111</a></p></li>
+          <li><h4>ปุ่มซิงก์บนแผนที่ถูกเอาออก สคริปต์ยังสั่งซิงก์ได้</h4><p>ปุ่ม "อัปเดตดาวเทียมเดี๋ยวนี้" ของ Fire Radar ถูกเอาออก ระบบส่วนกลางเก็บ <code>?action=force_sync_nasa</code> ไว้ให้สคริปต์แจ้งเตือน ซึ่งสั่งซิงก์เองเมื่อข้อมูลค้าง</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/5941fa1">5941fa1</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/136">PR #136</a></p></li>
+          <li><h4>อ่านไฟล์ที่เผยแพร่ไว้ก่อน</h4><p>สคริปต์อ่าน <code>hotspots.json</code> และ <code>landfill-sheet.json</code> จาก GitHub Pages เหมือนเรดาร์ทั้งสอง และเรียก Apps Script เป็นตัวสำรองเท่านั้น ไฟล์จุดความร้อนอ่านพร้อม <code>?t=</code> จึงเห็นไฟล์ใหม่ทันทีที่เผยแพร่ ถามเว็บแอปเมื่อไม่มีไฟล์ ไฟล์เสีย หรือไฟล์เก่ากว่า 45 นาที แล้วใช้ชุดที่ใหม่กว่า ถ้ามีไฟล์อยู่แล้วจะถามเว็บแอปครั้งเดียว เว็บแอปที่ล่มจึงไม่ทำให้รอเพิ่ม 40 วินาที การสั่งซิงก์เปลี่ยนเป็น 75 นาทีเพราะระบบส่วนกลางซิงก์ทุก 30 นาทีแล้ว log บอกว่าข้อมูลมาจากไหน เพิ่มการทดสอบ 10 กรณี ซึ่ง 7 กรณีไม่ผ่านกับสคริปต์รุ่นก่อน</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/5f00ad0">5f00ad0</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/139">PR #139</a></p></li>
+          <li class="cfg"><h4>คู่มือย่อสำหรับ 16 สคพ.</h4><p>lineAlertGuideTH.html: 14 ขั้นให้แต่ละ สคพ. ติดตั้งเองกับกลุ่มที่มีบอทและเจ้าหน้าที่ 2 คน เติมค่าของแต่ละ สคพ. ให้ โควตาของกลุ่ม 2 คน และปัญหาที่พบบ่อย ลิงก์จากหน้าแรก</p><p><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/commit/ff1e23a">ff1e23a</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/150">PR #150</a><a class="tag" href="https://github.com/Kietpawpan/TheSiamTimes/pull/151">PR #151</a></p></li>
+          <li class="cfg"><h4>คู่มือนี้</h4><p>เพิ่มคู่มือนี้ทั้งภาษาอังกฤษและไทย และการ์ดในส่วน Handbooks ของหน้าแรก</p></li>
+        </ol>
+      </section>
+
+      <section id="install">
+        <h2 class="sec"><span>3.</span> ติดตั้งตั้งแต่ศูนย์</h2>
+        <p class="sum">หนึ่ง สคพ. หนึ่งกลุ่ม LINE ที่มีบอทกับเจ้าหน้าที่ 2 คน ใช้เวลาราวหนึ่งชั่วโมงบนคอมพิวเตอร์ การคัดลอก token และขั้นตอนใน Apps Script ทำบนมือถือหรือแท็บเล็ตแล้วผิดพลาดบ่อย <a href="lineAlertGuideTH.html">คู่มือย่อ</a>มี 14 ขั้นเดียวกันนี้ พร้อมเติมค่าของแต่ละ สคพ. ให้</p>
+        <div class="dodont">
+          <div class="do"><h4>ทำ</h4><ul><li>ใช้บัญชี Google ของหน่วยงาน ไม่ใช่บัญชีส่วนตัว เพราะสคริปต์ทำงานในนามบัญชีของผู้ติดตั้ง</li><li>ใช้บัญชี LINE Official Account ของ สคพ. ตัวเอง</li><li>ให้กลุ่มมีแค่บอทกับเจ้าหน้าที่ที่จะลงพื้นที่</li><li>ใส่ <code>ALERT_EPOS</code> ก่อนเปิดใช้งาน</li><li>ตั้งผู้ดูแลสำรองใน LINE Official Account Manager และผู้แก้ไขสำรองในโปรเจกต์ Apps Script</li></ul></div>
+          <div class="dont"><h4>ห้ามทำ</h4><ul><li>ใช้บัญชี LINE ร่วมกับ สคพ. อื่น เพราะต้องแบ่งโควตากัน</li><li>เพิ่มคนเข้ากลุ่มเกินกว่าที่ต้องได้รับแจ้ง เพราะทุกคนใช้โควตา</li><li>วางโค้ดรวมกับโปรเจกต์ที่มีสคริปต์อื่น</li><li>ส่ง token ทางแชทหรืออีเมล หรือแคปหน้าจอที่เห็น token</li></ul></div>
+        </div>
+
+        <div class="grp">ก. บัญชี LINE Official Account</div>
+        <ol class="steps" style="--start:0">
+          <li><h4>สร้างบัญชี</h4><p>ที่ <a href="https://manager.line.biz">manager.line.biz</a> สร้างบัญชีใหม่ด้วยแผนฟรี ตั้งชื่อตาม สคพ. เช่น</p>
+<pre class="cb" data-l="ชื่อบัญชี"><code>ไฟบ่อขยะ สคพ.11</code></pre></li>
+          <li><h4>เปิด Messaging API</h4><p><span class="path">Settings &gt; Messaging API &gt; Enable Messaging API</span> ระบบจะให้สร้าง Provider ให้ตั้งเป็นชื่อหน่วยงาน เพราะย้ายภายหลังไม่ได้</p></li>
+          <li><h4>ออก Channel access token</h4><p>ที่ <a href="https://developers.line.biz/console/">developers.line.biz/console</a>: เลือก channel ของบัญชีนี้ &gt; แท็บ <span class="path">Messaging API</span> &gt; <span class="path">Channel access token (long-lived) &gt; Issue</span> แล้วคัดลอกด้วยไอคอนคัดลอกข้าง token</p>
+            <div class="note warn">token คือรหัสผ่านของบอท ใครได้ไปก็ส่งข้อความในนามบอทได้ อย่าลากคลุมเพื่อคัดลอก เพราะมักได้ไม่ครบ และอย่าใช้ Channel secret ซึ่งสั้นกว่าแทน ถ้า token หลุด ให้กด Reissue ทันที</div></li>
+          <li><h4>อนุญาตให้บอทเข้ากลุ่ม และปิดการตอบอัตโนมัติ</h4><p>กลับไปที่ LINE Official Account Manager: <span class="path">Settings &gt; Account settings</span> เปิด <b>Allow bot to join group chats</b> (หน้าจอบางรุ่นใช้ชื่อ "Allow account to join groups and multi-person chats") แล้ว <span class="path">Settings &gt; Response settings</span> ปิด <b>Auto-reply messages</b> ถ้าไม่เปิดสิทธิ์เข้ากลุ่ม บอทจะออกจากกลุ่มเองทันทีที่ถูกเชิญ</p></li>
+        </ol>
+
+        <div class="grp">ข. สคริปต์แจ้งเตือน</div>
+        <ol class="steps" style="--start:4">
+          <li><h4>สร้างโปรเจกต์และวางโค้ด</h4><p>เข้าสู่ระบบด้วยบัญชี Google ของหน่วยงาน ที่ <a href="https://script.google.com">script.google.com</a>: <span class="path">New project</span> ตั้งชื่อตาม สคพ. ลบโค้ดตัวอย่าง วาง <code>apps-script/landfill-fire-line-alert.gs</code> ทั้งไฟล์ (กด "คัดลอกทั้งไฟล์" ใน<a href="#code">ข้อ 19 โค้ดทุกไฟล์</a>) แล้วบันทึก 💾 ทุก สคพ. ใช้ไฟล์เดียวกันโดยไม่ต้องแก้</p>
+<pre class="cb" data-l="ชื่อโปรเจกต์"><code>แจ้งเตือนไฟบ่อขยะ สคพ.11</code></pre></li>
+          <li><h4>ใส่ Script properties</h4><p><span class="path">Project Settings (⚙️) &gt; Script properties &gt; Add script property</span>: token จากข้อ 3 และเลข สคพ. ของท่าน ค่าทั้งหมดอยู่ใน<a href="#settings">ข้อ 4 ค่าตั้งต้น</a></p>
+<pre class="cb" data-l="Script properties"><code>LINE_CHANNEL_ACCESS_TOKEN
+ALERT_EPOS</code></pre>
+            <div class="note warn">ถ้าไม่ใส่ <code>ALERT_EPOS</code> ระบบจะแจ้งเตือนทั้ง 16 สคพ. และโควตาฟรีจะหมดภายในไม่กี่วัน</div></li>
+          <li><h4>Deploy เป็น Web app</h4><p><span class="path">Deploy &gt; New deployment &gt; Select type (⚙️) &gt; Web app</span> ตั้ง Execute as: <b>Me</b> และ Who has access: <b>Anyone</b> &gt; Deploy อนุญาตสิทธิ์ที่ระบบขอ แล้วคัดลอก URL ที่ลงท้ายด้วย /exec เว็บแอปนี้เป็นแค่ webhook ที่ตอบรหัสกลุ่ม ส่วนการแจ้งเตือนทำงานจากทริกเกอร์</p></li>
+          <li><h4>ตั้ง Webhook</h4><p>LINE Developers console &gt; แท็บ <span class="path">Messaging API</span> &gt; <b>Webhook URL</b> วาง URL จากข้อ 7 &gt; Update แล้วเปิด <b>Use webhook</b> และปิด <b>Webhook redelivery</b></p>
+            <div class="note">ปุ่ม Verify อาจขึ้น "302 Found" เป็นเรื่องปกติของ Apps Script ที่ตอบกลับแบบ redirect ข้อความจาก LINE ยังส่งถึงสคริปต์</div></li>
+        </ol>
+
+        <div class="grp">ค. กลุ่ม LINE</div>
+        <ol class="steps" style="--start:8">
+          <li><h4>สร้างกลุ่มและเชิญบอท</h4><p>เพิ่มบัญชี LINE เป็นเพื่อน (สแกน QR code ใน LINE Official Account Manager) สร้างกลุ่มของเจ้าหน้าที่ แล้วเชิญบอท บอทจะตอบรหัสกลุ่มที่ขึ้นต้นด้วย C ถ้าบอทเงียบ ให้พิมพ์ <b>รหัสกลุ่ม</b> (หรือ <b>group id</b>) คำเดียวในกลุ่ม กลุ่มหนึ่งรับบัญชี LINE Official Account ได้บัญชีเดียว และการตอบนี้ไม่ใช้โควตา</p>
+<pre class="cb" data-l="ชื่อกลุ่ม"><code>แจ้งเตือนไฟบ่อขยะ สคพ.11</code></pre></li>
+          <li><h4>ใส่รหัสกลุ่ม</h4><p>กลับไปที่ Script properties เพิ่มค่าที่ 3 เป็นรหัสจากข้อ 9 ใส่หลายรหัสได้โดยคั่นด้วยจุลภาค</p>
+<pre class="cb" data-l="Script property"><code>LINE_TO</code></pre></li>
+        </ol>
+
+        <div class="grp">ง. ตรวจและเปิดใช้งาน</div>
+        <ol class="steps" style="--start:10">
+          <li><h4>ตรวจการตั้งค่า</h4><p>ใน Apps Script เลือกฟังก์ชัน <code>checkSetup</code> ที่แถบด้านบน &gt; Run (อนุญาตสิทธิ์ถ้าระบบขอ) แล้วดู Execution log ขั้นนี้ไม่ส่งข้อความและไม่ใช้โควตา ตรวจว่าขอบเขตมีเฉพาะ สคพ. ของท่าน กลุ่มมีจำนวนคนตามที่ตั้งใจ และจำนวนสถานที่ที่เฝ้าระวังใกล้เคียงตัวเลขของ สคพ. ท่านในคู่มือย่อ ไม่ใช่ราว 3,400 แห่ง</p>
+<pre class="cb" data-l="Execution log"><code>OK   LINE token: บัญชี ไฟบ่อขยะ สคพ.11 (@…)
+OK   โควตาเดือนนี้: ใช้ไป 0 จาก 300 ข้อความ
+OK   ผู้รับ C…: กลุ่ม "แจ้งเตือนไฟบ่อขยะ สคพ.11" สมาชิก 2 คน (แจ้งเตือน 1 ครั้งใช้โควตา 2 ข้อความ)
+OK   ห้องแชท: ไม่ได้ใช้ (ไม่ได้ใส่ CHAT_URL)
+OK   ข้อมูล: จุดความร้อนในระบบ … จุด (ซิงก์ … · อ่านจากไฟล์บน GitHub) · สถานที่กำจัดขยะที่เฝ้าระวัง 319 แห่ง · …
+OK   ขอบเขต: สคพ. 11 · ดาวเทียม ทุกดวง · จุดที่ตรวจพบภายใน 24 ชม.
+ผิดพลาด ทริกเกอร์: ยังไม่ได้ตั้ง (Run installTriggers)</code></pre>
+            <p>บรรทัดสุดท้ายเป็นเรื่องปกติในขั้นนี้ ถ้าอยากเห็นข้อความที่รอบถัดไปจะส่ง ให้ Run <code>previewAlert</code> ซึ่งก็ไม่ส่งข้อความเช่นกัน</p></li>
+          <li><h4>ส่งข้อความทดสอบ</h4><p>Run <code>sendTestMessage</code> กลุ่มจะได้ข้อความทดสอบ 1 ครั้ง ใช้โควตาคนละ 1 ข้อความตามจำนวนคนในกลุ่ม</p></li>
+          <li><h4>เปิดการตรวจอัตโนมัติ</h4><p>Run <code>installTriggers</code> ครั้งเดียว สคริปต์จะตรวจเองทุก 10 นาที รอบแรกจะแจ้งจุดที่พบใน 24 ชั่วโมงที่ผ่านมาทั้งหมด หลังจากนั้นแจ้งเฉพาะจุดใหม่</p></li>
+          <li><h4>ตรวจซ้ำ</h4><p>Run <code>checkSetup</code> อีกครั้ง ทุกบรรทัดต้องขึ้นต้นด้วย OK รวมทั้ง "ทริกเกอร์: ตั้งแล้ว" ถือว่าติดตั้งเสร็จ</p></li>
+        </ol>
+
+        <div class="grp">จ. fireChat แทนหรือคู่กับ LINE (ไม่บังคับ)</div>
+        <ol class="steps" style="--start:14">
+          <li><h4>เชื่อมห้องแชท</h4><p>ติดตั้ง <code>apps-script/fire-chat-backend.gs</code> ตาม<a href="fireChatHandbookTH.html#install">คู่มือ fireChat</a> แล้วเพิ่ม 2 ค่าในโปรเจกต์นี้: URL /exec ของเว็บแอป fireChat และค่า <code>BOT_SECRET</code> จาก Script properties ของ fireChat ถ้าใช้ห้องแชทอย่างเดียว ไม่ต้องใส่ <code>LINE_CHANNEL_ACCESS_TOKEN</code></p>
+<pre class="cb" data-l="Script properties"><code>CHAT_URL
+CHAT_BOT_SECRET</code></pre></li>
+          <li><h4>ตรวจห้องแชท</h4><p>Run <code>checkSetup</code> ต้องขึ้น "OK ห้องแชท" พร้อมชื่อห้องและจำนวนสมาชิก แล้ว <code>sendTestMessage</code> จะโพสต์ข้อความทดสอบเข้าห้องโดยไม่เด้งแจ้งเตือน</p></li>
+        </ol>
+      </section>
+
+      <section id="settings">
+        <h2 class="sec"><span>4.</span> ค่าตั้งต้น</h2>
+        <p class="sum">สิ่งที่แต่ละ สคพ. ตั้งอยู่ใน Script properties ทุก สคพ. จึงใช้โค้ดเดียวกัน ส่วนค่าคงที่ในโค้ดเหมือนกันทุกแห่งและแก้ผ่าน pull request เท่านั้น เลขบรรทัดเป็นของวันที่ 6 ธันวาคม 2569</p>
+        <h3>Script properties</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ชื่อค่า</th><th>ค่า</th><th>หน้าที่</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ชื่อค่า"><code>LINE_CHANNEL_ACCESS_TOKEN</code></td><td data-l="ค่า">token แบบ long-lived ยาวหลายร้อยตัวอักษร <b>ลับ</b></td><td data-l="หน้าที่">ใช้ส่ง LINE อ่านโควตาและผู้รับให้ <code>checkSetup</code> และตอบรหัส ถ้าไม่มี webhook จะเงียบ ต้องมีค่านี้หรือ <code>CHAT_URL</code> อย่างน้อยหนึ่งอย่าง</td></tr>
+              <tr><td data-l="ชื่อค่า"><code>LINE_TO</code></td><td data-l="ค่า">รหัสคั่นด้วยจุลภาคหรือเว้นวรรค: C… กลุ่ม R… ห้องแชทหลายคน U… บุคคล</td><td data-l="หน้าที่">ผู้รับการแจ้งเตือน ส่งแยกรายละครั้ง ถ้าว่าง: broadcast ถึงเพื่อนทุกคนของบัญชี ซึ่งนับโควตาตามจำนวนเพื่อนทั้งหมด</td></tr>
+              <tr><td data-l="ชื่อค่า"><code>ALERT_EPOS</code></td><td data-l="ค่า"><code>11</code> หรือ <code>11,12</code> ว่างหรือ <code>all</code>: ทั้ง 16 แห่ง</td><td data-l="หน้าที่">เฉพาะสถานที่ใน สคพ. เหล่านี้ อ่านเฉพาะตัวเลข <code>สคพ.11</code> จึงใช้ได้เหมือนกัน สคพ. ของสถานที่ดูจากจังหวัด</td></tr>
+              <tr><td data-l="ชื่อค่า"><code>ALERT_SATELLITES</code></td><td data-l="ค่า"><code>N20</code> <code>N21</code> หรือ <code>N20,N21</code> ว่าง: ทุกดวง</td><td data-l="หน้าที่">เฉพาะจุดความร้อนจากดาวเทียมเหล่านี้ <code>J1</code>/<code>J2</code> และ <code>N</code>/<code>NPP</code>/<code>SNPP</code> อ่านเป็น NOAA-20/NOAA-21 และ Suomi NPP รหัสที่ไม่รู้จักจะใช้ตามที่พิมพ์ และไม่ตรงกับจุดใดเลย</td></tr>
+              <tr><td data-l="ชื่อค่า"><code>ALERT_MAX_AGE_HOURS</code></td><td data-l="ค่า">ชั่วโมง ค่าเริ่มต้น 24</td><td data-l="หน้าที่">แจ้งเฉพาะจุดที่ดาวเทียมตรวจพบภายในกี่ชั่วโมง และเป็นช่วงย้อนหลังที่รอบแรก หรือรอบหลัง <code>resetSentHistory</code> จะแจ้ง</td></tr>
+              <tr><td data-l="ชื่อค่า"><code>CHAT_URL</code></td><td data-l="ค่า">URL /exec ของเว็บแอป fireChat</td><td data-l="หน้าที่">โพสต์การแจ้งเตือนเข้าห้องแชท fireChat ด้วย หรือแทน LINE</td></tr>
+              <tr><td data-l="ชื่อค่า"><code>CHAT_BOT_SECRET</code></td><td data-l="ค่า">ค่า <code>BOT_SECRET</code> ของ fireChat <b>ลับ</b></td><td data-l="หน้าที่">ยืนยันกับ fireChat ว่าโพสต์มาจากสคริปต์นี้</td></tr>
+              <tr><td data-l="ชื่อค่า"><code>LAST_CHECKED_FEED</code></td><td data-l="ค่า">สคริปต์เขียนเอง</td><td data-l="หน้าที่">ชุดข้อมูลล่าสุดที่ตรวจครบแล้ว (ดู<a href="#round">ข้อ 6</a>) อย่าแก้</td></tr>
+              <tr><td data-l="ชื่อค่า"><code>SENT_HOTSPOTS_0</code>, <code>_1</code>…</td><td data-l="ค่า">สคริปต์เขียนเอง</td><td data-l="หน้าที่">จุดความร้อนที่แจ้งแล้ว (ดู<a href="#sent">ข้อ 12</a>) ล้างด้วย <code>resetSentHistory</code> อย่าลบเอง</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>แก้ค่าแล้วมีผลตั้งแต่รอบถัดไป ไม่ต้องบันทึกโค้ดหรือ deploy การแก้ <code>LINE_TO</code> <code>ALERT_EPOS</code> <code>ALERT_SATELLITES</code> <code>ALERT_MAX_AGE_HOURS</code> หรือช่องทางที่ใช้ ยังทำให้รอบถัดไปตรวจข้อมูลใหม่ แม้ข้อมูลจะยังเป็นชุดเดิม</p>
+        <h3>ค่าคงที่ในโค้ด</h3>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ค่าคงที่</th><th>บรรทัด</th><th>หน้าที่</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ค่าคงที่"><code>FEED_BASE</code> <code>HOTSPOT_FILE_URL</code></td><td data-l="บรรทัด">84–85</td><td data-l="หน้าที่">ไฟล์ของระบบส่วนกลางบน GitHub Pages ชุดเดียวกับที่ Fire Radar และ Hotspot Radar อ่าน</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>HOTSPOT_FEED_URL</code> <code>HOTSPOT_SYNC_URL</code></td><td data-l="บรรทัด">87–89</td><td data-l="หน้าที่">เว็บแอประบบส่วนกลาง: <code>?action=hotspots</code> เป็นตัวสำรอง และ <code>?action=force_sync_nasa</code> สั่งให้ซิงก์ทันที</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>FILE_STALE_MINUTES</code></td><td data-l="บรรทัด">90</td><td data-l="หน้าที่">45: ไฟล์ที่เก่ากว่านี้ แปลว่าอาจซิงก์ได้แต่เผยแพร่ไม่สำเร็จ จึงถามเว็บแอปด้วยแล้วใช้ชุดที่ใหม่กว่า</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>FEED_STALE_MINUTES</code></td><td data-l="บรรทัด">91</td><td data-l="หน้าที่">75: ข้อมูลเก่ากว่านี้ แปลว่าพลาดการซิงก์ 30 นาทีอย่างน้อยหนึ่งรอบ สคริปต์จึงสั่งซิงก์</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>FEED_TRIES</code> <code>FEED_RETRY_WAIT_MS</code></td><td data-l="บรรทัด">92–93</td><td data-l="หน้าที่">ลอง 3 ครั้ง ห่างกัน 20 วินาที เมื่อเว็บแอปเป็นแหล่งเดียว ถ้ามีไฟล์อยู่แล้วลองครั้งเดียว</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>CHECK_EVERY_MINUTES</code></td><td data-l="บรรทัด">94</td><td data-l="หน้าที่">10: ทริกเกอร์ที่ <code>installTriggers</code> ตั้ง Apps Script รับค่า 1, 5, 10, 15 หรือ 30</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>LAST_CHECK_PROP</code></td><td data-l="บรรทัด">95</td><td data-l="หน้าที่">ชื่อ property ที่เก็บชุดข้อมูลล่าสุดที่ตรวจแล้ว</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>LANDFILL_JSON_URLS</code></td><td data-l="บรรทัด">96</td><td data-l="หน้าที่">รายชื่อสถานที่กลางบนเว็บนี้ แล้วจึงบน raw.githubusercontent.com</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>LANDFILL_SHEET_URLS</code></td><td data-l="บรรทัด">101</td><td data-l="หน้าที่">สำเนา Sheet ที่เผยแพร่ไว้ แล้วจึงเว็บแอปของ Sheet (<code>landfill-sheet.gs</code>)</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>FIRE_RADAR_URL</code></td><td data-l="บรรทัด">105</td><td data-l="หน้าที่">แผนที่ท้ายข้อความแจ้งเตือนและข้อความทดสอบ</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>RISK_RADIUS_M</code></td><td data-l="บรรทัด">107</td><td data-l="หน้าที่">500 ม. ต้องเท่ากับ <code>RISK_RADIUS_KM</code> ใน fireRadar.html และ <code>LANDFILL_RISK_M</code> ใน hotspotRadar.html</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>EARTH_RADIUS_M</code></td><td data-l="บรรทัด">108</td><td data-l="หน้าที่">6,371,008.8 ม. ค่าเดียวกับ turf.distance บนแผนที่ จุดที่ 499 ม. จึงอยู่ในรัศมีทั้งสองที่</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>GRID_DEG</code> <code>M_PER_DEG</code></td><td data-l="บรรทัด">109–110</td><td data-l="หน้าที่">แบ่งสถานที่เป็นช่องละ 0.01° (ราว 1.1 กม.) จุดความร้อนเทียบเฉพาะสถานที่ในช่องรอบ ๆ</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>SAME_SITE_M</code></td><td data-l="บรรทัด">111</td><td data-l="หน้าที่">100 ม.: แถวที่ site ID หรือชื่อเดียวกันและห่างกันไม่เกินนี้ เป็นสถานที่เดียวในข้อความ</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>DEFAULT_MAX_AGE_HOURS</code></td><td data-l="บรรทัด">112</td><td data-l="หน้าที่">24 เมื่อ <code>ALERT_MAX_AGE_HOURS</code> ว่างหรือไม่ใช่ตัวเลขบวก</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>SENT_EXTRA_KEEP_HOURS</code></td><td data-l="บรรทัด">113</td><td data-l="หน้าที่">24: จำจุดที่แจ้งแล้วต่ออีกเท่านี้หลังพ้นช่วงที่จะแจ้งได้</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>SENT_PREFIX</code> <code>SENT_CHUNK_CHARS</code></td><td data-l="บรรทัด">114–115</td><td data-l="หน้าที่">ชื่อ property ของบันทึกจุดที่แจ้งแล้ว และค่าละ 8,000 ตัวอักษร ต่ำกว่าขีด 9 KB ต่อค่าของ Apps Script</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>LINE_API</code></td><td data-l="บรรทัด">117</td><td data-l="หน้าที่">https://api.line.me/v2/bot</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>LINE_TEXT_LIMIT</code> <code>LINE_MAX_MESSAGES</code></td><td data-l="บรรทัด">118–119</td><td data-l="หน้าที่">กล่องละ 4,800 ตัวอักษร (LINE รับ 5,000) และครั้งละ 5 กล่อง ซึ่ง LINE นับเป็น 1 ข้อความ</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>SATELLITE_NAMES</code></td><td data-l="บรรทัด">122</td><td data-l="หน้าที่">รหัสดาวเทียมของ FIRMS เป็นชื่อ ตารางเดียวกับ fireRadar.html</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>TH_MONTHS</code></td><td data-l="บรรทัด">123</td><td data-l="หน้าที่">ชื่อเดือนย่อภาษาไทยสำหรับเวลาในข้อความ</td></tr>
+              <tr><td data-l="ค่าคงที่"><code>DIAG_RADIUS_M</code> <code>DIAG_MAX_LINES</code></td><td data-l="บรรทัด">931–932</td><td data-l="หน้าที่">2 กม. และ 80 บรรทัด: ระยะและจำนวนที่ <code>diagnoseNoAlert</code> แสดง</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="update">
+        <h2 class="sec"><span>5.</span> อัปเดตและพัฒนาต่อ</h2>
+        <p class="sum">ไฟล์ในคลังโค้ดคือต้นฉบับ โปรเจกต์ของแต่ละ สคพ. รันโค้ดที่วางไว้ล่าสุด การแก้ไขจึงถึง สคพ. ใดก็ต่อเมื่อมีคนนำไปวางที่นั่น</p>
+        <h3>5.1 อัปเดตสคริปต์ของ สคพ.</h3>
+        <ol>
+          <li>เปิดโปรเจกต์ของ สคพ. (โปรเจกต์ที่ Script properties มี token อยู่) แทนโค้ดด้วยไฟล์ใหม่แล้วบันทึก 💾 ทริกเกอร์ใช้โค้ดที่บันทึกตั้งแต่รอบถัดไป ค่าตั้งต้นและบันทึกจุดที่แจ้งแล้วอยู่ใน Script properties จึงคงเดิม และไม่มีการแจ้งซ้ำ</li>
+          <li>ถ้าการแก้ไขเกี่ยวกับ webhook (<code>doPost</code> หรือ <code>handleLineEvent_</code>): <span class="path">Deploy &gt; Manage deployments &gt; ✏️ &gt; Version: New version &gt; Deploy</span> URL /exec คงเดิม จึงไม่ต้องแก้ที่ LINE ถ้าไม่ทำ บอทจะตอบด้วยโค้ดเก่าต่อไป</li>
+          <li>ถ้าการแก้ไขเกี่ยวกับทริกเกอร์ หรือ สคพ. ติดตั้งรุ่นก่อน 2 ธันวาคม (ซึ่งตรวจทุก 30 นาที) ให้ Run <code>installTriggers</code> ใหม่ ระบบจะลบทริกเกอร์เดิมก่อนตั้งใหม่</li>
+          <li>Run <code>checkSetup</code></li>
+        </ol>
+        <h3>5.2 กระจายรุ่นใหม่ให้ สคพ. อื่น</h3>
+        <p>สคพ.11 แจ้งรุ่นใหม่ให้ สคพ. อื่นพร้อมบอกว่าเปลี่ยนอะไร และต้องทำข้อ 2 หรือ 3 ข้างบนหรือไม่ บรรทัดสุดท้ายของตารางแก้ปัญหาในคู่มือย่อบอกวิธีทำให้ สคพ. ส่วนการแก้ระบบส่วนกลาง (<code>maps11-backend.gs</code> และไฟล์บน GitHub Pages) ถึงทุก สคพ. ทันที ตราบที่ไฟล์ยังมีรูปแบบเดิม: <code>points</code> ซึ่งแต่ละจุดมี <code>lat</code> <code>lon</code> <code>date</code> <code>time</code> และ <code>satellite</code> และ <code>updated</code></p>
+        <h3>5.3 พัฒนาด้วย git</h3>
+        <ol>
+          <li>เริ่มจาก main ล่าสุด:
+<pre class="cb" data-l="bash"><code>git fetch origin main
+git checkout -B line-alert-update origin/main</code></pre></li>
+          <li>แก้โค้ด แล้วรันการทดสอบ (<a href="#tests">ข้อ 17 การทดสอบ</a>):
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre></li>
+          <li>Commit และ push:
+<pre class="cb" data-l="bash"><code>git add -A
+git commit -m "LINE alert: describe the change"
+git push -u origin line-alert-update</code></pre></li>
+          <li>เปิด pull request แล้ว merge บน github.com หรือด้วย GitHub REST API:
+<pre class="cb" data-l="bash"><code>gh api -X POST repos/Kietpawpan/TheSiamTimes/pulls \
+  -f title='LINE alert: ...' -f head=line-alert-update -f base=main -f body='...'
+gh api -X PUT repos/Kietpawpan/TheSiamTimes/pulls/&lt;เลข PR&gt;/merge -f merge_method=merge</code></pre></li>
+          <li>วางไฟล์ที่ merge แล้วลงโปรเจกต์ของ สคพ.11 ก่อน Run <code>checkSetup</code> และ <code>previewAlert</code> และดูหน้า Executions สักหลายรอบ ก่อนแจ้ง สคพ. อื่น</li>
+        </ol>
+        <h3>5.4 กติกาเมื่อแก้โค้ด</h3>
+        <ul>
+          <li>รักษาเกณฑ์ให้เหมือนแผนที่: <code>RISK_RADIUS_M</code> <code>EARTH_RADIUS_M</code> ตารางดาวเทียม และวิธีรวมรายชื่อสถานที่ ถ้าแผนที่เปลี่ยน สคริปต์ต้องเปลี่ยนตาม และกลับกัน</li>
+          <li>บันทึกว่าแจ้งแล้ว และบันทึก <code>LAST_CHECKED_FEED</code> หลังส่งสำเร็จเท่านั้น อะไรที่ throw ก่อนหน้านั้นต้องไม่แตะทั้งสองค่า รอบถัดไปจึงลองใหม่ได้</li>
+          <li>ค่าตั้งต้นใหม่ที่เปลี่ยนว่าจะแจ้งจุดไหนหรือแจ้งใคร ต้องใส่ใน <code>checkKey_</code> แก้ค่าแล้วรอบถัดไปจึงตรวจใหม่</li>
+          <li>ให้ webhook ตอบอย่างเดียว เพราะตรวจลายเซ็นของ LINE ไม่ได้ ห้ามเปลี่ยนค่าตั้งต้นหรือส่งอะไรนอกจากการตอบกลับ</li>
+          <li>แต่ละกล่องต้องไม่เกิน <code>LINE_TEXT_LIMIT</code> และแต่ละครั้งไม่เกิน <code>LINE_MAX_MESSAGES</code> กล่อง ถ้าข้อความของแต่ละสถานที่ยาวขึ้น ต้องเผื่อที่ให้ท้ายข้อความใน <code>buildMessages_</code> มากขึ้น</li>
+          <li>ถือว่าทุกแหล่งข้อมูลเชื่อไม่ได้: ไฟล์อาจเป็นหน้า HTML แจ้งข้อผิดพลาด มี <code>{"error": …}</code> ไม่มี <code>updated</code> หรือมีแถวที่ไม่มีพิกัด <code>fetchJson_</code> <code>feedFrom_</code> และ <code>toSite_</code> จัดการกรณีเหล่านี้อยู่แล้ว</li>
+          <li>ห้ามมีคีย์ token หรือรหัสลับในโค้ด ทั้งหมดอยู่ใน Script properties</li>
+          <li>log เป็นภาษาไทยสำหรับเจ้าหน้าที่ ให้บอกว่าเกิดอะไรและต้องทำอะไร</li>
+          <li>เมื่อการทำงานเปลี่ยน ให้แก้บทความ คู่มือย่อ และคู่มือนี้ เมื่อบรรทัดเลื่อน ให้แก้เลขบรรทัดใน<a href="#settings">ข้อ 4</a></li>
+        </ul>
+      </section>
+
+      <section id="round">
+        <h2 class="sec"><span>6.</span> การตรวจหนึ่งรอบ ทีละขั้น</h2>
+        <p class="sum">ทุก 10 นาที ทริกเกอร์รัน <code>checkLandfillFireRisk</code> รอบส่วนใหญ่จบที่ขั้น 4 รอบที่มีการส่งใช้เวลาเพิ่มอีกไม่กี่วินาที</p>
+        <ol>
+          <li><b>ทีละรอบ</b> ขอล็อกของสคริปต์ รอ 1 วินาที ถ้ารอบก่อนยังทำงานอยู่ (เช่น รอระหว่างการลองใหม่) รอบนี้จะเขียน log ว่า "รอบก่อนหน้ายังทำงานอยู่ ข้ามรอบนี้" แล้วหยุด</li>
+          <li><b>ค่าตั้งต้น</b> อ่าน Script properties ถ้าไม่มีทั้ง token และ <code>CHAT_URL</code> จะหยุดพร้อมข้อผิดพลาด</li>
+          <li><b>จุดความร้อน</b> โหลดข้อมูลจุดความร้อน (<a href="#feed">ข้อ 7</a>)</li>
+          <li><b>ตรวจแล้วหรือยัง</b> สร้างรหัสจากเวลาซิงก์ของข้อมูล จำนวนจุด <code>ALERT_EPOS</code> <code>ALERT_SATELLITES</code> <code>ALERT_MAX_AGE_HOURS</code> <code>LINE_TO</code> และช่องทางที่ใช้ ถ้าตรงกับ <code>LAST_CHECKED_FEED</code> รอบนี้จะเขียน log ว่า "ข้อมูลยังเป็นชุดเดิมที่ตรวจแล้ว" แล้วจบ ข้อมูลที่ไม่มีเวลาซิงก์จะถูกตรวจทุกรอบ</li>
+          <li><b>หาจุดใหม่</b> โหลดบันทึกจุดที่แจ้งแล้วและรายชื่อสถานที่ (<a href="#sites">ข้อ 8</a>) เก็บเฉพาะสถานที่ใน <code>ALERT_EPOS</code> แล้วหาจุดในรัศมี 500 ม. ที่ใหม่พอ มาจากดาวเทียมที่เลือก และยังไม่เคยแจ้ง (<a href="#distance">ข้อ 9</a>)</li>
+          <li><b>เขียนสรุปลง log</b> "จุดความร้อนในระบบ … จุด · สถานที่กำจัดขยะที่เฝ้าระวัง … แห่ง · พบใหม่ใกล้ … แห่ง (… จุด) · แจ้งไปแล้วก่อนหน้า … จุด"</li>
+          <li><b>ไม่มีอะไรใหม่:</b> ตัดรายการเก่าออกจากบันทึก บันทึกรหัส แล้วจบ</li>
+          <li><b>ส่ง</b> ข้อความเข้า LINE และ/หรือ fireChat (<a href="#deliver">ข้อ 11</a>) ถ้าไม่สำเร็จสักช่องทาง รอบนี้จะ throw "ส่งแจ้งเตือนไม่สำเร็จ: …" หน้า Executions ขึ้น Failed และ Google ส่งอีเมลถึงเจ้าของ ไม่มีอะไรถูกบันทึก รอบถัดไปจึงลองใหม่</li>
+          <li><b>จำไว้</b> บันทึกจุดใหม่แต่ละจุดพร้อมชั่วโมงปัจจุบัน บันทึกรหัส แล้ว log บอกว่าส่งไปไหน: "ส่งแจ้งเตือนแล้ว 2 แห่ง: LINE 1 ราย"</li>
+        </ol>
+        <h3>ทำไมต้องทุก 10 นาที</h3>
+        <p>ระบบส่วนกลางซิงก์ NASA ทุก 30 นาที และแผนที่แสดงข้อมูลรอบใหม่ทันทีที่เปิด สคริปต์ที่มีนาฬิกา 30 นาทีของตัวเองอาจเห็นช้ากว่าได้ถึง 30 นาที การตรวจทุก 10 นาทีทำให้ LINE ช้ากว่าแผนที่ไม่เกินราว 10 นาที และแทบไม่เปลืองอะไร เพราะสองในสามรอบพบข้อมูลชุดที่ตรวจแล้ว และจบหลังคำขอเดียว</p>
+      </section>
+
+      <section id="feed">
+        <h2 class="sec"><span>7.</span> ข้อมูลจุดความร้อน</h2>
+        <p class="sum">จุดความร้อนมาจาก NASA FIRMS (VIIRS บนดาวเทียม NOAA-20 และ NOAA-21) ผ่านระบบส่วนกลางที่ส่งข้อมูลให้เรดาร์ทั้งสองด้วย สคริปต์อ่านสำเนาที่อ่านได้ฟรีก่อน และถาม Apps Script เมื่อสำเนานั้นใช้ไม่ได้เท่านั้น</p>
+        <h3>มาจากไหน</h3>
+        <p>ทุก 30 นาที MAPS11 Backend (<code>apps-script/maps11-backend.gs</code> ทริกเกอร์ <code>scheduledSync</code>) ดึงจุดความร้อน FIRMS ของประเทศไทย เก็บใน Sheet ของตน แล้วเผยแพร่เป็น <code>hotspots.json</code> ที่ kietpawpan.github.io/hotspot-feed แต่ละจุดมีละติจูด ลองจิจูด วันที่และเวลาที่ดาวเทียมผ่านเป็นเวลา UTC (<code>"2026-12-09"</code>, <code>"0612"</code>) ความเชื่อมั่น และรหัสดาวเทียม ไฟล์มีเวลาที่ซิงก์อยู่ใน <code>updated</code></p>
+<pre class="cb" data-l="hotspots.json (รูปแบบ)"><code>{
+  "counts": { … },
+  "points": [ { "lat": 14.98, "lon": 102.1, "prov": "นครราชสีมา", "date": "2026-12-09", "time": "0612", "confidence": "n", "satellite": "N20" } ],
+  "updated": "2026-12-09T07:30:12.000Z"
+}</code></pre>
+        <h3>อ่านอย่างไร</h3>
+        <ol>
+          <li><b>ไฟล์ก่อน</b> <code>hotspots.json?t=&lt;เวลาปัจจุบัน&gt;</code>: <code>?t=</code> ข้ามสำเนาที่ GitHub Pages เก็บไว้ราว 10 นาที จึงเห็นไฟล์ใหม่ทันทีที่เผยแพร่ ถ้าโหลดได้ รูปแบบถูก และเก่าไม่เกิน 45 นาที ก็ใช้ไฟล์นี้</li>
+          <li><b>เว็บแอปเมื่อไฟล์ใช้ไม่ได้หรือเก่า</b> <code>?action=hotspots</code> ตอบรูปแบบเดียวกัน ถ้าโหลดไฟล์ได้แล้ว จะถามเว็บแอปครั้งเดียวแล้วใช้ชุดที่ซิงก์ทีหลัง ถ้าเว็บแอปไม่ตอบก็ใช้ไฟล์ ถ้าไม่มีไฟล์ จะถามเว็บแอป 3 ครั้ง ห่างกัน 20 วินาที</li>
+          <li><b>สั่งซิงก์เมื่อข้อมูลค้าง</b> ถ้าข้อมูลเก่ากว่า 75 นาที แปลว่าระบบส่วนกลางพลาดการซิงก์ไปหนึ่งรอบ สคริปต์จะเรียก <code>?action=force_sync_nasa</code> (ระบบส่วนกลางไม่ซิงก์ซ้ำถ้าเพิ่งซิงก์ไม่ถึง 10 นาที หรือกำลังซิงก์อยู่) แล้วอ่านใหม่ log <code>checkSetup</code> และ <code>diagnoseNoAlert</code> จะบอกว่าข้อมูลค้างและให้ตรวจทริกเกอร์ของระบบส่วนกลาง</li>
+        </ol>
+        <p>คำตอบที่ไม่ใช่ HTTP 200 คำตอบที่เป็นหน้า HTML (หน้าเข้าสู่ระบบหรือหน้าแจ้งข้อผิดพลาดของ Google) แทน JSON คำตอบที่มี <code>{"error": …}</code> หรือไม่ใช่วัตถุ ถือว่าไม่สำเร็จ บรรทัดสรุปทุกบรรทัดบอกว่าข้อมูลมาจากไหนและเก่าเท่าไร เช่น "ซิงก์ 9 ธ.ค. 14:30 น. (12 นาทีก่อน) · อ่านจากไฟล์บน GitHub"</p>
+        <h3>เวลา</h3>
+        <p>FIRMS ให้วันที่และเวลาที่ดาวเทียมผ่านเป็นเวลา UTC สคริปต์แปลงเป็นเวลาสำหรับตรวจอายุของจุด และแสดงเป็นเวลาไทย (UTC+7) เช่น "9 ธ.ค. 14:12 น." ปกติ NASA เผยแพร่ข้อมูลหลังดาวเทียมผ่านราว 3 ชั่วโมง จุดใหม่จึงมักมีอายุราว 3 ชั่วโมงแล้วตอนที่สคริปต์เห็นครั้งแรก ช่วง 24 ชั่วโมงเผื่อเรื่องนี้ไว้</p>
+      </section>
+
+      <section id="sites">
+        <h2 class="sec"><span>8.</span> รายชื่อสถานที่</h2>
+        <p class="sum">รายชื่อสถานที่กำจัดขยะชุดเดียวกับแผนที่: ไฟล์กลางทั้งประเทศ โดยใช้แถวใน Google Sheet แทนทีละสถานที่ การแก้ไขใน Sheet จึงถึงทั้งแผนที่และการแจ้งเตือน</p>
+        <h3>สองแหล่ง</h3>
+        <ul>
+          <li><b>ไฟล์กลาง</b> <code>landfill_sites_epo1-16.json</code> บนเว็บนี้ (ถ้าอ่านไม่ได้ ใช้สำเนาใน Kietpawpan/hotspot): 3,431 แถว ในรูป <code>{ source, columns, rows }</code> อาร์เรย์ของแถวแบบธรรมดาก็อ่านได้</li>
+          <li><b>Google Sheet</b> จากสำเนา <code>landfill-sheet.json</code> ที่ระบบส่วนกลางเผยแพร่ทุกรอบซิงก์ หรือจากเว็บแอปของ Sheet เองถ้าสำเนาใช้ไม่ได้</li>
+        </ul>
+        <p>แหล่งหนึ่งใช้ไม่ได้ รอบนั้นใช้อีกแหล่งต่อ ถ้าใช้ไม่ได้ทั้งคู่ รอบนั้นหยุดพร้อมข้อความ "โหลดรายชื่อสถานที่กำจัดขยะไม่สำเร็จทั้งไฟล์และ Sheet" แล้วลองใหม่รอบถัดไป คอลัมน์ที่ใช้คือ จังหวัด สคพ. site ID ชื่อสถานที่ ชื่อผู้ดำเนินการ ละติจูด ลองจิจูด และสถานะการดำเนินงานในปัจจุบัน แถวที่ไม่มีพิกัดที่ถูกต้องจะข้าม แถวที่ไม่มีชื่อจะเป็น "ไม่ระบุชื่อ"</p>
+        <h3>รวมกันอย่างไร</h3>
+        <ol>
+          <li>สคพ. ของแต่ละสถานที่ดูจากจังหวัดตามที่ไฟล์กลางจัดไว้ ไม่ใช่จากคอลัมน์ สคพ. ของแถวนั้น แถวใน Sheet จึงจัด สคพ. แบบเดียวกับแผนที่</li>
+          <li>สถานที่หนึ่งคือจังหวัดกับ site ID หรือกับชื่อถ้าไม่มี ID แถวใน Sheet ใช้แทนแถวในไฟล์ของสถานที่เดียวกัน สถานที่ที่มีเฉพาะในไฟล์ยังเฝ้าระวังต่อ</li>
+          <li>ในแหล่งเดียวกัน สองแถวที่ ID ซ้ำกันเฝ้าระวังทั้งคู่: site 678 จ.อุตรดิตถ์ คือ อบต.บ้านหม้อ และ ทต.บ้านโคก ตรวจทั้งสองแห่งเหมือนแผนที่</li>
+          <li>แถวที่ ID หรือชื่อเดียวกันและห่างกันไม่เกิน 100 ม. เป็นสถานที่เดียวในข้อความ (group เดียวกัน) สถานที่ที่มีสองแถวจึงไม่ถูกเรียกชื่อซ้ำ แถวที่พิกัดตรงกันทุกตำแหน่งตัดทิ้ง</li>
+        </ol>
+        <p>เมื่อใส่ <code>ALERT_EPOS</code> จะเฝ้าระวังเฉพาะสถานที่ของ สคพ. เหล่านั้น จุดความร้อนที่อยู่เลยเขตจังหวัดไปเล็กน้อยยังถูกแจ้ง ถ้าสถานที่ที่อยู่ใกล้เป็นของ สคพ. นั้น</p>
+      </section>
+
+      <section id="distance">
+        <h2 class="sec"><span>9.</span> เกณฑ์ 500 เมตร</h2>
+        <p class="sum">จุดความร้อนจะถูกแจ้งถ้าอยู่ห่างสถานที่ไม่เกิน 500 ม. โดยวัดแบบเดียวกับแผนที่ ผ่านตัวกรองดาวเทียมและอายุ และยังไม่เคยแจ้ง</p>
+        <ul>
+          <li><b>ระยะ</b> คือระยะตามผิวโลกแบบ haversine ใช้รัศมีโลก 6,371,008.8 ม. เท่ากับ turf.distance บน fireRadar.html</li>
+          <li><b>เทียบเฉพาะสถานที่ใกล้ ๆ</b> สถานที่ถูกแบ่งเป็นช่องละ 0.01° (ราว 1.1 กม.) จุดความร้อนเทียบเฉพาะสถานที่ในช่องรอบ ๆ: ด้านละ 1 ช่องสำหรับ 500 ม. ด้านละ 2 ช่องสำหรับ 2 กม. ของ <code>diagnoseNoAlert</code> และกว้างขึ้นเล็กน้อยทางตะวันออก-ตะวันตกเพราะเส้นลองจิจูดชิดกันขึ้น การตรวจจึงเร็วไม่ว่าข้อมูลจะมีจุดความร้อนมากเท่าไร</li>
+          <li><b>ตัวกรอง</b> ตามลำดับ: พิกัดถูกต้อง ดาวเทียมอยู่ใน <code>ALERT_SATELLITES</code> (ถ้าใส่) ดาวเทียมผ่านภายใน <code>ALERT_MAX_AGE_HOURS</code> และมีสถานที่ของ สคพ. ที่เลือกในรัศมี 500 ม.</li>
+          <li><b>รหัสของแต่ละจุด</b> คือดาวเทียม วันที่ เวลา และพิกัดทศนิยม 4 ตำแหน่ง เช่น <code>NOAA-20|2026-12-09|0612|14.9022|102.0508</code> จุดที่อยู่ในข้อมูลสองครั้งนับครั้งเดียว จุดที่อยู่ในบันทึกจุดที่แจ้งแล้วจะข้าม</li>
+          <li><b>นับครั้งเดียวต่อสถานที่</b> จุดที่ใกล้สองแถวของสถานที่เดียวกันนับครั้งเดียวด้วยระยะที่ใกล้กว่า จุดที่ใกล้สองสถานที่ต่างกันจะอยู่ในรายการของทั้งสองแห่ง</li>
+        </ul>
+        <p>สถานที่เรียงตามเลข สคพ. แล้วจังหวัด (ตามลำดับอักษรไทย) แล้วระยะจุดที่ใกล้ที่สุด</p>
+      </section>
+
+      <section id="message">
+        <h2 class="sec"><span>10.</span> ข้อความแจ้งเตือน</h2>
+        <p class="sum">หนึ่งข้อความสำหรับทุกแห่งที่พบในรอบเดียว: หัวข้อ รายการของแต่ละสถานที่ และท้ายข้อความที่มีข้อควรระวังกับลิงก์แผนที่ ข้อความเดียวกันส่งเข้า LINE และส่งเข้า fireChat พร้อมการ์ด</p>
+        <p>ตัวอย่างข้อความ (สถานที่สมมุติ) ตามที่ <code>previewAlert</code> แสดง:</p>
+        <div class="bubble"><b>🔥 พบจุดความร้อนใกล้สถานที่กำจัดขยะ</b>
+ในรัศมี 500 ม. · 2 แห่ง · จุดความร้อนใหม่ 3 จุด
+
+📍 1) บ่อขยะตัวอย่าง ทต.ตัวอย่าง
+จ.นครราชสีมา (สคพ.11)
+🔥 2 จุด · ใกล้สุด 259 ม. · ล่าสุด 9 ธ.ค. 14:12 น. (NOAA-20, NOAA-21)
+https://www.google.com/maps?q=14.9,102.05
+
+📍 2) สถานที่กำจัดขยะตัวอย่าง
+อบต.ตัวอย่าง · จ.บุรีรัมย์ (สคพ.11)
+🔥 1 จุด · ใกล้สุด 412 ม. · ล่าสุด 9 ธ.ค. 14:02 น. (NOAA-20)
+สถานะ: ปิดดำเนินงาน
+https://www.google.com/maps?q=15,103.1
+
+ℹ️ จุดความร้อนจากดาวเทียม NASA FIRMS (VIIRS) ตำแหน่งคลาดเคลื่อนได้ราว 375 ม. ควรตรวจสอบในพื้นที่
+🗺️ https://thesiamtimes.com/fireRadar.html?epo=11&amp;sat=all</div>
+        <h3>แต่ละส่วนบอกอะไร</h3>
+        <ul>
+          <li><b>หัวข้อ:</b> จำนวนสถานที่และจำนวนจุดความร้อนใหม่ในรอบนี้</li>
+          <li><b>แต่ละสถานที่:</b> ชื่อ ผู้ดำเนินการ (ถ้าชื่อสถานที่ยังไม่มีชื่อผู้ดำเนินการ) จังหวัดและ สคพ. จำนวนจุดใหม่ ระยะจุดที่ใกล้สุดเป็นเมตร เวลาที่ดาวเทียมผ่านล่าสุดเป็นเวลาไทย และชื่อดาวเทียม สถานะถ้าไม่ใช่ "เปิดดำเนินงาน" และลิงก์ Google Maps ไปที่สถานที่สำหรับนำทาง</li>
+          <li><b>ท้ายข้อความ:</b> ที่มาของจุดความร้อน VIIRS คลาดเคลื่อนได้ราว 375 ม. ควรตรวจสอบในพื้นที่ และลิงก์ Fire Radar ที่เปิด สคพ. ของสถานที่ (<code>?epo=11</code>) หรือทั้งประเทศ (<code>?epo=all</code>) ถ้าสถานที่อยู่หลาย สคพ.</li>
+        </ul>
+        <h3>ข้อความยาว</h3>
+        <p>LINE รับกล่องละไม่เกิน 5,000 ตัวอักษร และส่งได้ครั้งละไม่เกิน 5 กล่อง ซึ่งนับเป็น 1 ข้อความ <code>buildMessages_</code> เติมกล่องละไม่เกิน 4,800 ตัวอักษร โดยไม่ตัดรายการของสถานที่กลางคัน กล่องที่ 5 เผื่อที่ให้ท้ายข้อความ และถ้ายังเหลือสถานที่จะจบด้วย "…และอีก N แห่ง ดูทั้งหมดบนแผนที่" รวมแล้วส่งได้ราวร้อยแห่งต่อครั้ง ในทางปฏิบัติ สคพ. หนึ่งเห็นครั้งละหนึ่งถึงไม่กี่แห่ง</p>
+      </section>
+
+      <section id="deliver">
+        <h2 class="sec"><span>11.</span> การส่ง: LINE และ fireChat</h2>
+        <p class="sum">แต่ละรอบส่งไปทุกช่องทางที่ตั้งไว้ ถ้าได้รับอย่างน้อยหนึ่งช่องทาง ถือว่าจุดเหล่านั้นแจ้งแล้ว</p>
+        <h3>LINE</h3>
+        <ul>
+          <li>แต่ละรหัสใน <code>LINE_TO</code> ได้การส่งแบบ push ของตัวเอง (<code>POST /message/push</code>) พร้อมทุกกล่อง ถ้า <code>LINE_TO</code> ว่าง จะ broadcast ครั้งเดียว (<code>/message/broadcast</code>) ถึงเพื่อนทุกคนของบัญชี</li>
+          <li>LINE ถือว่าสำเร็จถ้ามีผู้รับได้รับอย่างน้อยหนึ่งราย รายอื่นที่ไม่สำเร็จจะเขียน log พร้อมเหตุผล เช่น "ส่งไม่ถึงบางช่องทาง/ผู้รับ: …"</li>
+          <li>ข้อผิดพลาดมีคำแนะนำ: HTTP 401 token ไม่ถูกต้องหรือหมดอายุ 429 โควตาเดือนนี้หมดหรือส่งถี่เกินไป 400 รหัสผู้รับไม่ถูกต้อง หรือบอทไม่ได้อยู่ในกลุ่มหรือไม่ได้เป็นเพื่อน</li>
+        </ul>
+        <h3>fireChat</h3>
+        <ul>
+          <li>สคริปต์โพสต์ไปที่ <code>CHAT_URL</code>: <code>{ action: "bot", secret, title, text, mapUrl, sites }</code> เป็น JSON โดย <code>text</code> คือข้อความ LINE ไม่เกิน 6,000 ตัวอักษร และ <code>sites</code> คือ 40 สถานที่แรก พร้อมชื่อ ผู้ดำเนินการ จังหวัด สคพ. สถานะ พิกัด จำนวนจุด ระยะใกล้สุด เวลาล่าสุด และดาวเทียม</li>
+          <li>fireChat ตรวจรหัสลับ โพสต์การ์ดแจ้งเตือนเข้าห้อง เด้งแจ้งเตือนทุกคนในห้อง และแจ้งตรงถึงสมาชิกของ อปท. ที่ชื่อและจังหวัดตรงกับผู้ดำเนินการสถานที่ log บอกจำนวน: "ห้องแชท (แจ้งตรงถึง อปท. ผู้ดำเนินการ 1 ราย)"</li>
+          <li>รหัสลับผิดจะได้ "BOT_SECRET ไม่ถูกต้อง" URL ผิดจะได้รหัส HTTP พร้อมคำแนะนำให้ตรวจ <code>CHAT_URL</code></li>
+        </ul>
+        <h3>ผลแบบไหนนับว่าแจ้งแล้ว</h3>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>LINE</th><th>fireChat</th><th>ผล</th></tr></thead>
+            <tbody>
+              <tr><td>ส่งได้</td><td>ส่งได้ หรือไม่ได้ใช้</td><td>บันทึกว่าแจ้งแล้ว</td></tr>
+              <tr><td>ถูกปฏิเสธ (เช่น โควตาหมด)</td><td>ส่งได้</td><td>บันทึกว่าแจ้งแล้ว และเขียนข้อผิดพลาดของ LINE ลง log LINE จะไม่ได้รับจุดเหล่านี้</td></tr>
+              <tr><td>ถูกปฏิเสธ</td><td>ถูกปฏิเสธ หรือไม่ได้ใช้</td><td>รอบนี้ Failed และไม่บันทึกอะไร รอบถัดไปลองใหม่</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="sent">
+        <h2 class="sec"><span>12.</span> ไม่แจ้งซ้ำ: บันทึกจุดที่แจ้งแล้ว</h2>
+        <p class="sum">สคริปต์จำทุกจุดที่แจ้งแล้วไว้ใน Script properties ของตัวเอง นานพอที่จุดนั้นจะไม่กลับมาเข้าเกณฑ์อีก</p>
+        <ul>
+          <li>รหัสของจุดที่แจ้งแล้วเก็บพร้อมชั่วโมงที่แจ้ง (จำนวนชั่วโมงนับจากปี 1970) เป็น JSON ใน <code>SENT_HOTSPOTS_0</code> <code>SENT_HOTSPOTS_1</code> ไปเรื่อย ๆ ค่าละไม่เกิน 8,000 ตัวอักษร เพราะ Apps Script เก็บได้ค่าละ 9 KB</li>
+          <li>เก็บไว้ <code>ALERT_MAX_AGE_HOURS</code> + 24 ชั่วโมง (ค่าเริ่มต้น 48) จุดที่เก่ากว่า <code>ALERT_MAX_AGE_HOURS</code> ไม่เข้าเกณฑ์อยู่แล้ว อีกหนึ่งวันจึงกันกรณีขอบเท่านั้น รายการที่เก่ากว่านั้นถูกตัดทุกครั้งที่บันทึก และ property ที่ไม่ใช้แล้วถูกลบ</li>
+          <li>บันทึกนี้และ <code>LAST_CHECKED_FEED</code> ถูกเขียนหลังส่งสำเร็จ หรือหลังรอบที่ไม่พบอะไรใหม่เท่านั้น</li>
+          <li>รอบแรกหลังติดตั้งแจ้งทุกจุดที่เข้าเกณฑ์ใน <code>ALERT_MAX_AGE_HOURS</code> ที่ผ่านมา รอบแรกหลัง <code>resetSentHistory</code> ก็เช่นกัน เพราะฟังก์ชันนี้ล้างทั้งบันทึกและรหัส</li>
+          <li>การแก้ค่าตั้งต้นไม่ล้างบันทึก จุดที่แจ้งแล้วถือว่าแจ้งแล้ว แม้จะเพิ่มกลุ่มใหม่ใน <code>LINE_TO</code> ภายหลัง</li>
+        </ul>
+        <p>ไฟเดียวกันยังทำให้แจ้งเตือนรอบที่สองได้: ดาวเทียมดวงเดียวกันหรือดวงอื่นที่ผ่านทีหลังให้จุดใหม่ที่มีรหัสใหม่ เป็นความตั้งใจ เพราะบอกว่ายังมีความร้อนอยู่</p>
+      </section>
+
+      <section id="webhook">
+        <h2 class="sec"><span>13.</span> Webhook และรหัสกลุ่ม</h2>
+        <p class="sum">แอป LINE ไม่แสดงรหัสกลุ่มที่ไหนเลย เว็บแอปของสคริปต์ทำหน้าที่ตอบรหัสนี้ และไม่ทำอย่างอื่น</p>
+        <ul>
+          <li>LINE ส่ง event มาที่ <code>doPost</code> ของเว็บแอป สคริปต์ตอบสองแบบ: เมื่อบอทเข้ากลุ่มหรือห้องแชท และเมื่อมีข้อความที่เป็นคำว่า <b>รหัส</b> <b>รหัสกลุ่ม</b> <b>group id</b> <b>groupid</b> หรือ <b>id</b> คำเดียว (ตัวพิมพ์เล็กหรือใหญ่ก็ได้)</li>
+          <li>คำตอบบอกรหัสของกลุ่ม ห้องแชทหลายคน หรือบุคคล (ในแชทส่วนตัว) และบอกว่ารหัสนั้นอยู่ใน <code>LINE_TO</code> แล้วหรือยัง ใช้ reply token ของ event จึงไม่ใช้โควตา</li>
+          <li>event อื่นไม่สนใจ และ <code>doPost</code> ตอบ "OK" เสมอ ถ้ายังไม่ใส่ token จะไม่ตอบอะไร</li>
+          <li>Apps Script อ่าน header <code>X-Line-Signature</code> ไม่ได้ สคริปต์จึงแยกไม่ออกว่าคำขอมาจาก LINE หรือคนอื่น webhook จึงไม่เปลี่ยนอะไรเลย คนนอกที่เชิญบอทเข้ากลุ่มของตนได้แค่รหัสกลุ่มนั้น และการแจ้งเตือนยังไปเฉพาะ <code>LINE_TO</code></li>
+          <li>webhook รันโค้ดรุ่นที่ deploy ไว้ ไม่ใช่รุ่นที่บันทึกล่าสุด ส่วนทริกเกอร์รันรุ่นที่บันทึก หลังแก้ส่วน webhook ต้อง deploy รุ่นใหม่ (<a href="#update">ข้อ 5.1</a>)</li>
+          <li>ปุ่ม Verify ใน LINE console อาจขึ้น "302 Found" เพราะ Apps Script ตอบผ่าน redirect LINE ยังส่งถึง ในหน้า Executions การส่งแต่ละครั้งขึ้นเป็น <code>doPost</code> ถ้าไม่มีเลย มักเป็นเพราะ Who has access ไม่ใช่ Anyone</li>
+        </ul>
+      </section>
+
+      <section id="functions">
+        <h2 class="sec"><span>14.</span> ฟังก์ชันที่กด Run เอง</h2>
+        <p class="sum">เลือกฟังก์ชันที่แถบด้านบนของหน้าแก้โค้ด Apps Script กด Run แล้วดู Execution log มีเพียงสองฟังก์ชันที่ส่งข้อความ</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>ฟังก์ชัน</th><th class="c">ส่งข้อความ</th><th>หน้าที่</th></tr></thead>
+            <tbody>
+              <tr><td data-l="ฟังก์ชัน"><code>checkSetup</code></td><td data-l="ส่งข้อความ" class="c"><span class="n">ไม่</span></td><td data-l="หน้าที่">บรรทัดละหนึ่งเรื่อง ขึ้นต้นด้วย OK หรือ ผิดพลาด: token และชื่อบัญชี โควตาเดือนนี้ที่ใช้ไปและคงเหลือ ผู้รับแต่ละราย พร้อมชื่อกลุ่ม จำนวนสมาชิก และโควตาที่การแจ้งเตือนหนึ่งครั้งใช้ ห้องแชท ข้อมูลพร้อมที่มาและจำนวนจุดใหม่ที่รอแจ้ง ขอบเขต และทริกเกอร์</td></tr>
+              <tr><td data-l="ฟังก์ชัน"><code>previewAlert</code></td><td data-l="ส่งข้อความ" class="c"><span class="n">ไม่</span></td><td data-l="หน้าที่">แสดงกล่องข้อความที่รอบถัดไปจะส่งพร้อมความยาว หรือบอกว่าไม่มีอะไรจะส่ง ไม่บันทึกอะไร</td></tr>
+              <tr><td data-l="ฟังก์ชัน"><code>diagnoseNoAlert</code></td><td data-l="ส่งข้อความ" class="c"><span class="n">ไม่</span></td><td data-l="หน้าที่">ทุกจุดความร้อนที่ห่างสถานที่ใดก็ได้ไม่เกิน 2 กม. ทุก สคพ. เรียงจากใกล้ไปไกล ไม่เกิน 80 บรรทัด แต่ละจุดบอกเหตุผล: แจ้งแล้ว (พร้อมชั่วโมง) รอแจ้งรอบถัดไป ห่างเกิน 500 ม. อยู่นอก <code>ALERT_EPOS</code> ดาวเทียมไม่อยู่ใน <code>ALERT_SATELLITES</code> หรือเก่ากว่า <code>ALERT_MAX_AGE_HOURS</code> และเตือนเมื่อมีจุดที่ควรแจ้งแต่ยังไม่ได้แจ้ง</td></tr>
+              <tr><td data-l="ฟังก์ชัน"><code>sendTestMessage</code></td><td data-l="ส่งข้อความ" class="c"><span class="y">ส่ง</span></td><td data-l="หน้าที่">ข้อความทดสอบ 1 ครั้งเข้า LINE (ใช้โควตาคนละ 1 ข้อความ) และโพสต์ทดสอบในห้องแชทโดยไม่เด้งแจ้งเตือน</td></tr>
+              <tr><td data-l="ฟังก์ชัน"><code>checkLandfillFireRisk</code></td><td data-l="ส่งข้อความ" class="c"><span class="y">ถ้ามีจุดใหม่</span></td><td data-l="หน้าที่">ตรวจหนึ่งรอบทันที ไม่ต้องรอทริกเกอร์</td></tr>
+              <tr><td data-l="ฟังก์ชัน"><code>installTriggers</code></td><td data-l="ส่งข้อความ" class="c"><span class="n">ไม่</span></td><td data-l="หน้าที่">ลบทริกเกอร์ <code>checkLandfillFireRisk</code> ของโปรเจกต์นี้ แล้วตั้งใหม่ทุก 10 นาที รันซ้ำได้</td></tr>
+              <tr><td data-l="ฟังก์ชัน"><code>removeTriggers</code></td><td data-l="ส่งข้อความ" class="c"><span class="n">ไม่</span></td><td data-l="หน้าที่">หยุดการตรวจอัตโนมัติ</td></tr>
+              <tr><td data-l="ฟังก์ชัน"><code>resetSentHistory</code></td><td data-l="ส่งข้อความ" class="c"><span class="n">ไม่</span></td><td data-l="หน้าที่">ลืมทุกจุดที่แจ้งแล้ว รอบถัดไปจะแจ้งทุกจุดที่เข้าเกณฑ์ใน <code>ALERT_MAX_AGE_HOURS</code> ที่ผ่านมาอีกครั้ง และใช้โควตาสำหรับการนั้น</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>อ่านผล diagnoseNoAlert</h3>
+<pre class="cb" data-l="Execution log"><code>จุดความร้อนในระบบ 412 จุด (ซิงก์ 9 ธ.ค. 14:30 น. (8 นาทีก่อน) · อ่านจากไฟล์บน GitHub) · สถานที่กำจัดขยะ 3422 แห่ง
+ขอบเขตการแจ้ง: สคพ. 11 · ดาวเทียม ทุกดวง · ภายใน 24 ชม. · ผู้รับ LINE C…
+ทริกเกอร์: ตั้งแล้ว (ดูหน้า Executions ว่า checkLandfillFireRisk ทำงานทุก 10 นาทีและไม่ Failed)
+จุดความร้อนที่ห่างสถานที่กำจัดขยะไม่เกิน 2 กม.: 3 จุด · รอแจ้งรอบถัดไป 0 · ห่างเกิน 500 ม. 1 · สถานที่อยู่นอก ALERT_EPOS 1 · …
+-----
+[แจ้งแล้ว 9 ธ.ค. 14:00–14:59 น.] 259 ม. · บ่อขยะตัวอย่าง ทต.ตัวอย่าง จ.นครราชสีมา (สคพ.11) · NOAA-20 9 ธ.ค. 14:12 น. · จุดความร้อน 14.90220,102.05080
+[สถานที่อยู่นอก ALERT_EPOS] 310 ม. · … จ.ขอนแก่น (สคพ.10) · NOAA-21 9 ธ.ค. 13:20 น. · จุดความร้อน …
+[ห่างเกิน 500 ม. (หน้าเว็บก็ไม่นับ)] 870 ม. · … จ.สุรินทร์ (สคพ.11) · NOAA-20 9 ธ.ค. 14:12 น. · จุดความร้อน …</code></pre>
+        <p>จำนวนสถานที่ในบรรทัดแรกนับทุกสถานที่ในรายชื่อ โดยนับแถวของสถานที่เดียวกันครั้งเดียว ส่วน <code>checkSetup</code> นับเฉพาะสถานที่ใน <code>ALERT_EPOS</code> จุดที่ไม่อยู่ในรายการคือจุดที่ห่างทุกสถานที่เกิน 2 กม. หรือหลุดจากข้อมูลส่วนกลางแล้ว</p>
+      </section>
+
+      <section id="quota">
+        <h2 class="sec"><span>15.</span> โควตาข้อความและค่าใช้จ่าย</h2>
+        <p class="sum">Google รันสคริปต์ให้ฟรี ข้อจำกัดเดียวที่สำคัญคือโควตาข้อความรายเดือนของ LINE</p>
+        <ul>
+          <li>LINE นับ 1 ข้อความต่อผู้รับ 1 คน การแจ้งเตือนเข้ากลุ่ม 10 คนนับ 10 ข้อความ การส่งครั้งเดียวไม่เกิน 5 กล่องนับครั้งเดียว การตอบรหัสฟรี การ broadcast นับเพื่อนทุกคนของบัญชี</li>
+          <li>แผนของ LINE ในประเทศไทย ราคา ณ พฤศจิกายน 2569 ไม่รวมภาษีมูลค่าเพิ่ม: ฟรี 300 ข้อความต่อเดือน Basic 1,280 บาท 15,000 ข้อความ Pro 1,780 บาท 35,000 ข้อความ โควตาเริ่มนับใหม่ทุกวันที่ 1 ของเดือน</li>
+          <li>แผนฟรีกับกลุ่ม 2 คนแจ้งได้ราว 150 ครั้งต่อเดือน กลุ่ม 3 คนราว 100 ครั้ง กลุ่ม 10 คนราว 30 ครั้ง ฤดูเผา (มกราคม–เมษายน) อาจแจ้งหลายครั้งต่อวัน โดยเฉพาะ สคพ. 1 และ 2 ซึ่งมีสถานที่มากที่สุดและอยู่ในภาคเหนือ</li>
+        </ul>
+        <h3>ทำให้โควตาพอใช้</h3>
+        <ol>
+          <li><code>ALERT_EPOS</code> เป็นเลข สคพ. ของตัวเอง: ประหยัดได้มากที่สุด</li>
+          <li>กลุ่มเล็ก: เฉพาะเจ้าหน้าที่ที่จะลงพื้นที่</li>
+          <li><code>ALERT_SATELLITES</code> = <code>N20</code> แจ้งจากดาวเทียมดวงเดียวแทนสองดวง</li>
+          <li>ใช้ช่องทาง fireChat ซึ่งไม่มีโควตา</li>
+          <li>Run <code>checkSetup</code> ดูยอดคงเหลือทุกสัปดาห์ในฤดูเผา</li>
+        </ol>
+        <h3>เมื่อโควตาหมด</h3>
+        <p>LINE ปฏิเสธด้วย HTTP 429 ถ้าใช้ LINE อย่างเดียว รอบนั้น Failed ไม่บันทึกอะไร และทุกรอบจะลองใหม่: หน้า Executions เต็มไปด้วยรอบที่ Failed และ Google ส่งอีเมลถึงเจ้าของ จุดที่เก่าเกิน <code>ALERT_MAX_AGE_HOURS</code> ระหว่างนั้นจะไม่ถูกแจ้งอีก เมื่อโควตาเริ่มใหม่หรือหลังอัปเกรดแผน รอบถัดไปจะแจ้งจุดที่ยังเข้าเกณฑ์</p>
+        <h3>ฝั่ง Google</h3>
+        <p>รอบที่จบที่ขั้น 4 มีคำขอหนึ่งถึงสองครั้ง ใช้เวลาไม่กี่วินาที รอบเต็มมีคำขอสามครั้ง บวกผู้รับละหนึ่งครั้ง วันละ 144 รอบจึงต่ำกว่าขีดจำกัดของบัญชี Google ฟรีทั้งจำนวนการเรียก URL และเวลารันของทริกเกอร์มาก</p>
+      </section>
+
+      <section id="security">
+        <h2 class="sec"><span>16.</span> ความปลอดภัยและข้อจำกัด</h2>
+        <h3>ความปลอดภัย</h3>
+        <ul>
+          <li><b>token คือรหัสผ่านของบอท</b> อยู่ใน Script properties เท่านั้น ห้ามอยู่ในโค้ด คลังโค้ด แชท อีเมล หรือภาพหน้าจอ ถ้าหลุด ให้กด Reissue ใน LINE console แล้ววาง token ใหม่ใน Script properties <code>CHAT_BOT_SECRET</code> ก็เป็นความลับเช่นกัน</li>
+          <li><b>ใส่ <code>LINE_TO</code></b> ถ้าว่าง การแจ้งเตือนจะ broadcast ถึงเพื่อนทุกคนของบัญชี ใครที่เพิ่มบัญชีเป็นเพื่อนก็ได้รับแจ้งเตือนและใช้โควตา</li>
+          <li><b>webhook ตอบอย่างเดียว</b> (<a href="#webhook">ข้อ 13</a>)</li>
+          <li><b>โปรเจกต์ทำงานในนามผู้ติดตั้ง</b> ถ้าบัญชีนั้นถูกปิดหรือหมดสิทธิ์ ทริกเกอร์จะหยุด ใช้บัญชี Google ของหน่วยงาน เพิ่มผู้แก้ไขสำรองในโปรเจกต์ (Share) และผู้ดูแลสำรองในบัญชี LINE เจ้าของใหม่ต้อง Run <code>installTriggers</code> จากบัญชีของตน เพราะทริกเกอร์เป็นของบัญชีที่สร้าง</li>
+          <li><b>ข้อมูลสาธารณะเท่านั้น</b> สคริปต์อ่านจุดความร้อนและรายชื่อสถานที่ที่เป็นข้อมูลสาธารณะ ส่งชื่อสถานที่ ที่ตั้ง และลิงก์ บันทึกจุดที่แจ้งแล้วมีแค่รหัสจุด ไม่มีข้อมูลส่วนบุคคล รหัส LINE ที่เห็นมีเพียงในคำตอบรหัสกลุ่มและใน <code>LINE_TO</code></li>
+        </ul>
+        <h3>ข้อจำกัด</h3>
+        <ul>
+          <li><b>ข้อความเตือนเป็นสัญญาณให้ลงตรวจ ไม่ใช่ผลยืนยันว่าเกิดไฟไหม้</b> VIIRS ตรวจความร้อนเป็นช่องกว้างราว 375 ม. จุดในรัศมี 500 ม. จึงอาจมาจากการเผาในที่ดินข้างเคียง</li>
+          <li><b>ไฟบางครั้งไม่ถูกเห็น</b> ดาวเทียมแต่ละดวงผ่านประเทศไทยราววันละสองครั้ง ไฟที่เกิดและดับระหว่างรอบ หรือไหม้ใต้เมฆหรือควัน จะไม่มีจุดความร้อน</li>
+          <li><b>เป็นชั่วโมง ไม่ใช่นาที</b> ปกติ NASA เผยแพร่ข้อมูลหลังดาวเทียมผ่านราว 3 ชั่วโมง ระบบส่วนกลางซิงก์ทุก 30 นาที และสคริปต์ตรวจทุก 10 นาที ข้อความจึงอาจมาถึงหลังดาวเทียมผ่าน 3–4 ชั่วโมง</li>
+          <li><b>ไม่มีข้อความว่าไฟดับแล้ว</b> ระบบบอกเมื่อพบความร้อน ไม่ได้บอกเมื่อไฟดับ</li>
+          <li><b>เฉพาะสถานที่ในรายชื่อ</b> สถานที่ที่ไม่อยู่ในรายชื่อหรือพิกัดผิดจะไม่ถูกเฝ้าระวัง ให้แก้ใน Google Sheet แล้วการซิงก์รอบถัดไปจะส่งต่อไปทั้งแผนที่และการแจ้งเตือน</li>
+        </ul>
+      </section>
+
+      <section id="tests">
+        <h2 class="sec"><span>17.</span> การทดสอบ</h2>
+        <p class="sum">ไฟล์ <code>.gs</code> ตัวจริงรันบน Node.js กับบริการ Apps Script จำลองในหน่วยความจำ โดยให้ตัวทดสอบตอบแทนคำขอภายนอกทุกครั้ง จึงไม่ต้องมีบัญชี Google บัญชี LINE หรืออินเทอร์เน็ต</p>
+<pre class="cb" data-l="bash"><code>node --test test/*.test.js</code></pre>
+        <ul>
+          <li><code>test/landfill-fire-line-alert.test.js</code> 10 กรณี: ไฟล์ใหม่ใช้ได้โดยไม่เรียก Apps Script ไม่มีไฟล์ ไฟล์เสีย หรือไฟล์ที่แจ้งข้อผิดพลาด ใช้เว็บแอปแทน ไฟล์เก่าแพ้ข้อมูลที่ใหม่กว่าจากเว็บแอป ไฟล์เก่าเมื่อเว็บแอปล่มยังใช้ได้หลังถามครั้งเดียว ไม่มีทั้งคู่ลองใหม่แล้วแจ้งความล้มเหลว ข้อมูลค้างทุกแหล่งสั่งซิงก์ ไฟล์อายุหนึ่งชั่วโมงไม่สั่งซิงก์ถ้าเว็บแอปมีข้อมูลชุดเดียวกัน Sheet อ่านจากสำเนาก่อน และ <code>previewAlert</code> เต็มรูปแบบรันได้จากไฟล์บน GitHub อย่างเดียว</li>
+          <li><code>test/fire-chat-backend.test.js</code> มีกรณีสคริปต์แจ้งเตือนโพสต์จุดความร้อนเข้าห้องแชทครั้งเดียว (รอบถัดไปไม่ส่งซ้ำ) <code>checkSetup</code> และ <code>sendTestMessage</code> กับห้องแชท และรหัสลับผิดที่รายงานโดยไม่บันทึกว่าแจ้งแล้ว</li>
+        </ul>
+        <h3>Smoke test ช่องทาง LINE</h3>
+        <p>ส่งจุดความร้อนที่ห่างสถานที่จริงของ สคพ.11 300 ม. เข้ากลุ่มทดสอบ แล้วตรวจข้อความ ตรวจว่ารอบที่สองไม่ส่ง จุดที่ห่าง 700 ม. ไม่ส่ง และการส่งที่ถูกปฏิเสธ (โควตาหมด) ไม่บันทึกอะไร บันทึกเป็น <code>test/line-alert-smoke.test.js</code> แล้วรัน <code>node --test test/line-alert-smoke.test.js</code> จะได้ผ่าน 3 กรณี</p>
+<pre class="cb" data-l="test/line-alert-smoke.test.js"><code>// Smoke test ช่องทาง LINE ของ apps-script/landfill-fire-line-alert.gs: ตัวทดสอบตอบแทน LINE และไฟล์ข้อมูลทุกไฟล์
+// บันทึกเป็น test/line-alert-smoke.test.js แล้วรัน: node --test test/line-alert-smoke.test.js
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { createEnv } = require("./helpers/apps-script-env.js");
+
+const ROOT = path.join(__dirname, "..");
+const LANDFILLS = JSON.parse(fs.readFileSync(path.join(ROOT, "landfill_sites_epo1-16.json"), "utf8"));
+const col = (n) =&gt; LANDFILLS.columns.indexOf(n);
+const site = LANDFILLS.rows.find((r) =&gt; String(r[col("สคพ.")]) === "11");
+const name = site[col("ชื่อสถานที่")];
+
+// จุดความร้อนห่างไปทางเหนือของสถานที่ `metres` เมตร ดาวเทียม NOAA-20 ตรวจพบเมื่อ 40 นาทีก่อน
+function feedWith(metres) {
+  const when = new Date(Date.now() - 40 * 60000).toISOString();
+  return {
+    updated: new Date().toISOString(),
+    points: [{ lat: site[col("ละติจูด")] + metres / 111195, lon: site[col("ลองจิจูด")], satellite: "N20",
+      date: when.slice(0, 10), time: when.slice(11, 16).replace(":", "") }],
+  };
+}
+
+function alertWith(feed, lineCode = 200) {
+  const l = createEnv({ props: { LINE_CHANNEL_ACCESS_TOKEN: "test-token", LINE_TO: "C0123456789abcdef", ALERT_EPOS: "11" } });
+  const pushes = [];
+  l.setFetch((url, o) =&gt; {
+    if (url.startsWith("https://kietpawpan.github.io/hotspot-feed/hotspots.json")) return { body: feed };
+    if (url.endsWith("landfill_sites_epo1-16.json")) return { body: LANDFILLS };
+    if (url.includes("landfill-sheet.json")) return { body: [] };
+    if (url === "https://api.line.me/v2/bot/message/push") {
+      pushes.push(JSON.parse(o.payload));
+      return lineCode === 200 ? { body: {} } : { code: lineCode, body: { message: "You have reached your monthly limit." } };
+    }
+    return { code: 404, body: "unexpected " + url };
+  });
+  return { alert: l.load(path.join(ROOT, "apps-script/landfill-fire-line-alert.gs")), l, pushes };
+}
+
+test("จุดความร้อนห่างสถานที่ 300 ม. ส่งถึง LINE_TO ครั้งเดียว", () =&gt; {
+  const { alert, l, pushes } = alertWith(feedWith(300));
+  alert.checkLandfillFireRisk();
+  assert.equal(pushes.length, 1);
+  assert.equal(pushes[0].to, "C0123456789abcdef");
+  const text = pushes[0].messages.map((m) =&gt; m.text).join("\n");
+  assert.match(text, /^🔥 พบจุดความร้อนใกล้สถานที่กำจัดขยะ/);
+  assert.ok(text.includes(name), "มีชื่อสถานที่");
+  assert.match(text, /ใกล้สุด 30\d ม\./);
+  assert.match(text, /fireRadar\.html\?epo=11&amp;sat=all/);
+
+  alert.checkLandfillFireRisk();          // ข้อมูลชุดเดิม: จบหลังคำขอเดียว
+  l.props.LAST_CHECKED_FEED = "";         // ซิงก์รอบใหม่ที่ยังมีจุดเดิมอยู่
+  alert.checkLandfillFireRisk();
+  assert.equal(pushes.length, 1, "ไม่ส่งซ้ำ");
+});
+
+test("จุดความร้อนห่าง 700 ม. ไม่ส่งอะไร", () =&gt; {
+  const { alert, pushes } = alertWith(feedWith(700));
+  alert.checkLandfillFireRisk();
+  assert.equal(pushes.length, 0);
+});
+
+test("ส่งไม่สำเร็จ (โควตาหมด) ไม่บันทึกว่าแจ้งแล้ว", () =&gt; {
+  const { alert, l, pushes } = alertWith(feedWith(300), 429);
+  assert.throws(() =&gt; alert.checkLandfillFireRisk(), /HTTP 429/);
+  assert.equal(Object.keys(l.props).filter((k) =&gt; k.startsWith("SENT_HOTSPOTS_")).length, 0);
+  assert.equal(l.props.LAST_CHECKED_FEED, undefined);
+  assert.equal(pushes.length, 1);
+});</code></pre>
+        <h3>ตรวจใน Apps Script</h3>
+        <ol>
+          <li><code>checkSetup</code>: ทุกบรรทัด OK</li>
+          <li><code>previewAlert</code>: ข้อความถูกต้อง หรือบอกว่าไม่มีจุดใหม่เมื่อแผนที่ไม่มีจุดในรัศมี 500 ม.</li>
+          <li><code>sendTestMessage</code>: ข้อความมาถึงกลุ่ม</li>
+          <li>เชิญบอทเข้ากลุ่มทดสอบ หรือพิมพ์ <b>รหัสกลุ่ม</b>: บอทตอบรหัส</li>
+          <li>ผ่านไปหนึ่งวัน หน้า Executions มี <code>checkLandfillFireRisk</code> ทุก 10 นาทีและไม่มี Failed และ <code>diagnoseNoAlert</code> ไม่มีจุดที่รอแจ้ง</li>
+        </ol>
+      </section>
+
+      <section id="trouble">
+        <h2 class="sec"><span>18.</span> แก้ปัญหาที่พบบ่อย</h2>
+        <p class="sum">ปัญหาที่เจอตั้งแต่ทดลองใช้ พร้อมวิธีแก้ <code>checkSetup</code> และ <code>diagnoseNoAlert</code> ไม่ส่งข้อความ จึง Run ได้ทุกเมื่อที่สงสัย</p>
+        <div class="scroll">
+          <table class="stack">
+            <thead><tr><th>อาการ</th><th>สาเหตุ</th><th>วิธีแก้</th></tr></thead>
+            <tbody>
+              <tr><td data-l="อาการ"><b>เชิญบอทแล้วบอทออกจากกลุ่มเอง</b></td><td data-l="สาเหตุ">ยังไม่เปิด Allow bot to join group chats หรือกลุ่มมีบัญชี LINE Official Account อื่นอยู่แล้ว</td><td data-l="วิธีแก้">เปิดสิทธิ์ (<a href="#install">ข้อ 4</a>) แล้วเชิญใหม่</td></tr>
+              <tr><td data-l="อาการ"><b>บอทไม่ตอบรหัสกลุ่ม</b></td><td data-l="สาเหตุ">token ผิด (<code>checkSetup</code> ขึ้น HTTP 401) หรือยังไม่ใส่ Use webhook ยังไม่เปิด หรือ Who has access ไม่ใช่ Anyone</td><td data-l="วิธีแก้">ออก token ใหม่ด้วย Reissue คัดลอกด้วยไอคอน วางทับค่าเดิม แล้วตรวจข้อ 7–8 หน้า Executions ควรมี <code>doPost</code></td></tr>
+              <tr><td data-l="อาการ"><b>Verify ขึ้น "302 Found"</b></td><td data-l="สาเหตุ">Apps Script ตอบผ่าน redirect</td><td data-l="วิธีแก้">ไม่ต้องแก้</td></tr>
+              <tr><td data-l="อาการ"><b>"ผิดพลาด LINE token: HTTP 401 … (token ไม่ถูกต้องหรือหมดอายุ)"</b></td><td data-l="สาเหตุ">คัดลอก token ไม่ครบ วาง Channel secret แทน หรือ token ถูก Reissue ไปแล้ว</td><td data-l="วิธีแก้">คัดลอก token ปัจจุบันด้วยไอคอนคัดลอก แล้ววางทับค่าเดิม</td></tr>
+              <tr><td data-l="อาการ"><b>"ผิดพลาด ผู้รับ C…: HTTP 4xx …"</b></td><td data-l="สาเหตุ">รหัสผิด หรือบอทไม่ได้อยู่ในกลุ่มนั้นแล้ว</td><td data-l="วิธีแก้">เชิญบอทใหม่ แล้วพิมพ์ <b>รหัสกลุ่ม</b> นำรหัสนั้นใส่ <code>LINE_TO</code></td></tr>
+              <tr><td data-l="อาการ"><b>"รหัสต้องขึ้นต้นด้วย C (กลุ่ม) R (ห้องแชท) หรือ U (บุคคล)"</b></td><td data-l="สาเหตุ"><code>LINE_TO</code> เป็นชื่อกลุ่มหรือค่าอื่นที่ไม่ใช่รหัส</td><td data-l="วิธีแก้">ใช้รหัสที่บอทตอบ</td></tr>
+              <tr><td data-l="อาการ"><b>"… ผู้รับต้องเพิ่มบัญชีนี้เป็นเพื่อนก่อน"</b></td><td data-l="สาเหตุ">รหัสบุคคล (U…) ที่เจ้าของยังไม่ได้เพิ่มบัญชีเป็นเพื่อน</td><td data-l="วิธีแก้">ให้เจ้าของรหัสเพิ่มบัญชีเป็นเพื่อน</td></tr>
+              <tr><td data-l="อาการ"><b>ขอบเขตขึ้น "สคพ. ทั้งหมด" และเฝ้าระวังราว 3,400 แห่ง</b></td><td data-l="สาเหตุ"><code>ALERT_EPOS</code> ว่าง หรือชื่อค่าสะกดผิด</td><td data-l="วิธีแก้">แก้ชื่อและค่า แล้ว Run <code>checkSetup</code></td></tr>
+              <tr><td data-l="อาการ"><b>ไม่มีการแจ้งเตือนเลย และขอบเขตแสดงชื่อดาวเทียมแปลก ๆ</b></td><td data-l="สาเหตุ">รหัสใน <code>ALERT_SATELLITES</code> ที่ไม่ใช่ N20 หรือ N21 ไม่ตรงกับจุดใดเลย</td><td data-l="วิธีแก้">ใช้ <code>N20</code> <code>N21</code> หรือเว้นว่าง</td></tr>
+              <tr><td data-l="อาการ"><b>กลุ่มมีคนมากกว่าที่ตั้งใจ</b></td><td data-l="สาเหตุ">มีคนเพิ่มสมาชิก ทุกคนใช้โควตา</td><td data-l="วิธีแก้">นำคนที่ไม่ต้องรับแจ้งออกจากกลุ่ม</td></tr>
+              <tr><td data-l="อาการ"><b>"ยังไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN หรือ CHAT_URL ใน Script properties"</b></td><td data-l="สาเหตุ">ยังไม่ได้ตั้งช่องทาง หรือชื่อค่าสะกดผิด</td><td data-l="วิธีแก้">ใส่ token (ข้อ 6) หรือห้องแชท (ข้อ 15)</td></tr>
+              <tr><td data-l="อาการ"><b>รอบที่ Failed: "ส่งแจ้งเตือนไม่สำเร็จ: LINE C…: HTTP 429 … (โควตาข้อความเดือนนี้หมด…)"</b></td><td data-l="สาเหตุ">โควตาเดือนนี้หมด</td><td data-l="วิธีแก้">ดู<a href="#quota">ข้อ 15</a>: รอวันที่ 1 อัปเกรดแผน จำกัดขอบเขต หรือเพิ่ม fireChat</td></tr>
+              <tr><td data-l="อาการ"><b>เห็นจุดใกล้สถานที่บนแผนที่ แต่ไม่ได้ LINE</b></td><td data-l="สาเหตุ">ห่างเกิน 500 ม. อยู่นอก <code>ALERT_EPOS</code> ถูกกรองด้วยดาวเทียมหรืออายุ หรือรอรอบตรวจถัดไป</td><td data-l="วิธีแก้">Run <code>diagnoseNoAlert</code> ระบบจะบอกทีละจุดว่าเป็นกรณีไหน</td></tr>
+              <tr><td data-l="อาการ"><b>"⚠️ มีจุดที่ควรแจ้งแต่ยังไม่ได้แจ้ง"</b> ใน diagnoseNoAlert</td><td data-l="สาเหตุ">รอบตรวจไม่ทำงาน หรือส่งไม่สำเร็จ</td><td data-l="วิธีแก้">ดูข้อผิดพลาดในหน้า Executions Run <code>checkSetup</code> และ Run <code>installTriggers</code> ถ้าไม่มีทริกเกอร์</td></tr>
+              <tr><td data-l="อาการ"><b>log ขึ้น "ข้อมูลส่วนกลางค้าง" บ่อย</b></td><td data-l="สาเหตุ">การซิงก์ของระบบส่วนกลางไม่ทำงาน</td><td data-l="วิธีแก้">สคริปต์สั่งซิงก์เองอยู่แล้ว แต่ควรแจ้ง สคพ.11 ซึ่งดูแลระบบส่วนกลาง ให้ตรวจทริกเกอร์ <code>scheduledSync</code></td></tr>
+              <tr><td data-l="อาการ"><b>"ไฟล์จุดความร้อนบน GitHub เก่า … นาที ถามเว็บแอประบบส่วนกลางด้วย"</b></td><td data-l="สาเหตุ">ระบบส่วนกลางซิงก์ได้แต่เผยแพร่ไฟล์ไม่สำเร็จ</td><td data-l="วิธีแก้">สคพ. ไม่ต้องทำอะไร ระบบใช้ข้อมูลที่ใหม่กว่าจากเว็บแอป สคพ.11 ตรวจการตั้งค่า GitHub ของระบบส่วนกลาง</td></tr>
+              <tr><td data-l="อาการ"><b>"โหลดจุดความร้อนจากระบบส่วนกลางไม่สำเร็จ 3 ครั้ง"</b></td><td data-l="สาเหตุ">ทั้งไฟล์และเว็บแอปไม่ตอบ</td><td data-l="วิธีแก้">มักหายเองในรอบถัดไป ถ้าเป็นนานให้แจ้ง สคพ.11</td></tr>
+              <tr><td data-l="อาการ"><b>"โหลดรายชื่อสถานที่กำจัดขยะไม่สำเร็จทั้งไฟล์และ Sheet"</b></td><td data-l="สาเหตุ">อ่านรายชื่อสถานที่และ Sheet ไม่ได้ทั้งคู่</td><td data-l="วิธีแก้">มักหายเองในรอบถัดไป ระบบลองใหม่ให้</td></tr>
+              <tr><td data-l="อาการ"><b>"รอบก่อนหน้ายังทำงานอยู่ ข้ามรอบนี้"</b></td><td data-l="สาเหตุ">รอบก่อนยังทำงานอยู่ เช่น รอระหว่างการลองใหม่</td><td data-l="วิธีแก้">ไม่ต้องทำอะไร ถ้าเกิดนาน ๆ ครั้ง</td></tr>
+              <tr><td data-l="อาการ"><b>"ข้อมูลยังเป็นชุดเดิมที่ตรวจแล้ว" เกือบทุกรอบ</b></td><td data-l="สาเหตุ">ตั้งใจให้เป็นแบบนี้: ข้อมูลเปลี่ยนทุก 30 นาที</td><td data-l="วิธีแก้">ไม่ต้องทำอะไร</td></tr>
+              <tr><td data-l="อาการ"><b>รอบแรกแจ้งเตือนหลายแห่ง</b></td><td data-l="สาเหตุ">รอบแรกแจ้งย้อนหลัง 24 ชั่วโมง</td><td data-l="วิธีแก้">ไม่ต้องทำอะไร หลังจากนั้นแจ้งเฉพาะจุดใหม่</td></tr>
+              <tr><td data-l="อาการ"><b>แจ้งเตือนสถานที่เดิมอีกครั้ง</b></td><td data-l="สาเหตุ">ดาวเทียมรอบหลังพบความร้อนอีก: เป็นจุดใหม่</td><td data-l="วิธีแก้">ตั้งใจให้เป็นแบบนี้ จุดเดิมไม่ถูกแจ้งซ้ำ</td></tr>
+              <tr><td data-l="อาการ"><b>ได้รับแจ้งหลายชั่วโมงหลังดาวเทียมผ่าน</b></td><td data-l="สาเหตุ">NASA เผยแพร่ข้อมูลหลังดาวเทียมผ่านราว 3 ชั่วโมง</td><td data-l="วิธีแก้">ไม่ต้องทำอะไร ดู<a href="#security">ข้อ 16</a></td></tr>
+              <tr><td data-l="อาการ"><b>"ห้องแชท: BOT_SECRET ไม่ถูกต้อง"</b></td><td data-l="สาเหตุ"><code>CHAT_BOT_SECRET</code> ไม่ตรงกับ <code>BOT_SECRET</code> ของ fireChat</td><td data-l="วิธีแก้">คัดลอกใหม่จาก Script properties ของ fireChat</td></tr>
+              <tr><td data-l="อาการ"><b>"ห้องแชท: HTTP … (ตรวจ CHAT_URL ว่าเป็น URL /exec ของ fire-chat-backend)"</b></td><td data-l="สาเหตุ">URL ผิด หรือลงท้ายด้วย /dev</td><td data-l="วิธีแก้">ใช้ URL /exec ของ fireChat</td></tr>
+              <tr><td data-l="อาการ"><b>บอทตอบข้อความแบบเก่าหลังอัปเดต</b></td><td data-l="สาเหตุ">webhook รันรุ่นที่ deploy ไว้</td><td data-l="วิธีแก้">Deploy รุ่นใหม่ (<a href="#update">ข้อ 5.1</a>)</td></tr>
+              <tr><td data-l="อาการ"><b>การแจ้งเตือนหยุดหลังผู้ติดตั้งย้ายงาน</b></td><td data-l="สาเหตุ">ทริกเกอร์เป็นของบัญชี Google ของผู้ติดตั้ง</td><td data-l="วิธีแก้">ใช้บัญชีของหน่วยงานเปิดโปรเจกต์ Run <code>installTriggers</code> แล้ว <code>checkSetup</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="code">
+        <h2 class="sec"><span>19.</span> โค้ดทุกไฟล์</h2>
+        <p class="sum">โหลดจากเว็บนี้ จึงเป็นรุ่นที่เผยแพร่อยู่เสมอ กด "คัดลอกทั้งไฟล์" แล้ววางทับโค้ดเดิมในที่ที่ระบุ</p>
+        <div class="files">
+          <div class="file" data-src="apps-script/landfill-fire-line-alert.gs"><h4>landfill-fire-line-alert.gs</h4><p>สคริปต์แจ้งเตือน อยู่ในโฟลเดอร์ apps-script วางลงโปรเจกต์ Apps Script ของ สคพ. แล้วบันทึก ถ้าส่วน webhook เปลี่ยน ให้ deploy รุ่นใหม่ด้วย</p></div>
+          <div class="file" data-src="test/landfill-fire-line-alert.test.js"><h4>landfill-fire-line-alert.test.js</h4><p>ทดสอบว่าสคริปต์ได้ข้อมูลจากไหน อยู่ในโฟลเดอร์ test รันด้วย node --test</p></div>
+          <div class="file" data-src="test/helpers/apps-script-env.js"><h4>apps-script-env.js</h4><p>บริการ Apps Script จำลองในหน่วยความจำที่การทดสอบใช้ อยู่ใน test/helpers</p></div>
+          <div class="file" data-src="apps-script/maps11-backend.gs"><h4>maps11-backend.gs</h4><p>ระบบจุดความร้อนส่วนกลางที่ซิงก์ NASA และเผยแพร่ไฟล์ สคพ.11 ดูแลให้ทุก สคพ.</p></div>
+          <div class="file" data-src="apps-script/landfill-sheet.gs"><h4>landfill-sheet.gs</h4><p>เว็บแอปของ Sheet สถานที่กำจัดขยะ ตัวสำรองของสำเนาที่เผยแพร่ไว้</p></div>
+          <div class="file" data-src="apps-script/fire-chat-backend.gs"><h4>fire-chat-backend.gs</h4><p>ระบบหลังบ้านของ fireChat สำหรับแจ้งเตือนเข้าห้องแชท วิธีติดตั้งอยู่ในคู่มือ fireChat</p></div>
+        </div>
+      </section>
+
+      <p class="sum">คู่มือนี้อธิบายระบบแจ้งเตือนไฟบ่อขยะทาง LINE ณ วันที่ 10 ธันวาคม 2569: สคริปต์ตามที่แก้ใน PR #139 เมื่อแก้โค้ด ให้แก้คู่มือนี้ไปพร้อมกัน</p>
+    </main>
+  </div>
+</div>
+
+<footer class="band foot">
+  <div class="wrap">
+    <span>&copy; 2026 The Siam Times</span>
+    <span><a href="index.html">หน้าแรก</a> &nbsp;·&nbsp; <a href="fireRadar.html">เปิดแผนที่ Fire Radar</a> &nbsp;·&nbsp; <a href="lineAlertGuideTH.html">คู่มือย่อ</a> &nbsp;·&nbsp; <a href="691127lineAlertTH.html">บทความฉบับเต็ม</a> &nbsp;·&nbsp; <a href="fireChatHandbookTH.html">คู่มือ fireChat</a> &nbsp;·&nbsp; <a href="hotspotRadarHandbookTH.html">คู่มือ Hotspot Radar</a></span>
+  </div>
+</footer>
+
+<a class="fab" href="#toc">สารบัญ</a>
+
+<script src="fireChatHandbook.js"></script>
+<script src="lineAlertHandbook.js"></script>
+</body>
+</html>
