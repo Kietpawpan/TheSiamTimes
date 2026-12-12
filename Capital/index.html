@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Capital: รายรับ รายจ่าย เงินออม</title>
-<meta name="claude:search" content="Capital, a Thai personal budget and savings calculator. You enter income and expenses one item at a time (per day, week, month or year) and a pie chart redraws at once, showing each item's share of income and how much is left to save or how far you are in the red. A second section projects the savings over the coming 20 years at a compound annual return you set, as a line chart and a year-by-year table, and works out how much you could spend each month after you stop saving, living on the return alone so the capital never shrinks. It opens empty. Black and white with a grey band and a yellow result card; a cash-flow planner, savings projector and compound-interest calculator in one.">
+<meta name="claude:search" content="Capital, a Thai personal budget and savings calculator. You enter income and expenses one item at a time (per day, week, month or year) and a pie chart redraws at once, showing each item's share of income and how much is left to save or how far you are in the red. A second section projects the savings over the coming 20 years at a compound annual return you set, as a line chart and a year-by-year table, saves everything to a file you can open again, and works out how much you could spend each month after you stop saving, living on the return alone so the capital never shrinks. It opens empty. Black and white with a grey band and a yellow result card; a cash-flow planner, savings projector and compound-interest calculator in one.">
 <meta name="description" content="กรอกรายได้และค่าใช้จ่ายทีละรายการ ดูกราฟวงกลมว่าแต่ละรายการคิดเป็นกี่เปอร์เซ็นต์ เหลือเก็บหรือติดลบเท่าใด และเงินสะสมในอีก 20 ปีข้างหน้าเมื่อได้ผลตอบแทนทบต้น">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -224,9 +224,16 @@ footer p{max-width:80ch}
       <button type="button" id="bSample">ใส่ข้อมูลตัวอย่าง</button>
       <button type="button" id="bClear">ล้างทั้งหมด</button>
     </div>
+    <h2>เก็บข้อมูลเป็นไฟล์</h2>
+    <p class="hint">แอปจำข้อมูลไว้ในเบราว์เซอร์นี้เท่านั้น บันทึกเป็นไฟล์เก็บไว้ในเครื่อง แล้วเปิดกลับมาได้ทั้งในเครื่องนี้และเครื่องอื่น ไฟล์เก็บทุกรายการและทุกค่าที่ตั้งไว้</p>
+    <div class="row">
+      <button type="button" class="pri" id="bSave">บันทึกเป็นไฟล์ (.json)</button>
+      <button type="button" id="bOpen">เปิดไฟล์ที่บันทึกไว้</button>
+      <input type="file" id="bFile" accept=".json,application/json,text/plain" hidden>
+    </div>
     <details>
-      <summary>สำรองหรือย้ายข้อมูล</summary>
-      <p class="hint">ข้อมูลเก็บไว้ในเบราว์เซอร์นี้เท่านั้น คัดลอกข้อความด้านล่างเก็บไว้ แล้ววางกลับในเครื่องอื่นและกด “นำเข้า”</p>
+      <summary>หรือคัดลอกเป็นข้อความ</summary>
+      <p class="hint">ใช้เมื่อบันทึกไฟล์ไม่ได้ เช่น เปิดจากแอปแชต คัดลอกข้อความด้านล่างเก็บไว้ แล้ววางกลับและกด “นำเข้า”</p>
       <label class="sr" for="bJson">ข้อมูลทั้งหมด</label>
       <textarea id="bJson" spellcheck="false"></textarea>
       <div class="row">
@@ -821,12 +828,54 @@ $('bCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(t.value); toast('คัดลอกข้อมูลแล้ว'); }
   catch (e) { t.focus(); t.select(); toast('เลือกข้อความไว้แล้ว กดคัดลอกจากแป้นพิมพ์ได้เลย'); }
 });
-$('bImport').addEventListener('click', () => {
+function importText(text, file) {
   try {
-    const d = JSON.parse($('bJson').value);
+    const raw = JSON.parse(text);
+    const d = raw && raw.app === 'Capital' && raw.data ? raw.data : raw;
     if (!d || !Array.isArray(d.items)) throw 0;
-    replaceAll(norm({...d, sample:false}), `นำเข้า ${d.items.length} รายการแล้ว`);
-  } catch (e) { toast('ข้อความนี้ไม่ใช่ข้อมูลของแอปนี้ ลองคัดลอกใหม่ทั้งหมด'); }
+    replaceAll(norm({...d, sample:false}), file ? `เปิดไฟล์แล้ว ได้ ${d.items.length} รายการ` : `นำเข้า ${d.items.length} รายการแล้ว`);
+  } catch (e) { toast(file ? 'ไฟล์นี้ไม่ใช่ไฟล์ข้อมูลของแอปนี้' : 'ข้อความนี้ไม่ใช่ข้อมูลของแอปนี้ ลองคัดลอกใหม่ทั้งหมด'); }
+}
+$('bImport').addEventListener('click', () => importText($('bJson').value, false));
+
+/* save to a file: a normal download on the website; inside a Claude artifact,
+   where the frame blocks downloads, the platform's downloads capability */
+let dl, dlP = null;
+const startDl = () => {
+  if (!dlP && window.claude && typeof window.claude.use === 'function')
+    dlP = window.claude.use('downloads').then(d => { dl = d || null; }, () => { dl = null; });
+  return dlP;
+};
+startDl(); setTimeout(startDl, 1500);
+const pad = n => String(n).padStart(2, '0');
+$('bSave').addEventListener('click', async () => {
+  const t = new Date();
+  const name = `capital-${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}.json`;
+  const saved = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  const text = JSON.stringify({app: 'Capital', saved, data: {...S, sample: false}}, null, 2);
+  if (startDl()) {
+    if (dl === undefined) { toast('กำลังเตรียมการบันทึกไฟล์ ลองกดอีกครั้งในไม่กี่วินาที'); return; }
+    if (!dl) { toast('หน้านี้บันทึกไฟล์ไม่ได้ ใช้ “หรือคัดลอกเป็นข้อความ” ด้านล่างแทน'); $('bJson').closest('details').open = true; return; }
+    try { await dl.save({filename: name, data: text}); toast(`บันทึก ${name} แล้ว`); }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') return;
+      toast(c === 'rate_limited' ? 'มีหน้าต่างบันทึกเปิดอยู่แล้ว ลองใหม่อีกครั้ง' : 'บันทึกไฟล์ไม่สำเร็จ ใช้ “หรือคัดลอกเป็นข้อความ” แทน');
+    }
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast(`บันทึก ${name} แล้ว ดูในโฟลเดอร์ดาวน์โหลด`);
+});
+$('bOpen').addEventListener('click', () => $('bFile').click());
+$('bFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (f.size > 2e6) { toast('ไฟล์นี้ใหญ่เกินกว่าจะเป็นไฟล์ข้อมูลของแอปนี้'); return; }
+  try { importText(await f.text(), true); } catch (err) { toast('อ่านไฟล์นี้ไม่ได้'); }
 });
 
 function renderAll() { renderLists(); preview(); renderProj(); }

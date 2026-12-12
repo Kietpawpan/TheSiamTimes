@@ -40,7 +40,14 @@ A black card under the result answers: if you stop saving at the end of the last
 
 ## Where the data is kept
 
-In the browser's `localStorage`, under the key `cashflow_v1` (the key keeps the app's first name, so data saved before the rename still loads). Nothing is sent anywhere. Under *สำรองหรือย้ายข้อมูล* (back up or move data) you can copy all the data as text and paste it into another browser with *นำเข้า* (import).
+In the browser's `localStorage`, under the key `cashflow_v1` (the key keeps the app's first name, so data saved before the rename still loads). Nothing is sent anywhere.
+
+Under **เก็บข้อมูลเป็นไฟล์** (keep the data as a file):
+- *บันทึกเป็นไฟล์ (.json)* saves every item and setting to `capital-YYYY-MM-DD.json` on the device. On the website this is an ordinary browser download. Inside a Claude artifact, which blocks ordinary downloads, it goes through the platform's `downloads` capability.
+- *เปิดไฟล์ที่บันทึกไว้* opens such a file and replaces what is in the app, with undo.
+- *หรือคัดลอกเป็นข้อความ* (or copy as text) is the fallback for browsers that cannot save files, such as some chat apps' built-in browsers. You copy the data as text and later paste it back with *นำเข้า* (import).
+
+The file is pretty-printed JSON: `{"app": "Capital", "saved": "YYYY-MM-DD HH:MM", "data": {…}}`, where `data` holds the fields listed below. Import also accepts the bare `data` object, which is what the copy-as-text box holds.
 
 The app opens empty, with the form set to add income first. *ใส่ข้อมูลตัวอย่าง* (load sample) fills in sample figures, marked as samples, and *ล้างทั้งหมด* (clear all) empties it again, both with undo. The return, years, inflation and debt interest start at 5%, 20, 2% and 16%.
 
