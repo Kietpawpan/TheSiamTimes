@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เงินเท่าไหร่ถึงพอ</title>
+<meta name="claude:search" content="A Thai financial freedom calculator that tests the popular rule of monthly spending × 12 × 25 (the 4% rule). You enter spending, ages, savings, pension income, portfolio mix, fees and tax; it simulates 1,000 market paths to find how much money you need, your chance of success and your earliest retirement age, then explains the result in plain Thai. Black and white with grey bands, a yellow verdict card, a waterfall from the 25× figure to yours and a fan chart of money by age. Also called a FIRE number or retirement calculator.">
+<meta name="description" content="คำนวณเงินที่ต้องมีเพื่ออิสรภาพทางการเงิน เทียบกับสูตร ค่าใช้จ่ายรายเดือน × 12 × 25 พร้อมแปลผล">
+<meta property="og:title" content="เงินเท่าไหร่ถึงพอ · คำนวณอิสรภาพทางการเงิน">
+<meta property="og:description" content="สูตร รายเดือน × 12 × 25 พอจริงไหม คำนวณใหม่จากอายุ รายจ่ายจริง พอร์ต ค่าธรรมเนียม ภาษี และรายได้ที่มี แล้วแปลผลให้">
+<meta property="og:type" content="website">
+<link rel="icon" href="../Fav48.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f1f1ec);--mute:light-dark(#5a5a55,#a8a8a1);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(rgba(17,17,17,.2),rgba(241,241,236,.2));--band:light-dark(#b3b3ad,#4d4d48);--y:#ffe600;--warn:light-dark(#a3140c,#ff9b8f);--f:"Hanken Grotesk","IBM Plex Sans Thai",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--f);overflow-x:clip}
+h1,h2,h3{margin:0;font-weight:600}
+h1{font-weight:500;font-size:clamp(34px,5vw,52px);line-height:1.1;letter-spacing:-.01em}
+h2{font-size:clamp(22px,2.6vw,28px);line-height:1.3;margin:0 0 8px}
+p{margin:0 0 10px}
+a{color:inherit}
+ul{margin:0;padding-left:1.2em}
+li{margin:0 0 8px}
+.lead{font-size:17px;color:var(--mute);max-width:66ch;margin:10px 0 0}
+.hint,small{display:block;font-size:13px;line-height:1.5;color:var(--mute);font-weight:400;margin:4px 0 0}
+
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;padding:8px max(5vw,16px);background:var(--bg);border-bottom:2px solid var(--ink)}
+@media(min-width:960px){header.top{position:sticky;top:0;z-index:9}}
+.brand{text-decoration:none;line-height:1.25;padding:4px 0}
+.brand b{display:block;font-weight:700;font-size:17px}
+.brand small{margin:0}
+nav{display:flex;gap:2px;overflow-x:auto;max-width:100%}
+nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;text-decoration:none;font-weight:600;font-size:15px}
+nav a:hover{background:var(--plane)}
+
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.plane{background:var(--plane)}
+.wrap{max-width:1240px;margin:0 auto}
+.g2{display:grid;gap:clamp(32px,4vw,64px);margin-top:clamp(24px,3vw,40px)}
+@media(min-width:960px){.g2{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}.stick{position:sticky;top:84px;align-self:start}}
+
+button{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;min-height:44px;padding:9px 18px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+fieldset{border:0;margin:0 0 26px;padding:0;min-width:0}
+legend{font-weight:700;font-size:18px;padding:0;margin-bottom:10px}
+.fs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px 16px}
+.fs.a3{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))}
+.fld{display:grid;gap:4px;align-content:start;font-weight:600;font-size:15px;line-height:1.4}
+.ip{display:flex;align-items:stretch;border:2px solid var(--ink);background:var(--bg)}
+.ip:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.ip input{flex:1;width:100%;border:0;border-radius:0;min-height:44px;padding:8px 12px;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;background:transparent;color:var(--ink);outline:none}
+.ip i{display:grid;place-items:center;flex:none;padding:0 12px;font-style:normal;font-size:14px;font-weight:500;color:var(--mute);border-left:1px solid var(--line)}
+select{display:block;width:100%;font:inherit;font-size:16px;min-height:48px;padding:9px 12px;border:2px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink)}
+input[type=range]{display:block;width:100%;min-height:44px;margin:0;accent-color:var(--ink)}
+.rg{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:15px;margin-top:16px}
+.rg output{font-weight:500;color:var(--mute)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2px solid var(--ink)}
+.seg label{display:grid;place-items:center;min-height:48px;padding:6px;cursor:pointer;font-weight:600}
+.seg label+label{border-left:2px solid var(--ink)}
+.seg label:has(:checked){background:var(--ink);color:var(--bg)}
+.seg label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.chk{display:flex;gap:14px;align-items:center;min-height:56px;padding:10px 0;margin-top:12px;border-top:1px solid var(--line);cursor:pointer;font-size:15px;line-height:1.5}
+.chk input{appearance:none;-webkit-appearance:none;flex:none;width:28px;height:28px;margin:0;border:2px solid var(--ink);display:grid;place-items:center;cursor:pointer;background:transparent}
+.chk input:checked{background:var(--ink)}
+.chk input:checked::after{content:"";width:12px;height:7px;border:solid var(--bg);border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg)}
+details.adv{border-top:2px solid var(--ink);padding-top:4px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details.adv .fs{margin:6px 0 18px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+
+/* results */
+#res{transition:opacity .15s}
+#res.busy{opacity:.55}
+.k{font-weight:600;margin:0}
+.hero{display:block;font-size:clamp(50px,7.4vw,92px);font-weight:500;line-height:1;letter-spacing:-.025em;margin:8px 0 12px}
+.cmp{font-size:17px;margin:0}
+.cmp b{background:var(--y);color:#111;padding:0 6px;font-weight:600}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px;margin:24px 0 18px;padding-top:14px;border-top:2px solid var(--ink)}
+.figs b{display:block;font-size:clamp(28px,3.6vw,40px);font-weight:500;line-height:1.1}
+.figs span{display:block;font-size:13px;line-height:1.45;color:var(--mute);margin-top:6px}
+.ptl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-weight:600;font-size:15px;margin-bottom:6px}
+.bar{height:10px;background:var(--line)}
+.bar i{display:block;height:100%;background:var(--ink)}
+.verdict{background:var(--y);color:#111;padding:clamp(18px,2.6vw,28px);margin-top:22px}
+.verdict h2{margin:0 0 6px}
+.verdict p{margin:0;max-width:60ch}
+.warn{color:var(--warn);font-weight:600}
+
+.read{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0 48px}
+@media(min-width:860px){.read{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.read li{border-top:2px solid var(--ink);padding:14px 0 18px;margin:0}
+.read b{display:block;font-size:18px;line-height:1.4;margin-bottom:4px}
+.read p{margin:0;max-width:62ch}
+
+.wf{list-style:none;margin:24px 0 0;padding:0}
+.wf li{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr) 8.5em;gap:6px 20px;align-items:center;padding:12px 0;margin:0;border-top:1px solid var(--line)}
+.wf .lb b{display:block;font-weight:600;line-height:1.4}
+.wf .lb span{display:block;font-size:13px;line-height:1.45;color:var(--mute)}
+.wf .tr{position:relative;height:30px}
+.wf .tr i{position:absolute;top:0;bottom:0;min-width:3px;background:var(--ink)}
+.wf .tr i.dn{background:transparent;border:2px solid var(--ink)}
+.wf .tr i.base{background:var(--mute)}
+.wf .tr i.fin{background:var(--y);box-shadow:inset 0 0 0 2px #111}
+.wf .v{text-align:end;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wf li.tot{border-top:2px solid var(--ink)}
+.wf li.tot .v{font-size:19px}
+@media(max-width:700px){.wf li{grid-template-columns:minmax(0,1fr) auto}.wf .lb{grid-column:1/-1}}
+
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin-top:16px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{display:inline-block;width:24px;border-top:3px solid var(--ink)}
+.key i.bd{height:14px;border:0;background:var(--band)}
+.key i.tg{width:14px;height:14px;border:2px solid #111;border-radius:50%;background:var(--y)}
+figure{position:relative;margin:12px 0 0}
+#chart{display:block;width:100%;overflow:visible;touch-action:pan-y}
+#chart text{font-family:var(--f);font-size:13px;fill:var(--mute);font-variant-numeric:tabular-nums}
+#chart .lbl{fill:var(--ink);font-weight:600}
+.tip{position:absolute;top:4px;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.55;padding:8px 12px;white-space:nowrap;z-index:2}
+.tip b{font-size:14px}
+
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin-top:16px}
+th,td{text-align:start;padding:10px 14px 10px 0;border-top:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;line-height:1.4;font-weight:600;color:var(--mute);border-top:0}
+tr.me td{font-weight:700;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+tr.me td:first-child span{background:var(--y);color:#111;padding:0 6px;margin-inline-start:6px;font-size:13px}
+.pb{display:flex;align-items:center;gap:10px;min-width:150px}
+.pb i{display:block;height:10px;background:var(--ink)}
+.pb span{flex:none;width:3.2em}
+
+.g3{display:grid;gap:28px 48px}
+@media(min-width:860px){.g3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.g3 h2{font-size:20px;margin-bottom:12px}
+.g3 li{font-size:15px;line-height:1.6}
+
+footer{padding:22px max(5vw,16px);font-size:13px;color:var(--mute);border-top:2px solid var(--ink)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;gap:12px 18px;align-items:center;justify-content:space-between;padding:6px max(16px,env(safe-area-inset-left,0px)) max(6px,env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);font-size:14px;line-height:1.3}
+.dock b{display:block;font-size:18px}
+.dock a{color:var(--bg);font-weight:600;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
+@media(min-width:960px){.dock{display:none}}
+@media(max-width:959px){body{padding-bottom:64px}}
+@media(prefers-reduced-motion:reduce){#res{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#calc"><b>เงินเท่าไหร่ถึงพอ</b><small>คำนวณอิสรภาพทางการเงิน</small></a>
+  <nav aria-label="ส่วนของหน้า"><a href="#calc">คำนวณ</a><a href="#read">แปลผล</a><a href="#why">ทำไมไม่ใช่ 25 เท่า</a><a href="#path">เส้นทางเงิน</a><a href="#rates">อัตราถอน</a><a href="#notes">วิธีคิด</a></nav>
+</header>
+
+<main>
+<section class="band" id="calc">
+ <div class="wrap">
+  <h1>สูตร 25 เท่าพอจริงไหม</h1>
+  <p class="lead">สูตรยอดนิยม “ค่าใช้จ่ายรายเดือน × 12 × 25” มาจากกฎถอนเงิน 4% ที่ทดสอบกับตลาดสหรัฐฯ เป็นเวลา 30 ปี เครื่องมือนี้คำนวณใหม่จากอายุ รายจ่ายจริง พอร์ต ค่าธรรมเนียม ภาษี และรายได้ที่คุณมี แล้วแปลผลให้</p>
+
+  <div class="g2">
+   <form id="f" novalidate autocomplete="off">
+    <p class="hint">ค่าที่กรอกไว้เป็นตัวอย่าง แก้ได้ทุกช่อง หน้านี้จำค่าไว้ในเครื่องของคุณเท่านั้น</p>
+    <fieldset>
+     <legend>รายจ่าย (มูลค่าเงินวันนี้)</legend>
+     <div class="fs">
+      <label class="fld">ค่าใช้จ่ายรายเดือน<span class="ip"><input id="m" class="money" inputmode="numeric"><i>บาท</i></span></label>
+      <label class="fld">รายจ่ายก้อนเฉลี่ยต่อปี<span class="ip"><input id="lump" class="money" inputmode="numeric"><i>บาท</i></span><small>เปลี่ยนรถ ซ่อมบ้าน ท่องเที่ยว ช่วยครอบครัว</small></label>
+      <label class="fld">ประกันสุขภาพและค่ารักษาต่อปี<span class="ip"><input id="hc" class="money" inputmode="numeric"><i>บาท</i></span><small>ระดับวันนี้ ระบบปรับขึ้นตามอายุให้</small></label>
+     </div>
+    </fieldset>
+    <fieldset>
+     <legend>อายุ</legend>
+     <div class="fs a3">
+      <label class="fld">อายุตอนนี้<span class="ip"><input id="age" type="number" inputmode="numeric" min="18" max="95"><i>ปี</i></span></label>
+      <label class="fld">อยากเกษียณตอนอายุ<span class="ip"><input id="ret" type="number" inputmode="numeric" min="18" max="109"><i>ปี</i></span></label>
+      <label class="fld">ให้เงินพอใช้ถึงอายุ<span class="ip"><input id="end" type="number" inputmode="numeric" min="19" max="110"><i>ปี</i></span></label>
+     </div>
+    </fieldset>
+    <fieldset>
+     <legend>เงินออม</legend>
+     <div class="fs">
+      <label class="fld">เงินลงทุนที่มีตอนนี้<span class="ip"><input id="have" class="money" inputmode="numeric"><i>บาท</i></span></label>
+      <label class="fld">ออมเพิ่มต่อเดือนจนเกษียณ<span class="ip"><input id="save" class="money" inputmode="numeric"><i>บาท</i></span><small>ถือว่าปรับขึ้นตามเงินเฟ้อทุกปี</small></label>
+     </div>
+    </fieldset>
+    <fieldset>
+     <legend>รายได้ประจำหลังเกษียณ</legend>
+     <div class="fs">
+      <label class="fld">ต่อเดือน<span class="ip"><input id="inc" class="money" inputmode="numeric"><i>บาท</i></span><small>บำนาญ ประกันสังคม ค่าเช่า งานพาร์ตไทม์</small></label>
+      <label class="fld">เริ่มได้รับตอนอายุ<span class="ip"><input id="incAge" type="number" inputmode="numeric" min="18" max="110"><i>ปี</i></span></label>
+     </div>
+    </fieldset>
+    <fieldset>
+     <legend>พอร์ตลงทุน</legend>
+     <label class="fld">ชุดสมมติฐานผลตอบแทน
+      <select id="mix">
+       <option value="g">หุ้นโลก มองอนาคตแบบระวัง</option>
+       <option value="us">ใกล้เคียงอดีตตลาดสหรัฐฯ (ที่มาของกฎ 4%)</option>
+       <option value="th">เน้นสินทรัพย์ไทย</option>
+       <option value="custom">กำหนดเอง</option>
+      </select>
+     </label>
+     <div class="rg"><label for="eq">สัดส่วนหุ้นในพอร์ต</label><output id="eqOut" for="eq"></output></div>
+     <input type="range" id="eq" min="0" max="100" step="5">
+     <div class="fs" style="margin-top:12px">
+      <label class="fld">ค่าธรรมเนียมรวมต่อปี<span class="ip"><input id="fee" type="number" inputmode="decimal" step="0.1" min="0" max="5"><i>%</i></span><small>ค่าธรรมเนียมกองทุนและที่ปรึกษาทุกชั้น</small></label>
+      <label class="fld">ภาษีของเงินที่ถอน<span class="ip"><input id="tax" type="number" inputmode="decimal" step="0.5" min="0" max="60"><i>%</i></span><small>เฉลี่ยทั้งพอร์ต</small></label>
+     </div>
+     <p class="hint" id="mixInfo"></p>
+    </fieldset>
+    <fieldset>
+     <legend>ความมั่นใจที่ต้องการ</legend>
+     <div class="seg" role="radiogroup" aria-label="ความมั่นใจที่ต้องการ">
+      <label><input type="radio" name="conf" id="conf80" value="0.8">80%</label>
+      <label><input type="radio" name="conf" id="conf90" value="0.9">90%</label>
+      <label><input type="radio" name="conf" id="conf95" value="0.95">95%</label>
+     </div>
+     <p class="hint">สัดส่วนของสถานการณ์จำลองที่เงินต้องพอใช้ถึงอายุที่วางแผนไว้</p>
+     <label class="chk"><input type="checkbox" id="flex"><span>ยอมลดรายจ่ายพื้นฐาน 10% ในปีที่พอร์ตต่ำกว่าตอนเริ่มเกษียณเกิน 20%</span></label>
+    </fieldset>
+    <details class="adv">
+     <summary>สมมติฐานขั้นสูง</summary>
+     <div class="fs">
+      <label class="fld">เงินเฟ้อทั่วไป<span class="ip"><input id="inf" type="number" inputmode="decimal" step="0.1"><i>% ต่อปี</i></span></label>
+      <label class="fld">ค่ารักษาและเบี้ยประกันโต<span class="ip"><input id="minf" type="number" inputmode="decimal" step="0.1"><i>% ต่อปี</i></span></label>
+      <label class="fld">ผลตอบแทนหุ้นหลังเงินเฟ้อ<span class="ip"><input id="sr" type="number" inputmode="decimal" step="0.1"><i>% ต่อปี</i></span><small>ค่าเฉลี่ยรายปี</small></label>
+      <label class="fld">ความผันผวนของหุ้น<span class="ip"><input id="sv" type="number" inputmode="decimal" step="0.5" min="0"><i>%</i></span><small>ส่วนเบี่ยงเบนมาตรฐานรายปี</small></label>
+      <label class="fld">ผลตอบแทนตราสารหนี้หลังเงินเฟ้อ<span class="ip"><input id="br" type="number" inputmode="decimal" step="0.1"><i>% ต่อปี</i></span></label>
+      <label class="fld">ความผันผวนของตราสารหนี้<span class="ip"><input id="bv" type="number" inputmode="decimal" step="0.5" min="0"><i>%</i></span></label>
+     </div>
+    </details>
+    <div class="tools"><button type="button" class="pri" id="copy">คัดลอกลิงก์ผลลัพธ์</button><button type="button" id="reset">คืนค่าตัวอย่าง</button></div>
+   </form>
+
+   <div class="stick" id="res" aria-live="polite">
+    <p class="k" id="tK">เงินที่ต้องมีเมื่อเกษียณ (มูลค่าเงินวันนี้)</p>
+    <b class="hero" id="tV">…</b>
+    <p class="cmp" id="cmp"></p>
+    <div class="figs">
+     <div><b id="fP">…</b><span id="fPl">โอกาสที่เงินพอใช้ด้วยแผนนี้</span></div>
+     <div><b id="fE">…</b><span>อายุที่เกษียณได้เร็วที่สุดด้วยแผนนี้</span></div>
+     <div><b id="fR">…</b><span>อัตราถอนปีแรกที่ปลอดภัย (สูตรเดิมใช้ 4%)</span></div>
+    </div>
+    <div class="ptl"><span id="hvL">เงินที่มีวันนี้</span><span id="hvP"></span></div>
+    <div class="bar"><i id="hvB" style="width:0"></i></div>
+    <p class="hint" id="nom"></p>
+    <div class="verdict"><h2 id="vH">กำลังคำนวณ…</h2><p id="vP"></p></div>
+    <p class="hint warn" id="warn" hidden></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band plane" id="read">
+ <div class="wrap">
+  <h2>แปลผล</h2>
+  <ul class="read" id="readL"></ul>
+ </div>
+</section>
+
+<section class="band" id="why">
+ <div class="wrap">
+  <h2>จากสูตร 25 เท่า ถึงตัวเลขของคุณ</h2>
+  <p class="lead">เริ่มจากสูตรเดิม แล้วเติมสิ่งที่สูตรไม่ได้นับทีละข้อ แต่ละแถวคือเงินที่ต้องมีเพิ่มขึ้นหรือลดลงเมื่อเติมปัจจัยนั้น แท่งทึบคือเพิ่ม แท่งโปร่งคือลด</p>
+  <ol class="wf" id="wf"></ol>
+ </div>
+</section>
+
+<section class="band plane" id="path">
+ <div class="wrap">
+  <h2 id="pathH">เส้นทางเงินของคุณ</h2>
+  <p class="lead">จำลองผลตอบแทน 1,000 เส้นทางตามพอร์ตที่เลือก ตั้งแต่วันนี้จนถึงอายุที่วางแผนไว้ ตัวเลขเป็นมูลค่าเงินวันนี้</p>
+  <div class="key"><span><i></i>กรณีกลาง</span><span><i class="bd"></i>ช่วงระหว่าง 10% แย่สุด ถึง 10% ดีสุด</span><span><i class="tg"></i>เงินที่ต้องมีตอนเริ่มเกษียณ</span></div>
+  <figure>
+   <svg id="chart" role="img" aria-labelledby="pathH" tabindex="0"></svg>
+   <div class="tip" id="tip" hidden></div>
+  </figure>
+  <details><summary>ดูเป็นตาราง</summary><div class="scroll"><table id="ptab"></table></div></details>
+ </div>
+</section>
+
+<section class="band" id="rates">
+ <div class="wrap">
+  <h2>ถ้าใช้อัตราถอนต่างกัน</h2>
+  <p class="lead">อัตราถอนยิ่งต่ำ ยิ่งต้องมีเงินมาก แต่โอกาสที่เงินพอใช้ก็สูงขึ้น ตารางนี้ใช้เงินที่ต้องถอนปีแรกและสมมติฐานของคุณ</p>
+  <div class="scroll"><table id="rtab"></table></div>
+ </div>
+</section>
+
+<section class="band plane" id="notes">
+ <div class="wrap g3">
+  <div>
+   <h2>วิธีคิด</h2>
+   <ul>
+    <li>ทุกตัวเลขเป็นมูลค่าเงินวันนี้ (หักเงินเฟ้อแล้ว) เงินออมรายเดือนและรายได้ประจำถือว่าปรับขึ้นตามเงินเฟ้อ</li>
+    <li>เงินที่ต้องมี คือเงินก้อนน้อยที่สุดตอนเริ่มเกษียณ ที่ทำให้เงินพอใช้ถึงอายุที่วางแผนไว้ในสัดส่วนของสถานการณ์จำลองตามความมั่นใจที่เลือก</li>
+    <li>จำลองผลตอบแทนรายปี 1,000 เส้นทางแบบสุ่มตามการแจกแจงปกติ ความสัมพันธ์หุ้นกับตราสารหนี้ 0.1 ใช้ชุดสุ่มเดิมทุกครั้ง ผลจึงไม่กระโดดเมื่อแก้ตัวเลข</li>
+    <li>ค่าธรรมเนียมหักจากผลตอบแทนทุกปี ภาษีคิดเป็นสัดส่วนของเงินที่ถอน ค่ารักษาและเบี้ยประกันโตจากระดับวันนี้ตามอัตราที่ตั้งไว้</li>
+    <li>ชุดสมมติฐาน (ผลตอบแทนเฉลี่ยหลังเงินเฟ้อ / ความผันผวน) เป็นค่าประมาณ ไม่ใช่ข้อมูลย้อนหลังที่แม่นยำ: หุ้นโลกแบบระวัง หุ้น 5.5% / 17% ตราสารหนี้ 1.5% / 6% · อดีตสหรัฐฯ หุ้น 8.5% / 20% ตราสารหนี้ 2.5% / 8% · เน้นไทย หุ้น 5% / 22% ตราสารหนี้ 1% / 4%</li>
+   </ul>
+  </div>
+  <div>
+   <h2>สิ่งที่ยังไม่ได้นับ</h2>
+   <ul>
+    <li>ปีที่ตลาดแย่กว่าการแจกแจงปกติ (fat tails) และช่วงที่ผลตอบแทนต่ำต่อเนื่องหลายปี ซึ่งเกิดขึ้นจริงในหลายประเทศ</li>
+    <li>เงินสำรองฉุกเฉิน รายจ่ายก้อนใหญ่ครั้งเดียว เช่น ซื้อบ้านหรือค่าเทอมลูก และเงินที่อยากเหลือเป็นมรดก</li>
+    <li>การขายบ้านหรือสินทรัพย์อื่น และการปรับพอร์ตให้ระวังขึ้นตามอายุ</li>
+    <li>ภาษีจริงขึ้นกับประเภทสินทรัพย์ แหล่งรายได้ และกฎหมายในปีนั้น</li>
+   </ul>
+  </div>
+  <div>
+   <h2>ที่มา</h2>
+   <ul>
+    <li>กฎ 4%: William Bengen (1994) และ Cooley, Hubbard และ Walz (1998) หรือที่เรียกว่า Trinity Study ทดสอบกับข้อมูลหุ้นและพันธบัตรสหรัฐฯ ระยะ 30 ปี</li>
+    <li>ทดสอบกฎ 4% ในหลายประเทศ: Wade Pfau (2010)</li>
+    <li>อัตราถอนสำหรับการเกษียณระยะยาว: ชุดบทความ Safe Withdrawal Rate ของ Early Retirement Now</li>
+    <li>เครื่องมือนี้ช่วยคิด ไม่ใช่คำแนะนำการลงทุน</li>
+   </ul>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer>เครื่องมือช่วยคิด ไม่ใช่คำแนะนำการลงทุน · <a href="https://thesiamtimes.com/">The Siam Times</a></footer>
+<div class="dock" id="dock"><span>ต้องมี <b id="dT">…</b></span><span>โอกาสสำเร็จ <b id="dP">…</b></span><a href="#res">ดูผล</a></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const N=1000,MAXY=100,KEY='ffcalc_v1';
+const PRESETS={g:{sr:5.5,sv:17,br:1.5,bv:6},us:{sr:8.5,sv:20,br:2.5,bv:8},th:{sr:5,sv:22,br:1,bv:4}};
+const DEF={m:30000,lump:60000,hc:25000,age:35,ret:55,end:90,have:3000000,save:35000,inc:4000,incAge:55,mix:'g',eq:60,fee:1,tax:3,conf:'0.9',flex:false,inf:2,minf:5,...PRESETS.g};
+const IDS=Object.keys(DEF),CONFS=['0.8','0.9','0.95'],MIXES=['g','us','th','custom'];
+
+/* fixed random paths, so results never jump when an input changes */
+let seed=20261212;
+const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const Z=new Float64Array(N*MAXY);
+for(let i=0;i<Z.length;i+=2){const u=rnd()||1e-12,v=rnd(),r=Math.sqrt(-2*Math.log(u));Z[i]=r*Math.cos(2*Math.PI*v);Z[i+1]=r*Math.sin(2*Math.PI*v)}
+
+const nf=(v,d=0)=>v.toLocaleString('th-TH',{maximumFractionDigits:d});
+const money=(v,u=true)=>{if(!isFinite(v))return'—';const a=Math.abs(v);if(a>=1e6)return nf(v/1e6,a>=1e8?0:a>=1e7?1:2)+(u?' ล้านบาท':' ล้าน');const q=a>=1e4?100:a>=1e3?10:1;return nf(Math.round(v/q)*q)+(u?' บาท':'')};
+const pct=p=>isFinite(p)?Math.round(p*100)+'%':'—';
+const pc1=r=>isFinite(r)?nf(r*100,1)+'%':'—';
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const num=v=>{const n=parseFloat(String(v).replace(/[,\s]/g,''));return isFinite(n)?n:0};
+const int=v=>Math.round(v).toLocaleString('en-US');
+const nice=v=>{if(!(v>0))return 1;const e=10**Math.floor(Math.log10(v)),f=v/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};
+
+/* ---------- model ---------- */
+function model(s){
+  const notes=[];
+  const a0=clamp(Math.round(s.age),18,95);
+  const ae=clamp(Math.round(s.end),a0+1,110);
+  const ar=clamp(Math.round(s.ret),a0,ae-1);
+  if(ae!==Math.round(s.end))notes.push(`ใช้อายุสิ้นแผน ${ae} ปี`);
+  if(ar!==Math.round(s.ret))notes.push(`ใช้อายุเกษียณ ${ar} ปี (ต้องไม่น้อยกว่าอายุตอนนี้ และน้อยกว่าอายุสิ้นแผน)`);
+  const w=clamp(s.eq,0,100)/100,sr=s.sr/100,sv=Math.max(0,s.sv)/100,br=s.br/100,bv=Math.max(0,s.bv)/100,rho=.1;
+  const mu=w*sr+(1-w)*br;
+  const sd=Math.sqrt(w*w*sv*sv+(1-w)*(1-w)*bv*bv+2*w*(1-w)*rho*sv*bv);
+  return{a0,ar,ae,notes,mu,sd,
+    m12:12*Math.max(0,s.m),base:12*Math.max(0,s.m)+Math.max(0,s.lump),hc0:Math.max(0,s.hc),
+    hg:(1+s.minf/100)/(1+s.inf/100)-1,inc:12*Math.max(0,s.inc),incAge:Math.round(s.incAge),
+    fee:clamp(s.fee,0,5)/100,tax:clamp(s.tax,0,60)/100,flex:!!s.flex,
+    have:Math.max(0,s.have),save:Math.max(0,s.save),conf:+s.conf};
+}
+/* yearly withdrawals from retirement to the end of the plan, before tax is added back */
+function prep(o){
+  const n=o.ae-o.ar,w=new Float64Array(n),wc=new Float64Array(n);
+  for(let k=0;k<n;k++){
+    const a=o.ar+k,h=o.hc0*(1+o.hg)**(a-o.a0),inc=a>=o.incAge?o.inc:0;
+    w[k]=Math.max(0,o.base+h-inc)/(1-o.tax);
+    wc[k]=Math.max(0,o.base*.9+h-inc)/(1-o.tax);
+  }
+  return{...o,n,w,wc};
+}
+/* failures when retiring with P0; stops counting once past maxFail */
+function survive(P0,o,maxFail){
+  const s=o.ar-o.a0,n=o.n,mu=o.mu,sd=o.sd,kf=1-o.fee,w=o.w,wc=o.wc,fl=o.flex,th=.8*P0;
+  let fails=0;
+  for(let p=0;p<N;p++){
+    let P=P0,k=0;const b=p*MAXY+s;
+    for(;k<n;k++){
+      P-=(fl&&P<th)?wc[k]:w[k];
+      if(P<0)break;
+      let r=mu+sd*Z[b+k];if(r<-.95)r=-.95;
+      P*=(1+r)*kf;
+    }
+    if(k<n&&++fails>maxFail)return fails;
+  }
+  return fails;
+}
+/* the smallest pot at retirement that survives in conf of the paths */
+function solve(o){
+  const mf=Math.floor(N*(1-o.conf)+1e-9);
+  let wmax=0;for(const v of o.w)wmax=Math.max(wmax,v);
+  if(wmax<=0)return 0;
+  const ok=P=>survive(P,o,mf)<=mf;
+  let lo=0,hi=Math.max(o.w[0],wmax*.5)*25;
+  while(!ok(hi)){lo=hi;hi*=1.5;if(hi>wmax*5000)return Infinity}
+  while(hi-lo>hi*.002){const mid=(lo+hi)/2;if(ok(mid))hi=mid;else lo=mid}
+  return hi;
+}
+/* the whole plan: save until ar, then withdraw. Optional store of every path and depletion ages */
+function plan(o,S,maxFail,store,dep){
+  const nA=o.ar-o.a0,n=o.n,Y=nA+n,mu=o.mu,sd=o.sd,kf=1-o.fee,add=12*S,w=o.w,wc=o.wc,fl=o.flex;
+  let fails=0;
+  for(let p=0;p<N;p++){
+    let P=o.have;const b=p*MAXY,row=p*(Y+1);
+    if(store)store[row]=P;
+    for(let y=0;y<nA;y++){let r=mu+sd*Z[b+y];if(r<-.95)r=-.95;P=P*(1+r)*kf+add;if(store)store[row+y+1]=P}
+    const th=.8*P;let k=0;
+    for(;k<n;k++){
+      P-=(fl&&P<th)?wc[k]:w[k];
+      if(P<0)break;
+      let r=mu+sd*Z[b+nA+k];if(r<-.95)r=-.95;
+      P*=(1+r)*kf;
+      if(store)store[row+nA+k+1]=P;
+    }
+    if(k<n){
+      if(store)for(let j=nA+k+1;j<=Y;j++)store[row+j]=0;
+      if(dep)dep[p]=o.ar+k;
+      if(++fails>maxFail&&!store)return fails;
+    }else if(dep)dep[p]=Infinity;
+  }
+  return fails;
+}
+
+function compute(s){
+  const o0=model(s),o=prep(o0),R={s,o};
+  R.g=o.mu-o.sd*o.sd/2;
+  R.v0=o0.m12*25;
+  R.v1=(o0.base+o0.hc0)*25;
+  const V=ov=>solve(prep({...o0,...ov}));
+  let c={hg:0,fee:0,tax:0,inc:0,flex:false};
+  R.v2=V(c);
+  c={...c,hg:o0.hg};R.v3=o0.hg&&o0.hc0?V(c):R.v2;
+  c={...c,fee:o0.fee};R.v4=o0.fee?V(c):R.v3;
+  c={...c,tax:o0.tax};R.v5=o0.tax?V(c):R.v4;
+  c={...c,inc:o0.inc};R.v6=o0.inc&&o0.incAge<o0.ae?V(c):R.v5;
+  R.T=o0.flex?solve(o):R.v6;
+  const T=R.T,mf=Math.floor(N*(1-o.conf)+1e-9),Y=o.ar-o.a0+o.n;
+  const st=new Float64Array(N*(Y+1)),dep=new Float64Array(N),col=new Float64Array(N);
+  R.prob=1-plan(o,o.save,N,st,dep)/N;
+  R.ages=[];R.p10=[];R.p50=[];R.p90=[];
+  for(let j=0;j<=Y;j++){
+    for(let p=0;p<N;p++)col[p]=st[p*(Y+1)+j];
+    col.sort();
+    R.ages.push(o.a0+j);R.p10.push(col[N*.1|0]);R.p50.push(col[N*.5|0]);R.p90.push(col[N*.9|0]);
+  }
+  dep.sort();R.d10=dep[N*.1|0];R.d50=dep[N*.5|0];
+  R.early=null;
+  for(let a=o.a0;a<o.ae;a++){if(plan(prep({...o0,ar:a}),o.save,mf)<=mf){R.early=a;break}}
+  R.need=null;
+  if(o.ar>o.a0&&isFinite(T)){
+    const okS=S=>plan(o,S,mf)<=mf;
+    if(okS(0))R.need=0;
+    else{
+      let lo=0,hi=Math.max(1000,(T-o.have)/((o.ar-o.a0)*12)),g=0;
+      while(!okS(hi)&&g++<30){lo=hi;hi*=1.6}
+      if(g>30)R.need=Infinity;
+      else{while(hi-lo>Math.max(50,hi*.003)){const mid=(lo+hi)/2;if(okS(mid))hi=mid;else lo=mid}R.need=hi}
+    }
+  }
+  R.naive=R.v0>0?1-survive(R.v0,o,N)/N:NaN;
+  R.w0=o.w[0];
+  R.swr=T>0&&isFinite(T)?R.w0/T:NaN;
+  R.rates=[];
+  if(R.w0>0){
+    const rs=[.03,.0325,.035,.0375,.04,.045];
+    if(isFinite(R.swr)&&R.swr>.005&&R.swr<.2&&!rs.some(r=>Math.abs(r-R.swr)<.0005))rs.push(R.swr);
+    R.rates=rs.sort((a,b)=>a-b).map(r=>({r,P:R.w0/r,p:1-survive(R.w0/r,o,N)/N,me:Math.abs(r-R.swr)<.0005}));
+  }
+  return R;
+}
+
+/* ---------- render ---------- */
+let CH=null,G=null;
+const svg=$('#chart'),tip=$('#tip');
+
+function render(R){
+  const{o,s}=R,T=R.T,fin=isFinite(T);
+  $('#tK').textContent=o.ar>o.a0?`เงินที่ต้องมีเมื่อเกษียณตอนอายุ ${o.ar} (มูลค่าเงินวันนี้)`:'เงินที่ต้องมีถ้าเกษียณวันนี้';
+  $('#tV').textContent=fin?money(T):'หาไม่ได้';
+  const cmp=$('#cmp');
+  if(fin&&R.v0>0){const d=T-R.v0;cmp.innerHTML=`สูตร 25 เท่าบอก ${money(R.v0)} · ตัวเลขของคุณ${d>=0?'มากกว่า':'น้อยกว่า'} <b>${pct(Math.abs(d)/R.v0)}</b>`}
+  else cmp.textContent=fin?'':'ด้วยสมมติฐานนี้ ไม่มีเงินก้อนใดที่พอใช้ถึงอายุที่วางแผนไว้ ลองปรับผลตอบแทนหรือค่าธรรมเนียม';
+  $('#fP').textContent=pct(R.prob);
+  $('#fPl').textContent=`โอกาสที่เงินพอใช้ถึงอายุ ${o.ae} ด้วยแผนนี้`;
+  $('#fE').textContent=R.early??'—';
+  $('#fR').textContent=pc1(R.swr);
+  const hv=fin&&T>0?o.have/T:1;
+  $('#hvL').textContent=`เงินที่มีวันนี้ ${money(o.have)}`;
+  $('#hvP').textContent=fin&&T>0?`${pct(hv)} ของเป้า`:'';
+  $('#hvB').style.width=Math.min(100,hv*100)+'%';
+  $('#nom').textContent=o.ar>o.a0&&fin?`ตอนอายุ ${o.ar} เงิน ${money(T)} จะเท่ากับราว ${money(T*(1+s.inf/100)**(o.ar-o.a0))} ในราคาตอนนั้น ถ้าเงินเฟ้อเฉลี่ยปีละ ${nf(s.inf,1)}%`:'';
+  const who=o.ar>o.a0?`ออมเดือนละ ${money(o.save)} ไปจนอายุ ${o.ar} แล้วถอนใช้ตามรายจ่ายที่กรอก`:`เกษียณวันนี้ด้วยเงิน ${money(o.have)} แล้วถอนใช้ตามรายจ่ายที่กรอก`;
+  let vh,vp;
+  if(R.prob>=o.conf){vh='แผนนี้ถึงอิสรภาพทางการเงิน';vp=`${who} โอกาสที่เงินพอใช้ถึงอายุ ${o.ae} คือ ${pct(R.prob)} ผ่านความมั่นใจ ${pct(o.conf)} ที่ตั้งไว้`}
+  else if(R.prob>=o.conf-.2){vh='ใกล้แล้ว แต่ยังเสี่ยง';vp=`${who} โอกาสที่เงินพอใช้ถึงอายุ ${o.ae} คือ ${pct(R.prob)} ยังต่ำกว่าความมั่นใจ ${pct(o.conf)} ที่ตั้งไว้`}
+  else{vh='ยังห่างจากเป้า';vp=`${who} โอกาสที่เงินพอใช้ถึงอายุ ${o.ae} มีเพียง ${pct(R.prob)} จากความมั่นใจ ${pct(o.conf)} ที่ตั้งไว้`}
+  $('#vH').textContent=vh;$('#vP').textContent=vp;
+  const wn=$('#warn');wn.textContent=o.notes.join(' · ');wn.hidden=!o.notes.length;
+  $('#dT').textContent=fin?money(T):'—';$('#dP').textContent=pct(R.prob);
+  $('#mixInfo').textContent=`พอร์ตนี้คาดผลตอบแทนหลังเงินเฟ้อราว ${pc1(R.g)} ต่อปีแบบทบต้น ก่อนหักค่าธรรมเนียม ผันผวนราว ${pc1(o.sd)} ต่อปี`;
+
+  /* waterfall */
+  const steps=[{k:'base',t:'สูตร 25 เท่า',h:`ค่าใช้จ่ายรายเดือน ${money(s.m)} × 12 × 25`,a:0,b:R.v0,c:'base'}];
+  if(R.v1!==R.v0)steps.push({k:'lump',t:'รายจ่ายที่ไม่ได้จ่ายทุกเดือน',h:`รายจ่ายก้อน ${money(s.lump)} + ประกันสุขภาพ ${money(s.hc)} ต่อปี × 25`,a:R.v0,b:R.v1});
+  steps.push({k:'horizon',t:`เกษียณ ${o.n} ปี กับพอร์ตของคุณ`,h:`กฎ 4% ทดสอบไว้ 30 ปีกับตลาดสหรัฐฯ พอร์ตนี้คาดผลตอบแทนหลังเงินเฟ้อราว ${pc1(R.g)} ต่อปี ที่ความมั่นใจ ${pct(o.conf)}`,a:R.v1,b:R.v2});
+  if(o.hg&&o.hc0)steps.push({k:'health',t:o.hg>0?'ค่ารักษาโตเร็วกว่าเงินเฟ้อ':'ค่ารักษาโตช้ากว่าเงินเฟ้อ',h:`ค่ารักษาและเบี้ยประกันโตปีละ ${nf(s.minf,1)}% เทียบเงินเฟ้อทั่วไป ${nf(s.inf,1)}%`,a:R.v2,b:R.v3});
+  if(o.fee)steps.push({k:'fee',t:`ค่าธรรมเนียม ${nf(s.fee,2)}% ต่อปี`,h:'หักจากผลตอบแทนทุกปี ไม่ว่าตลาดขึ้นหรือลง',a:R.v3,b:R.v4});
+  if(o.tax)steps.push({k:'tax',t:`ภาษี ${nf(s.tax,1)}% ของเงินที่ถอน`,h:'ถอนเผื่อภาษีเพื่อให้เหลือใช้ตามที่ตั้งไว้',a:R.v4,b:R.v5});
+  if(R.v6!==R.v5)steps.push({k:'inc',t:'รายได้ประจำหลังเกษียณ',h:`${money(s.inc)} ต่อเดือน ตั้งแต่อายุ ${o.incAge}`,a:R.v5,b:R.v6});
+  if(o.flex)steps.push({k:'flex',t:'ยอมลดรายจ่ายในปีที่ตลาดแย่',h:'ลดรายจ่ายพื้นฐาน 10% เมื่อพอร์ตต่ำกว่าตอนเริ่มเกษียณเกิน 20%',a:R.v6,b:T});
+  steps.push({k:'fin',t:'ตัวเลขของคุณ',h:fin&&R.w0>0?`ถอนปีแรก ${money(R.w0)} = ${pc1(R.swr)} ของเงินก้อน`:'',a:0,b:T,c:'fin'});
+  const mx=Math.max(1,...steps.flatMap(x=>[x.a,x.b]).filter(isFinite))*1.02;
+  $('#wf').innerHTML=steps.map(x=>{
+    const d=x.b-x.a,lo=Math.min(x.a,x.b),hi=Math.max(x.a,x.b),cls=x.c||(d>=0?'up':'dn');
+    const val=x.c?money(x.b):(d>=0?'+':'−')+money(Math.abs(d));
+    const bar=isFinite(hi)?`<i class="${cls}" style="left:${lo/mx*100}%;width:${(hi-lo)/mx*100}%"></i>`:'';
+    return`<li class="${x.c==='fin'?'tot':''}"><div class="lb"><b>${x.t}</b><span>${x.h}</span></div><div class="tr">${bar}</div><div class="v">${val}</div></li>`;
+  }).join('');
+
+  /* interpretation */
+  const why={
+    lump:()=>`รายจ่ายก้อน ${money(s.lump)} และประกันสุขภาพ ${money(s.hc)} ต่อปี ไม่อยู่ในสูตร “รายเดือน × 12” แต่ต้องจ่ายจริง ลองรวมรายจ่ายรายปีย้อนหลัง 2–3 ปีจะได้ตัวเลขที่ใกล้จริงที่สุด`,
+    horizon:d=>d>0?`คุณต้องใช้เงินก้อนนี้ ${o.n} ปี${o.n>30?' นานกว่า 30 ปีที่กฎ 4% ทดสอบไว้':''} กับพอร์ตที่คาดผลตอบแทนหลังเงินเฟ้อราว ${pc1(R.g)} ต่อปี อัตราถอนที่ปลอดภัยจึงต่ำกว่า 4%`:`ระยะเกษียณ ${o.n} ปีกับพอร์ตที่คาดผลตอบแทนหลังเงินเฟ้อราว ${pc1(R.g)} ต่อปี ทำให้ถอนได้มากกว่า 4%`,
+    health:d=>d>0?`ค่ารักษาและเบี้ยประกันที่โตเร็วกว่าเงินเฟ้อ ทำให้ ${money(s.hc)} ต่อปีวันนี้ กลายเป็นราว ${money(o.hc0*(1+o.hg)**(o.ae-1-o.a0))} ต่อปีตอนอายุ ${o.ae-1} (มูลค่าเงินวันนี้)`:'ค่ารักษาที่โตช้ากว่าเงินเฟ้อทำให้ภาระช่วงท้ายลดลง',
+    fee:()=>`ค่าธรรมเนียม ${nf(s.fee,2)}% ต่อปีถูกหักทุกปีไม่ว่าตลาดขึ้นหรือลง เป็นต้นทุนที่ควบคุมได้ง่ายที่สุด เช่น เลือกกองทุนดัชนีค่าธรรมเนียมต่ำ`,
+    tax:()=>`ต้องถอนเผื่อภาษีอีก ${nf(s.tax,1)}% ของเงินที่ถอน จึงจะเหลือใช้ตามที่ตั้งไว้`,
+    inc:()=>`รายได้ประจำ ${money(s.inc)} ต่อเดือนตั้งแต่อายุ ${o.incAge} ลดเงินที่ต้องถอนจากพอร์ต${o.incAge>o.ar?` แต่ช่วงอายุ ${o.ar}–${o.incAge-1} ยังต้องใช้เงินพอร์ตเต็มจำนวน`:''}`,
+    flex:()=>'การยอมลดรายจ่ายพื้นฐาน 10% ในปีที่พอร์ตต่ำกว่าตอนเริ่มเกษียณเกิน 20% ช่วยให้ผ่านช่วงตลาดตกได้โดยไม่ต้องมีเงินก้อนใหญ่เท่าเดิม'
+  };
+  const L=[];
+  if(fin&&R.v0>0){
+    const d=(T-R.v0)/R.v0;
+    L.push([d>=0?`สูตร 25 เท่าต่ำไป ${pct(d)}`:`สูตร 25 เท่าสูงไป ${pct(-d)}`,`สูตรให้ ${money(R.v0)} แต่เมื่อนับรายจ่ายทั้งปี ระยะเกษียณ พอร์ต ค่าธรรมเนียม ภาษี และรายได้ที่มี ตัวเลขที่ต้องมีคือ ${money(T)} เท่ากับถอนปีแรก ${pc1(R.swr)} ไม่ใช่ 4%`]);
+  }
+  const mid=steps.filter(x=>!x.c&&isFinite(x.b)&&isFinite(x.a)).map(x=>({...x,d:x.b-x.a}));
+  const up=mid.reduce((m,x)=>x.d>(m?.d??0)?x:m,null),dn=mid.reduce((m,x)=>x.d<(m?.d??0)?x:m,null);
+  if(up&&up.d>T*.01)L.push([`ตัวที่ดันเป้าขึ้นมากที่สุด: ${up.t}`,`${why[up.k](up.d)} ส่วนนี้เพิ่มเป้า ${money(up.d)}`]);
+  if(dn&&-dn.d>T*.01)L.push([`ตัวที่ช่วยลดเป้ามากที่สุด: ${dn.t}`,`${why[dn.k](dn.d)} ส่วนนี้ลดเป้า ${money(-dn.d)}`]);
+  if(o.ar===o.a0){
+    if(fin)L.push(['ถ้าจะเกษียณวันนี้',o.have>=T?`เงินที่มีพอแล้ว เกินเป้าอยู่ ${money(o.have-T)}`:`ต้องมีเงินเพิ่มอีก ${money(T-o.have)} หรือทำงานต่ออีกระยะ`]);
+  }else if(R.need!==null){
+    const c=pct(o.conf);
+    let t;
+    if(R.need===0)t=`เงินที่มีอยู่โตถึงเป้าได้เอง แม้ไม่ออมเพิ่มก็เกษียณตอนอายุ ${o.ar} ได้ที่ความมั่นใจ ${c}`;
+    else if(!isFinite(R.need))t=`ออมเท่าไรก็ไม่ทันอายุ ${o.ar} ด้วยสมมติฐานนี้ ลองเลื่อนอายุเกษียณหรือลดรายจ่าย`;
+    else if(R.need<=o.save)t=`ออมเดือนละ ${money(R.need)} ก็พอสำหรับเกษียณตอนอายุ ${o.ar} ที่ความมั่นใจ ${c} ตอนนี้ออมเกินอยู่ ${money(o.save-R.need)} ต่อเดือน`;
+    else t=`ต้องออมเดือนละ ${money(R.need)} จึงจะเกษียณตอนอายุ ${o.ar} ได้ที่ความมั่นใจ ${c} ตอนนี้ออม ${money(o.save)} ยังขาด ${money(R.need-o.save)} ต่อเดือน`;
+    L.push(['ต้องออมเท่าไร',t]);
+  }
+  if(o.ar>o.a0){
+    let t;
+    if(R.early===null)t=`ด้วยเงินออมระดับนี้ ยังไม่ถึงความมั่นใจ ${pct(o.conf)} ก่อนอายุ ${o.ae} ต้องออมเพิ่มหรือลดรายจ่าย`;
+    else if(R.early<o.ar)t=`ถ้าออมเดือนละ ${money(o.save)} ต่อไป เกษียณได้ตั้งแต่อายุ ${R.early} เร็วกว่าที่ตั้งใจ ${o.ar-R.early} ปี`;
+    else if(R.early===o.ar)t=`อายุ ${o.ar} คืออายุที่เร็วที่สุดที่เกษียณได้ด้วยเงินออมระดับนี้`;
+    else t=`ถ้าออมเดือนละ ${money(o.save)} ต่อไป ต้องทำงานถึงอายุ ${R.early} ช้ากว่าที่ตั้งใจ ${R.early-o.ar} ปี`;
+    L.push(['เกษียณได้เร็วสุดเมื่อไร',t]);
+  }
+  if(isFinite(R.naive))L.push(['ถ้าเชื่อสูตร 25 เท่าตรง ๆ',`ถ้าหยุดทำงานทันทีที่มีเงินครบ ${money(R.v0)} ตามสูตร โอกาสที่เงินพอใช้ถึงอายุ ${o.ae} ตามสมมติฐานของคุณคือ ${pct(R.naive)}`]);
+  const endMed=R.p50.at(-1);
+  const bad=isFinite(R.d10)?`ใน 10% ของกรณีที่แย่ที่สุด เงินหมดก่อนอายุ ${R.d10+1}`:`แม้ใน 10% ของกรณีที่แย่ที่สุด เงินยังอยู่ถึงอายุ ${o.ae}`;
+  const med=isFinite(R.d50)?`กรณีกลางเงินหมดก่อนอายุ ${R.d50+1}`:`กรณีกลางยังเหลือ ${money(endMed)} ตอนอายุ ${o.ae}${fin&&endMed>T?' มากกว่าเงินก้อนตอนเริ่มเกษียณ แปลว่าส่วนใหญ่เงินเหลือ เงินที่เผื่อไว้คือราคาของความมั่นใจในกรณีแย่':''}`;
+  L.push(['ช่วงของผลลัพธ์',`${bad} ส่วน${med}`]);
+  if(fin&&R.w0>0)L.push(['คันโยกที่แรงที่สุดคือรายจ่าย',`ทุก 1,000 บาทต่อเดือนที่ลดรายจ่ายได้ ลดเป้าลงราว ${money(12000/(1-o.tax)/R.swr)} และยังออมเพิ่มได้อีก 1,000 บาทต่อเดือนระหว่างทาง`]);
+  $('#readL').innerHTML=L.map(([b,p])=>`<li><b>${b}</b><p>${p}</p></li>`).join('');
+
+  /* chart + table */
+  CH={ages:R.ages,p10:R.p10,p50:R.p50,p90:R.p90,ar:o.ar,ae:o.ae,T};
+  const pm=isFinite(R.d50)?`กรณีกลางเงินหมดก่อนอายุ ${R.d50+1}`:`กรณีกลางเงินพอถึงอายุ ${o.ae} และเหลือ ${money(endMed)}`;
+  const pb=isFinite(R.d10)?`10% แย่สุดหมดก่อนอายุ ${R.d10+1}`:`แม้ 10% แย่สุดก็ยังพอ`;
+  $('#pathH').textContent=`${pm} · ${pb}`;
+  draw();
+  const rows=R.ages.map((a,i)=>i).filter(i=>{const a=R.ages[i];return i===0||a%5===0||a===o.ar||i===R.ages.length-1});
+  $('#ptab').innerHTML=`<thead><tr><th>อายุ</th><th>10% แย่สุด</th><th>กรณีกลาง</th><th>10% ดีสุด</th></tr></thead><tbody>${rows.map(i=>`<tr><td>${R.ages[i]}${R.ages[i]===o.ar?' (เกษียณ)':''}</td><td>${money(R.p10[i])}</td><td>${money(R.p50[i])}</td><td>${money(R.p90[i])}</td></tr>`).join('')}</tbody>`;
+  $('#rtab').innerHTML=R.rates.length?`<thead><tr><th>อัตราถอนปีแรก</th><th>เท่าของเงินถอนปีแรก</th><th>เงินที่ต้องมี</th><th>โอกาสเงินพอถึงอายุ ${o.ae}</th></tr></thead><tbody>${R.rates.map(x=>`<tr class="${x.me?'me':''}"><td>${nf(x.r*100,2)}%${x.me?'<span>ของคุณ</span>':''}</td><td>${nf(1/x.r,1)} เท่า</td><td>${money(x.P)}</td><td><div class="pb"><span>${pct(x.p)}</span><i style="width:${x.p*100}%"></i></div></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>รายได้ประจำครอบคลุมรายจ่ายปีแรกแล้ว จึงไม่ต้องถอนจากพอร์ต</td></tr></tbody>';
+}
+
+function draw(){
+  if(!CH)return;
+  const W=svg.clientWidth||640,H=Math.round(clamp(W*.5,250,400));
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+  const{ages,p10,p50,p90,ar,T}=CH,a0=ages[0],a1=ages[ages.length-1];
+  const L=66,Rm=12,Tp=14,B=30;
+  let top=Math.max(isFinite(T)?T:0,...p50,...p10)*1.3;if(!(top>0))top=1e6;
+  const step=nice(top/4),ymax=Math.ceil(top/step)*step;
+  const x=a=>L+(a-a0)/Math.max(1,a1-a0)*(W-L-Rm),y=v=>Tp+(1-Math.min(Math.max(v,0),ymax)/ymax)*(H-Tp-B);
+  let h='';
+  for(let v=0;v<=ymax+step*.01;v+=step)h+=`<line x1="${L}" x2="${W-Rm}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${money(v,false)}</text>`;
+  const xs=a1-a0>40||W<560?10:5;
+  for(let a=Math.ceil(a0/xs)*xs;a<=a1;a+=xs)h+=`<text x="${x(a)}" y="${H-8}" text-anchor="middle">${a}</text>`;
+  const pt=(a,v)=>`${x(a).toFixed(1)},${y(v).toFixed(1)}`;
+  h+=`<polygon points="${ages.map((a,i)=>pt(a,p90[i])).join(' ')} ${ages.map((a,i)=>pt(a,p10[i])).reverse().join(' ')}" fill="var(--band)"/>`;
+  h+=`<polyline points="${ages.map((a,i)=>pt(a,p50[i])).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  h+=`<line x1="${L}" x2="${W-Rm}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)"/>`;
+  const xr=x(ar),right=xr>W*.7;
+  h+=`<line x1="${xr}" x2="${xr}" y1="${Tp}" y2="${H-B}" stroke="var(--ink)"/><text class="lbl" x="${right?xr-6:xr+6}" y="${Tp+12}" text-anchor="${right?'end':'start'}">เกษียณ ${ar}</text>`;
+  if(isFinite(T)&&T>0)h+=`<circle cx="${xr}" cy="${y(T)}" r="7" fill="#ffe600" stroke="#111" stroke-width="2"/><text class="lbl" x="${right?xr-12:xr+12}" y="${y(T)+18}" text-anchor="${right?'end':'start'}">ต้องมี ${money(T,false)}</text>`;
+  h+=`<g id="cx" visibility="hidden"><line id="cxL" y1="${Tp}" y2="${H-B}" stroke="var(--ink)" stroke-width="1"/><circle id="cxM" r="5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/></g>`;
+  svg.innerHTML=h;
+  G={x,y,a0,a1,L,Rm,W};
+}
+function hover(age){
+  if(!CH||!G)return;
+  age=clamp(Math.round(age),G.a0,G.a1);G.cur=age;
+  const i=age-G.a0,X=G.x(age);
+  const g=$('#cx');g.setAttribute('visibility','visible');
+  $('#cxL').setAttribute('x1',X);$('#cxL').setAttribute('x2',X);
+  $('#cxM').setAttribute('cx',X);$('#cxM').setAttribute('cy',G.y(CH.p50[i]));
+  tip.innerHTML=`<b>อายุ ${age}${age===CH.ar?' · เกษียณ':''}</b><br>10% ดีสุด ${money(CH.p90[i])}<br>กรณีกลาง ${money(CH.p50[i])}<br>10% แย่สุด ${money(CH.p10[i])}`;
+  tip.hidden=false;
+  const tw=tip.offsetWidth;
+  tip.style.left=(X+14+tw>G.W?Math.max(0,X-14-tw):X+14)+'px';
+}
+function unhover(){tip.hidden=true;const g=$('#cx');if(g)g.setAttribute('visibility','hidden')}
+svg.addEventListener('pointermove',e=>{if(!G)return;const r=svg.getBoundingClientRect(),px=e.clientX-r.left;hover(G.a0+(px-G.L)/(G.W-G.L-G.Rm)*(G.a1-G.a0))});
+svg.addEventListener('pointerleave',unhover);
+svg.addEventListener('focus',()=>CH&&hover(CH.ar));
+svg.addEventListener('blur',unhover);
+svg.addEventListener('keydown',e=>{if(!G)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();hover((G.cur??CH.ar)+(e.key==='ArrowRight'?1:-1))}});
+const chartRO=new ResizeObserver(()=>draw());chartRO.observe(svg);
+
+/* ---------- state ---------- */
+const f=$('#f');
+function read(){
+  const s={};
+  for(const k of IDS){
+    if(k==='conf'){s.conf=(document.querySelector('input[name=conf]:checked')||{}).value||DEF.conf;continue}
+    const el=$('#'+k);
+    s[k]=el.type==='checkbox'?el.checked:el.tagName==='SELECT'?el.value:num(el.value);
+  }
+  return s;
+}
+function write(s){
+  for(const k of IDS){
+    if(k==='conf'){const r=$('#conf'+Math.round(+s.conf*100));if(r)r.checked=true;continue}
+    const el=$('#'+k);
+    if(el.type==='checkbox')el.checked=!!s[k];
+    else if(el.tagName==='SELECT')el.value=s[k];
+    else el.value=el.classList.contains('money')?int(s[k]):s[k];
+  }
+  eqOut();
+}
+function clean(s){
+  const o={...DEF};
+  for(const k of IDS){
+    if(!(k in s))continue;
+    if(k==='conf')o.conf=CONFS.includes(String(s.conf))?String(s.conf):DEF.conf;
+    else if(k==='mix')o.mix=MIXES.includes(s.mix)?s.mix:DEF.mix;
+    else if(k==='flex')o.flex=s.flex===true||s.flex==='true';
+    else o[k]=num(s[k]);
+  }
+  return o;
+}
+function load(){
+  let s={};
+  try{s=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+  if(location.hash.includes('=')){const q=new URLSearchParams(location.hash.slice(1));for(const k of IDS)if(q.has(k))s[k]=q.get(k)}
+  return clean(s);
+}
+function eqOut(){const v=num($('#eq').value);$('#eqOut').textContent=`หุ้น ${v}% · ตราสารหนี้ ${100-v}%`}
+let timer=0;
+function run(){
+  const s=read();
+  try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+  render(compute(s));
+  $('#res').classList.remove('busy');
+}
+function later(){$('#res').classList.add('busy');clearTimeout(timer);timer=setTimeout(run,160)}
+f.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(['sr','sv','br','bv'].includes(id))$('#mix').value='custom';
+  if(id==='mix'){const p=PRESETS[e.target.value];if(p)for(const k in p)$('#'+k).value=p[k]}
+  if(id==='eq')eqOut();
+  later();
+});
+f.addEventListener('focusout',e=>{if(e.target.classList.contains('money'))e.target.value=int(num(e.target.value))});
+f.addEventListener('submit',e=>e.preventDefault());
+$('#reset').addEventListener('click',()=>{write(DEF);run()});
+$('#copy').addEventListener('click',async e=>{
+  const b=e.currentTarget,s=read();
+  const u=location.href.split('#')[0]+'#'+new URLSearchParams(IDS.map(k=>[k,String(s[k])])).toString();
+  try{await navigator.clipboard.writeText(u);b.textContent='คัดลอกแล้ว'}
+  catch(err){history.replaceState(null,'',u);b.textContent='ลิงก์อยู่ในแถบที่อยู่แล้ว'}
+  setTimeout(()=>{b.textContent='คัดลอกลิงก์ผลลัพธ์'},2200);
+});
+const dock=$('#dock');
+const dockIO=new IntersectionObserver(es=>{dock.hidden=es[0].isIntersecting});
+dockIO.observe($('#res'));
+
+write(load());
+run();
+}
+</script>
+</body>
+</html>
