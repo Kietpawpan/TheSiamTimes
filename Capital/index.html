@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capital: รายรับ รายจ่าย เงินออม</title>
+<meta name="claude:search" content="Capital, a Thai personal budget and savings calculator. You enter income and expenses one item at a time (per day, week, month or year) and a pie chart redraws at once, showing each item's share of income and how much is left to save or how far you are in the red. A second section projects the savings over the coming 20 years at a compound annual return you set, as a line chart and a year-by-year table. It opens empty. Black and white with a grey band and a yellow result card; a cash-flow planner, savings projector and compound-interest calculator in one.">
+<meta name="description" content="กรอกรายได้และค่าใช้จ่ายทีละรายการ ดูกราฟวงกลมว่าแต่ละรายการคิดเป็นกี่เปอร์เซ็นต์ เหลือเก็บหรือติดลบเท่าใด และเงินสะสมในอีก 20 ปีข้างหน้าเมื่อได้ผลตอบแทนทบต้น">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Capital">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f1f1ec);--mute:light-dark(#5a5a55,#a8a8a1);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(rgba(17,17,17,.22),rgba(241,241,236,.22));--y:#ffe600;--warn:light-dark(#a3140c,#ff9b8f);--f:"Hanken Grotesk","IBM Plex Sans Thai",system-ui,sans-serif;
+/* chart slots: validated adjacent order, 6 hues, a grey for "อื่น ๆ" and ink for the savings slice */
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#008a17,#0aac23);--so:light-dark(#a9a9a3,#6e6e69);--sv:var(--ink);
+--t1:light-dark(#fff,#0b0b0b);--t2:#0b0b0b;--t3:#0b0b0b;--t4:#0b0b0b;--t5:#0b0b0b;--t6:light-dark(#fff,#0b0b0b);--to:light-dark(#0b0b0b,#fff);--tv:var(--bg);
+--grid:light-dark(#e7e7e7,#303030);--axis:light-dark(#c2c2c2,#474747);--gl:light-dark(#8a8a85,#8b8b85)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:96px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--f);overflow-x:clip}
+h1,h2,h3{margin:0;font-weight:600}
+h1,.h1{font-weight:500;font-size:clamp(32px,5vw,52px);line-height:1.12;letter-spacing:-.01em;margin:0}
+h2{font-size:21px;line-height:1.3;margin:32px 0 6px}
+h3{font-size:17px;margin:32px 0 8px}
+p{margin:0 0 10px}
+a{color:inherit}
+.lead{font-size:17px;color:var(--mute);max-width:62ch;margin-top:10px}
+.hint{font-size:13px;line-height:1.5;color:var(--mute);margin:6px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.neg{color:var(--warn)}
+
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px;padding:10px max(5vw,16px);background:var(--bg);border-bottom:2px solid var(--ink)}
+@media(min-width:900px){header.top{position:sticky;top:0;z-index:9}}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;line-height:1.25;padding:4px 0}
+.brand img{width:36px;height:36px;flex:none}
+.brand b{display:block;font-weight:700;font-size:17px}
+.brand small{font-size:13px;color:var(--mute)}
+nav{display:flex;flex-wrap:wrap;gap:2px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;text-decoration:none;font-weight:600}
+nav a:hover{background:var(--plane)}
+.st{margin-left:auto;font-size:13px;color:var(--mute)}
+
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.plane{background:var(--plane)}
+.wrap{max-width:1240px;margin:0 auto}
+
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:600;min-height:44px;padding:9px 18px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;border-radius:0;text-align:center}
+.pri{background:var(--ink);color:var(--bg)}
+.sm{padding:6px 12px;font-size:14px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input,select,textarea{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:2px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;font-size:13px;line-height:1.5;font-family:ui-monospace,Menlo,Consolas,monospace}
+.f{display:block;font-weight:600;margin:18px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px}
+.row label{display:grid;gap:4px;font-weight:600;flex:1 1 150px}
+
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:2px solid var(--ink);margin:0;padding:0}
+.seg label{display:grid;place-items:center;text-align:center;min-height:48px;padding:6px;cursor:pointer;font-weight:600;line-height:1.3}
+.seg label+label{border-left:2px solid var(--ink)}
+.seg label:has(:checked){background:var(--ink);color:var(--bg)}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.seg label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.seg.sm label{min-height:40px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:36px;padding:4px 12px;font-weight:500;font-size:14px;border-width:1px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+/* budget */
+.lay{display:grid;gap:8px clamp(28px,4vw,64px);grid-template-areas:"form" "pie" "list"}
+.a-form{grid-area:form}.a-pie{grid-area:pie}.a-list{grid-area:list}
+@media(min-width:900px){.lay{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"form pie" "list pie";grid-template-rows:auto 1fr}.a-pie{position:sticky;top:88px;align-self:start}}
+.addf{margin-top:22px;padding:clamp(18px,2.5vw,26px);border:2px solid var(--ink)}
+.prev{min-height:1.5em;margin:12px 0 0;font-weight:600}
+.a-pie{padding-top:6px}
+.kick{font-weight:600;margin:18px 0 0}
+.hero .ic{font-size:.5em;vertical-align:.3em;margin-right:.2em}
+.hero{font-size:clamp(44px,6vw,64px);font-weight:500;line-height:1.05;letter-spacing:-.02em;margin:2px 0 4px}
+.pbox{position:relative;margin:18px 0 6px;display:flex;justify-content:center}
+#pie{display:block;overflow:visible;touch-action:pan-y}
+#pie text{font-family:var(--f);font-size:13px;font-weight:600}
+.meter{height:10px;background:var(--ink);margin:8px 0 4px}
+.meter i{display:block;height:100%;background:var(--warn);border-left:2px solid var(--bg)}
+.lg{list-style:none;margin:16px 0 0;padding:0;font-size:15px}
+.lg li{display:grid;grid-template-columns:14px minmax(0,1fr) auto 6.4em;gap:4px 10px;align-items:center;padding:5px 4px;border-top:1px solid var(--line)}
+.lg li.on{background:var(--plane)}
+.lg .h{border-top:0;font-size:13px;color:var(--mute);padding-bottom:2px}
+.lg .tot{border-top:2px solid var(--ink);font-weight:600}
+.lg .v,.lg .p{text-align:end;font-variant-numeric:tabular-nums}
+.sw{width:14px;height:14px;border-radius:2px;display:block}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;margin:18px 0 0}
+.kpis div{border-top:2px solid var(--ink);padding-top:6px}
+.kpis span{display:block;font-size:13px;color:var(--mute)}
+.kpis b{display:block;font-size:22px;font-weight:500}
+.items{list-style:none;margin:6px 0 0;padding:0}
+.it{display:grid;grid-template-columns:14px minmax(0,1fr) 8.5em 7.5em 44px;gap:6px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.it button{padding:0;min-width:44px;border-width:1px;font-size:18px}
+@media(max-width:600px){.it{grid-template-columns:14px minmax(0,1fr) minmax(0,1fr) 44px}.it .nm{grid-column:2/-1}.it .am{grid-column:2}.it .pe{grid-column:3}.it .x{grid-column:4}}
+.lh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 16px}
+.lh span{font-size:15px;font-weight:600}
+.empty{padding:10px 0;color:var(--mute);border-top:1px solid var(--line);margin:6px 0 0}
+details{margin-top:22px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+
+/* future */
+.g2r{display:grid;gap:clamp(24px,4vw,56px);margin-top:26px}
+@media(min-width:900px){.g2r{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;align-content:start}
+.set label{display:grid;gap:4px;font-weight:600;margin-top:10px}
+.set .wide{grid-column:1/-1}
+.lock{background:var(--y);color:#111;padding:clamp(20px,3vw,32px)}
+.lock .hint{color:#45453a}
+.lock .hero{font-size:clamp(44px,6.5vw,72px);margin:6px 0 14px}
+.lock .neg{color:#a3140c}
+.brk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;margin:0;border-top:2px solid #111;padding-top:10px}
+.brk dt{font-weight:500}.brk dd{margin:0;text-align:end;font-weight:600;font-variant-numeric:tabular-nums}
+.mile{margin:14px 0 0;font-weight:600}
+.card{background:var(--bg);padding:clamp(16px,2.5vw,28px);margin-top:28px}
+figure{margin:0}
+figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;align-items:baseline;margin-bottom:10px}
+figcaption b{font-size:17px}
+.keys{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute)}
+.keys span{display:inline-flex;align-items:center;gap:6px}
+.keys i{display:inline-block;width:18px;height:3px;border-radius:2px}
+.cbox{position:relative}
+#proj{display:block;width:100%;overflow:visible;touch-action:pan-y}
+#proj text{font-family:var(--f);font-size:12px}
+#proj:focus-visible{outline-offset:6px}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:8px 10px;min-width:150px;max-width:240px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.tip b{display:block;font-size:14px}
+.tip .r{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.tip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:end;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:start}
+thead th{font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink);vertical-align:bottom;white-space:normal}
+tbody tr:last-child td{font-weight:700;border-bottom:2px solid var(--ink)}
+tbody tr.m td{background:var(--plane)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 7px}}
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;display:flex;gap:14px;align-items:center;max-width:calc(100% - 32px);padding:8px 10px 8px 18px;background:var(--ink);color:var(--bg);box-shadow:0 8px 28px rgba(0,0,0,.28)}
+#toast button{color:var(--bg);border-color:var(--bg);min-height:40px}
+footer{padding:22px max(5vw,16px);font-size:13px;color:var(--mute);border-top:2px solid var(--ink)}
+footer p{max-width:80ch}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#budget"><img src="icon.svg" alt=""><span><b>Capital</b><small>รายรับ รายจ่าย และเงินออม</small></span></a>
+  <nav aria-label="ส่วนของแอป">
+    <a href="#budget">รายรับ–รายจ่าย</a>
+    <a href="#future" id="navF">เงินสะสม 20 ปี</a>
+  </nav>
+  <span id="st" class="st">บันทึกในเบราว์เซอร์นี้</span>
+</header>
+
+<main>
+<section id="budget" class="band"><div class="wrap lay">
+  <div class="a-form">
+    <h1>เงินเข้าเท่าไร ออกไปไหน เหลือเก็บเท่าไร</h1>
+    <p class="lead">กรอกรายได้และค่าใช้จ่ายทีละรายการ กราฟวงกลมจะบอกทันทีว่าแต่ละรายการกินรายได้ไปกี่เปอร์เซ็นต์ และเดือนนี้เหลือเก็บหรือติดลบเท่าใด</p>
+    <form id="add" class="addf" novalidate>
+      <fieldset class="seg" aria-label="ประเภทรายการ">
+        <label><input type="radio" name="kind" value="in" checked> รายได้</label>
+        <label><input type="radio" name="kind" value="out"> ค่าใช้จ่าย</label>
+      </fieldset>
+      <label class="f" for="fName">ชื่อรายการ</label>
+      <input id="fName" type="text" autocomplete="off" maxlength="60" placeholder="เช่น เงินเดือน">
+      <div class="chips" id="sugg" aria-label="ชื่อที่ใช้บ่อย"></div>
+      <div class="row">
+        <label>จำนวนเงิน (บาท)<input id="fAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+        <label>ความถี่<select id="fPer"></select></label>
+        <button class="pri" type="submit">เพิ่มรายการ</button>
+      </div>
+      <p class="prev" id="fPrev" aria-live="polite"></p>
+    </form>
+  </div>
+
+  <aside class="a-pie" aria-label="สรุปและกราฟวงกลม">
+    <fieldset class="seg sm" aria-label="แสดงตัวเลขเป็น">
+      <label><input type="radio" name="view" value="1" checked> ต่อเดือน</label>
+      <label><input type="radio" name="view" value="12"> ต่อปี</label>
+    </fieldset>
+    <p class="kick" id="hLab">เหลือเก็บต่อเดือน</p>
+    <p class="hero num" id="hVal">฿0</p>
+    <p class="hint" id="hNote"></p>
+    <div id="meterBox" hidden>
+      <div class="meter" role="img" id="meterBar"><i id="meterFill"></i></div>
+      <p class="hint" id="meterTxt"></p>
+    </div>
+    <div class="pbox" id="pieBox">
+      <svg id="pie" role="img" aria-label="กราฟวงกลม"></svg>
+      <div class="tip" id="pieTip" hidden></div>
+    </div>
+    <p class="hint" id="draftNote" hidden></p>
+    <ul class="lg" id="legend" aria-label="ตารางสัดส่วนในกราฟ"></ul>
+    <div class="kpis">
+      <div><span id="kInL">รายได้รวมต่อเดือน</span><b class="num" id="kIn">฿0</b></div>
+      <div><span id="kOutL">รายจ่ายรวมต่อเดือน</span><b class="num" id="kOut">฿0</b></div>
+    </div>
+  </aside>
+
+  <div class="a-list">
+    <p class="hint" id="sampleNote" hidden>ตอนนี้เป็นข้อมูลตัวอย่าง แก้ตัวเลขได้เลย หรือกด “ล้างทั้งหมด” เพื่อเริ่มจากศูนย์</p>
+    <div class="lh"><h2>รายได้</h2><span class="num" id="tIn"></span></div>
+    <ul class="items" id="lIn"></ul>
+    <div class="lh"><h2>ค่าใช้จ่าย</h2><span class="num" id="tOut"></span></div>
+    <ul class="items" id="lOut"></ul>
+    <p class="hint">แก้ชื่อ จำนวนเงิน หรือความถี่ในรายการได้ตรง ๆ กราฟเปลี่ยนตามทันที ถ้ามีค่าใช้จ่ายเกิน 6 รายการ กราฟแยกสีให้ 6 รายการที่ใหญ่ที่สุด ส่วนที่เหลือรวมเป็น “อื่น ๆ” สีเทา</p>
+    <div class="row">
+      <button type="button" id="bSample">ใส่ข้อมูลตัวอย่าง</button>
+      <button type="button" id="bClear">ล้างทั้งหมด</button>
+    </div>
+    <details>
+      <summary>สำรองหรือย้ายข้อมูล</summary>
+      <p class="hint">ข้อมูลเก็บไว้ในเบราว์เซอร์นี้เท่านั้น คัดลอกข้อความด้านล่างเก็บไว้ แล้ววางกลับในเครื่องอื่นและกด “นำเข้า”</p>
+      <label class="sr" for="bJson">ข้อมูลทั้งหมด</label>
+      <textarea id="bJson" spellcheck="false"></textarea>
+      <div class="row">
+        <button type="button" id="bCopy">คัดลอก</button>
+        <button type="button" id="bImport">นำเข้า</button>
+      </div>
+    </details>
+  </div>
+</div></section>
+
+<section id="future" class="band plane"><div class="wrap">
+  <h2 class="h1" id="fTitle">ถ้าการเงินเป็นแบบนี้ไปอีก 20 ปี</h2>
+  <p class="lead" id="fLead"></p>
+  <div class="g2r">
+    <div class="set">
+      <label class="wide">ผลตอบแทนต่อปี (%) แบบทบต้น
+        <input id="pRate" type="number" inputmode="decimal" step="0.1" min="-50" max="50">
+      </label>
+      <div class="chips wide" id="rateChips" aria-label="ผลตอบแทนที่ใช้บ่อย"></div>
+      <label>เงินออมที่มีอยู่แล้ว (บาท)
+        <input id="pStart" type="number" inputmode="decimal" step="any" placeholder="0">
+      </label>
+      <label>จำนวนปี
+        <input id="pYears" type="number" inputmode="numeric" min="1" max="60" step="1">
+      </label>
+      <label>เงินเฟ้อต่อปี (%)
+        <input id="pInfl" type="number" inputmode="decimal" step="0.1" min="0" max="30">
+      </label>
+      <label>ดอกเบี้ยเมื่อยอดติดลบ (%)
+        <input id="pDebt" type="number" inputmode="decimal" step="0.1" min="0" max="100">
+      </label>
+      <p class="hint wide">ดอกเบี้ยเมื่อยอดติดลบใช้เฉพาะปีที่เงินสะสมต่ำกว่าศูนย์ เช่น ต้องกู้หรือรูดบัตรมาใช้จ่ายส่วนที่ขาด</p>
+    </div>
+    <div class="lock" aria-live="polite">
+      <p id="cWhen" style="font-weight:600;margin:0"></p>
+      <p class="hero num" id="cVal"></p>
+      <dl class="brk">
+        <dt id="cCL">เงินที่ออมเอง</dt><dd id="cC"></dd>
+        <dt id="cRL">ผลตอบแทนทบต้น</dt><dd id="cR"></dd>
+        <dt id="cXL">เทียบค่าเงินวันนี้</dt><dd id="cX"></dd>
+      </dl>
+      <p class="mile" id="cMile"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <figure>
+      <figcaption><b id="chTitle">เงินสะสมตลอด 20 ปี</b>
+        <span class="keys"><span><i style="background:var(--s1)"></i>เงินสะสม (รวมผลตอบแทน)</span><span><i style="background:var(--gl)"></i>เงินที่ออมเอง</span></span>
+      </figcaption>
+      <div class="cbox" id="projBox">
+        <svg id="proj" role="img" tabindex="0" aria-label="กราฟเงินสะสมตามเวลา"></svg>
+        <div class="tip" id="projTip" hidden></div>
+      </div>
+      <p class="hint">ชี้หรือแตะบนกราฟเพื่อดูแต่ละปี หรือกดลูกศรซ้าย–ขวาเมื่อเลือกกราฟอยู่</p>
+    </figure>
+    <h3>เงินสะสมแต่ละปี</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>ปี</th><th>พ.ศ.</th><th>เงินที่ออมเอง (สะสม)</th><th id="thR">ผลตอบแทน (สะสม)</th><th>เงินสะสมสิ้นปี</th><th>เทียบค่าเงินวันนี้</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <p class="hint">วิธีคิด: ออมส่วนที่เหลือทุกสิ้นเดือนเท่ากันตลอด และคิดผลตอบแทนทบต้นทุกเดือนในอัตราที่เทียบเท่าอัตราต่อปีที่ใส่ รายได้และรายจ่ายคงที่ตามที่กรอก ไม่ได้ปรับขึ้นตามเงินเฟ้อ และยังไม่หักภาษีหรือค่าธรรมเนียม คอลัมน์ “เทียบค่าเงินวันนี้” หารด้วยเงินเฟ้อสะสม เพื่อบอกว่าเงินก้อนนั้นซื้อของได้เท่ากับเงินเท่าใดในวันนี้</p>
+  </div>
+</div></section>
+</main>
+
+<footer>
+  <p>ข้อมูลทั้งหมดเก็บอยู่ในเบราว์เซอร์ของคุณ ไม่ได้ส่งไปที่ใด ตัวเลขเป็นการคำนวณจากข้อสมมติที่คุณใส่ ผลตอบแทนจริงขึ้นลงได้ทุกปี และไม่ใช่คำแนะนำการลงทุน · <a href="../">The Siam Times</a></p>
+</footer>
+<div id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" class="sm" id="toastUndo">เลิกทำ</button></div>
+
+<script>
+{
+const KEY = 'cashflow_v1';
+const PER = {d:{l:'ต่อวัน',f:365/12}, w:{l:'ต่อสัปดาห์',f:52/12}, m:{l:'ต่อเดือน',f:1}, y:{l:'ต่อปี',f:1/12}};
+const SUGG = {
+  in: ['เงินเดือน','โบนัส','รายได้เสริม','ค่าล่วงเวลา','ค่าเช่าที่ได้รับ','เงินปันผล'],
+  out: ['ค่าเช่า/ผ่อนบ้าน','ค่าอาหาร','ค่าเดินทาง','ค่าน้ำค่าไฟ','ค่าโทรศัพท์/เน็ต','ผ่อนรถ','ประกัน','ช้อปปิ้ง','ดูแลพ่อแม่','หนี้บัตรเครดิต']
+};
+const DEF = {rate:5, start:0, years:20, infl:2, debt:16, view:1};
+const BE = new Date().getFullYear() + 543;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = new Intl.NumberFormat('th-TH', {maximumFractionDigits:0});
+const money = v => (v < -0.5 ? '−' : '') + '฿' + nf.format(Math.abs(Math.round(v)));
+const pct = v => !isFinite(v) ? '—' : (v > 0 && v < 0.001 ? '<0.1%' : (v * 100).toFixed(1) + '%');
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const mo = it => Math.max(0, num(it.amt)) * (PER[it.per] || PER.m).f;
+
+function sample() {
+  const it = (kind, name, amt, per) => ({id: uid(), kind, name, amt, per});
+  return {v:1, sample:true, ...DEF, start:50000, items:[
+    it('in','เงินเดือน',28000,'m'), it('in','รายได้เสริม',4000,'m'), it('in','โบนัส',28000,'y'),
+    it('out','ค่าเช่าห้อง',7000,'m'), it('out','ค่าอาหาร',250,'d'), it('out','ค่าเดินทาง',2500,'m'),
+    it('out','ค่าน้ำค่าไฟ ค่าโทรศัพท์',1800,'m'), it('out','ช้อปปิ้งและสังสรรค์',3000,'m'), it('out','ประกันชีวิต',12000,'y')
+  ]};
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && Array.isArray(d.items) && !d.sample) return norm(d);
+  } catch (e) {}
+  return null;
+}
+function norm(d) {
+  const o = {...DEF, ...d, v:1};
+  o.items = (d.items || []).filter(x => x && (x.kind === 'in' || x.kind === 'out')).map(x => ({
+    id: String(x.id || uid()), kind: x.kind, name: String(x.name || '').slice(0, 60), amt: num(x.amt), per: PER[x.per] ? x.per : 'm'}));
+  for (const k of ['rate','start','years','infl','debt']) o[k] = num(o[k]);
+  o.years = Math.min(60, Math.max(1, Math.round(o.years) || 20));
+  o.view = o.view === 12 ? 12 : 1;
+  return o;
+}
+const blank = () => ({...DEF, v:1, items:[]});
+let S = load() || blank();
+let saveT = 0;
+function save() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); $('st').textContent = 'บันทึกแล้วในเบราว์เซอร์นี้'; }
+    catch (e) { $('st').textContent = 'เบราว์เซอร์นี้บันทึกข้อมูลไม่ได้ ข้อมูลจะหายเมื่อปิดหน้า'; }
+  }, 250);
+}
+function touched() { if (S.sample) { S.sample = false; $('sampleNote').hidden = true; } save(); }
+
+/* ---------- budget maths ---------- */
+let draft = null;
+function calc(withDraft) {
+  const items = S.items.slice();
+  if (withDraft && draft) items.push(draft);
+  const ins = items.filter(x => x.kind === 'in'), outs = items.filter(x => x.kind === 'out');
+  const inc = ins.reduce((a, x) => a + mo(x), 0), out = outs.reduce((a, x) => a + mo(x), 0);
+  const net = inc - out;
+  const slices = [], colorOf = {};
+  const many = outs.length > 6;
+  const keep = new Set(many ? outs.map((x, i) => [x, i]).sort((a, b) => mo(b[0]) - mo(a[0]) || a[1] - b[1]).slice(0, 6).map(a => a[0]) : outs);
+  let k = 0;
+  for (const x of outs) {
+    if (!keep.has(x)) { colorOf[x.id] = '--so'; continue; }
+    k++; colorOf[x.id] = '--s' + k;
+    slices.push({key: x.id, name: x.name || 'ไม่มีชื่อ', amt: mo(x), c: '--s' + k, t: '--t' + k, draft: x === draft});
+  }
+  if (many) {
+    const rest = outs.filter(x => !keep.has(x));
+    slices.push({key: 'other', name: rest.length === 1 ? (rest[0].name || 'ไม่มีชื่อ') : 'อื่น ๆ (' + rest.length + ' รายการ)',
+      amt: rest.reduce((a, x) => a + mo(x), 0), c: '--so', t: '--to', draft: rest.includes(draft), rest});
+  }
+  const deficit = out > inc + 0.005;
+  if (!deficit && net > 0.005) slices.push({key: 'save', name: 'เหลือเก็บ', amt: net, c: '--sv', t: '--tv', save: true});
+  const whole = deficit ? out : inc;
+  return {inc, out, net, deficit, whole, colorOf, slices: slices.filter(s => s.amt > 0)};
+}
+
+/* ---------- entry form ---------- */
+const form = $('add'), fName = $('fName'), fAmt = $('fAmt'), fPer = $('fPer');
+fPer.innerHTML = Object.entries(PER).map(([k, p]) => `<option value="${k}"${k === 'm' ? ' selected' : ''}>${p.l}</option>`).join('');
+const kind = () => form.querySelector('[name=kind]:checked').value;
+function drawSugg() {
+  $('sugg').innerHTML = SUGG[kind()].map(n => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+  fName.placeholder = kind() === 'in' ? 'เช่น เงินเดือน' : 'เช่น ค่าเช่าห้อง';
+}
+$('sugg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  fName.value = b.dataset.n; fAmt.focus(); preview();
+});
+form.addEventListener('change', e => { if (e.target.name === 'kind') { drawSugg(); preview(); } });
+fName.addEventListener('input', preview);
+fAmt.addEventListener('input', preview);
+fPer.addEventListener('change', preview);
+function preview() {
+  const a = num(fAmt.value), k = kind();
+  const name = fName.value.trim() || (k === 'in' ? 'รายได้ใหม่' : 'รายจ่ายใหม่');
+  draft = a > 0 ? {id: 'draft', kind: k, name, amt: a, per: fPer.value} : null;
+  const p = $('fPrev');
+  if (!draft) { p.textContent = ''; renderSummary(); return; }
+  const m = mo(draft), base = calc(false);
+  const per = fPer.value === 'm' ? '' : ` (${money(draft.amt)} ${PER[fPer.value].l})`;
+  if (k === 'out') {
+    p.textContent = base.inc > 0
+      ? `${name} ${money(m)} ต่อเดือน${per} คิดเป็น ${pct(m / base.inc)} ของรายได้`
+      : `${name} ${money(m)} ต่อเดือน${per} ยังไม่มีรายได้ให้เทียบ`;
+  } else {
+    p.textContent = `${name} ${money(m)} ต่อเดือน${per} คิดเป็น ${pct(m / (base.inc + m))} ของรายได้รวมใหม่`;
+  }
+  renderSummary();
+}
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const a = num(fAmt.value);
+  if (!(a > 0)) { $('fPrev').textContent = 'ใส่จำนวนเงินที่มากกว่าศูนย์ก่อน'; fAmt.focus(); return; }
+  const k = kind();
+  S.items.push({id: uid(), kind: k, name: fName.value.trim() || (k === 'in' ? 'รายได้อื่น' : 'ค่าใช้จ่ายอื่น'), amt: a, per: fPer.value});
+  draft = null; fName.value = ''; fAmt.value = ''; $('fPrev').textContent = '';
+  touched(); renderAll(); fName.focus();
+});
+
+/* ---------- item lists ---------- */
+function rowHTML(x) {
+  const sw = x.kind === 'out' ? '<i class="sw"></i>' : '<i></i>';
+  return `<li class="it" data-id="${esc(x.id)}">${sw}
+    <input class="nm" type="text" maxlength="60" value="${esc(x.name)}" aria-label="ชื่อรายการ">
+    <input class="am" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.amt)}" aria-label="จำนวนเงินของ ${esc(x.name)}">
+    <select class="pe" aria-label="ความถี่ของ ${esc(x.name)}">${Object.entries(PER).map(([k, p]) => `<option value="${k}"${k === x.per ? ' selected' : ''}>${p.l}</option>`).join('')}</select>
+    <button type="button" class="x" aria-label="ลบ ${esc(x.name)}">✕</button></li>`;
+}
+function renderLists() {
+  for (const k of ['in', 'out']) {
+    const list = S.items.filter(x => x.kind === k);
+    const el = $(k === 'in' ? 'lIn' : 'lOut');
+    el.innerHTML = list.length ? list.map(rowHTML).join('')
+      : `<li class="empty">${k === 'in' ? 'ยังไม่มีรายได้ เพิ่มจากฟอร์มด้านบน' : 'ยังไม่มีค่าใช้จ่าย'}</li>`;
+  }
+  $('bJson').value = JSON.stringify(S);
+}
+function onEdit(e) {
+  const li = e.target.closest('.it'); if (!li) return;
+  const x = S.items.find(i => i.id === li.dataset.id); if (!x) return;
+  if (e.target.classList.contains('nm')) x.name = e.target.value.slice(0, 60);
+  else if (e.target.classList.contains('am')) x.amt = Math.max(0, num(e.target.value));
+  else if (e.target.classList.contains('pe')) x.per = e.target.value;
+  else return;
+  touched(); renderSummary(); renderProj(); $('bJson').value = JSON.stringify(S);
+}
+function onClick(e) {
+  const b = e.target.closest('button'); const li = e.target.closest('.it'); if (!b || !li) return;
+  const idx = S.items.findIndex(i => i.id === li.dataset.id); if (idx < 0) return;
+  const x = S.items[idx];
+  if (b.classList.contains('x')) {
+    const before = S.items.slice();
+    S.items.splice(idx, 1); touched(); renderAll();
+    toast(`ลบ “${x.name}” แล้ว`, () => { S.items = before; save(); renderAll(); });
+  }
+}
+for (const id of ['lIn', 'lOut']) { $(id).addEventListener('input', onEdit); $(id).addEventListener('change', onEdit); $(id).addEventListener('click', onClick); }
+
+/* ---------- summary + pie ---------- */
+let cur = calc(true);
+function renderSummary() {
+  cur = calc(true);
+  const v = S.view, unit = v === 12 ? 'ต่อปี' : 'ต่อเดือน', c = cur;
+  const hasData = c.inc > 0 || c.out > 0;
+  $('hLab').textContent = !hasData ? 'เหลือเก็บ' + unit : c.deficit ? 'ติดลบ' + unit : 'เหลือเก็บ' + unit;
+  const hv = $('hVal');
+  hv.innerHTML = c.deficit ? '<span class="ic" aria-hidden="true">▼</span>' + money(-c.net * v) : money(c.net * v);
+  for (const li of $('lOut').querySelectorAll('.it')) { const sw = li.querySelector('.sw'); if (sw) sw.style.background = `var(${c.colorOf[li.dataset.id] || '--so'})`; }
+  hv.classList.toggle('neg', c.deficit);
+  $('hNote').textContent = !hasData ? 'เพิ่มรายได้และค่าใช้จ่ายเพื่อดูสัดส่วน'
+    : c.inc <= 0 ? 'ยังไม่มีรายได้ รายจ่ายทั้งหมดคือส่วนที่ขาด'
+    : c.deficit ? `ใช้จ่ายเกินรายได้ ${pct(-c.net / c.inc)} กราฟจึงแสดงสัดส่วนจากรายจ่ายทั้งหมด`
+    : c.net > 0.005 ? `คิดเป็น ${pct(c.net / c.inc)} ของรายได้ กราฟแสดงสัดส่วนจากรายได้ทั้งหมด`
+    : 'รายจ่ายเท่ากับรายได้พอดี ไม่เหลือเก็บ';
+  const mb = $('meterBox');
+  mb.hidden = !c.deficit;
+  if (c.deficit) {
+    const cov = c.out > 0 ? c.inc / c.out : 0;
+    $('meterFill').style.width = (100 - cov * 100).toFixed(1) + '%';
+    $('meterFill').style.marginLeft = (cov * 100).toFixed(1) + '%';
+    const t = `สีเข้มคือส่วนที่รายได้จ่ายได้ (${pct(cov)} ของรายจ่าย) สีแดงคือส่วนที่ขาด ${money(-c.net * v)} ${unit}`;
+    $('meterTxt').textContent = t; $('meterBar').setAttribute('aria-label', t);
+  }
+  $('kInL').textContent = 'รายได้รวม' + unit; $('kIn').textContent = money(c.inc * v);
+  $('kOutL').textContent = 'รายจ่ายรวม' + unit; $('kOut').textContent = money(c.out * v);
+  const real = calc(false);
+  $('tIn').textContent = money(real.inc * v) + ' ' + unit;
+  $('tOut').textContent = money(real.out * v) + ' ' + unit;
+  $('draftNote').hidden = !draft;
+  $('draftNote').textContent = 'ตัวเลขนี้รวมรายการที่กำลังพิมพ์อยู่ด้วย' + (c.slices.some(s => s.draft) ? ' (ส่วนที่เป็นลายเส้นในกราฟ)' : '') + ' กด “เพิ่มรายการ” เพื่อบันทึก';
+  const base = c.deficit ? 'รายจ่าย' : 'รายได้';
+  $('legend').innerHTML = c.slices.length ? `<li class="h"><span></span><span>รายการ</span><span class="v">${unit}</span><span class="p">% ของ${base}</span></li>` +
+    c.slices.map(s => `<li data-k="${esc(s.key)}"><i class="sw" style="background:var(${s.c})${s.draft ? ';opacity:.5' : ''}"></i><span>${esc(s.name)}${s.draft ? ' (กำลังพิมพ์)' : ''}</span><span class="v">${money(s.amt * v)}</span><span class="p">${pct(s.amt / c.whole)}</span></li>`).join('') +
+    `<li class="tot"><span></span><span>รวม</span><span class="v">${money(c.whole * v)}</span><span class="p">100%</span></li>` : '';
+  drawPie();
+}
+
+const pie = $('pie'), pieBox = $('pieBox'), pieTip = $('pieTip');
+const cvs = document.createElement('canvas').getContext('2d');
+const tw = (t, w) => { cvs.font = `${w || 600} 13px ${getComputedStyle(document.body).fontFamily}`; return cvs.measureText(t).width; };
+function drawPie() {
+  const w = pieBox.clientWidth; if (!w) return;
+  const size = Math.min(w, 360), cx = size / 2, R = size / 2 - 2;
+  pie.setAttribute('width', size); pie.setAttribute('height', size); pie.setAttribute('viewBox', `0 0 ${size} ${size}`);
+  const c = cur;
+  if (!c.slices.length || c.whole <= 0) {
+    pie.innerHTML = `<circle cx="${cx}" cy="${cx}" r="${R - 1}" style="fill:none;stroke:var(--line);stroke-width:2"/><text x="${cx}" y="${cx + 4}" text-anchor="middle" style="fill:var(--mute)">ยังไม่มีข้อมูล</text>`;
+    pie.setAttribute('aria-label', 'กราฟวงกลมว่าง ยังไม่มีข้อมูล');
+    return;
+  }
+  let a0 = -Math.PI / 2, defs = '', marks = '', labels = '';
+  const P = (r, a) => [cx + r * Math.cos(a), cx + r * Math.sin(a)].map(n => n.toFixed(2)).join(' ');
+  for (const s of c.slices) {
+    const frac = s.amt / c.whole, a1 = a0 + frac * 2 * Math.PI;
+    s.a0 = a0; s.a1 = a1;
+    let fill = `var(${s.c})`;
+    if (s.draft) {
+      defs += `<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" style="fill:var(--bg)"/><rect width="3.5" height="7" style="fill:var(${s.c})"/></pattern>`;
+      fill = 'url(#hatch)';
+    }
+    const st = `fill:${fill};stroke:var(--bg);stroke-width:2;stroke-linejoin:round`;
+    marks += frac > 0.9999 ? `<circle data-k="${esc(s.key)}" cx="${cx}" cy="${cx}" r="${R}" style="${st}"/>`
+      : `<path data-k="${esc(s.key)}" d="M${cx} ${cx}L${P(R, a0)}A${R} ${R} 0 ${frac > 0.5 ? 1 : 0} 1 ${P(R, a1)}Z" style="${st}"/>`;
+    const ang = a1 - a0;
+    if (ang > 0.3) {
+      const mid = (a0 + a1) / 2, r = frac > 0.9999 ? 0 : R * (ang > 2.2 ? 0.55 : 0.64);
+      const [lx, ly] = [cx + r * Math.cos(mid), cx + r * Math.sin(mid)];
+      const room = frac > 0.9999 ? R * 1.6 : Math.min(2 * r * Math.sin(Math.min(ang, Math.PI) / 2), R * 0.9) - 10;
+      const name = s.name.length > 18 ? s.name.slice(0, 17) + '…' : s.name;
+      const showName = ang > 0.7 && tw(name, 500) < room;
+      const col = s.draft ? 'fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px' : `fill:var(${s.t})`;
+      labels += `<text x="${lx.toFixed(1)}" y="${(ly + (showName ? -2 : 5)).toFixed(1)}" text-anchor="middle" style="${col};font-size:${ang > 0.9 ? 16 : 13}px">${pct(frac)}</text>`;
+      if (showName) labels += `<text x="${lx.toFixed(1)}" y="${(ly + 15).toFixed(1)}" text-anchor="middle" style="${col};font-weight:500">${esc(name)}</text>`;
+    }
+    a0 = a1;
+  }
+  pie.innerHTML = `<defs>${defs}</defs><g>${marks}</g><g style="pointer-events:none">${labels}</g>`;
+  pie.setAttribute('aria-label', 'กราฟวงกลม: ' + c.slices.map(s => `${s.name} ${pct(s.amt / c.whole)}`).join(', '));
+}
+function sliceAt(e) {
+  const r = pie.getBoundingClientRect(), size = r.width, cx = size / 2;
+  const x = e.clientX - r.left - cx, y = e.clientY - r.top - cx;
+  if (Math.hypot(x, y) > cx) return null;
+  let a = Math.atan2(y, x); if (a < -Math.PI / 2) a += 2 * Math.PI;
+  return cur.slices.find(s => a >= s.a0 && a < s.a1) || null;
+}
+function hiPie(k) {
+  for (const el of pie.querySelectorAll('[data-k]')) el.style.opacity = k && el.dataset.k !== k ? 0.35 : '';
+  for (const li of $('legend').querySelectorAll('li[data-k]')) li.classList.toggle('on', li.dataset.k === k);
+}
+pie.addEventListener('pointermove', e => {
+  const s = sliceAt(e);
+  if (!s) { pieTip.hidden = true; hiPie(null); return; }
+  const v = S.view, unit = v === 12 ? 'ต่อปี' : 'ต่อเดือน';
+  pieTip.innerHTML = `<b>${esc(s.name)}</b><div class="r"><span>${unit}</span><span>${money(s.amt * v)}</span></div><div class="r"><span>% ของ${cur.deficit ? 'รายจ่าย' : 'รายได้'}</span><span>${pct(s.amt / cur.whole)}</span></div>` +
+    (!cur.deficit && cur.inc > 0 ? '' : cur.inc > 0 ? `<div class="r"><span>% ของรายได้</span><span>${pct(s.amt / cur.inc)}</span></div>` : '') +
+    (s.rest ? `<div>${s.rest.map(x => esc(x.name)).join(', ')}</div>` : '');
+  pieTip.hidden = false;
+  const box = pieBox.getBoundingClientRect();
+  let x = e.clientX - box.left + 14, y = e.clientY - box.top + 14;
+  if (x + pieTip.offsetWidth > box.width) x = e.clientX - box.left - pieTip.offsetWidth - 14;
+  pieTip.style.left = Math.max(0, x) + 'px'; pieTip.style.top = y + 'px';
+  hiPie(s.key);
+});
+pie.addEventListener('pointerleave', () => { pieTip.hidden = true; hiPie(null); });
+$('legend').addEventListener('pointerover', e => { const li = e.target.closest('li[data-k]'); hiPie(li ? li.dataset.k : null); });
+$('legend').addEventListener('pointerleave', () => hiPie(null));
+
+for (const r of document.querySelectorAll('[name=view]')) r.addEventListener('change', () => { S.view = num(r.value) === 12 ? 12 : 1; save(); renderSummary(); });
+
+/* ---------- projection ---------- */
+const inputs = {rate: $('pRate'), start: $('pStart'), years: $('pYears'), infl: $('pInfl'), debt: $('pDebt')};
+const RATES = [0, 2, 4, 6, 8, 10];
+const show = k => k === 'start' && !S.start ? '' : S[k];
+function project() {
+  const m = calc(false).net;
+  const r = Math.pow(1 + Math.max(-99, S.rate) / 100, 1 / 12) - 1, rd = Math.pow(1 + S.debt / 100, 1 / 12) - 1;
+  let B = S.start, C = S.start;
+  const rows = [{n: 0, B, C, R: 0, X: B}];
+  for (let y = 1; y <= S.years; y++) {
+    for (let k = 0; k < 12; k++) { B += B >= 0 ? B * r : B * rd; B += m; C += m; }
+    rows.push({n: y, B, C, R: B - C, X: B / Math.pow(1 + S.infl / 100, y)});
+  }
+  return {m, rows};
+}
+let proj = project();
+function renderProj() {
+  proj = project();
+  const {m, rows} = proj, Y = S.years, last = rows[rows.length - 1];
+  $('navF').textContent = `เงินสะสม ${Y} ปี`;
+  $('fTitle').textContent = `ถ้าการเงินเป็นแบบนี้ไปอีก ${Y} ปี`;
+  $('chTitle').textContent = `เงินสะสมตลอด ${Y} ปี`;
+  const rateTxt = `${S.rate}% ต่อปีแบบทบต้น`;
+  $('fLead').textContent = !S.items.length && !S.start
+    ? 'เพิ่มรายได้และค่าใช้จ่ายด้านบนก่อน ส่วนนี้จะคำนวณให้ว่าถ้าการเงินเป็นแบบนั้นไปเรื่อย ๆ เงินสะสมแต่ละปีจะเป็นเท่าใด'
+    : m > 0.5
+    ? `ถ้ายังเหลือเก็บเดือนละ ${money(m)} (ปีละ ${money(m * 12)}) ทุกเดือน และนำไปลงทุนได้ผลตอบแทน ${rateTxt} เงินสะสมแต่ละปีจะเป็นดังนี้`
+    : m < -0.5
+    ? `ถ้ายังใช้เงินเกินรายได้เดือนละ ${money(-m)} เงินออมที่มีจะถูกดึงมาใช้จนหมด แล้วกลายเป็นหนี้ที่เสียดอกเบี้ย ${S.debt}% ต่อปี`
+    : `ตอนนี้ไม่มีเงินเหลือเก็บแต่ละเดือน เงินสะสมจึงเติบโตจากเงินออมที่มีอยู่แล้วเท่านั้น ด้วยผลตอบแทน ${rateTxt}`;
+  $('cWhen').textContent = `สิ้นปีที่ ${Y} (พ.ศ. ${BE + Y}) จะมีเงินสะสม`;
+  const cv = $('cVal');
+  cv.textContent = money(last.B); cv.classList.toggle('neg', last.B < -0.5);
+  $('cCL').textContent = last.C >= 0 ? 'เงินที่ออมเองรวมทั้งหมด' : 'เงินที่ใช้เกินรายได้รวมทั้งหมด';
+  $('cC').textContent = money(last.C);
+  $('cRL').textContent = last.R >= 0 ? 'ผลตอบแทนทบต้น' : 'ดอกเบี้ยและผลขาดทุน';
+  $('thR').textContent = rows.some(r => r.R < -0.5) ? 'ผลตอบแทน / ดอกเบี้ย (สะสม)' : 'ผลตอบแทน (สะสม)';
+  $('cR').textContent = (last.R > 0.5 ? '+' : '') + money(last.R);
+  $('cXL').textContent = `เทียบค่าเงินวันนี้ (เงินเฟ้อ ${S.infl}%)`;
+  $('cX').textContent = money(last.X);
+  let mile = '', mileN = -1;
+  if (last.B > S.start && last.B > 0) {
+    const goals = [1e6, 5e6, 1e7, 5e7, 1e8];
+    const g = goals.find(t => t > S.start && rows.some(r => r.B >= t));
+    if (g) { const r = rows.find(r => r.B >= g); mileN = r.n; mile = `แตะ ${nf.format(g / 1e6)} ล้านบาทในปีที่ ${r.n} (พ.ศ. ${BE + r.n})`; }
+    const dbl = rows.find(r => r.n > 0 && r.R >= r.C && r.C > 0);
+    if (dbl && S.rate > 0) mile += (mile ? ' · ' : '') + `ตั้งแต่ปีที่ ${dbl.n} ผลตอบแทนสะสมมากกว่าเงินที่ออมเอง`;
+  } else if (rows.some(r => r.B < -0.5)) {
+    const r = rows.find(r => r.B < -0.5); mileN = r.n;
+    mile = S.start > 0 ? `เงินออมที่มีอยู่หมดลงและเริ่มติดลบในปีที่ ${r.n} (พ.ศ. ${BE + r.n})` : `เริ่มเป็นหนี้ตั้งแต่ปีแรก`;
+  }
+  $('cMile').textContent = mile; $('cMile').hidden = !mile;
+  $('tbody').innerHTML = rows.map((r, i) => `<tr${i === mileN && i < rows.length - 1 ? ' class="m"' : ''}><td>${r.n === 0 ? 'ตอนนี้' : 'ปีที่ ' + r.n}</td><td>${BE + r.n}</td><td>${money(r.C)}</td><td>${(r.R > 0.5 ? '+' : '') + money(r.R)}</td><td${r.B < -0.5 ? ' class="neg"' : ''}>${money(r.B)}</td><td>${money(r.X)}</td></tr>`).join('');
+  for (const b of $('rateChips').children) b.setAttribute('aria-pressed', num(b.dataset.r) === S.rate);
+  drawProj();
+}
+$('rateChips').innerHTML = RATES.map(r => `<button type="button" data-r="${r}" aria-pressed="false">${r}%</button>`).join('');
+$('rateChips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.rate = num(b.dataset.r); inputs.rate.value = S.rate; touched(); renderProj();
+});
+for (const [k, el] of Object.entries(inputs)) {
+  el.value = show(k);
+  el.addEventListener('input', () => {
+    if (k === 'start' && el.value === '') { S.start = 0; touched(); renderProj(); return; }
+    if (el.value === '' || !isFinite(parseFloat(el.value))) return;
+    let v = num(el.value);
+    if (k === 'years') v = Math.min(60, Math.max(1, Math.round(v)));
+    if (k === 'rate') v = Math.max(-50, Math.min(50, v));
+    if (k === 'infl' || k === 'debt') v = Math.max(0, Math.min(100, v));
+    S[k] = v; touched(); renderProj();
+  });
+  el.addEventListener('blur', () => { el.value = show(k); });
+}
+
+const psvg = $('proj'), projBox = $('projBox'), projTip = $('projTip');
+let geo = null, hov = -1;
+function niceStep(span, n) {
+  const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+function axisFmt(v, big, step) {
+  if (Math.abs(v) < 1e-9) return '0';
+  if (big) { const d = step / 1e6 < 1 ? (step / 1e6 < 0.1 ? 2 : 1) : 0; return (v < 0 ? '−' : '') + (Math.abs(v) / 1e6).toFixed(d) + ' ล้าน'; }
+  return (v < 0 ? '−' : '') + nf.format(Math.abs(v));
+}
+function drawProj() {
+  const w = projBox.clientWidth; if (!w) return;
+  const rows = proj.rows, Y = S.years;
+  const h = w < 600 ? 260 : 340;
+  let lo = Math.min(0, ...rows.map(r => Math.min(r.B, r.C))), hi = Math.max(0, ...rows.map(r => Math.max(r.B, r.C)));
+  if (hi - lo < 1) hi = lo + 1000;
+  const step = niceStep(hi - lo, h < 300 ? 4 : 5);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const big = Math.max(Math.abs(lo), Math.abs(hi)) >= 1e6;
+  const ticks = []; for (let v = lo; v <= hi + step / 2; v += step) ticks.push(v);
+  const ml = Math.max(...ticks.map(v => tw(axisFmt(v, big, step), 400))) + 12, mr = 14, mt = 22, mb = 30;
+  const X = n => ml + n / Y * (w - ml - mr), Yp = v => mt + (hi - v) / (hi - lo) * (h - mt - mb);
+  geo = {X, Yp, ml, mr, mt, mb, w, h};
+  psvg.setAttribute('viewBox', `0 0 ${w} ${h}`); psvg.setAttribute('height', h);
+  let g = '';
+  for (const v of ticks) g += `<line x1="${ml}" x2="${w - mr}" y1="${Yp(v)}" y2="${Yp(v)}" style="stroke:var(${v === 0 ? '--axis' : '--grid'});stroke-width:1"/><text x="${ml - 8}" y="${Yp(v) + 4}" text-anchor="end" style="fill:var(--mute)">${axisFmt(v, big, step)}</text>`;
+  const xs = [1, 2, 5, 10, 20].find(s => Y / s <= (w < 500 ? 4 : 8)) || 10;
+  for (let n = 0; n <= Y; n += xs) g += `<text x="${X(n)}" y="${h - 8}" text-anchor="${n === 0 ? 'start' : n === Y ? 'end' : 'middle'}" style="fill:var(--mute)">${n === 0 ? 'ตอนนี้' : 'ปีที่ ' + n}</text>`;
+  if (Y % xs) g += `<text x="${X(Y)}" y="${h - 8}" text-anchor="end" style="fill:var(--mute)">ปีที่ ${Y}</text>`;
+  const line = k => rows.map((r, i) => `${i ? 'L' : 'M'}${X(r.n).toFixed(1)} ${Yp(r[k]).toFixed(1)}`).join('');
+  const area = line('B') + `L${X(Y)} ${Yp(0)}L${X(0)} ${Yp(0)}Z`;
+  const last = rows[rows.length - 1];
+  const ex = X(Y), ey = Yp(last.B), cy = Yp(last.C);
+  const lab = (y, t, mute) => `<text x="${ex - 8}" y="${y}" text-anchor="end" style="fill:var(${mute ? '--mute' : '--ink'});font-weight:${mute ? 500 : 700};font-size:13px;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${t}</text>`;
+  let ends = '';
+  const by = ey < mt + 18 ? ey + 22 : ey - 10;
+  ends += lab(by, money(last.B));
+  if (Math.abs(cy - ey) > 30) ends += lab(cy < mt + 18 ? cy + 22 : cy - 10, (last.C < 0 ? 'ใช้เกินรายได้ ' : 'ออมเอง ') + money(last.C), true);
+  psvg.innerHTML = g +
+    `<path d="${area}" style="fill:var(--s1);opacity:.1"/>` +
+    `<path d="${line('C')}" style="fill:none;stroke:var(--gl);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>` +
+    `<path d="${line('B')}" style="fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>` +
+    `<circle cx="${ex}" cy="${ey}" r="4.5" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"/>` + ends +
+    `<g id="hv" style="display:none;pointer-events:none"><line id="hvL" y1="${mt}" y2="${h - mb}" style="stroke:var(--ink);stroke-width:1"/><circle id="hvC" r="4.5" style="fill:var(--gl);stroke:var(--bg);stroke-width:2"/><circle id="hvB" r="5" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"/></g>`;
+  psvg.setAttribute('aria-label', `กราฟเส้นเงินสะสม ${Y} ปี จาก ${money(rows[0].B)} เป็น ${money(last.B)} โดยเป็นเงินที่ออมเอง ${money(last.C)}`);
+  if (hov >= 0) showHov(Math.min(hov, Y));
+}
+function showHov(n) {
+  if (!geo) return;
+  hov = n;
+  const r = proj.rows[n]; const {X, Yp} = geo;
+  const x = X(n);
+  const hv = psvg.querySelector('#hv'); hv.style.display = '';
+  const L = psvg.querySelector('#hvL'); L.setAttribute('x1', x); L.setAttribute('x2', x);
+  const B = psvg.querySelector('#hvB'); B.setAttribute('cx', x); B.setAttribute('cy', Yp(r.B));
+  const C = psvg.querySelector('#hvC'); C.setAttribute('cx', x); C.setAttribute('cy', Yp(r.C));
+  projTip.innerHTML = `<b>${n === 0 ? 'ตอนนี้' : 'สิ้นปีที่ ' + n} · พ.ศ. ${BE + n}</b>` +
+    `<div class="r"><span><i style="background:var(--s1)"></i>เงินสะสม</span><span>${money(r.B)}</span></div>` +
+    `<div class="r"><span><i style="background:var(--gl)"></i>${r.C < 0 ? 'ใช้เกินรายได้' : 'ออมเอง'}</span><span>${money(r.C)}</span></div>` +
+    `<div class="r"><span>${r.R >= 0 ? 'ผลตอบแทน' : 'ดอกเบี้ย/ขาดทุน'}</span><span>${(r.R > 0.5 ? '+' : '') + money(r.R)}</span></div>` +
+    `<div class="r"><span>ค่าเงินวันนี้</span><span>${money(r.X)}</span></div>`;
+  projTip.hidden = false;
+  const tw2 = projTip.offsetWidth;
+  let left = x + 14; if (left + tw2 > geo.w) left = x - tw2 - 14;
+  projTip.style.left = Math.max(0, left) + 'px';
+  projTip.style.top = Math.max(0, Math.min(Yp(r.B) - 40, geo.h - projTip.offsetHeight)) + 'px';
+}
+function hideHov() { hov = -1; projTip.hidden = true; const hv = psvg.querySelector('#hv'); if (hv) hv.style.display = 'none'; }
+psvg.addEventListener('pointermove', e => {
+  if (!geo) return;
+  const r = psvg.getBoundingClientRect(), x = e.clientX - r.left;
+  const n = Math.round((x - geo.ml) / (geo.w - geo.ml - geo.mr) * S.years);
+  if (n < 0 || n > S.years) { hideHov(); return; }
+  showHov(n);
+});
+psvg.addEventListener('pointerleave', hideHov);
+psvg.addEventListener('blur', hideHov);
+psvg.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+  e.preventDefault();
+  let n = hov < 0 ? S.years : hov;
+  n = e.key === 'Home' ? 0 : e.key === 'End' ? S.years : n + (e.key === 'ArrowRight' ? 1 : -1);
+  showHov(Math.max(0, Math.min(S.years, n)));
+});
+
+/* ---------- data tools ---------- */
+let undoFn = null, toastT = 0;
+function toast(msg, undo) {
+  $('toastMsg').textContent = msg; undoFn = undo;
+  $('toastUndo').hidden = !undo; $('toast').hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; undoFn = null; }, 6000);
+}
+$('toastUndo').addEventListener('click', () => { if (undoFn) undoFn(); undoFn = null; $('toast').hidden = true; });
+function replaceAll(next, msg) {
+  const before = JSON.parse(JSON.stringify(S));
+  S = next; save(); syncInputs(); renderAll();
+  toast(msg, () => { S = before; save(); syncInputs(); renderAll(); });
+}
+function syncInputs() {
+  for (const [k, el] of Object.entries(inputs)) el.value = show(k);
+  for (const r of document.querySelectorAll('[name=view]')) r.checked = num(r.value) === S.view;
+  $('sampleNote').hidden = !S.sample;
+}
+$('bSample').addEventListener('click', () => replaceAll(sample(), 'ใส่ข้อมูลตัวอย่างแล้ว'));
+$('bClear').addEventListener('click', () => replaceAll({...blank(), view:S.view}, 'ล้างรายการทั้งหมดแล้ว'));
+$('bCopy').addEventListener('click', async () => {
+  const t = $('bJson'); t.value = JSON.stringify(S);
+  try { await navigator.clipboard.writeText(t.value); toast('คัดลอกข้อมูลแล้ว'); }
+  catch (e) { t.focus(); t.select(); toast('เลือกข้อความไว้แล้ว กดคัดลอกจากแป้นพิมพ์ได้เลย'); }
+});
+$('bImport').addEventListener('click', () => {
+  try {
+    const d = JSON.parse($('bJson').value);
+    if (!d || !Array.isArray(d.items)) throw 0;
+    replaceAll(norm({...d, sample:false}), `นำเข้า ${d.items.length} รายการแล้ว`);
+  } catch (e) { toast('ข้อความนี้ไม่ใช่ข้อมูลของแอปนี้ ลองคัดลอกใหม่ทั้งหมด'); }
+});
+
+function renderAll() { renderLists(); preview(); renderProj(); }
+
+const ro = new ResizeObserver(() => { drawPie(); drawProj(); });
+ro.observe(pieBox); ro.observe(projBox);
+if (S.items.some(x => x.kind === 'in')) form.querySelector('[name=kind][value=out]').checked = true;
+drawSugg(); syncInputs(); renderAll();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawPie(); drawProj(); });
+}
+</script>
+</body>
+</html>
