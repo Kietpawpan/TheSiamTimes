@@ -1960,7 +1960,7 @@
                         Interest List<br>Since 2 Nov 2024
                     </div>
                     <div id="waitlist-counter" class="text-[13px] font-bold text-[#1a5c32]">
-                        0 y 0 m 0 d 0 h 0 m 0 s
+                        0 yr 0 m 0 d
                     </div>
                 </div>
 
@@ -2846,41 +2846,6 @@
                         dialDayEl.innerText = currentDayStr;
                     }
 
-                    // ตัวนับเวลา Waiting List
-                    const counterEl = document.getElementById('waitlist-counter');
-                    if (counterEl) {
-                        let years = now.getFullYear() - waitlistStart.getFullYear();
-                        let months = now.getMonth() - waitlistStart.getMonth();
-                        let days = now.getDate() - waitlistStart.getDate();
-                        let hours = now.getHours() - waitlistStart.getHours();
-                        let minutes = now.getMinutes() - waitlistStart.getMinutes();
-                        let seconds = now.getSeconds() - waitlistStart.getSeconds();
-
-                        if (seconds < 0) {
-                            seconds += 60;
-                            minutes--;
-                        }
-                        if (minutes < 0) {
-                            minutes += 60;
-                            hours--;
-                        }
-                        if (hours < 0) {
-                            hours += 24;
-                            days--;
-                        }
-                        if (days < 0) {
-                            const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-                            days += prevMonth.getDate();
-                            months--;
-                        }
-                        if (months < 0) {
-                            months += 12;
-                            years--;
-                        }
-
-                        counterEl.innerText = `${years} yr ${months} m ${days} d + ${hours} : ${minutes} : ${seconds} `;
-                    }
-
                     // มุมของเข็ม
                     const ms = now.getMilliseconds();
                     const seconds = now.getSeconds();
@@ -2924,6 +2889,43 @@
 
                 // วาดนาฬิกาเพียงครั้งเดียวตอนโหลดหน้า แล้วหยุดนิ่ง (ไม่วนอัปเดตทุกเฟรม) เพื่อประหยัดแบตเตอรี่
                 updateClock();
+
+                // ตัวนับเวลา Waiting List: แสดงเพียง ปี เดือน วัน และอัปเดตวันละครั้งตอนเที่ยงคืน
+                function updateWaitlistCounter() {
+                    const counterEl = document.getElementById('waitlist-counter');
+                    if (!counterEl) return;
+
+                    const now = new Date();
+                    let years = now.getFullYear() - waitlistStart.getFullYear();
+                    let months = now.getMonth() - waitlistStart.getMonth();
+                    let days = now.getDate() - waitlistStart.getDate();
+
+                    if (days < 0) {
+                        const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+                        days += prevMonth.getDate();
+                        months--;
+                    }
+                    if (months < 0) {
+                        months += 12;
+                        years--;
+                    }
+
+                    counterEl.innerText = `${years} yr ${months} m ${days} d`;
+                }
+
+                function scheduleWaitlistCounter() {
+                    updateWaitlistCounter();
+                    const now = new Date();
+                    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+                    setTimeout(scheduleWaitlistCounter, nextMidnight - now);
+                }
+
+                scheduleWaitlistCounter();
+
+                // เครื่องที่หลับหรือแท็บที่ถูกพักไว้อาจทำให้ตัวจับเวลาช้า จึงอัปเดตอีกครั้งเมื่อกลับมาเปิดหน้า
+                document.addEventListener('visibilitychange', function() {
+                    if (document.visibilityState === 'visible') updateWaitlistCounter();
+                });
             }
         });
     </script>
