@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Capital: รายรับ รายจ่าย เงินออม</title>
-<meta name="claude:search" content="Capital, a Thai personal budget and savings calculator. You enter income and expenses one item at a time (per day, week, month or year) and a pie chart redraws at once, showing each item's share of income and how much is left to save or how far you are in the red. A second section projects the savings over the coming 20 years at a compound annual return you set, as a line chart and a year-by-year table. It opens empty. Black and white with a grey band and a yellow result card; a cash-flow planner, savings projector and compound-interest calculator in one.">
+<meta name="claude:search" content="Capital, a Thai personal budget and savings calculator. You enter income and expenses one item at a time (per day, week, month or year) and a pie chart redraws at once, showing each item's share of income and how much is left to save or how far you are in the red. A second section projects the savings over the coming 20 years at a compound annual return you set, as a line chart and a year-by-year table, and works out how much you could spend each month after you stop saving, living on the return alone so the capital never shrinks. It opens empty. Black and white with a grey band and a yellow result card; a cash-flow planner, savings projector and compound-interest calculator in one.">
 <meta name="description" content="กรอกรายได้และค่าใช้จ่ายทีละรายการ ดูกราฟวงกลมว่าแต่ละรายการคิดเป็นกี่เปอร์เซ็นต์ เหลือเก็บหรือติดลบเท่าใด และเงินสะสมในอีก 20 ปีข้างหน้าเมื่อได้ผลตอบแทนทบต้น">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -120,6 +120,14 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .brk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;margin:0;border-top:2px solid #111;padding-top:10px}
 .brk dt{font-weight:500}.brk dd{margin:0;text-align:end;font-weight:600;font-variant-numeric:tabular-nums}
 .mile{margin:14px 0 0;font-weight:600}
+.live{display:grid;gap:18px clamp(24px,4vw,56px);background:var(--ink);color:var(--bg);padding:clamp(20px,3vw,32px);margin-top:28px}
+@media(min-width:900px){.live{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.live .hero{font-size:clamp(44px,6.5vw,72px);margin:6px 0 8px}
+.live .hero small{font-size:.32em;font-weight:600;letter-spacing:0;margin-left:.3em}
+.live p{margin:0 0 8px}
+.live .brk{border-top-color:var(--bg)}
+.live .soft{opacity:.78;font-size:15px}
+.live .mile{margin-top:12px}
 .card{background:var(--bg);padding:clamp(16px,2.5vw,28px);margin-top:28px}
 figure{margin:0}
 figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;align-items:baseline;margin-bottom:10px}
@@ -250,7 +258,10 @@ footer p{max-width:80ch}
       <label>ดอกเบี้ยเมื่อยอดติดลบ (%)
         <input id="pDebt" type="number" inputmode="decimal" step="0.1" min="0" max="100">
       </label>
-      <p class="hint wide">ดอกเบี้ยเมื่อยอดติดลบใช้เฉพาะปีที่เงินสะสมต่ำกว่าศูนย์ เช่น ต้องกู้หรือรูดบัตรมาใช้จ่ายส่วนที่ขาด</p>
+      <label class="wide">ผลตอบแทนหลังหยุดออม (%)
+        <input id="pRate2" type="number" inputmode="decimal" step="0.1" min="-50" max="50">
+      </label>
+      <p class="hint wide">ดอกเบี้ยเมื่อยอดติดลบใช้เฉพาะปีที่เงินสะสมต่ำกว่าศูนย์ เช่น ต้องกู้หรือรูดบัตรมาใช้จ่ายส่วนที่ขาด ผลตอบแทนหลังหยุดออมเว้นว่างไว้ได้ถ้าเท่ากับช่วงออม หลายคนลดความเสี่ยงตอนเลิกทำงาน ผลตอบแทนจึงต่ำลง</p>
     </div>
     <div class="lock" aria-live="polite">
       <p id="cWhen" style="font-weight:600;margin:0"></p>
@@ -261,6 +272,23 @@ footer p{max-width:80ch}
         <dt id="cXL">เทียบค่าเงินวันนี้</dt><dd id="cX"></dd>
       </dl>
       <p class="mile" id="cMile"></p>
+    </div>
+  </div>
+
+  <div class="live" aria-live="polite">
+    <div>
+      <p id="wWhen" style="font-weight:600"></p>
+      <p class="hero num" id="wVal"></p>
+      <p class="soft" id="wSub"></p>
+    </div>
+    <div>
+      <dl class="brk" id="wDl">
+        <dt>ใช้ได้ปีละ</dt><dd id="wY"></dd>
+        <dt id="wXL">เทียบค่าเงินวันนี้</dt><dd id="wX"></dd>
+        <dt id="wEL">เทียบรายจ่ายตอนนี้</dt><dd id="wE"></dd>
+      </dl>
+      <p class="mile" id="wInf"></p>
+      <p class="soft" id="wFi"></p>
     </div>
   </div>
 
@@ -278,7 +306,7 @@ footer p{max-width:80ch}
     <h3>เงินสะสมแต่ละปี</h3>
     <div class="scroll">
       <table>
-        <thead><tr><th>ปี</th><th>พ.ศ.</th><th>เงินที่ออมเอง (สะสม)</th><th id="thR">ผลตอบแทน (สะสม)</th><th>เงินสะสมสิ้นปี</th><th>เทียบค่าเงินวันนี้</th></tr></thead>
+        <thead><tr><th>ปี</th><th>พ.ศ.</th><th>เงินที่ออมเอง (สะสม)</th><th id="thR">ผลตอบแทน (สะสม)</th><th>เงินสะสมสิ้นปี</th><th>เทียบค่าเงินวันนี้</th><th>ใช้ได้ต่อเดือน ถ้าหยุดออมสิ้นปีนี้</th></tr></thead>
         <tbody id="tbody"></tbody>
       </table>
     </div>
@@ -300,7 +328,7 @@ const SUGG = {
   in: ['เงินเดือน','โบนัส','รายได้เสริม','ค่าล่วงเวลา','ค่าเช่าที่ได้รับ','เงินปันผล'],
   out: ['ค่าเช่า/ผ่อนบ้าน','ค่าอาหาร','ค่าเดินทาง','ค่าน้ำค่าไฟ','ค่าโทรศัพท์/เน็ต','ผ่อนรถ','ประกัน','ช้อปปิ้ง','ดูแลพ่อแม่','หนี้บัตรเครดิต']
 };
-const DEF = {rate:5, start:0, years:20, infl:2, debt:16, view:1};
+const DEF = {rate:5, start:0, years:20, infl:2, debt:16, rate2:null, view:1};
 const BE = new Date().getFullYear() + 543;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -331,6 +359,7 @@ function norm(d) {
   o.items = (d.items || []).filter(x => x && (x.kind === 'in' || x.kind === 'out')).map(x => ({
     id: String(x.id || uid()), kind: x.kind, name: String(x.name || '').slice(0, 60), amt: num(x.amt), per: PER[x.per] ? x.per : 'm'}));
   for (const k of ['rate','start','years','infl','debt']) o[k] = num(o[k]);
+  o.rate2 = o.rate2 === null || o.rate2 === '' || !isFinite(parseFloat(o.rate2)) ? null : num(o.rate2);
   o.years = Math.min(60, Math.max(1, Math.round(o.years) || 20));
   o.view = o.view === 12 ? 12 : 1;
   return o;
@@ -570,9 +599,13 @@ $('legend').addEventListener('pointerleave', () => hiPie(null));
 for (const r of document.querySelectorAll('[name=view]')) r.addEventListener('change', () => { S.view = num(r.value) === 12 ? 12 : 1; save(); renderSummary(); });
 
 /* ---------- projection ---------- */
-const inputs = {rate: $('pRate'), start: $('pStart'), years: $('pYears'), infl: $('pInfl'), debt: $('pDebt')};
+const inputs = {rate: $('pRate'), start: $('pStart'), years: $('pYears'), infl: $('pInfl'), debt: $('pDebt'), rate2: $('pRate2')};
 const RATES = [0, 2, 4, 6, 8, 10];
-const show = k => k === 'start' && !S.start ? '' : S[k];
+const show = k => k === 'start' && !S.start ? '' : k === 'rate2' && S.rate2 === null ? '' : S[k];
+/* living on the return: the monthly draw that leaves the capital where it is */
+const r2 = () => (S.rate2 === null ? S.rate : S.rate2) / 100;
+const m2 = () => Math.pow(1 + Math.max(-0.99, r2()), 1 / 12) - 1;
+const draw = B => B > 0 && r2() > 0 ? B * m2() : 0;
 function project() {
   const m = calc(false).net;
   const r = Math.pow(1 + Math.max(-99, S.rate) / 100, 1 / 12) - 1, rd = Math.pow(1 + S.debt / 100, 1 / 12) - 1;
@@ -585,6 +618,36 @@ function project() {
   return {m, rows};
 }
 let proj = project();
+function renderDraw(rows, Y, last) {
+  const R = r2(), i = S.infl / 100, B = last.B, W = draw(B), rTxt = `${+(R * 100).toFixed(2)}%`;
+  const spend = calc(false).out, deflate = n => Math.pow(1 + i, n);
+  $('pRate2').placeholder = `เท่ากับช่วงออม (${S.rate}%)`;
+  $('wWhen').textContent = `ถ้าหยุดออมตั้งแต่สิ้นปีที่ ${Y} (พ.ศ. ${BE + Y}) แล้วใช้เฉพาะผลตอบแทน จะใช้เงินได้`;
+  $('wVal').innerHTML = money(W) + '<small>ต่อเดือน</small>';
+  const ok = W > 0;
+  $('wDl').hidden = !ok; $('wInf').hidden = !ok;
+  $('wSub').textContent = B <= 0.5 ? 'เงินสะสมปลายทางเป็นศูนย์หรือติดลบ จึงยังไม่มีผลตอบแทนให้ถอนมาใช้'
+    : R <= 0 ? `ผลตอบแทน ${rTxt} ทำให้เงินต้นไม่งอกเงย ถ้าถอนออกมาใช้ เงินต้น ${money(B)} จะลดลงทันที`
+    : `ไปได้เรื่อย ๆ โดยเงินต้น ${money(B)} ไม่ลดลงเลย ตราบใดที่ยังได้ผลตอบแทน ${rTxt} ต่อปี`;
+  let fi = '';
+  if (ok) {
+    $('wY').textContent = money(W * 12);
+    $('wXL').textContent = `เทียบค่าเงินวันนี้ (เงินเฟ้อ ${S.infl}%)`;
+    $('wX').textContent = money(W / deflate(Y)) + ' ต่อเดือน';
+    $('wEL').hidden = $('wE').hidden = !(spend > 0);
+    $('wEL').textContent = `ครอบคลุมรายจ่ายตอนนี้ (${money(spend)} ต่อเดือน)`;
+    $('wE').textContent = pct(W / deflate(Y) / spend);
+    $('wInf').textContent = R > i
+      ? `ถ้าอยากให้เงินต้นโตทันเงินเฟ้อด้วย เพื่อให้ซื้อของได้เท่าเดิมไปตลอด ใช้ได้เดือนละ ${money(B * (R - i) * m2() / R)} ในปีแรก แล้วเพิ่มขึ้นปีละ ${S.infl}%`
+      : `ผลตอบแทน ${rTxt} ไม่ชนะเงินเฟ้อ ${S.infl}% ตัวเลขเงินต้นไม่ลดก็จริง แต่ค่าของเงินจะลดลงทุกปี`;
+    if (spend > 0) {
+      const r = rows.find(r => r.B > 0 && draw(r.B) / deflate(r.n) >= spend);
+      fi = r ? `ผลตอบแทนพอจ่ายรายจ่ายทั้งเดือนของตอนนี้ (คิดเป็นค่าเงินวันนี้) ได้ตั้งแต่สิ้นปีที่ ${r.n} (พ.ศ. ${BE + r.n})`
+        : `ภายใน ${Y} ปี ผลตอบแทนยังไม่พอจ่ายรายจ่ายทั้งเดือนของตอนนี้ (คิดเป็นค่าเงินวันนี้)`;
+    }
+  }
+  $('wFi').textContent = fi; $('wFi').hidden = !fi;
+}
 function renderProj() {
   proj = project();
   const {m, rows} = proj, Y = S.years, last = rows[rows.length - 1];
@@ -621,7 +684,8 @@ function renderProj() {
     mile = S.start > 0 ? `เงินออมที่มีอยู่หมดลงและเริ่มติดลบในปีที่ ${r.n} (พ.ศ. ${BE + r.n})` : `เริ่มเป็นหนี้ตั้งแต่ปีแรก`;
   }
   $('cMile').textContent = mile; $('cMile').hidden = !mile;
-  $('tbody').innerHTML = rows.map((r, i) => `<tr${i === mileN && i < rows.length - 1 ? ' class="m"' : ''}><td>${r.n === 0 ? 'ตอนนี้' : 'ปีที่ ' + r.n}</td><td>${BE + r.n}</td><td>${money(r.C)}</td><td>${(r.R > 0.5 ? '+' : '') + money(r.R)}</td><td${r.B < -0.5 ? ' class="neg"' : ''}>${money(r.B)}</td><td>${money(r.X)}</td></tr>`).join('');
+  renderDraw(rows, Y, last);
+  $('tbody').innerHTML = rows.map((r, i) => `<tr${i === mileN && i < rows.length - 1 ? ' class="m"' : ''}><td>${r.n === 0 ? 'ตอนนี้' : 'ปีที่ ' + r.n}</td><td>${BE + r.n}</td><td>${money(r.C)}</td><td>${(r.R > 0.5 ? '+' : '') + money(r.R)}</td><td${r.B < -0.5 ? ' class="neg"' : ''}>${money(r.B)}</td><td>${money(r.X)}</td><td>${r.B > 0.5 ? money(draw(r.B)) : '—'}</td></tr>`).join('');
   for (const b of $('rateChips').children) b.setAttribute('aria-pressed', num(b.dataset.r) === S.rate);
   drawProj();
 }
@@ -634,10 +698,11 @@ for (const [k, el] of Object.entries(inputs)) {
   el.value = show(k);
   el.addEventListener('input', () => {
     if (k === 'start' && el.value === '') { S.start = 0; touched(); renderProj(); return; }
+    if (k === 'rate2' && el.value === '') { S.rate2 = null; touched(); renderProj(); return; }
     if (el.value === '' || !isFinite(parseFloat(el.value))) return;
     let v = num(el.value);
     if (k === 'years') v = Math.min(60, Math.max(1, Math.round(v)));
-    if (k === 'rate') v = Math.max(-50, Math.min(50, v));
+    if (k === 'rate' || k === 'rate2') v = Math.max(-50, Math.min(50, v));
     if (k === 'infl' || k === 'debt') v = Math.max(0, Math.min(100, v));
     S[k] = v; touched(); renderProj();
   });
@@ -705,7 +770,8 @@ function showHov(n) {
     `<div class="r"><span><i style="background:var(--s1)"></i>เงินสะสม</span><span>${money(r.B)}</span></div>` +
     `<div class="r"><span><i style="background:var(--gl)"></i>${r.C < 0 ? 'ใช้เกินรายได้' : 'ออมเอง'}</span><span>${money(r.C)}</span></div>` +
     `<div class="r"><span>${r.R >= 0 ? 'ผลตอบแทน' : 'ดอกเบี้ย/ขาดทุน'}</span><span>${(r.R > 0.5 ? '+' : '') + money(r.R)}</span></div>` +
-    `<div class="r"><span>ค่าเงินวันนี้</span><span>${money(r.X)}</span></div>`;
+    `<div class="r"><span>ค่าเงินวันนี้</span><span>${money(r.X)}</span></div>` +
+    (r.B > 0.5 ? `<div class="r"><span>หยุดออมแล้วใช้ได้</span><span>${money(draw(r.B))}/ด.</span></div>` : '');
   projTip.hidden = false;
   const tw2 = projTip.offsetWidth;
   let left = x + 14; if (left + tw2 > geo.w) left = x - tw2 - 14;

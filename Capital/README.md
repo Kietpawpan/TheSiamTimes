@@ -1,6 +1,6 @@
 # Capital (รายรับ รายจ่าย และเงินออม)
 
-A Thai budget and savings calculator. You enter income and expenses one item at a time, and a pie chart redraws at once to show each item's share of income and how much is left to save, or how far you are in the red. A second section projects the savings forward (20 years by default) at a compound annual return you choose.
+A Thai budget and savings calculator. You enter income and expenses one item at a time, and a pie chart redraws at once to show each item's share of income and how much is left to save, or how far you are in the red. A second section projects the savings forward (20 years by default) at a compound annual return you choose, then works out how much you could spend each month after you stop saving, living on the return so the capital never goes down.
 
 The whole app is one HTML file with no build step: open `index.html` in a browser. On the site it is at https://thesiamtimes.com/Capital/ (the old address, `/CashFlow/`, redirects here). It is linked from the menu bar of the front page as **Capital**, after *English*.
 
@@ -21,6 +21,15 @@ The whole app is one HTML file with no build step: open `index.html` in a browse
 - **Spending more than you earn**: the whole circle is spending, since income cannot cover it. A bar above the pie shows how much of the spending income covers and how much is missing.
 - More than six expenses: the six largest get their own colour and the rest are grouped into a grey "อื่น ๆ" (other) slice. The table under the pie lists every slice with its amount and share.
 
+### Living on the return after you stop saving
+
+A black card under the result answers: if you stop saving at the end of the last year, how much can you spend each month, for as long as you like, without the capital ever going down?
+
+- The monthly amount is the balance × the monthly equivalent of the return, so the balance is back where it started at the end of every month. By default the return is the same as while saving. *ผลตอบแทนหลังหยุดออม* (return after you stop saving) can set a lower one, since many people take less risk once they stop working.
+- The card also gives the amount per year and in today's money, and what share of today's monthly spending it covers. Where it applies, it adds the year the return first covers all of today's spending, in today's money.
+- **Keeping pace with inflation:** to keep the capital's buying power and not just its number, the card gives a smaller first-year amount that then rises with inflation each year: balance × (return − inflation) × monthly rate ÷ return. If the return does not beat inflation, the card says so.
+- The last column of the yearly table gives the monthly amount if you stopped saving at the end of that year.
+
 ### How the projection is worked out
 
 - What is left each month is saved at the end of every month, the same amount every month.
@@ -35,6 +44,6 @@ In the browser's `localStorage`, under the key `cashflow_v1` (the key keeps the 
 
 The app opens empty, with the form set to add income first. *ใส่ข้อมูลตัวอย่าง* (load sample) fills in sample figures, marked as samples, and *ล้างทั้งหมด* (clear all) empties it again, both with undo. The return, years, inflation and debt interest start at 5%, 20, 2% and 16%.
 
-Data: `items` (each with `id`, `kind` `in` or `out`, `name`, `amt` and `per` `d`/`w`/`m`/`y`), `rate`, `start`, `years`, `infl`, `debt` and `view` (1 for per month, 12 for per year).
+Data: `items` (each with `id`, `kind` `in` or `out`, `name`, `amt` and `per` `d`/`w`/`m`/`y`), `rate`, `start`, `years`, `infl`, `debt`, `rate2` (the return after you stop saving; `null` means the same as `rate`) and `view` (1 for per month, 12 for per year).
 
 This is a calculator, not financial advice.
