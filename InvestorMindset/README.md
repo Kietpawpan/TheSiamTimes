@@ -1,10 +1,19 @@
 # Investor Mindset (ห้องฝึกคิดแบบนักลงทุน)
 
-A personal discipline app, in Thai, that makes you think like an investor before you spend, buy or sell. It is one HTML file with no build step: open `index.html` in a browser. On the site it lives at https://thesiamtimes.com/InvestorMindset/. It is not linked from the front page yet.
+A personal discipline app that makes you think like an investor before you spend, buy or sell. There is a Thai page and an English page, each a whole app in one HTML file with no build step: open either in a browser. They link to each other from the top bar (keeping the section you are on) and share the same saved data. Neither is linked from the front page of the site yet.
+
+| Version | File | On the site |
+|---|---|---|
+| Thai (ภาษาไทย) | `index.html` | https://thesiamtimes.com/InvestorMindset/ |
+| English | `en.html` | https://thesiamtimes.com/InvestorMindset/en.html |
+
+When you change one page, make the same change in the other. The default rules and checklist items have the same ids in both pages (`r1`–`r5`, `h1`–`h4`), so until someone edits them, each page shows them in its own language. Once edited, the text is shown as written in both.
 
 ## What it does
 
 The app adds friction and accountability in four places:
+
+Section names are given in Thai, with the English page's names in brackets.
 
 | Section | What you do there |
 |---|---|
@@ -36,7 +45,7 @@ The score is the average of whichever of these parts have data:
 ## Where the data is kept
 
 - **On the website**: in the browser's `localStorage`, under the keys `invmind_v1` (all data) and `invmind_draft_v1` (the unfinished gate form). Nothing is sent anywhere. Use *คัดลอกข้อมูลทั้งหมด* to keep a copy, and *นำเข้า* to restore it on another device.
-- **As a Claude artifact**: the same file also saves each viewer's data privately to their Claude account (the `db` and `user` capabilities, under `data/users/<id>/`), so it follows them between devices. Only there can the button *ให้ Claude ซักค้านเหตุผลนี้* (the `sample` capability) ask Claude to argue against the thesis. The button is hidden on the website.
+- **As a Claude artifact**: the same file also saves each viewer's data privately to their Claude account (the `db` and `user` capabilities, under `data/users/<id>/`), so it follows them between devices. Only there can the button *ให้ Claude ซักค้านเหตุผลนี้* (*Ask Claude to challenge this reasoning*; the `sample` capability) ask Claude to argue against the thesis. Claude answers in the language the reasoning is written in. The button is hidden on the website.
 
 Data keys: `cfg`, `rules`, `habits`, one `m-YYYY-MM` per month (checklist ticks, answers and money logged), and one `d-<id>` per decision.
 
