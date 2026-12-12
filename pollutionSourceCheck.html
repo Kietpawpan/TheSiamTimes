@@ -6,7 +6,13 @@
 <title>จำแนกแหล่งกำเนิดมลพิษที่ต้องถูกควบคุม</title>
 <meta name="description" content="แบบจำแนกว่าสถานประกอบการเป็นแหล่งกำเนิดมลพิษที่ต้องถูกควบคุมหรือไม่ ตามกฎหมายใด และต้องเป็นไปตามมาตรฐานใด พารามิเตอร์ ค่ามาตรฐาน วิธีตรวจวัด และประกาศที่เกี่ยวข้อง">
 <link rel="icon" type="image/png" href="/Fav48.png?v=1">
-<link rel="apple-touch-icon" href="/Fav48.png?v=1">
+<link rel="apple-touch-icon" href="img/pollutionSourceCheck-180.png">
+<link rel="manifest" href="pollutionSourceCheck-manifest.json">
+<meta name="theme-color" content="#1d6a4e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="จำแนกมลพิษ">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -29,6 +35,9 @@
   ratchakitcha.soc.go.th has started giving some of those numbers to new 2568–2569 documents; entries whose link
   was taken over have an empty "link" in standards.json and are shown with a note to look them up by volume and issue.
   Everything runs in the browser; nothing is sent anywhere.
+  Installable app: pollutionSourceCheck-manifest.json + pollutionSourceCheck-sw.js. The service worker is registered
+  with scope "./pollutionSourceCheck", so it only controls this page and leaves fireChat-sw.js (scope "/") alone;
+  it serves the page and standards.json network-first, so offline use falls back to the last copy seen.
 -->
 <style>
 :root{
@@ -62,6 +71,11 @@ button,input,select{font:inherit;color:inherit}
 header.top{padding:28px 0 8px}
 .home{font-size:14px;color:var(--muted);text-decoration:none}
 .home:hover{color:var(--accent)}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.install{font:inherit;font-size:14px;font-weight:600;padding:5px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+.install:hover{background:var(--accent);color:var(--accent-ink)}
+.ioshint{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:var(--accent-soft);color:var(--ink-2);font-size:14px;max-width:60ch}
+.install[hidden],.ioshint[hidden]{display:none}
 h1{font-size:clamp(26px,4.2vw,36px);line-height:1.25;margin:6px 0 6px;font-weight:700;letter-spacing:-.01em}
 .lede{margin:0;color:var(--ink-2);max-width:80ch}
 .src{margin:8px 0 0;font-size:14px;color:var(--muted);max-width:90ch}
@@ -260,7 +274,7 @@ footer p{margin:4px 0}
 .printhead{display:none}
 
 @media print{
-  nav.tabs,.search,#pick,.acts,.mbar,.ph .x,header .home,#g-card,#panels-card{display:none!important}
+  nav.tabs,.search,#pick,.acts,.mbar,.ph .x,header .home,.install,.ioshint,#g-card,#panels-card{display:none!important}
   body{background:#fff;padding:0}
   .card,.src-card{box-shadow:none}
   .grid{grid-template-columns:1fr}
@@ -275,7 +289,11 @@ footer p{margin:4px 0}
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="home" href="index.html">← The Siam Times</a>
+    <div class="toprow">
+      <a class="home" href="index.html">← The Siam Times</a>
+      <button type="button" class="install" id="install" hidden>ติดตั้งเป็นแอป</button>
+    </div>
+    <p class="ioshint" id="ioshint" hidden>บน iPhone หรือ iPad: แตะปุ่มแชร์ของ Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม” — เปิดจากหน้าจอโฮมได้แม้ไม่มีอินเทอร์เน็ต</p>
     <h1>จำแนกแหล่งกำเนิดมลพิษที่ต้องถูกควบคุม</h1>
     <p class="lede">แบบจำแนกว่าสถานประกอบการหนึ่ง ๆ เป็นแหล่งกำเนิดมลพิษที่ต้องถูกควบคุมหรือไม่ ตามกฎหมายและประกาศฉบับใด ต้องเป็นไปตามมาตรฐานควบคุมมลพิษจากแหล่งกำเนิดและมาตรฐานคุณภาพสิ่งแวดล้อมใด มีพารามิเตอร์ ค่ามาตรฐาน และวิธีตรวจวัดอย่างไร พร้อมหน้าที่ของเจ้าของหรือผู้ครอบครองแหล่งกำเนิดมลพิษ</p>
     <p class="src"><b>กฎหมายหลัก:</b> พระราชบัญญัติส่งเสริมและรักษาคุณภาพสิ่งแวดล้อมแห่งชาติ พ.ศ. 2535 — มาตรา 68 (อากาศเสีย เสียง ความสั่นสะเทือน) มาตรา 69 (น้ำเสีย) มาตรา 55 (มาตรฐานควบคุมมลพิษจากแหล่งกำเนิด) มาตรา 70 และ 80 (ระบบบำบัด ผู้ควบคุม และรายงาน) · รายชื่อประกาศเชื่อมกับ<a href="pollutionStandards.html">ฐานข้อมูลมาตรฐานควบคุมมลพิษ</a> <span class="tag" id="dbstat">ฐานข้อมูลในหน้า</span></p>
@@ -1102,7 +1120,8 @@ async function loadDb(){
     const j = await r.json();
     let n = 0;
     (j.entries || []).forEach(e => { if (DOCS[e.id]) { Object.assign(DOCS[e.id], {title:e.title, date:e.date || '', ref:e.ref || '', link:e.link || '', cancelledBy:e.cancelledBy || ''}); n++; } });
-    $('#dbstat').textContent = `ตรวจกับฐานข้อมูลแล้ว${j.updated ? ' · ปรับปรุง ' + new Date(j.updated).toLocaleDateString('th-TH', {dateStyle:'medium'}) : ''}`;
+    const upd = j.updated ? ' · ปรับปรุง ' + new Date(j.updated).toLocaleDateString('th-TH', {dateStyle:'medium'}) : '';
+    $('#dbstat').textContent = navigator.onLine === false || r.headers.get('X-PSC-From-Cache') ? `ออฟไลน์ · ใช้ฐานข้อมูลที่บันทึกไว้ในเครื่อง${upd}` : `ตรวจกับฐานข้อมูลแล้ว${upd}`;
     buildRef(); buildDuties(); update();
   } catch (e) { /* keep the embedded copy */ }
 }
@@ -1112,6 +1131,27 @@ if ('IntersectionObserver' in window){
   const mbar = $('#mbar');
   new IntersectionObserver(es => es.forEach(e => mbar.classList.toggle('off', e.isIntersecting || $('#view-check').hidden)), {threshold:0.15}).observe($('#result'));
 }
+
+/* Install as an app (Chrome/Edge/Android prompt; instructions on iPhone/iPad) and work offline */
+(() => {
+  const btn = $('#install'), hint = $('#ioshint');
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let deferred = null;
+  if (!standalone) {
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; btn.hidden = false; });
+    addEventListener('appinstalled', () => { deferred = null; btn.hidden = true; hint.hidden = true; });
+    if (ios) btn.hidden = false;
+    btn.addEventListener('click', async () => {
+      if (deferred) {
+        deferred.prompt();
+        try { await deferred.userChoice; } catch (e) {}
+        deferred = null; btn.hidden = true;
+      } else hint.hidden = !hint.hidden;
+    });
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('pollutionSourceCheck-sw.js', {scope: './pollutionSourceCheck'}).catch(() => {});
+})();
 
 buildChips();
 buildRef();
