@@ -1,8 +1,12 @@
-# Cash Flow (รายรับ รายจ่าย และเงินออม)
+# Capital (รายรับ รายจ่าย และเงินออม)
 
 A Thai budget and savings calculator. You enter income and expenses one item at a time, and a pie chart redraws at once to show each item's share of income and how much is left to save, or how far you are in the red. A second section projects the savings forward (20 years by default) at a compound annual return you choose.
 
-The whole app is one HTML file with no build step: open `index.html` in a browser. On the site it is at https://thesiamtimes.com/CashFlow/. It is not linked from the front page of the site yet.
+The whole app is one HTML file with no build step: open `index.html` in a browser. On the site it is at https://thesiamtimes.com/Capital/ (the old address, `/CashFlow/`, redirects here). It is linked from the menu bar of the front page as **Capital**, after *English*.
+
+## Icon
+
+`icon.svg` is a black square holding a white pie chart, with its top-right slice lifted out in yellow: what is left over and saved. The app uses it as its favicon and in its header, and the front page shows it beside the menu link. `apple-touch-icon.png` (180×180, square corners, since iOS rounds them) is the same drawing for the home screen of a phone.
 
 ## What it does
 
@@ -27,7 +31,9 @@ The whole app is one HTML file with no build step: open `index.html` in a browse
 
 ## Where the data is kept
 
-In the browser's `localStorage`, under the key `cashflow_v1`. Nothing is sent anywhere. Under *สำรองหรือย้ายข้อมูล* (back up or move data) you can copy all the data as text and paste it into another browser with *นำเข้า* (import). On first open the app shows sample figures, marked as samples. *ล้างทั้งหมด* (clear all) starts from zero, with undo.
+In the browser's `localStorage`, under the key `cashflow_v1` (the key keeps the app's first name, so data saved before the rename still loads). Nothing is sent anywhere. Under *สำรองหรือย้ายข้อมูล* (back up or move data) you can copy all the data as text and paste it into another browser with *นำเข้า* (import).
+
+The app opens empty, with the form set to add income first. *ใส่ข้อมูลตัวอย่าง* (load sample) fills in sample figures, marked as samples, and *ล้างทั้งหมด* (clear all) empties it again, both with undo. The return, years, inflation and debt interest start at 5%, 20, 2% and 16%.
 
 Data: `items` (each with `id`, `kind` `in` or `out`, `name`, `amt` and `per` `d`/`w`/`m`/`y`), `rate`, `start`, `years`, `infl`, `debt` and `view` (1 for per month, 12 for per year).
 
