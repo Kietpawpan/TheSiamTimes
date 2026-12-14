@@ -474,6 +474,43 @@ const STDX = /*STDX*/{"pigA":{"tables":[{"name":"","cols":["พารามิ�
 Object.entries(STDX).forEach(([k, v]) => { STD[k] = Object.assign(STD[k] || {}, v, {st:'doc'}); });
 
 /* Marine Department standards for discharges into navigable waters, by source */
+/* Where a factory's wastewater goes (ind): decides whether it needs its own treatment system */
+const WW_OPT = [['','ยังไม่ทราบ'],['own','บำบัดเองแล้วระบายออกนอกโรงงาน'],['central','ส่งเข้าระบบบำบัดน้ำเสียรวม (นิคม เขตประกอบการ หรือท้องถิ่น)'],['hauler','ส่งให้ผู้รับบำบัดหรือกำจัดที่ได้รับอนุญาต'],['none','ไม่มีน้ำทิ้งระบายออก (นำกลับมาใช้ทั้งหมด)']];
+const WW_LABEL = Object.fromEntries(WW_OPT);
+const OB_M70 = 'ต้องก่อสร้าง ติดตั้ง หรือจัดให้มีระบบบำบัดน้ำเสีย และระบายน้ำทิ้งได้ไม่เกินมาตรฐานควบคุมมลพิษจากแหล่งกำเนิด (มาตรา 70)';
+const OB_M71 = 'หรือส่งน้ำเสียไปบำบัดในระบบบำบัดน้ำเสียรวมหรือโดยผู้รับจ้างให้บริการ (มาตรา 71–72)';
+const OB_TS = 'ต้องเก็บสถิติและข้อมูลการทำงานของระบบทุกวันตาม<b>แบบ ทส.1</b> เก็บไว้ ณ ที่ตั้ง 2 ปี และส่งรายงานสรุปรายเดือนตาม<b>แบบ ทส.2</b> ต่อเจ้าพนักงานท้องถิ่นภายในวันที่ 15 ของเดือนถัดไป (มาตรา 80 · กฎกระทรวง พ.ศ. 2555)';
+const OB_FAC = 'ห้ามระบายน้ำทิ้งออกจากโรงงาน เว้นแต่ได้ทำให้น้ำทิ้งเป็นไปตามมาตรฐานของกระทรวงอุตสาหกรรม (พ.ศ. 2560) และต้องไม่ใช้วิธีทำให้เจือจาง (Dilution) (ข้อ 14 กฎกระทรวงฉบับที่ 2 (พ.ศ. 2535) ตามกฎหมายว่าด้วยโรงงาน)';
+function indOb(r, g){
+  const neqa = r.v !== 'no', fac = g.factory && r.kind === 'factory', ob = [];
+  const noOwn = 'หน้าที่จัดทำแบบ ทส.1 และ ทส.2 (มาตรา 80) ใช้เมื่อมีระบบบำบัดน้ำเสียของตนเอง';
+  switch (r.ww) {
+    case 'own':
+      if (neqa) ob.push(OB_M70);
+      if (fac) ob.push(OB_FAC);
+      if (neqa) ob.push(OB_TS);
+      break;
+    case 'central':
+      ob.push((neqa ? 'ไม่ต้องจัดให้มีระบบบำบัดน้ำเสียของตนเอง เมื่อส่งน้ำเสียไปบำบัดในระบบบำบัดน้ำเสียรวม (มาตรา 71–72) · ' : '') + 'ในทางปฏิบัติต้องปรับสภาพน้ำเสียให้เป็นไปตามเกณฑ์รับน้ำเสียของผู้ดำเนินการระบบบำบัดน้ำเสียรวม เช่น นิคมอุตสาหกรรม (ประกาศมาตรฐานน้ำทิ้งข้างบนไม่ได้กำหนดกรณีนี้ไว้เฉพาะ)');
+      if (neqa) ob.push(noOwn);
+      break;
+    case 'hauler':
+      ob.push((neqa ? 'ไม่ต้องจัดให้มีระบบบำบัดน้ำเสียของตนเอง เมื่อส่งน้ำเสียให้ผู้รับจ้างให้บริการบำบัดหรือกำจัด (มาตรา 71–72) · ' : '') + 'ในทางปฏิบัติ การนำน้ำเสียออกนอกโรงงานไปบำบัดหรือกำจัดอยู่ในระบบการจัดการสิ่งปฏิกูลหรือวัสดุที่ไม่ใช้แล้วของกรมโรงงานอุตสาหกรรม — ตรวจสอบเงื่อนไขการขออนุญาตกับกรมโรงงานอุตสาหกรรม');
+      if (neqa) ob.push(noOwn);
+      break;
+    case 'none':
+      ob.push('ไม่มีน้ำทิ้งระบายออกนอกโรงงาน จึงไม่มีน้ำทิ้งที่ต้องทำให้เป็นไปตามมาตรฐาน — ถ้าจะระบายออกเมื่อใด ต้องบำบัดให้ได้มาตรฐานก่อน และต้องไม่ใช้วิธีทำให้เจือจาง (Dilution)');
+      break;
+    default:
+      if (neqa) ob.push(OB_M70 + ' ' + OB_M71);
+      if (fac) ob.push(OB_FAC);
+      if (neqa) ob.push('ถ้ามีระบบบำบัดน้ำเสียของตนเอง ' + OB_TS);
+  }
+  return ob;
+}
+/* Discharges by the site itself (not via a central system, a hauler, or none at all) */
+const selfDischarge = r => !r.ww || r.ww === 'own';
+
 const MD = {ind:['2560-08','2560-07'], aqua_f:['2554-04'], aqua_c:['2554-07'], aqua_b:['2554-08'], gas:['2554-05'], comm:['2554-06'], pig:['2554-09']};
 
 /* ------------------------------------------------------------------ */
@@ -677,8 +714,14 @@ const SRC = [
      {k:'seq', t:'txt', l:'ลำดับที่ประเภทโรงงาน (ถ้าทราบ)', ph:'เช่น 9(1), 88', show:v => v.kind === 'factory'},
      {k:'listed', t:'sel', l:'ลำดับที่ประเภทโรงงานอยู่ในบัญชีท้ายประกาศ พ.ศ. 2568 หรือไม่', o:[['','ยังไม่ได้ตรวจ — ดูบัญชีในผล'],['y','อยู่ในบัญชี'],['n','ไม่อยู่ในบัญชี']], show:v => v.kind === 'factory'},
      {k:'wk', t:'num', l:'จำนวนคนงาน', u:'คน', show:v => v.kind === 'factory'},
+     {k:'ww', t:'sel', l:'น้ำเสียจากโรงงานไปที่ไหน', o:WW_OPT, show:v => v.kind === 'factory'},
      {k:'spec', t:'sel', l:'กิจการที่มีมาตรฐานน้ำทิ้งเฉพาะ', o:[['','ไม่มี / ไม่ใช่กิจการด้านล่าง'],['feed','อาหารสัตว์ (ทส. 2567)'],['slaughter','ฆ่าสัตว์ (ทส. 2568)'],['powerW','ผลิตพลังงานไฟฟ้า (ทส. 2565)'],['pulp','ผลิตเยื่อหรือกระดาษ (กรมโรงงานอุตสาหกรรม 2561)'],['tannery','ฟอก ขัด หรือเคลือบสีหนังสัตว์ (กรมเจ้าท่า 2565)']]}],
    ev(v){
+     const r = this.ev0(v); r.kind = v.kind || 'factory'; r.ww = r.kind === 'factory' ? (v.ww || '') : '';
+     if (r.ww) r.why.splice(1, 0, 'การจัดการน้ำเสีย: ' + WW_LABEL[r.ww] + (r.ww === 'own' ? '' : ' — ค่ามาตรฐานน้ำทิ้งในประกาศใช้เมื่อโรงงานระบายน้ำทิ้งออกเอง'));
+     return r;
+   },
+   ev0(v){
      const std = ['ind'].concat(v.spec ? [v.spec] : []);
      const sp = v.spec ? ['มีมาตรฐานเฉพาะประเภทกิจการ — ใช้ตามขอบเขตและบทเฉพาะกาลของประกาศเฉพาะ'] : [];
      if (v.kind === 'estate' || v.kind === 'zone') return R('yes', v.kind === 'estate' ? 'นิคมอุตสาหกรรม' : 'เขตประกอบการอุตสาหกรรม', ['ประกาศ พ.ศ. 2568 ข้อ 3 กำหนดนิคมอุตสาหกรรมและเขตประกอบการอุตสาหกรรมทั้งหมดเป็นแหล่งกำเนิดมลพิษ ไม่กำหนดขนาด'].concat(sp), std);
@@ -1080,17 +1123,18 @@ function renderDetail(g, out){
   const show = out.filter(o => o.r.v !== 'inc');
   if (!show.length) { $('#detail').innerHTML = ''; return; }
   const sorted = show.slice().sort((a, b) => RANK[a.r.v] - RANK[b.r.v]);
-  const anyW = g.nav || show.some(o => o.s.g === 'w' && (o.r.v !== 'no' || o.r.showMoi)), anyA = show.some(o => (o.s.g === 'a' || o.s.g === 'o') && o.r.v !== 'no');
+  const anyW = g.nav || show.some(o => o.s.g === 'w' && (o.r.v !== 'no' || o.r.showMoi) && selfDischarge(o.r)), anyA = show.some(o => (o.s.g === 'a' || o.s.g === 'o') && o.r.v !== 'no');
   const hasOp = show.some(o => o.r.op && o.r.v === 'yes');
   const cards = sorted.map(({s, r, auto}) => {
-    const why = r.why.concat(auto && s.autoPick ? [`เพิ่มจากข้อมูลขั้นที่ 1 — เลือก “${s.name}” ในขั้นที่ 2 เพื่อระบุลำดับที่ประเภทโรงงาน จำนวนคนงาน และกิจการที่มีมาตรฐานเฉพาะ`] : []);
+    const why = r.why.concat(auto && s.autoPick ? [`เพิ่มจากข้อมูลขั้นที่ 1 — เลือก “${s.name}” ในขั้นที่ 2 เพื่อระบุลำดับที่ประเภทโรงงาน จำนวนคนงาน การจัดการน้ำเสีย และกิจการที่มีมาตรฐานเฉพาะ`] : []);
     const desig = r.desig || s.desig;
     const stds = r.v === 'no' && !r.showStd ? [] : r.std;
     const mdKey = r.md || s.md;
     const ob = [];
-    if (r.v !== 'no' && s.g === 'w') {
-      ob.push('ต้องก่อสร้าง ติดตั้ง หรือจัดให้มีระบบบำบัดน้ำเสีย และระบายน้ำทิ้งได้ไม่เกินมาตรฐานควบคุมมลพิษจากแหล่งกำเนิด (มาตรา 70) หรือส่งน้ำเสียไปบำบัดในระบบบำบัดน้ำเสียรวมหรือโดยผู้รับจ้างให้บริการ (มาตรา 71–72)');
-      ob.push('ถ้ามีระบบบำบัดน้ำเสียของตนเอง ต้องเก็บสถิติและข้อมูลการทำงานของระบบทุกวันตาม<b>แบบ ทส.1</b> เก็บไว้ ณ ที่ตั้ง 2 ปี และส่งรายงานสรุปรายเดือนตาม<b>แบบ ทส.2</b> ต่อเจ้าพนักงานท้องถิ่นภายในวันที่ 15 ของเดือนถัดไป (มาตรา 80 · กฎกระทรวง พ.ศ. 2555)');
+    if (s.id === 'ind') ob.push(...indOb(r, g));
+    else if (r.v !== 'no' && s.g === 'w') {
+      ob.push(OB_M70 + ' ' + OB_M71);
+      ob.push('ถ้ามีระบบบำบัดน้ำเสียของตนเอง ' + OB_TS);
     }
     if (r.v !== 'no' && (s.g === 'a' || s.g === 'o')) ob.push('ต้องติดตั้งหรือจัดให้มีระบบบำบัดอากาศเสีย อุปกรณ์ หรือเครื่องมือควบคุม ลด หรือขจัดมลพิษ ตามที่เจ้าพนักงานควบคุมมลพิษกำหนด และปล่อยทิ้งอากาศเสียได้ไม่เกินมาตรฐานควบคุมมลพิษจากแหล่งกำเนิด (มาตรา 68)');
     const opH = r.v === 'yes' ? opHTML(r.op, g) : '';
@@ -1103,7 +1147,7 @@ function renderDetail(g, out){
         </dl>
         ${stds.map(k => stdHTML(k, g, r)).join('')}
         ${(ob.length || opH) ? `<div class="oblig"><b class="h">หน้าที่ของเจ้าของหรือผู้ครอบครอง</b><ul>${ob.map(x => `<li>${x}</li>`).join('')}${opH}</ul></div>` : ''}
-        ${g.nav && mdKey && MD[mdKey] && (r.v !== 'no' || r.showMoi) ? `<details class="box"><summary>มาตรฐานของกรมเจ้าท่า (ระบายลงทางน้ำตามกฎหมายว่าด้วยการเดินเรือ)</summary><div class="in">${MD[mdKey].map(d => docHTML(d)).join('')}</div></details>` : ''}
+        ${g.nav && mdKey && MD[mdKey] && (r.v !== 'no' || r.showMoi) && selfDischarge(r) ? `<details class="box"><summary>มาตรฐานของกรมเจ้าท่า (ระบายลงทางน้ำตามกฎหมายว่าด้วยการเดินเรือ)</summary><div class="in">${MD[mdKey].map(d => docHTML(d)).join('')}</div></details>` : ''}
         ${s.id === 'ind' && (r.v !== 'no' || r.showMoi) && g.factory ? stdHTML('moiWater', g) : ''}
       </div></article>`;
   }).join('');
@@ -1136,6 +1180,7 @@ function summaryText(){
   out.slice().sort((a, b) => RANK[a.r.v] - RANK[b.r.v]).forEach(({s, r}) => {
     L.push(`• ${s.name}: ${VLABEL[r.v]}${r.cls ? ' — ' + r.cls : ''}`);
     L.push(`  กฎหมาย: ${r.law || 'พ.ร.บ.ส่งเสริมและรักษาคุณภาพสิ่งแวดล้อมแห่งชาติ พ.ศ. 2535 ' + SEC[s.g]}`);
+    if (r.ww) L.push(`  การจัดการน้ำเสีย: ${WW_LABEL[r.ww]}`);
     (r.desig || s.desig).forEach(d => L.push(`  ประกาศกำหนดแหล่งกำเนิด: ${docText(d)}`));
     (r.v === 'no' && !r.showStd ? [] : r.std).forEach(k => { const t = STD[k]; L.push(`  มาตรฐาน: ${docText(t.doc)}${t.st === 'todo' ? ' (ดูค่ามาตรฐานจากประกาศ)' : ''}`);
       if (t.st !== 'todo') (t.tables || [{cols:[], rows:t.rows}]).forEach(tb => { if (tb.name) L.push(`    [${tb.name}]`); tb.rows.forEach(rw => { if (rw[0] !== '§') L.push(`    - ${rw.filter(x => typeof x === 'string').join(' | ')}`); }); }); });
