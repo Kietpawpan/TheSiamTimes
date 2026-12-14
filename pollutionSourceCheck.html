@@ -474,41 +474,81 @@ const STDX = /*STDX*/{"pigA":{"tables":[{"name":"","cols":["พารามิ�
 Object.entries(STDX).forEach(([k, v]) => { STD[k] = Object.assign(STD[k] || {}, v, {st:'doc'}); });
 
 /* Marine Department standards for discharges into navigable waters, by source */
-/* Where a factory's wastewater goes (ind): decides whether it needs its own treatment system */
-const WW_OPT = [['','ยังไม่ทราบ'],['own','บำบัดเองแล้วระบายออกนอกโรงงาน'],['central','ส่งเข้าระบบบำบัดน้ำเสียรวม (นิคม เขตประกอบการ หรือท้องถิ่น)'],['hauler','ส่งให้ผู้รับบำบัดหรือกำจัดที่ได้รับอนุญาต'],['none','ไม่มีน้ำทิ้งระบายออก (นำกลับมาใช้ทั้งหมด)']];
-const WW_LABEL = Object.fromEntries(WW_OPT);
+/* Where the wastewater goes (factories, pig farms, buildings): decides whether the site needs its own
+   treatment system, the TS.1/TS.2 records and an operator. Wording follows each designation notice. */
 const OB_M70 = 'ต้องก่อสร้าง ติดตั้ง หรือจัดให้มีระบบบำบัดน้ำเสีย และระบายน้ำทิ้งได้ไม่เกินมาตรฐานควบคุมมลพิษจากแหล่งกำเนิด (มาตรา 70)';
 const OB_M71 = 'หรือส่งน้ำเสียไปบำบัดในระบบบำบัดน้ำเสียรวมหรือโดยผู้รับจ้างให้บริการ (มาตรา 71–72)';
 const OB_TS = 'ต้องเก็บสถิติและข้อมูลการทำงานของระบบทุกวันตาม<b>แบบ ทส.1</b> เก็บไว้ ณ ที่ตั้ง 2 ปี และส่งรายงานสรุปรายเดือนตาม<b>แบบ ทส.2</b> ต่อเจ้าพนักงานท้องถิ่นภายในวันที่ 15 ของเดือนถัดไป (มาตรา 80 · กฎกระทรวง พ.ศ. 2555)';
 const OB_FAC = 'ห้ามระบายน้ำทิ้งออกจากโรงงาน เว้นแต่ได้ทำให้น้ำทิ้งเป็นไปตามมาตรฐานของกระทรวงอุตสาหกรรม (พ.ศ. 2560) และต้องไม่ใช้วิธีทำให้เจือจาง (Dilution) (ข้อ 14 กฎกระทรวงฉบับที่ 2 (พ.ศ. 2535) ตามกฎหมายว่าด้วยโรงงาน)';
-function indOb(r, g){
-  const neqa = r.v !== 'no', fac = g.factory && r.kind === 'factory', ob = [];
-  const noOwn = 'หน้าที่จัดทำแบบ ทส.1 และ ทส.2 (มาตรา 80) ใช้เมื่อมีระบบบำบัดน้ำเสียของตนเอง';
+const WW = {
+  ind: {
+    q: 'น้ำเสียจากโรงงานไปที่ไหน',
+    opt: [['','ยังไม่ทราบ'],['own','บำบัดเองแล้วระบายออกนอกโรงงาน'],['central','ส่งเข้าระบบบำบัดน้ำเสียรวม (นิคม เขตประกอบการ หรือท้องถิ่น)'],['hauler','ส่งให้ผู้รับบำบัดหรือกำจัดที่ได้รับอนุญาต'],['none','ไม่มีน้ำทิ้งระบายออก (นำกลับมาใช้ทั้งหมด)']],
+    note: 'ค่ามาตรฐานน้ำทิ้งในประกาศใช้เมื่อโรงงานระบายน้ำทิ้งออกเอง',
+    law: '',
+    central: 'ในทางปฏิบัติต้องปรับสภาพน้ำเสียให้เป็นไปตามเกณฑ์รับน้ำเสียของผู้ดำเนินการระบบบำบัดน้ำเสียรวม เช่น นิคมอุตสาหกรรม (ประกาศมาตรฐานน้ำทิ้งข้างบนไม่ได้กำหนดกรณีนี้ไว้เฉพาะ)',
+    hauler: 'ในทางปฏิบัติ การนำน้ำเสียออกนอกโรงงานไปบำบัดหรือกำจัดอยู่ในระบบการจัดการสิ่งปฏิกูลหรือวัสดุที่ไม่ใช้แล้วของกรมโรงงานอุตสาหกรรม — ตรวจสอบเงื่อนไขการขออนุญาตกับกรมโรงงานอุตสาหกรรม',
+    none: 'ไม่มีน้ำทิ้งระบายออกนอกโรงงาน จึงไม่มีน้ำทิ้งที่ต้องทำให้เป็นไปตามมาตรฐาน — ถ้าจะระบายออกเมื่อใด ต้องบำบัดให้ได้มาตรฐานก่อน และต้องไม่ใช้วิธีทำให้เจือจาง (Dilution)'},
+  pig: {
+    q: 'น้ำเสียจากฟาร์มไปที่ไหน',
+    opt: [['','ยังไม่ทราบ'],['own','บำบัดเองแล้วปล่อยออกนอกเขตที่ตั้ง'],['central','ส่งเข้าระบบบำบัดน้ำเสียรวม'],['hauler','ส่งให้ผู้รับบำบัดหรือกำจัดที่ได้รับอนุญาต'],['none','ไม่ปล่อยน้ำเสียออกนอกเขตที่ตั้ง (นำกลับมาใช้หรือใช้ในพื้นที่ของฟาร์มทั้งหมด)']],
+    note: 'ค่ามาตรฐานน้ำทิ้งในประกาศใช้เมื่อปล่อยน้ำเสียออกนอกเขตที่ตั้ง',
+    law: 'ห้ามปล่อยน้ำเสียลงสู่แหล่งน้ำสาธารณะหรือออกสู่สิ่งแวดล้อมนอกเขตที่ตั้ง เว้นแต่น้ำเสียเป็นไปตามมาตรฐานควบคุมการระบายน้ำทิ้งจากการเลี้ยงสุกร และต้องไม่ใช้วิธีทำให้เจือจาง (Dilution) (ประกาศกำหนดแหล่งกำเนิด พ.ศ. 2564 ข้อ 3–4)',
+    central: 'ในทางปฏิบัติต้องเป็นไปตามเกณฑ์รับน้ำเสียของผู้ดำเนินการระบบบำบัดน้ำเสียรวม (ประกาศมาตรฐานน้ำทิ้งข้างบนไม่ได้กำหนดกรณีนี้ไว้เฉพาะ)',
+    hauler: 'ผู้รับจ้างให้บริการบำบัดน้ำเสียหรือกำจัดของเสียต้องได้รับใบอนุญาต (มาตรา 73)',
+    none: 'ไม่ปล่อยน้ำเสียออกนอกเขตที่ตั้ง — ประกาศกำหนดแหล่งกำเนิด พ.ศ. 2564 ข้อ 3 ควบคุมการปล่อยน้ำเสียลงสู่แหล่งน้ำสาธารณะหรือออกสู่สิ่งแวดล้อมนอกเขตที่ตั้ง จึงไม่มีน้ำทิ้งที่ต้องทำให้เป็นไปตามมาตรฐาน — ถ้าจะปล่อยออกเมื่อใด น้ำเสียต้องเป็นไปตามมาตรฐานก่อน และต้องไม่ใช้วิธีทำให้เจือจาง (ข้อ 4)'},
+  bldg: {
+    q: 'น้ำเสียจากอาคารไปที่ไหน',
+    opt: [['','ยังไม่ทราบ'],['own','บำบัดเองแล้วระบายออกจากอาคาร'],['central','ระบายเข้าระบบบำบัดน้ำเสียรวม (ของท้องถิ่นหรือของโครงการ)'],['hauler','ส่งให้ผู้รับบำบัดหรือกำจัดที่ได้รับอนุญาต'],['none','ไม่มีน้ำทิ้งระบายออก (นำกลับมาใช้ทั้งหมด)']],
+    note: 'ค่ามาตรฐานน้ำทิ้งในประกาศใช้เมื่ออาคารระบายน้ำทิ้งออกเอง',
+    law: 'ห้ามปล่อยน้ำเสียลงสู่แหล่งน้ำสาธารณะหรือออกสู่สิ่งแวดล้อม เว้นแต่ได้ทำการบำบัดน้ำเสียให้เป็นไปตามมาตรฐานควบคุมการระบายน้ำทิ้งจากอาคาร และห้ามใช้วิธีทำให้เจือจาง (Dilution) (ประกาศกำหนดแหล่งกำเนิด พ.ศ. 2567 ข้อ 4)',
+    central: 'ในทางปฏิบัติต้องเป็นไปตามเกณฑ์รับน้ำเสียของผู้ดำเนินการระบบบำบัดน้ำเสียรวม (ประกาศมาตรฐานน้ำทิ้งข้างบนไม่ได้กำหนดกรณีนี้ไว้เฉพาะ) · อาคารอาจต้องมีระบบบำบัดน้ำเสียตามกฎหมายว่าด้วยการควบคุมอาคารด้วย — ตรวจสอบกับเจ้าพนักงานท้องถิ่น',
+    hauler: 'ผู้รับจ้างให้บริการบำบัดน้ำเสียหรือกำจัดของเสียต้องได้รับใบอนุญาต (มาตรา 73) · อาคารอาจต้องมีระบบบำบัดน้ำเสียตามกฎหมายว่าด้วยการควบคุมอาคารด้วย — ตรวจสอบกับเจ้าพนักงานท้องถิ่น',
+    none: 'ไม่มีน้ำทิ้งระบายออก จึงไม่มีน้ำทิ้งที่ต้องทำให้เป็นไปตามมาตรฐาน — ถ้าจะระบายออกเมื่อใด ต้องบำบัดให้ได้มาตรฐานก่อน และห้ามใช้วิธีทำให้เจือจาง (Dilution) (ประกาศกำหนดแหล่งกำเนิด พ.ศ. 2567 ข้อ 4)'}
+};
+Object.values(WW).forEach(w => { w.label = Object.fromEntries(w.opt); });
+/* Attach the answer to a result (factories only when the item is a factory, not an estate or zone) */
+function wwApply(s, v, r){
+  const W = WW[s.id];
+  if (!W || r.v === 'inc') return r;
+  if (s.id === 'ind') { r.kind = v.kind || 'factory'; if (r.kind !== 'factory') return r; }
+  r.ww = v.ww || '';
+  if (r.ww) r.why = r.why.concat(['การจัดการน้ำเสีย: ' + W.label[r.ww] + (r.ww === 'own' ? '' : ' — ' + W.note)]);
+  return r;
+}
+function wwOb(s, r, g){
+  const W = WW[s.id], neqa = r.v !== 'no';
+  if (s.id !== 'ind' && !neqa) return [];
+  const law = s.id === 'ind' ? (g.factory && r.kind === 'factory' ? OB_FAC : '') : W.law;
+  const noOwn = 'หน้าที่จัดทำแบบ ทส.1 และ ทส.2 (มาตรา 80)' + ((r.op || []).length ? ' และการมีผู้ควบคุมระบบบำบัดน้ำเสีย' : '') + ' ใช้เมื่อมีระบบบำบัดน้ำเสียของตนเอง';
+  const ob = [];
   switch (r.ww) {
     case 'own':
       if (neqa) ob.push(OB_M70);
-      if (fac) ob.push(OB_FAC);
+      if (law) ob.push(law);
       if (neqa) ob.push(OB_TS);
       break;
     case 'central':
-      ob.push((neqa ? 'ไม่ต้องจัดให้มีระบบบำบัดน้ำเสียของตนเอง เมื่อส่งน้ำเสียไปบำบัดในระบบบำบัดน้ำเสียรวม (มาตรา 71–72) · ' : '') + 'ในทางปฏิบัติต้องปรับสภาพน้ำเสียให้เป็นไปตามเกณฑ์รับน้ำเสียของผู้ดำเนินการระบบบำบัดน้ำเสียรวม เช่น นิคมอุตสาหกรรม (ประกาศมาตรฐานน้ำทิ้งข้างบนไม่ได้กำหนดกรณีนี้ไว้เฉพาะ)');
+      ob.push((neqa ? 'ไม่ต้องจัดให้มีระบบบำบัดน้ำเสียของตนเอง เมื่อส่งน้ำเสียไปบำบัดในระบบบำบัดน้ำเสียรวม (มาตรา 71–72) · ' : '') + W.central);
       if (neqa) ob.push(noOwn);
       break;
     case 'hauler':
-      ob.push((neqa ? 'ไม่ต้องจัดให้มีระบบบำบัดน้ำเสียของตนเอง เมื่อส่งน้ำเสียให้ผู้รับจ้างให้บริการบำบัดหรือกำจัด (มาตรา 71–72) · ' : '') + 'ในทางปฏิบัติ การนำน้ำเสียออกนอกโรงงานไปบำบัดหรือกำจัดอยู่ในระบบการจัดการสิ่งปฏิกูลหรือวัสดุที่ไม่ใช้แล้วของกรมโรงงานอุตสาหกรรม — ตรวจสอบเงื่อนไขการขออนุญาตกับกรมโรงงานอุตสาหกรรม');
+      ob.push((neqa ? 'ไม่ต้องจัดให้มีระบบบำบัดน้ำเสียของตนเอง เมื่อส่งน้ำเสียให้ผู้รับจ้างให้บริการบำบัดหรือกำจัด (มาตรา 71–72) · ' : '') + W.hauler);
       if (neqa) ob.push(noOwn);
       break;
     case 'none':
-      ob.push('ไม่มีน้ำทิ้งระบายออกนอกโรงงาน จึงไม่มีน้ำทิ้งที่ต้องทำให้เป็นไปตามมาตรฐาน — ถ้าจะระบายออกเมื่อใด ต้องบำบัดให้ได้มาตรฐานก่อน และต้องไม่ใช้วิธีทำให้เจือจาง (Dilution)');
+      ob.push(W.none);
+      if (neqa) ob.push('ถ้ามีระบบบำบัดน้ำเสียของตนเอง (เช่น บำบัดแล้วนำกลับมาใช้) ' + OB_TS);
       break;
     default:
       if (neqa) ob.push(OB_M70 + ' ' + OB_M71);
-      if (fac) ob.push(OB_FAC);
+      if (law) ob.push(law);
       if (neqa) ob.push('ถ้ามีระบบบำบัดน้ำเสียของตนเอง ' + OB_TS);
   }
   return ob;
 }
-/* Discharges by the site itself (not via a central system, a hauler, or none at all) */
+/* Has a treatment system of its own (not a central system or a contractor) */
+const ownSystem = r => r.ww !== 'central' && r.ww !== 'hauler';
 const selfDischarge = r => !r.ww || r.ww === 'own';
 
 const MD = {ind:['2560-08','2560-07'], aqua_f:['2554-04'], aqua_c:['2554-07'], aqua_b:['2554-08'], gas:['2554-05'], comm:['2554-06'], pig:['2554-09']};
@@ -714,14 +754,9 @@ const SRC = [
      {k:'seq', t:'txt', l:'ลำดับที่ประเภทโรงงาน (ถ้าทราบ)', ph:'เช่น 9(1), 88', show:v => v.kind === 'factory'},
      {k:'listed', t:'sel', l:'ลำดับที่ประเภทโรงงานอยู่ในบัญชีท้ายประกาศ พ.ศ. 2568 หรือไม่', o:[['','ยังไม่ได้ตรวจ — ดูบัญชีในผล'],['y','อยู่ในบัญชี'],['n','ไม่อยู่ในบัญชี']], show:v => v.kind === 'factory'},
      {k:'wk', t:'num', l:'จำนวนคนงาน', u:'คน', show:v => v.kind === 'factory'},
-     {k:'ww', t:'sel', l:'น้ำเสียจากโรงงานไปที่ไหน', o:WW_OPT, show:v => v.kind === 'factory'},
+     {k:'ww', t:'sel', l:WW.ind.q, o:WW.ind.opt, show:v => v.kind === 'factory'},
      {k:'spec', t:'sel', l:'กิจการที่มีมาตรฐานน้ำทิ้งเฉพาะ', o:[['','ไม่มี / ไม่ใช่กิจการด้านล่าง'],['feed','อาหารสัตว์ (ทส. 2567)'],['slaughter','ฆ่าสัตว์ (ทส. 2568)'],['powerW','ผลิตพลังงานไฟฟ้า (ทส. 2565)'],['pulp','ผลิตเยื่อหรือกระดาษ (กรมโรงงานอุตสาหกรรม 2561)'],['tannery','ฟอก ขัด หรือเคลือบสีหนังสัตว์ (กรมเจ้าท่า 2565)']]}],
    ev(v){
-     const r = this.ev0(v); r.kind = v.kind || 'factory'; r.ww = r.kind === 'factory' ? (v.ww || '') : '';
-     if (r.ww) r.why.splice(1, 0, 'การจัดการน้ำเสีย: ' + WW_LABEL[r.ww] + (r.ww === 'own' ? '' : ' — ค่ามาตรฐานน้ำทิ้งในประกาศใช้เมื่อโรงงานระบายน้ำทิ้งออกเอง'));
-     return r;
-   },
-   ev0(v){
      const std = ['ind'].concat(v.spec ? [v.spec] : []);
      const sp = v.spec ? ['มีมาตรฐานเฉพาะประเภทกิจการ — ใช้ตามขอบเขตและบทเฉพาะกาลของประกาศเฉพาะ'] : [];
      if (v.kind === 'estate' || v.kind === 'zone') return R('yes', v.kind === 'estate' ? 'นิคมอุตสาหกรรม' : 'เขตประกอบการอุตสาหกรรม', ['ประกาศ พ.ศ. 2568 ข้อ 3 กำหนดนิคมอุตสาหกรรมและเขตประกอบการอุตสาหกรรมทั้งหมดเป็นแหล่งกำเนิดมลพิษ ไม่กำหนดขนาด'].concat(sp), std);
@@ -738,7 +773,8 @@ const SRC = [
      {k:'sow', t:'num', l:'สุกรพ่อพันธุ์และแม่พันธุ์', u:'ตัว'},
      {k:'fat', t:'num', l:'สุกรขุน', u:'ตัว'},
      {k:'pig', t:'num', l:'ลูกสุกร (สุกรอนุบาล)', u:'ตัว'},
-     {k:'lu', t:'num', l:'หรือกรอกน้ำหนักหน่วยปศุสัตว์โดยตรง', u:'หน่วย', help:'ถ้ากรอกช่องนี้ จะใช้ค่านี้แทนการคำนวณจากจำนวนสุกร'}],
+     {k:'lu', t:'num', l:'หรือกรอกน้ำหนักหน่วยปศุสัตว์โดยตรง', u:'หน่วย', help:'ถ้ากรอกช่องนี้ จะใช้ค่านี้แทนการคำนวณจากจำนวนสุกร'},
+     {k:'ww', t:'sel', l:WW.pig.q, o:WW.pig.opt}],
    echo(v){ const lu = pigLU(v); return lu === null ? '' : `น้ำหนักหน่วยปศุสัตว์ = <b>${fmt(lu)}</b> หน่วย`; },
    ev(v){
      const lu = pigLU(v);
@@ -986,7 +1022,8 @@ function panelBody(s){
       <table class="btab">${BUSES.map(b => b.all
         ? `<tr><td colspan="2"><label class="opt" style="border:0;padding:4px 0;background:none"><input type="checkbox" id="f-bldg-${b.k}" data-s="bldg" data-k="${b.k}"${v[b.k] ? ' checked' : ''}><span>${esc(b.l)}<small>${KIND[b.kind]} · อาคารประเภท ง. ทุกขนาด</small></span></label></td></tr>`
         : `<tr><td><label for="f-bldg-${b.k}">${esc(b.l)}</label><div class="k">${KIND[b.kind]} · ${b.A !== null ? `ก. ≥ ${fmt(b.A)} · ` : ''}ข. ≥ ${fmt(b.B)}${b.C !== null ? ` · ค. ${b.C > 0 ? '≥ ' + fmt(b.C) : 'ต่ำกว่า ข.'}` : ''} ${esc(b.u)}</div></td>
-        <td><div class="inp"><input id="f-bldg-${b.k}" data-s="bldg" data-k="${b.k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(v[b.k] ?? '')}"><span class="u">${esc(b.u)}</span></div></td></tr>`).join('')}</table>`;
+        <td><div class="inp"><input id="f-bldg-${b.k}" data-s="bldg" data-k="${b.k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(v[b.k] ?? '')}"><span class="u">${esc(b.u)}</span></div></td></tr>`).join('')}</table>`
+      + `<div style="margin-top:10px">${fieldHTML('bldg', {k:'ww', t:'sel', l:WW.bldg.q, o:WW.bldg.opt}, v)}</div>`;
   }
   const f = (s.fields || []).map(x => fieldHTML(s.id, x, v)).join('');
   const echo = s.echo ? `<div class="echo" id="echo-${s.id}"${s.echo(v) ? '' : ' hidden'}>${s.echo(v)}</div>` : '';
@@ -1016,7 +1053,7 @@ function evaluate(){
   const ids = S.sel.slice();
   /* auto: added from step 1 and never a chip; autoPick: added from step 1 but still a chip, so its fields can be filled */
   SRC.filter(s => ((s.auto && s.auto(g)) || (s.autoPick && s.autoPick(g))) && !ids.includes(s.id)).forEach(s => ids.push(s.id));
-  return {g, out: ids.map(id => { const s = BY[id]; const r = s.ev(S.v[id] || {}, g); return {s, r, auto: !S.sel.includes(id)}; })};
+  return {g, out: ids.map(id => { const s = BY[id], v = S.v[id] || {}; const r = wwApply(s, v, s.ev(v, g)); return {s, r, auto: !S.sel.includes(id)}; })};
 }
 const RANK = {yes:0, check:1, inc:2, no:3};
 
@@ -1124,20 +1161,20 @@ function renderDetail(g, out){
   if (!show.length) { $('#detail').innerHTML = ''; return; }
   const sorted = show.slice().sort((a, b) => RANK[a.r.v] - RANK[b.r.v]);
   const anyW = g.nav || show.some(o => o.s.g === 'w' && (o.r.v !== 'no' || o.r.showMoi) && selfDischarge(o.r)), anyA = show.some(o => (o.s.g === 'a' || o.s.g === 'o') && o.r.v !== 'no');
-  const hasOp = show.some(o => o.r.op && o.r.v === 'yes');
+  const hasOp = show.some(o => o.r.op && o.r.v === 'yes' && ownSystem(o.r));
   const cards = sorted.map(({s, r, auto}) => {
     const why = r.why.concat(auto && s.autoPick ? [`เพิ่มจากข้อมูลขั้นที่ 1 — เลือก “${s.name}” ในขั้นที่ 2 เพื่อระบุลำดับที่ประเภทโรงงาน จำนวนคนงาน การจัดการน้ำเสีย และกิจการที่มีมาตรฐานเฉพาะ`] : []);
     const desig = r.desig || s.desig;
     const stds = r.v === 'no' && !r.showStd ? [] : r.std;
     const mdKey = r.md || s.md;
     const ob = [];
-    if (s.id === 'ind') ob.push(...indOb(r, g));
+    if (WW[s.id]) ob.push(...wwOb(s, r, g));
     else if (r.v !== 'no' && s.g === 'w') {
       ob.push(OB_M70 + ' ' + OB_M71);
       ob.push('ถ้ามีระบบบำบัดน้ำเสียของตนเอง ' + OB_TS);
     }
     if (r.v !== 'no' && (s.g === 'a' || s.g === 'o')) ob.push('ต้องติดตั้งหรือจัดให้มีระบบบำบัดอากาศเสีย อุปกรณ์ หรือเครื่องมือควบคุม ลด หรือขจัดมลพิษ ตามที่เจ้าพนักงานควบคุมมลพิษกำหนด และปล่อยทิ้งอากาศเสียได้ไม่เกินมาตรฐานควบคุมมลพิษจากแหล่งกำเนิด (มาตรา 68)');
-    const opH = r.v === 'yes' ? opHTML(r.op, g) : '';
+    const opH = r.v === 'yes' && ownSystem(r) ? opHTML(r.op, g) : '';
     return `<article class="src-card" id="d-${s.id}"><header><div class="t"><h3>${esc(s.name)}</h3><div class="c">${esc(r.law || 'พ.ร.บ.ส่งเสริมและรักษาคุณภาพสิ่งแวดล้อมแห่งชาติ พ.ศ. 2535 ' + SEC[s.g])}${r.cls ? ' · <b>' + esc(r.cls) + '</b>' : ''}</div></div><span class="pill p-${r.v}">${VLABEL[r.v]}</span></header>
       <div class="body">
         ${why.length ? `<ul class="why">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
@@ -1180,7 +1217,7 @@ function summaryText(){
   out.slice().sort((a, b) => RANK[a.r.v] - RANK[b.r.v]).forEach(({s, r}) => {
     L.push(`• ${s.name}: ${VLABEL[r.v]}${r.cls ? ' — ' + r.cls : ''}`);
     L.push(`  กฎหมาย: ${r.law || 'พ.ร.บ.ส่งเสริมและรักษาคุณภาพสิ่งแวดล้อมแห่งชาติ พ.ศ. 2535 ' + SEC[s.g]}`);
-    if (r.ww) L.push(`  การจัดการน้ำเสีย: ${WW_LABEL[r.ww]}`);
+    if (r.ww) L.push(`  การจัดการน้ำเสีย: ${WW[s.id].label[r.ww]}`);
     (r.desig || s.desig).forEach(d => L.push(`  ประกาศกำหนดแหล่งกำเนิด: ${docText(d)}`));
     (r.v === 'no' && !r.showStd ? [] : r.std).forEach(k => { const t = STD[k]; L.push(`  มาตรฐาน: ${docText(t.doc)}${t.st === 'todo' ? ' (ดูค่ามาตรฐานจากประกาศ)' : ''}`);
       if (t.st !== 'todo') (t.tables || [{cols:[], rows:t.rows}]).forEach(tb => { if (tb.name) L.push(`    [${tb.name}]`); tb.rows.forEach(rw => { if (rw[0] !== '§') L.push(`    - ${rw.filter(x => typeof x === 'string').join(' | ')}`); }); }); });
