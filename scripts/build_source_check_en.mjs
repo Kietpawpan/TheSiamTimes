@@ -246,7 +246,7 @@ const ORDER = { ui: ['ui', 'tables', 'law'], tables: ['tables', 'ui', 'law'], la
 const used = new Set();
 // Every number in the Thai must be in the English (a Buddhist-era year may be given as the C.E. year),
 // and the HTML tags must be the same: a quick guard against a dropped limit or a broken tag.
-const numbersOf = t => (arab(t).replace(/\$\{\d+\}/g, ' ').replace(/<[^>]+>/g, ' ').match(/\d[\d,]*(?:\.\d+)?/g) || [])
+const numbersOf = t => (arab(t).replace(/\$\{\d+\}/g, ' ').replace(/<[^>]+>/g, ' ').match(/\d+(?:,\d{3})*(?:\.\d+)?/g) || [])
   .map(n => n.replace(/,(?=\d{3}\b)/g, ''));
 const tagsOf = t => (t.match(/<[^>]+>/g) || []).sort().join('');
 const warnings = [];
