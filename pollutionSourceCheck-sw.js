@@ -6,7 +6,7 @@
  * ลบเฉพาะแคชของตัวเอง (ชื่อขึ้นต้นด้วย "psc-") */
 'use strict';
 
-const CACHE = 'psc-v1';
+const CACHE = 'psc-v2';
 const here = path => new URL(path, self.location).href;
 const PAGE = here('pollutionSourceCheck.html');
 const PRECACHE = [
