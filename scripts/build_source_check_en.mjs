@@ -248,7 +248,8 @@ const used = new Set();
 // and the HTML tags must be the same: a quick guard against a dropped limit or a broken tag.
 const numbersOf = t => (arab(t).replace(/\$\{\d+\}/g, ' ').replace(/<[^>]+>/g, ' ').match(/\d+(?:,\d{3})*(?:\.\d+)?/g) || [])
   .map(n => n.replace(/,(?=\d{3}\b)/g, ''));
-const tagsOf = t => (t.match(/<[^>]+>/g) || []).sort().join('');
+// tag and attribute names only: an attribute's value may itself be translated (aria-label="ลบ …")
+const tagsOf = t => (t.match(/<[^>]+>/g) || []).map(x => (x.match(/^<\/?[\w-]+|\s[\w-]+(?==)/g) || []).join('')).sort().join('|');
 const warnings = [];
 for (const part of ['ui', 'tables', 'law']) for (const [th, en] of Object.entries(dict[part])) {
   if (!en) continue;
@@ -335,7 +336,8 @@ function translateScript(js, lineBase) {
     const part = partAt(t.start);
     if (t.type !== 'tpl') {
       const val = decodeString(raw);
-      if (!TH.test(val)) return raw;
+      // Only text with Thai letters: a string of Thai digits ("๓") is an identifier, such as a clause number in LAW
+      if (!/[\u0E01-\u0E4F]/.test(val)) return raw;
       const en = lookup(val, part);
       if (en === null) { miss(val, part, t.type, lineOf(t.start), ctxOf(t.start, t.end)); return raw; }
       return encodeString(en, raw[0]);
