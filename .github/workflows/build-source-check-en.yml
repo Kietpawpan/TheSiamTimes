@@ -1,0 +1,73 @@
+# Rebuilds pollutionSourceCheckEN.html, the English edition of pollutionSourceCheck.html, whenever
+# the Thai page, its English dictionary or the English standard titles change on main, and opens a
+# pull request with the result. Nothing reaches the site until that pull request is merged.
+#
+# The English page runs the same code as the Thai page (scripts/build_source_check_en.mjs swaps the
+# Thai text for the English in i18n/pollutionSourceCheck.en.json). Text added to the Thai page with no
+# English entry yet stays in Thai on the English page; the pull request lists it, so it can be added
+# to the dictionary in the same pull request. If a line of code that the script rewrites for English
+# has changed, the build stops, this run fails and no pull request is opened: the log names the line.
+#
+# Needs: Settings → Actions → General → Workflow permissions →
+#        "Allow GitHub Actions to create and approve pull requests" ticked (as for draft-new-standards).
+name: Build English Source Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - pollutionSourceCheck.html
+      - i18n/pollutionSourceCheck.en.json
+      - standards-en.json
+      - scripts/build_source_check_en.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: build-source-check-en
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the English page
+        run: node scripts/build_source_check_en.mjs --list=untranslated.json | tee build.log
+
+      - name: Describe the change
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+          const log = fs.readFileSync('build.log', 'utf8').trim();
+          const left = JSON.parse(fs.readFileSync('untranslated.json', 'utf8')).filter(x => x.part === 'ui');
+          const lines = [
+            'สร้าง `pollutionSourceCheckEN.html` ใหม่จาก `pollutionSourceCheck.html` หลังหน้าภาษาไทยหรือคำแปลมีการเปลี่ยนแปลง',
+            '',
+            '```', log, '```', '',
+          ];
+          if (left.length) {
+            lines.push(`ข้อความในส่วนติดต่อผู้ใช้ที่ยังไม่มีคำแปล ${left.length} รายการ (หน้าภาษาอังกฤษจะแสดงเป็นภาษาไทยไปก่อน)`,
+              'เพิ่มคำแปลใน `i18n/pollutionSourceCheck.en.json` หมวด `"ui"` แล้ว commit ใน PR นี้ได้เลย ระบบจะสร้างหน้าใหม่ให้หลัง merge', '');
+            left.slice(0, 40).forEach(x => lines.push(`- บรรทัด ${x.line}: ${x.key.replace(/\s+/g, ' ').slice(0, 160)}`));
+            if (left.length > 40) lines.push(`- … และอีก ${left.length - 40} รายการ`);
+          } else {
+            lines.push('ข้อความในส่วนติดต่อผู้ใช้มีคำแปลครบ');
+          }
+          lines.push('', 'ก่อน merge: เปิดหน้าภาษาอังกฤษ ลองเลือกประเภทกิจการที่เปลี่ยน แล้วเทียบผลกับหน้าภาษาไทย');
+          fs.writeFileSync('pr-body.md', lines.join('\n') + '\n');
+          EOF
+
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: auto/source-check-en
+          delete-branch: true
+          add-paths: pollutionSourceCheckEN.html
+          commit-message: Rebuild the English Source Check from the Thai page
+          title: "สร้างหน้า Source Check ภาษาอังกฤษใหม่ตามหน้าภาษาไทย (รอตรวจ)"
+          body-path: pr-body.md

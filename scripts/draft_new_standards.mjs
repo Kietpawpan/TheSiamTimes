@@ -13,13 +13,17 @@
 // - From the PCD feed directly, when $ISSUE_BODY is not set (works from a computer in Thailand).
 //
 // Writes the PR description to pr-body.md (or $PR_BODY_FILE) and, on GitHub Actions,
-// sets the output "count" to the number of new entries.
+// sets the output "count" to the number of new entries. Each new entry also gets an empty
+// English title in standards-en.json (next to standards.json), to fill in during review.
 //
 // The rules that decide whether a post is a draft, is a standard, or is already in the
 // database are copied from pollutionStandards.html (and the iOS app). Keep them in step.
 import { readFile, writeFile, appendFile } from 'node:fs/promises';
+import path from 'node:path';
 
 const DB_PATH = process.argv[2] || 'standards.json';
+// English titles for pollutionStandardsEN.html, keyed by entry id.
+const EN_PATH = path.join(path.dirname(DB_PATH), 'standards-en.json');
 const API = process.env.PCD_API_URL ||
     'https://www.pcd.go.th/wp-json/wp/v2/laws?per_page=50&_fields=id,date,title,lawstype,link,content';
 const PR_BODY_FILE = process.env.PR_BODY_FILE || 'pr-body.md';
@@ -183,6 +187,18 @@ if (drafts.length) {
     db.entries = [...drafts.map(d => d.entry), ...db.entries];
     db.updated = bangkokToday();
     await writeFile(DB_PATH, formatDatabase(db));
+
+    // An empty English title per new entry, in the same order as standards.json, so the PR shows where
+    // to type it. Until it is filled in, the English page shows the Thai title.
+    try {
+        const en = JSON.parse(await readFile(EN_PATH, 'utf8'));
+        const titles = en.titles || {};
+        en.titles = Object.fromEntries(db.entries.filter(e => e.id in titles || drafts.some(d => d.entry.id === e.id))
+            .map(e => [e.id, titles[e.id] ?? '']));
+        await writeFile(EN_PATH, JSON.stringify(en, null, 2) + '\n');
+    } catch (error) {
+        console.warn(`! ${EN_PATH} not updated: ${error.message}`);
+    }
 }
 
 const body = [
@@ -207,8 +223,10 @@ const body = [
     '- [ ] `date` เป็นวันที่ลงนาม หรือวันที่ลงราชกิจจานุเบกษา',
     '- [ ] `ref` ใส่ เล่ม/ตอน/หน้า ถ้าลงราชกิจจานุเบกษา (ถ้าไม่ได้ลง ให้คงเป็น `-`)',
     '- [ ] ถ้าประกาศใหม่ยกเลิกฉบับเก่า ใส่ `cancelledBy` ที่ฉบับเก่าแล้ว',
+    '- [ ] ใส่ชื่อเรื่องภาษาอังกฤษใน `standards-en.json` ที่ช่อง `"รหัส": ""` (ถ้ายังไม่ใส่ หน้าภาษาอังกฤษจะแสดงชื่อภาษาไทยไปก่อน)',
+    '- [ ] (ไม่บังคับ) เพิ่มคำอธิบายสั้น ๆ ใน `whatsnew.json` ว่าประกาศนี้คืออะไร ใช้กับใคร ต้องทำอะไร มีผลเมื่อไร (ถ้ายังไม่ใส่ หน้า whatsNew.html จะแสดงชื่อเรื่องพร้อมลิงก์ต้นฉบับไปก่อน)',
     '',
-    'แก้ได้ที่แท็บ **Files changed** → ปุ่ม **⋯** ที่ `standards.json` → **Edit file** แล้ว Commit เข้า branch นี้',
+    'แก้ได้ที่แท็บ **Files changed** → ปุ่ม **⋯** ที่ `standards.json` หรือ `standards-en.json` → **Edit file** แล้ว Commit เข้า branch นี้',
     '',
     'ถ้าไม่ต้องการเพิ่มรายการใด: ลบบรรทัดนั้นออกจาก PR แล้วเพิ่ม `pcdId` ลงใน `"ignoredPcdIds"` ที่ต้นไฟล์ `standards.json` ระบบจะไม่เสนอรายการนั้นอีก',
     '',
