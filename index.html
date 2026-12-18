@@ -2029,12 +2029,12 @@
                 </div>
                 <!-- จบส่วนการแสดงนาฬิกา -->
 
-                <!-- ส่วนแสดงเวลานับตั้งแต่เข้า Waiting List -->
+                <!-- ส่วนแสดงระยะเวลาการให้บริการสาธารณะ นับตั้งแต่ 30 ส.ค. 2552 -->
                 <div class="text-center font-sans border-b border-gray-300 pb-4 mt-2">
                     <div class="text-[10px] font-bold tracking-widest text-gray-500 uppercase mb-1">
-                        Interest List<br>Since 2 Nov 2024
+                        Public Service<br>Since 30 August 2009
                     </div>
-                    <div id="waitlist-counter" class="text-[13px] font-bold text-[#1a5c32]">
+                    <div id="service-counter" class="text-[13px] font-bold text-[#1a5c32]">
                         0 yr 0 m 0 d
                     </div>
                 </div>
@@ -2857,7 +2857,7 @@
                     });
                 }
 
-                const waitlistStart = new Date(2024, 10, 2, 0, 0, 0);
+                const serviceStart = new Date(2009, 7, 30, 0, 0, 0);
                 const dayNames = ["SUNDA", "MONDA", "TUESD", "WEDNE", "THURS", "FRIDA", "SATUR"];
 
                 // สร้างพื้นผิวเข็มวินาทีแบบเข็มเหล็กชุบโรเดียมขัดเงา
@@ -2972,41 +2972,48 @@
                 // วาดนาฬิกาเพียงครั้งเดียวตอนโหลดหน้า แล้วหยุดนิ่ง (ไม่วนอัปเดตทุกเฟรม) เพื่อประหยัดแบตเตอรี่
                 updateClock();
 
-                // ตัวนับเวลา Waiting List: แสดงเพียง ปี เดือน วัน และอัปเดตวันละครั้งตอนเที่ยงคืน
-                function updateWaitlistCounter() {
-                    const counterEl = document.getElementById('waitlist-counter');
+                // ตัวนับระยะเวลาการให้บริการสาธารณะ: แสดงเพียง ปี เดือน วัน และอัปเดตวันละครั้งตอนเที่ยงคืน
+                // เลื่อนวันที่ไป n เดือน โดยถ้าเดือนปลายทางมีวันไม่ถึง (เช่น 30 ก.พ.) ให้ใช้วันสุดท้ายของเดือนนั้นแทน
+                function addMonthsClamped(base, n) {
+                    const y = base.getFullYear();
+                    const m = base.getMonth() + n;
+                    const lastDay = new Date(y, m + 1, 0).getDate();
+                    return new Date(y, m, Math.min(base.getDate(), lastDay));
+                }
+
+                function updateServiceCounter() {
+                    const counterEl = document.getElementById('service-counter');
                     if (!counterEl) return;
 
                     const now = new Date();
-                    let years = now.getFullYear() - waitlistStart.getFullYear();
-                    let months = now.getMonth() - waitlistStart.getMonth();
-                    let days = now.getDate() - waitlistStart.getDate();
+                    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                    let totalMonths = (today.getFullYear() - serviceStart.getFullYear()) * 12
+                        + (today.getMonth() - serviceStart.getMonth());
+                    let anchor = addMonthsClamped(serviceStart, totalMonths);
+                    if (anchor > today) {
+                        totalMonths--;
+                        anchor = addMonthsClamped(serviceStart, totalMonths);
+                    }
 
-                    if (days < 0) {
-                        const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-                        days += prevMonth.getDate();
-                        months--;
-                    }
-                    if (months < 0) {
-                        months += 12;
-                        years--;
-                    }
+                    const years = Math.floor(totalMonths / 12);
+                    const months = totalMonths % 12;
+                    const days = Math.round((today - anchor) / 86400000);
 
                     counterEl.innerText = `${years} yr ${months} m ${days} d`;
                 }
 
-                function scheduleWaitlistCounter() {
-                    updateWaitlistCounter();
+                function scheduleServiceCounter() {
+                    updateServiceCounter();
                     const now = new Date();
                     const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
-                    setTimeout(scheduleWaitlistCounter, nextMidnight - now);
+                    setTimeout(scheduleServiceCounter, nextMidnight - now);
                 }
 
-                scheduleWaitlistCounter();
+                scheduleServiceCounter();
 
                 // เครื่องที่หลับหรือแท็บที่ถูกพักไว้อาจทำให้ตัวจับเวลาช้า จึงอัปเดตอีกครั้งเมื่อกลับมาเปิดหน้า
                 document.addEventListener('visibilitychange', function() {
-                    if (document.visibilityState === 'visible') updateWaitlistCounter();
+                    if (document.visibilityState === 'visible') updateServiceCounter();
                 });
             }
         });
