@@ -1,0 +1,43 @@
+# Rebuilds css/home.css, the homepage's prebuilt Tailwind styles, whenever index.html or the
+# Tailwind setup changes on main, and commits it if it changed. The homepage no longer runs
+# Tailwind in the browser, so a class added to index.html has no style until this has run
+# (or until css/home.css is rebuilt by hand with the command in tailwind.config.js).
+name: Build homepage CSS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - tailwind.config.js
+      - css/home.tailwind.css
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-home-css
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build css/home.css
+        run: npx --yes tailwindcss@3.4.17 -c tailwind.config.js -i css/home.tailwind.css -o css/home.css --minify
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- css/home.css; then
+            echo "No changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git add css/home.css
+          git commit -m "Rebuild homepage CSS"
+          git pull --rebase origin main
+          git push
