@@ -9,7 +9,9 @@
 //   apps-script/landfill-fire-line-alert.gs
 //
 // GET (ไม่มีพารามิเตอร์)   หน้าชีต DEFAULT_SHEET
-// GET ?sheet=ชื่อหน้าชีต     หน้าชีตอื่น ไม่พบจะตอบ {"error": "ไม่พบหน้าชีต: ..."}
+// GET ?sheet=ชื่อหน้าชีต     เฉพาะหน้าชีตที่อยู่ใน PUBLIC_SHEETS ชื่ออื่นจะตอบ {"error": "ไม่เปิดให้อ่านหน้าชีต: ..."}
+//   ลิงก์นี้เปิดให้ทุกคนเรียกได้ จึงต้องไม่ส่งหน้าชีตที่ไม่ได้ตั้งใจเผยแพร่ (เช่น หน้าที่มีชื่อหรือเบอร์โทรผู้ติดต่อ)
+//   จะเปิดหน้าชีตใหม่ เช่น ปีถัดไป ให้เพิ่มชื่อใน PUBLIC_SHEETS หรือเปลี่ยน DEFAULT_SHEET
 //
 // แคช: คำตอบของแต่ละหน้าชีตเก็บใน CacheService CACHE_SECONDS วินาที ระหว่างนั้นไม่อ่านชีตซ้ำ
 //   ไม่ว่าจะมีคนเรียกกี่ครั้ง ถ้ามีคนพิมพ์แก้ในชีต onEdit จะล้างแคชของหน้านั้นทันที
@@ -23,6 +25,7 @@
 // ==========================================
 
 var DEFAULT_SHEET = '2568';
+var PUBLIC_SHEETS = [DEFAULT_SHEET]; // หน้าชีตที่คนนอกอ่านได้ทาง ?sheet= (ทุกหน้าในรายการนี้เป็นข้อมูลสาธารณะ)
 var CACHE_SECONDS = 600;     // 10 นาที
 var CHUNK_CHARS = 30000;     // CacheService เก็บได้ราว 100KB ต่อค่า อักษรไทยใช้ 3 ไบต์ จึงแบ่งก้อนละ 30,000 ตัวอักษร
 var MAX_NAME_CHARS = 100;    // ชื่อหน้าชีตยาวกว่านี้ไม่ใช้แคช (คีย์ของแคชยาวได้ไม่เกิน 250 ตัวอักษร)
@@ -31,6 +34,9 @@ function doGet(e) {
   var sheetName = DEFAULT_SHEET;
   if (e && e.parameter && e.parameter.sheet) {
     sheetName = e.parameter.sheet;
+  }
+  if (PUBLIC_SHEETS.indexOf(sheetName) === -1) {
+    return json_(JSON.stringify({ "error": "ไม่เปิดให้อ่านหน้าชีต: " + String(sheetName).slice(0, MAX_NAME_CHARS) }));
   }
 
   var cache = null;
