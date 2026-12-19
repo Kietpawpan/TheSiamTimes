@@ -3308,9 +3308,21 @@ ${newsListText}
             lines.push(`━━━━━━━━━━━━━━━━━━`);
             lines.push(`📌 สรุปรายการข่าวสำคัญแยกรายจังหวัด:`);
 
-            // ลิงก์ข่าวบรรทัดแยก ให้ LINE ทำเป็นลิงก์กดได้ (ข่าวตัวอย่างไม่มีลิงก์)
+            // ใต้ข่าวแต่ละข่าว: ชื่อสำนักข่าว แล้วลิงก์ข่าวบรรทัดแยก ให้ LINE ทำเป็นลิงก์กดได้
+            // ชื่อสำนักข่าวแรกคือเจ้าของลิงก์ ตามด้วยสำนักอื่นที่รายงานเรื่องเดียวกัน
+            // ข้ามชื่อแทนที่ระบบใส่ให้เมื่อไม่รู้สำนักข่าว และข้ามข่าวตัวอย่าง (ชื่อสำนักข่าวในข่าวตัวอย่างไม่ใช่ของจริง)
             // ข้ามลิงก์ค้นหา Google ที่ระบบสร้างแทนให้ข่าวที่วางมาโดยไม่มีลิงก์ เพราะไม่ใช่ลิงก์ข่าวจริงและยาวมาก
-            const pushNewsLink = item => {
+            const PLACEHOLDER_SOURCES = new Set(['Google News / ข้อมูลนำเข้า', 'Google News', 'สำนักข่าวออนไลน์']);
+            const pushNewsDetails = item => {
+                if (!item.isDemo) {
+                    const names = [...new Set([item.source, ...(item.outlets || []).map(o => o.source)]
+                        .map(s => String(s || '').trim())
+                        .filter(s => s && !PLACEHOLDER_SOURCES.has(s)))];
+                    if (names.length) {
+                        const more = names.length > 5 ? ` และอีก ${names.length - 5} สำนักข่าว` : '';
+                        lines.push(`     📰 ${names.slice(0, 5).join(', ')}${more}`);
+                    }
+                }
                 const link = safeUrl(item.link);
                 if (link && !/^https:\/\/www\.google\.com\/search\?/.test(link)) lines.push(`     🔗 ${link}`);
             };
@@ -3328,7 +3340,7 @@ ${newsListText}
                     provItems.slice(0, 8).forEach((item, idx) => {
                         const catObj = CATEGORY_DISPLAY_ORDER.find(c => c.key === item.category);
                         lines.push(`  ${idx + 1}) [${item.urgency}] ${item.title} (${catObj ? catObj.shortName : ''})`);
-                        pushNewsLink(item);
+                        pushNewsDetails(item);
                     });
                     if (provItems.length > 8) lines.push(`  ... และอีก ${provItems.length - 8} ข่าว`);
                 }
@@ -3345,7 +3357,7 @@ ${newsListText}
                         const catObj = CATEGORY_DISPLAY_ORDER.find(c => c.key === item.category);
                         const where = item.primaryProvince === UNSPECIFIED_PROVINCE ? 'ระดับประเทศ' : 'จ.' + item.primaryProvince;
                         lines.push(`  ${idx + 1}) [${where}] [${item.urgency}] ${item.title} (${catObj ? catObj.shortName : ''})`);
-                        pushNewsLink(item);
+                        pushNewsDetails(item);
                     });
                     if (outsideItems.length > 10) lines.push(`  ... และอีก ${outsideItems.length - 10} ข่าว`);
                 }
