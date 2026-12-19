@@ -376,6 +376,7 @@
 
 <!-- แบ่งพยางค์อัตโนมัติ: ใช้ตารางพยางค์ของ roman.js ที่เก็บไว้ใน js/roman-table.json -->
 <script src="js/roman-auto.js"></script>
+<script src="js/password-lock.js"></script>
 <script>
     (function () {
         var TABLE = "js/roman-table.json";
@@ -476,6 +477,12 @@
             cw.status.className = "status" + (kind ? " " + kind : "");
         }
 
+        // 5 wrong Relay keys in a row lock the key box for 5 hours on this device (js/password-lock.js,
+        // scope "relay", shared with the other pages that take the Relay key). While locked, nothing is sent.
+        function keyLocked() {
+            return PasswordLock.hold("relay", [cw.key, cw.save, cw.del], function (text) { showStatus(text, text ? "error" : ""); }, "en");
+        }
+
         var MESSAGES = {
             unauthorized: "Wrong Relay key.",
             not_configured: "The relay has no Relay key set yet. Please tell the system administrator.",
@@ -503,6 +510,7 @@
             if (action === "saveRomanWord" && !/^[A-Za-z]+(?:[ -][A-Za-z]+)*$/.test(roman)) {
                 showStatus("Type the Roman spelling: letters A–Z, with spaces or hyphens if needed.", "error"); cw.roman.focus(); return;
             }
+            if (keyLocked()) return;
             if (!key) { showStatus("Type the Relay key.", "error"); cw.key.focus(); return; }
             cw.save.disabled = cw.del.disabled = true;
             showStatus(action === "saveRomanWord" ? "Saving…" : "Deleting…", "");
@@ -515,12 +523,18 @@
                     // An older relay checks the key, then wants a url: bad_request means it has no names list.
                     if (reply.code === "bad_request") reply.code = "not_deployed";
                     if (reply.status === "success") {
+                        PasswordLock.pass("relay");
                         store(KEY_STORAGE, key);
                         applyWords(reply.words);
                         showStatus(action === "saveRomanWord" ? "Saved: " + thai + " → " + titleCase(roman) : "Deleted: " + thai, "ok");
                         return;
                     }
-                    if (reply.code === "unauthorized" && readStored(KEY_STORAGE) === key) store(KEY_STORAGE, "");
+                    if (reply.code === "unauthorized") {
+                        if (readStored(KEY_STORAGE) === key) store(KEY_STORAGE, "");
+                        var tries = PasswordLock.fail("relay");
+                        if (!tries.locked) showStatus(MESSAGES.unauthorized + " " + PasswordLock.message(tries, "en"), "error");
+                        return;
+                    }
                     showStatus(MESSAGES[reply.code] || reply.message || "Could not save. Please try again.", "error");
                 })
                 .catch(function () {
@@ -530,7 +544,7 @@
                         showStatus(MESSAGES[state === "old" ? "not_deployed" : state === "new" ? "post_failed" : "offline"], "error");
                     });
                 })
-                .then(function () { cw.save.disabled = cw.del.disabled = false; });
+                .then(function () { cw.save.disabled = cw.del.disabled = false; keyLocked(); });
         }
 
         cw.form.addEventListener("submit", function (event) { event.preventDefault(); send("saveRomanWord"); });
@@ -542,6 +556,7 @@
         });
         // Opening the panel with one word in the box puts that word in the form.
         cw.box.addEventListener("toggle", function () {
+            if (cw.box.open) keyLocked();
             var text = input.value.trim();
             if (cw.box.open && !cw.thai.value && text && !/\s/.test(text)) cw.thai.value = text.replace(/-/g, "");
         });

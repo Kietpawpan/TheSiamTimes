@@ -364,6 +364,7 @@
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+    <script src="js/password-lock.js"></script>
 
     <script>
         // Longdo place-name lookups go through our Apps Script relay (apps-script/longdo-proxy.gs),
@@ -2101,6 +2102,13 @@
             document.getElementById('relayKeyOk').disabled = busy;
             document.getElementById('relayKeyInput').disabled = busy;
         }
+        // ใส่รหัสผิดติดกันครบ 5 ครั้ง กล่องนี้ล็อก 5 ชั่วโมง (js/password-lock.js ขอบเขต 'relay' ใช้ร่วมกับหน้าอื่นที่ใช้ Relay key)
+        // ระหว่างล็อกไม่ส่งรหัสไปตรวจเลย คืน true เมื่อล็อกอยู่
+        function relayLocked() {
+            return PasswordLock.hold('relay',
+                [document.getElementById('relayKeyInput'), document.getElementById('relayKeyOk')],
+                text => setRelayStatus(text, text ? 'err' : ''), 'th');
+        }
         // ใช้รหัสได้แล้ว: ทำงานที่รอต่อ (งานที่ต้องเกิดจากการกดโดยตรง เช่น เลือกไฟล์ ให้ผู้ใช้กดปุ่มอีกครั้ง)
         function relayUnlocked() {
             const job = relayPending;
@@ -2141,9 +2149,9 @@
                     if (relayPending !== job || !dlg.classList.contains('open')) return;
                     setRelayBusy(false);
                     if (passed) relayUnlocked();
-                    else setRelayStatus(relayState.key ? 'รหัสที่บันทึกไว้ใช้ไม่ได้ กรุณาใส่รหัสใหม่' : '', 'err');
+                    else if (!relayLocked()) setRelayStatus(relayState.key ? 'รหัสที่บันทึกไว้ใช้ไม่ได้ กรุณาใส่รหัสใหม่' : '', 'err');
                 });
-            } else {
+            } else if (!relayLocked()) {
                 setTimeout(() => input.focus(), 50);
             }
         };
@@ -2165,6 +2173,7 @@
                 return;
             }
             const key = document.getElementById('relayKeyInput').value.trim();
+            if (relayLocked()) return;
             if (!key) return setRelayStatus('กรุณาใส่รหัส', 'err');
             const job = relayPending;
             setRelayBusy(true);
@@ -2173,11 +2182,13 @@
             if (relayPending !== job || !document.getElementById('relayKeyDialog').classList.contains('open')) return;
             setRelayBusy(false);
             if (res === 'ok' || (res === 'offline' && recentlyVerified(key))) {
+                if (res === 'ok') PasswordLock.pass('relay');
                 try { localStorage.setItem(RELAY_KEY_STORAGE, key); } catch (e) {}
                 applyRelayResult(key, res);
                 relayUnlocked();
             } else if (res === 'wrong') {
-                setRelayStatus('รหัสไม่ถูกต้อง', 'err');
+                const st = PasswordLock.fail('relay');
+                if (!relayLocked()) setRelayStatus('รหัสไม่ถูกต้อง · ' + PasswordLock.message(st, 'th'), 'err');
             } else if (res === 'not_configured') {
                 setRelayStatus('ระบบยังไม่ได้ตั้งรหัส กรุณาแจ้งผู้ดูแลระบบ', 'err');
             } else {

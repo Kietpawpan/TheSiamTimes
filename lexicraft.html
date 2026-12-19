@@ -385,6 +385,7 @@
     <span id="toastText">คัดลอกข้อความเรียบร้อย</span>
   </div>
 
+  <script src="js/password-lock.js"></script>
   <script>
     // =====================================
     // 🔴 ใส่ Web App URL ของ Apps Script ที่นี่
@@ -634,6 +635,14 @@
     }
 
     function hideError() { document.getElementById('errorBox').classList.add('hidden'); }
+
+    // ใส่ Secret Key ผิดติดกันครบ 5 ครั้ง ช่องนี้ล็อก 5 ชั่วโมงในเบราว์เซอร์นี้ (js/password-lock.js ขอบเขต 'lexicraft')
+    // ระหว่างล็อกไม่ส่งรหัสไปตรวจเลย โค้ดฝั่ง Apps Script ไม่อยู่ในคลังนี้ จึงดูจากข้อความที่ตอบกลับว่าเป็นรหัสผิดหรือไม่
+    const WRONG_KEY_REPLY = /WRONG_SECRET|unauthori[sz]ed|(invalid|wrong|incorrect|bad)[\s_-]*(secret|key|password)|secret[\s_-]*key|รหัส(ผ่าน)?\s*(ไม่ถูกต้อง|ผิด)/i;
+    function keyLocked() {
+      return PasswordLock.hold('lexicraft', [document.getElementById('secretKeyInput')],
+        t => { if (t) showError("ล็อกช่องรหัสผ่านชั่วคราว", t); else hideError(); }, 'th');
+    }
     function showError(t, m) {
       document.getElementById('errorTitle').textContent = t;
       document.getElementById('errorMessage').textContent = m;
@@ -731,6 +740,7 @@ ${metaCharset}
       const ai = document.getElementById('aiEngine').value;
       const secretKey = document.getElementById('secretKeyInput').value.trim();
       
+      if (keyLocked()) return;
       if (!userText) return showError("ข้อความว่างเปล่า", "กรุณากรอกข้อความที่ต้องการวิเคราะห์");
       if (!secretKey) return showError("ขาดรหัสผ่าน", "กรุณาระบุรหัสผ่าน API (Secret Key)");
       
@@ -759,12 +769,19 @@ ${metaCharset}
         const jsonResponse = await response.json();
 
         if (jsonResponse.success) {
+          PasswordLock.pass('lexicraft');
           const resData = jsonResponse.data;
           resData.originalText = userText;
           renderFullAnalysis(resData);
           showToast(`ประมวลผลผ่าน ${ai.toUpperCase()} เรียบร้อย`);
         } else {
-          throw new Error(jsonResponse.error || "เซิร์ฟเวอร์ขัดข้อง (ตรวจสอบ Secret Key)");
+          const reply = String(jsonResponse.error || '');
+          if (WRONG_KEY_REPLY.test(reply)) {
+            const tries = PasswordLock.fail('lexicraft');
+            if (keyLocked()) return;
+            throw new Error(reply + ' · ' + PasswordLock.message(tries, 'th'));
+          }
+          throw new Error(reply || "เซิร์ฟเวอร์ขัดข้อง (ตรวจสอบ Secret Key)");
         }
       } catch (err) {
         console.error("Editorial Analysis Error:", err);
@@ -794,6 +811,7 @@ ${metaCharset}
       document.getElementById('secretKeyInput').addEventListener('input', function(e) {
         try { sessionStorage.setItem('lexicraft_secret_key', e.target.value); } catch (err) { /* ignore */ }
       });
+      keyLocked();
     };
   </script>
 </body>

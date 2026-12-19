@@ -1054,11 +1054,27 @@ async function summarizeAreaHotspots() {
 
 let currentAiMode = 'line_draft'; 
 
+function showPasswordError(text) {
+    const el = document.getElementById('passwordError');
+    el.innerText = text || '';
+    el.classList.toggle('hidden', !text);
+}
+
+// ใส่รหัสผ่านผิดติดกันครบ 5 ครั้ง ปุ่ม AI ล็อก 5 ชั่วโมงในเบราว์เซอร์นี้ (js/password-lock.js ขอบเขต 'pm25-ai')
+// ระหว่างล็อกไม่ส่งรหัสไปตรวจเลย คืน true เมื่อล็อกอยู่
+function aiPasswordLocked() {
+    if (!window.PasswordLock) return false;
+    return PasswordLock.hold('pm25-ai',
+        [document.getElementById('aiPasswordInput'), document.getElementById('btnConfirmPassword')],
+        showPasswordError, 'th');
+}
+
 function openAiPasswordModal(mode) {
     currentAiMode = mode;
     document.getElementById('aiPasswordInput').value = '';
-    document.getElementById('passwordError').classList.add('hidden');
+    showPasswordError('');
     document.getElementById('passwordModal').classList.remove('hidden');
+    if (aiPasswordLocked()) return;
     setTimeout(() => document.getElementById('aiPasswordInput').focus(), 100);
 }
 
@@ -1095,6 +1111,7 @@ if (aiPasswordInput) {
 const btnConfirmPassword = document.getElementById('btnConfirmPassword');
 if (btnConfirmPassword) {
     btnConfirmPassword.addEventListener('click', async function() {
+        if (aiPasswordLocked()) return;
         const inputVal = document.getElementById('aiPasswordInput').value;
         document.getElementById('passwordModal').classList.add('hidden');
         await runAiAnalysis(inputVal, currentAiMode);
@@ -1273,14 +1290,16 @@ async function runAiAnalysis(password, mode) {
             resultDiv.classList.add('hidden');
             
             document.getElementById('passwordModal').classList.remove('hidden');
-            document.getElementById('passwordError').classList.remove('hidden');
-            document.getElementById('passwordError').innerText = 'รหัสผ่านไม่ถูกต้อง โปรดลองอีกครั้ง';
             document.getElementById('aiPasswordInput').value = '';
+            const tries = window.PasswordLock ? PasswordLock.fail('pm25-ai') : null;
+            if (aiPasswordLocked()) return;
+            showPasswordError('รหัสผ่านไม่ถูกต้อง โปรดลองอีกครั้ง' + (tries ? ' · ' + PasswordLock.message(tries, 'th') : ''));
             document.getElementById('aiPasswordInput').focus();
             return;
         }
         
         if (data.result) {
+            if (window.PasswordLock) PasswordLock.pass('pm25-ai');
             // escape ก่อน แล้วค่อยแปลง **ตัวหนา** กับขึ้นบรรทัดใหม่ กันโค้ด HTML แปลกปลอมในคำตอบ
             const cleanText = escapeHtml(data.result)
                 .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')

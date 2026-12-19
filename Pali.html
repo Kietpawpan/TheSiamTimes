@@ -185,6 +185,7 @@ textarea:focus-visible, button:focus-visible, a:focus-visible, input:focus-visib
   </div>
 </div>
 
+<script src="js/password-lock.js"></script>
 <script>
 (function () {
   // ==========================================
@@ -216,6 +217,13 @@ textarea:focus-visible, button:focus-visible, a:focus-visible, input:focus-visib
 
   function setStatus(msg, isError) { status.textContent = msg; status.classList.toggle("error", !!isError); }
 
+  // ใส่รหัสผ่านผิดติดกันครบ 5 ครั้ง ช่องรหัสล็อก 5 ชั่วโมงในเบราว์เซอร์นี้ (js/password-lock.js ขอบเขต 'pali')
+  // ระหว่างล็อกไม่ส่งรหัสไปตรวจเลย คืน true เมื่อล็อกอยู่
+  function keyLocked() {
+    return PasswordLock.hold("pali", [$("secretKey")], function (t) { setStatus(t, !!t); }, "th");
+  }
+  keyLocked();
+
   var ERRORS = {
     WRONG_SECRET: "รหัสผ่านไม่ถูกต้อง",
     ACCESS_DENIED: "บัญชีนี้ไม่มีสิทธิ์ใช้งาน",
@@ -240,6 +248,7 @@ textarea:focus-visible, button:focus-visible, a:focus-visible, input:focus-visib
       return;
     }
 
+    if (keyLocked()) return;
     var secret = $("secretKey").value.trim();
     if (!secret) { setStatus("กรุณากรอกรหัสผ่าน", true); $("secretKey").focus(); return; }
 
@@ -278,9 +287,15 @@ textarea:focus-visible, button:focus-visible, a:focus-visible, input:focus-visib
       
       // ตรวจสอบว่า Backend ส่ง Error กลับมาหรือไม่
       if (data.error) {
+        if (String(data.error).indexOf("WRONG_SECRET") !== -1) {
+          var tries = PasswordLock.fail("pali");
+          if (!keyLocked()) setStatus(ERRORS.WRONG_SECRET + " · " + PasswordLock.message(tries, "th"), true);
+          return;
+        }
         setStatus(errorText(data.error), true);
         return;
       }
+      PasswordLock.pass("pali");
 
       var res = normalize(data, thai);
       if (!res.pali) { setStatus(ERRORS.BAD_JSON, true); return; }

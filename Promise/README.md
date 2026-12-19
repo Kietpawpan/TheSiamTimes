@@ -49,6 +49,7 @@ On the website, *About* (เกี่ยวกับเกม) on the title scre
 
 - The key is the one the office's other pages use (`socialListening4.html`, `incident.html`, `roman.html`), and the box fills itself in if one of them has already saved it on this site (local storage `sl4_relay_key_v1`). A key that works is saved there too.
 - The page holds neither the key nor anything made from it. It asks the relay (`apps-script/social-listening-relay.gs`) with `?key=` and no url: `bad_request` means the key is right, `unauthorized` that it is wrong, `not_configured` that the relay has no key; nothing is fetched. After `RELAY_KEY` is changed in the relay, the old key no longer opens anything (devices already opened stay open).
+- Five wrong keys in a row lock the box for five hours on that device; it sends nothing meanwhile and says until when. A right key counts again from zero. The count is the one the office's other pages keep (local storage `tst-pw-lock:relay`, written by `js/password-lock.js` on the site), so wrong keys on any of them add up. `staffUnlock()` carries its own copy of those few lines (`keyLock`), because the app bundles this page without the site's `js/` folder: change both together.
 - Only on the website, over http(s): the box is left out when the page runs from `file:`, `capacitor:` or `localhost`, so the iPhone and iPad app still plays offline and connects to no server.
 - The unlock is a convenience for checking chapters, not a lock on anything secret: every chapter is in the page anyway.
 

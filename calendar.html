@@ -255,6 +255,7 @@
   <div class="dlg-body" id="dlgBody"></div>
 </dialog>
 
+<script src="js/password-lock.js"></script>
 <script>
   // Paste your Apps Script web app URL here (Deploy → Manage deployments → Web app URL, ends in /exec)
   const API_URL = 'https://script.google.com/macros/s/AKfycbzeT4EIj0pKUNq8Yyzcma7HLldBY_lj7l3ceBIAukaa3GYAmK5WxMKCJGGjMt2AvFuwLQ/exec';
@@ -372,6 +373,12 @@
     $('lockMsg').classList.toggle('err', !!isErr);
   }
 
+  // 5 wrong codes in a row lock this screen for 5 hours in this browser (js/password-lock.js, scope "calendar"),
+  // and nothing is sent meanwhile. Only a code typed here counts, not the one this tab saved when it last worked.
+  function codeLocked() {
+    return PasswordLock.hold('calendar', [$('lockCode'), $('lockGo')], t => lockMsg(t, !!t), 'en');
+  }
+
   function showLock(message) {
     if ($('dlg').open) $('dlg').close();
     rememberCode('');
@@ -384,20 +391,27 @@
     $('lockGo').disabled = false;
     $('lockCode').value = '';
     lockMsg(message, !!message);
+    if (codeLocked()) return;
     $('lockCode').focus();
   }
 
-  async function unlock(code) {
+  // typed: the code came from the lock screen, so a wrong one counts towards the lock
+  async function unlock(code, typed) {
     $('lockGo').disabled = true;
     lockMsg('Checking the code…');
     try {
       const res = await getEvents(code);
+      if (typed) PasswordLock.pass('calendar');
       rememberCode(code);
       setEvents(res);
       lockMsg('');
       document.body.classList.remove('locked');
       render();
     } catch (e) {
+      if (typed && e.server) {
+        const tries = PasswordLock.fail('calendar');
+        return showLock(tries.locked ? '' : errText(e) + ' ' + PasswordLock.message(tries, 'en'));
+      }
       showLock(errText(e));
     }
   }
@@ -718,16 +732,27 @@
         <p class="msg ${note ? 'err' : ''}" id="pkMsg" role="status">${esc(note || '')}</p></div>`;
       const input = slot.querySelector('#pkIn');
       const msg = (t, err) => { const m = slot.querySelector('#pkMsg'); if (m) { m.textContent = t; m.classList.toggle('err', !!err); } };
+      // 5 wrong pass keys in a row lock this box for 5 hours in this browser (js/password-lock.js, scope "calendar-passkey")
+      const locked = () => PasswordLock.hold('calendar-passkey', [input, slot.querySelector('#pkGo')], t => msg(t, !!t), 'en');
       const go = async () => {
+        if (locked()) return;
         if (!input.value) return msg('Enter the pass key.', true);
         slot.querySelector('#pkGo').disabled = true;
         msg('Checking…');
         try {
           const r = await fn(input.value);
+          PasswordLock.pass('calendar-passkey');
           slot.innerHTML = '';
           resolve(r);
         } catch (e) {
-          msg(errText(e), true);
+          const text = errText(e);
+          if (e.server && /pass ?key/i.test(text)) {
+            const tries = PasswordLock.fail('calendar-passkey');
+            if (locked()) return;
+            msg(text + ' ' + PasswordLock.message(tries, 'en'), true);
+          } else {
+            msg(text, true);
+          }
           const b = slot.querySelector('#pkGo'); if (b) b.disabled = false;
           input.select();
         }
@@ -735,7 +760,7 @@
       slot.querySelector('#pkGo').onclick = go;
       slot.querySelector('#pkNo').onclick = () => { slot.innerHTML = ''; resolve(null); };
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-      input.focus();
+      if (!locked()) input.focus();
     });
   }
 
@@ -938,8 +963,9 @@
   $('lockForm').addEventListener('submit', e => {
     e.preventDefault();
     const code = $('lockCode').value;
+    if (codeLocked()) return;
     if (!code) { $('lockCode').focus(); return lockMsg('Enter the secret code.', true); }
-    unlock(code);
+    unlock(code, true);
   });
   $('retryBtn').onclick = load;
   $('addBtn').onclick = () => {

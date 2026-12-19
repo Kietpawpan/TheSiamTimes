@@ -568,6 +568,7 @@ const STR = {
     staffP: 'ใส่รหัส Relay key ของสำนักงานเพื่อเปิดทุกบท ตอนจบ และด่านสุดท้ายพร้อมกัน เล่นข้ามลำดับได้ รหัสจะส่งไปตรวจที่ระบบ Relay ของ The Siam Times เท่านั้น และจำไว้ในเครื่องนี้',
     keyPh: 'รหัส Relay key', unlockBtn: 'ปลดล็อกทุกด่าน', relockBtn: 'กลับไปเล่นตามลำดับ',
     unlockBusy: 'กำลังตรวจรหัส…', unlockEmpty: 'ใส่รหัสก่อน', unlockWrong: 'รหัสไม่ถูกต้อง',
+    unlockLeft: n => `ใส่ผิดได้อีก ${n} ครั้ง ก่อนถูกล็อก 5 ชั่วโมง`, unlockLocked: t => `ใส่รหัสผิดครบ 5 ครั้ง ล็อกไว้ 5 ชั่วโมง ลองใหม่ได้หลัง ${t}`,
     unlockNoKey: 'ระบบ Relay ยังไม่ได้ตั้งรหัส ติดต่อผู้ดูแลระบบ', unlockOffline: 'ติดต่อระบบ Relay ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง',
     unlockOk: 'เปิดทุกด่านในเครื่องนี้แล้ว เลือกเล่นได้ที่หน้าสารบัญหรือบนแผนที่', relockDone: 'กลับไปเปิดทีละบทตามลำดับแล้ว ตัวพิมพ์ที่ได้ไว้ยังอยู่ครบ',
     allOpen: 'เปิดทุกด่านแล้ว',
@@ -734,6 +735,7 @@ const STR = {
     staffP: 'Type the office Relay key to open every chapter, the ending and the final level at once, to play in any order. The key is sent only to The Siam Times’ relay to be checked, and is remembered on this device.',
     keyPh: 'Relay key', unlockBtn: 'Unlock every chapter', relockBtn: 'Back to playing in order',
     unlockBusy: 'Checking the key…', unlockEmpty: 'Type the key first.', unlockWrong: 'That key is not right.',
+    unlockLeft: n => `${n} more wrong ${n === 1 ? 'try' : 'tries'} and it locks for five hours.`, unlockLocked: t => `Five wrong keys: locked for five hours. Try again after ${t}.`,
     unlockNoKey: 'The relay has no key set yet. Ask whoever runs it.', unlockOffline: 'Couldn’t reach the relay. Check the internet and try again.',
     unlockOk: 'Every chapter is open on this device. Pick one on the contents page or the map.', relockDone: 'Chapters open one by one again. The sorts you won are kept.',
     allOpen: 'every chapter open',
@@ -2737,6 +2739,21 @@ async function checkRelayKey(key) {
     return code === 'bad_request' ? 'ok' : code === 'unauthorized' ? 'wrong' : code === 'not_configured' ? 'not_configured' : 'offline';
   } catch (e) { return 'offline'; } finally { clearTimeout(t); }
 }
+// 5 wrong keys in a row lock the box for 5 hours on this device, and nothing is sent meanwhile; a right key
+// counts again from zero. The same record as js/password-lock.js on the site (scope "relay", shared with
+// incident.html, roman.html and Social Listening), copied here because the app bundles this page on its own.
+const KEY_LOCK = 'tst-pw-lock:relay', KEY_TRIES = 5, KEY_LOCK_MS = 5 * 3600e3;
+function keyLock(update) {   // update: 'fail', 'pass' or nothing; returns { until, left }
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY_LOCK)); } catch (e) { /* none */ }
+  const now = Date.now();
+  let fails = s && s.fails > 0 ? s.fails : 0, until = s && s.until > now ? Math.min(s.until, now + KEY_LOCK_MS) : 0;
+  if (s && s.until && !until) fails = 0;   // the lock is over
+  if (update === 'pass') fails = until = 0;
+  else if (update === 'fail' && !until && ++fails >= KEY_TRIES) { fails = 0; until = now + KEY_LOCK_MS; }
+  try { if (fails || until) localStorage.setItem(KEY_LOCK, JSON.stringify({ fails, until })); else localStorage.removeItem(KEY_LOCK); } catch (e) { /* no storage */ }
+  return { until, left: until ? 0 : KEY_TRIES - fails };
+}
 function staffUnlock(body) {
   if (!/^https?:$/.test(location.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return () => {};
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -2749,14 +2766,27 @@ function staffUnlock(body) {
   body.append(el('h3', '', T.staffH), el('p', '', T.staffP), form, relock, msg);
   const say = (text, cls) => { msg.textContent = text || ''; msg.className = 'ab-msg' + (cls ? ' ' + cls : ''); };
   const show = () => { form.hidden = save.unlocked; relock.hidden = !save.unlocked; titleProgress(); };
+  let lockTimer = 0;
+  const locked = () => {   // locked: say until when, and keep the box shut till then
+    const { until } = keyLock();
+    go.disabled = input.disabled = !!until;
+    clearTimeout(lockTimer);
+    if (!until) return false;
+    say(T.unlockLocked(new Date(until).toLocaleString(LANG === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), 'bad');
+    lockTimer = setTimeout(() => { if (!locked()) say(''); }, until - Date.now() + 500);
+    return true;
+  };
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    if (locked()) return;
     const key = input.value.trim();
     if (!key) { say(T.unlockEmpty, 'bad'); input.focus(); return; }
     go.disabled = input.disabled = true; say(T.unlockBusy);
     const res = await checkRelayKey(key);
     go.disabled = input.disabled = false;
-    if (res !== 'ok') { say(res === 'wrong' ? T.unlockWrong : res === 'not_configured' ? T.unlockNoKey : T.unlockOffline, 'bad'); input.focus(); return; }
+    if (res === 'wrong') { const { left } = keyLock('fail'); if (!locked()) { say(T.unlockWrong + ' ' + T.unlockLeft(left), 'bad'); input.focus(); } return; }
+    if (res !== 'ok') { say(res === 'not_configured' ? T.unlockNoKey : T.unlockOffline, 'bad'); input.focus(); return; }
+    keyLock('pass');
     try { localStorage.setItem(RELAY_KEY_STORE, key); } catch (err) { /* checked all the same */ }
     save.unlocked = true; persist(); show(); say(T.unlockOk, 'ok'); relock.focus();
   });
@@ -2765,6 +2795,7 @@ function staffUnlock(body) {
   return () => {
     if (!input.value) try { input.value = localStorage.getItem(RELAY_KEY_STORE) || ''; } catch (e) { /* no storage */ }
     show(); say(save.unlocked ? T.unlockOk : '', 'ok');
+    if (!save.unlocked) locked();
   };
 }
 // About: who made it, fact and fiction, privacy, sound, fonts, and the staff key on the website
