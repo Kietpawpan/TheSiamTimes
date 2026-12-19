@@ -3308,6 +3308,13 @@ ${newsListText}
             lines.push(`━━━━━━━━━━━━━━━━━━`);
             lines.push(`📌 สรุปรายการข่าวสำคัญแยกรายจังหวัด:`);
 
+            // ลิงก์ข่าวบรรทัดแยก ให้ LINE ทำเป็นลิงก์กดได้ (ข่าวตัวอย่างไม่มีลิงก์)
+            // ข้ามลิงก์ค้นหา Google ที่ระบบสร้างแทนให้ข่าวที่วางมาโดยไม่มีลิงก์ เพราะไม่ใช่ลิงก์ข่าวจริงและยาวมาก
+            const pushNewsLink = item => {
+                const link = safeUrl(item.link);
+                if (link && !/^https:\/\/www\.google\.com\/search\?/.test(link)) lines.push(`     🔗 ${link}`);
+            };
+
             // เรื่องเร่งด่วนขึ้นก่อน แล้วจึงเรียงตามเวลา
             const urgencyRank = { 'เร่งด่วนมาก': 0, 'เฝ้าระวัง': 1, 'ทั่วไป': 2 };
             ['นครราชสีมา', 'ชัยภูมิ', 'บุรีรัมย์', 'สุรินทร์'].forEach(prov => {
@@ -3321,6 +3328,7 @@ ${newsListText}
                     provItems.slice(0, 8).forEach((item, idx) => {
                         const catObj = CATEGORY_DISPLAY_ORDER.find(c => c.key === item.category);
                         lines.push(`  ${idx + 1}) [${item.urgency}] ${item.title} (${catObj ? catObj.shortName : ''})`);
+                        pushNewsLink(item);
                     });
                     if (provItems.length > 8) lines.push(`  ... และอีก ${provItems.length - 8} ข่าว`);
                 }
@@ -3337,6 +3345,7 @@ ${newsListText}
                         const catObj = CATEGORY_DISPLAY_ORDER.find(c => c.key === item.category);
                         const where = item.primaryProvince === UNSPECIFIED_PROVINCE ? 'ระดับประเทศ' : 'จ.' + item.primaryProvince;
                         lines.push(`  ${idx + 1}) [${where}] [${item.urgency}] ${item.title} (${catObj ? catObj.shortName : ''})`);
+                        pushNewsLink(item);
                     });
                     if (outsideItems.length > 10) lines.push(`  ... และอีก ${outsideItems.length - 10} ข่าว`);
                 }
