@@ -31,6 +31,16 @@ The whole app is one HTML file with no build step: open `index.html` in a browse
 - "เทียบค่าเงินวันนี้" (in today's money) divides each balance by the inflation built up by that year.
 - Living on the return ("กินดอก"): the balance at the end of the last year × the annual return ÷ 12. Only the return is spent, so the balance stays the same, but what that monthly sum buys still falls with inflation every year. None is shown when the return is 0% or less, or the balance is below zero.
 
+## Saving as PDF
+
+*บันทึกเป็น PDF* (save as PDF), in the header, opens the browser's print dialog, where *Save as PDF* (*บันทึกเป็น PDF*) gives the file. Pressing Ctrl+P or ⌘P does the same. A print stylesheet turns the page into an A4 report, always in light colours:
+
+1. The date, what is left to save (or the shortfall), the pie beside the table of every expense, total income and spending, and each income as entered.
+2. On a new page: the assumptions (return, savings to start with, years, inflation, debt interest), the yellow card with the monthly income from living on the return, and the line chart.
+3. The year-by-year table and how it is worked out.
+
+The form, the editable lists, the buttons and the settings are left out. So is an item still being typed in the form: the report shows only saved items. The suggested file name is *Capital* and the date. Some in-app browsers, such as the ones inside chat apps, do not open a print dialog: open the page in Safari or Chrome first.
+
 ## Where the data is kept
 
 In the browser's `localStorage`, under the key `cashflow_v1` (the key keeps the app's first name, so data saved before the rename still loads). Nothing is sent anywhere. Under *สำรองหรือย้ายข้อมูล* (back up or move data) you can copy all the data as text and paste it into another browser with *นำเข้า* (import).

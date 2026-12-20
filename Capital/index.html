@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Capital: รายรับ รายจ่าย เงินออม</title>
-<meta name="claude:search" content="Capital, a Thai personal budget and savings calculator. You enter income and expenses one item at a time (per day, week, month or year) and a pie chart redraws at once, showing each item's share of income and how much is left to save or how far you are in the red. A second section projects the savings over the coming 20 years at a compound annual return you set, as a line chart and a year-by-year table. It opens empty. Black and white with a grey band and a yellow result card; a cash-flow planner, savings projector and compound-interest calculator in one.">
+<meta name="claude:search" content="Capital, a Thai personal budget and savings calculator. You enter income and expenses one item at a time (per day, week, month or year) and a pie chart redraws at once, showing each item's share of income and how much is left to save or how far you are in the red. A second section projects the savings over the coming 20 years at a compound annual return you set, as a line chart and a year-by-year table, and says how much a month you could live on from the return alone. The whole thing can be saved as an A4 PDF report. It opens empty. Black and white with a grey band and a yellow result card; a cash-flow planner, savings projector and compound-interest calculator in one.">
 <meta name="description" content="กรอกรายได้และค่าใช้จ่ายทีละรายการ ดูกราฟวงกลมว่าแต่ละรายการคิดเป็นกี่เปอร์เซ็นต์ เหลือเก็บหรือติดลบเท่าใด และเงินสะสมในอีก 20 ปีข้างหน้าเมื่อได้ผลตอบแทนทบต้น">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -151,6 +151,43 @@ tbody tr.m td{background:var(--plane)}
 #toast button{color:var(--bg);border-color:var(--bg);min-height:40px}
 footer{padding:22px max(5vw,16px);font-size:13px;color:var(--mute);border-top:2px solid var(--ink)}
 footer p{max-width:80ch}
+.ponly{display:none}
+
+/* PDF: the browser's print dialog, saved as PDF, gets a plain report */
+@page{size:A4;margin:14mm 14mm 16mm}
+@media print{
+:root{color-scheme:light}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-size:13px;line-height:1.5}
+.ponly{display:block}
+header.top nav,#st,#bPdf,#toast,.tip,.a-form,.a-list,.a-pie>.seg,#draftNote,.set,.noprint{display:none!important}
+header.top{position:static;padding:0 0 8px}
+.pdate{margin-left:auto;font-size:12px;color:var(--mute)}
+.band{padding:16px 0 0}
+.plane{background:none}
+.lay{display:block}
+.a-pie{position:static;padding:0;display:grid;grid-template-columns:240px minmax(0,1fr);column-gap:28px;align-items:center}
+.a-pie>*{grid-column:1/-1}
+.a-pie>.pbox{grid-column:1;margin:10px 0}
+.a-pie>.lg{grid-column:2;margin:0;font-size:12.5px}
+.kick{margin-top:0}
+.hero{font-size:38px}
+.kpis b{font-size:18px}
+#pInc h3{margin:22px 0 6px}
+#future{break-before:page}
+h2.h1{font-size:26px}
+.lead{font-size:13px;margin-top:6px}
+.passume{font-weight:600;margin:8px 0 0}
+.g2r{display:block;margin-top:14px}
+.lock{padding:18px 22px}
+.lock .hero{font-size:42px;margin:4px 0 10px}
+.lock .mid{font-size:30px}
+.card{padding:0;margin-top:20px}
+.lock,figure,.pbox,.lg,.kpis,#pInc{break-inside:avoid}
+table{font-size:12px}
+th,td{padding:4px 8px}
+footer{padding:14px 0 0;border-top-width:1px}
+}
 </style>
 </head>
 <body>
@@ -161,6 +198,8 @@ footer p{max-width:80ch}
     <a href="#future" id="navF">เงินสะสม 20 ปี</a>
   </nav>
   <span id="st" class="st">บันทึกในเบราว์เซอร์นี้</span>
+  <button type="button" class="sm" id="bPdf">บันทึกเป็น PDF</button>
+  <span class="ponly pdate" id="pDate"></span>
 </header>
 
 <main>
@@ -207,6 +246,7 @@ footer p{max-width:80ch}
       <div><span id="kInL">รายได้รวมต่อเดือน</span><b class="num" id="kIn">฿0</b></div>
       <div><span id="kOutL">รายจ่ายรวมต่อเดือน</span><b class="num" id="kOut">฿0</b></div>
     </div>
+    <div class="ponly" id="pInc"></div>
   </aside>
 
   <div class="a-list">
@@ -236,6 +276,7 @@ footer p{max-width:80ch}
 <section id="future" class="band plane"><div class="wrap">
   <h2 class="h1" id="fTitle">ถ้าการเงินเป็นแบบนี้ไปอีก 20 ปี</h2>
   <p class="lead" id="fLead"></p>
+  <p class="ponly passume" id="pAssume"></p>
   <div class="g2r">
     <div class="set">
       <label class="wide">ผลตอบแทนต่อปี (%) แบบทบต้น
@@ -286,7 +327,7 @@ footer p{max-width:80ch}
         <svg id="proj" role="img" tabindex="0" aria-label="กราฟเงินสะสมตามเวลา"></svg>
         <div class="tip" id="projTip" hidden></div>
       </div>
-      <p class="hint">ชี้หรือแตะบนกราฟเพื่อดูแต่ละปี หรือกดลูกศรซ้าย–ขวาเมื่อเลือกกราฟอยู่</p>
+      <p class="hint noprint">ชี้หรือแตะบนกราฟเพื่อดูแต่ละปี หรือกดลูกศรซ้าย–ขวาเมื่อเลือกกราฟอยู่</p>
     </figure>
     <h3>เงินสะสมแต่ละปี</h3>
     <div class="scroll">
@@ -361,7 +402,7 @@ function save() {
 function touched() { if (S.sample) { S.sample = false; $('sampleNote').hidden = true; } save(); }
 
 /* ---------- budget maths ---------- */
-let draft = null;
+let draft = null, printing = false;
 function calc(withDraft) {
   const items = S.items.slice();
   if (withDraft && draft) items.push(draft);
@@ -517,7 +558,7 @@ const pie = $('pie'), pieBox = $('pieBox'), pieTip = $('pieTip');
 const cvs = document.createElement('canvas').getContext('2d');
 const tw = (t, w) => { cvs.font = `${w || 600} 13px ${getComputedStyle(document.body).fontFamily}`; return cvs.measureText(t).width; };
 function drawPie() {
-  const w = pieBox.clientWidth; if (!w) return;
+  const w = printing ? 240 : pieBox.clientWidth; if (!w) return;
   const size = Math.min(w, 360), cx = size / 2, R = size / 2 - 2;
   pie.setAttribute('width', size); pie.setAttribute('height', size); pie.setAttribute('viewBox', `0 0 ${size} ${size}`);
   const c = cur;
@@ -686,11 +727,15 @@ function niceStep(span, n) {
 }
 function axisFmt(v, big, step) {
   if (Math.abs(v) < 1e-9) return '0';
-  if (big) { const d = step / 1e6 < 1 ? (step / 1e6 < 0.1 ? 2 : 1) : 0; return (v < 0 ? '−' : '') + (Math.abs(v) / 1e6).toFixed(d) + ' ล้าน'; }
+  if (big) {
+    const sm = step / 1e6; let d = 0;   /* as many decimals as the step needs: 2.5 million steps read 2.5, 7.5, 12.5 */
+    while (d < 3 && Math.abs(Math.round(sm * 10 ** d) - sm * 10 ** d) > 1e-9) d++;
+    return (v < 0 ? '−' : '') + (Math.abs(v) / 1e6).toFixed(d) + ' ล้าน';
+  }
   return (v < 0 ? '−' : '') + nf.format(Math.abs(v));
 }
 function drawProj() {
-  const w = projBox.clientWidth; if (!w) return;
+  const w = printing ? 680 : projBox.clientWidth; if (!w) return;
   const rows = proj.rows, Y = S.years;
   const h = w < 600 ? 260 : 340;
   let lo = Math.min(0, ...rows.map(r => Math.min(r.B, r.C))), hi = Math.max(0, ...rows.map(r => Math.max(r.B, r.C)));
@@ -796,6 +841,33 @@ $('bImport').addEventListener('click', () => {
     replaceAll(norm({...d, sample:false}), `นำเข้า ${d.items.length} รายการแล้ว`);
   } catch (e) { toast('ข้อความนี้ไม่ใช่ข้อมูลของแอปนี้ ลองคัดลอกใหม่ทั้งหมด'); }
 });
+
+/* ---------- PDF: print layout ---------- */
+let titleWas = document.title;
+function beforePrint() {
+  if (printing) return;
+  printing = true; titleWas = document.title;
+  const d = new Date();
+  $('pDate').textContent = 'ข้อมูล ณ วันที่ ' + d.toLocaleDateString('th-TH', {dateStyle: 'long'});
+  document.title = 'Capital ' + d.toLocaleDateString('th-TH', {day: 'numeric', month: 'short', year: 'numeric'});
+  const typed = draft; draft = null; renderSummary(); draft = typed;   /* leave out an item still being typed */
+  hideHov(); hiPie(null);
+  const v = S.view, unit = v === 12 ? 'ต่อปี' : 'ต่อเดือน';
+  const ins = S.items.filter(x => x.kind === 'in' && mo(x) > 0).sort((a, b) => mo(b) - mo(a));
+  $('pInc').innerHTML = !ins.length ? '' : `<h3>รายได้</h3><table><thead><tr><th>รายการ</th><th>ตามที่กรอก</th><th>${unit}</th></tr></thead><tbody>` +
+    ins.map(x => `<tr><td>${esc(x.name || 'ไม่มีชื่อ')}</td><td>${money(x.amt)} ${PER[x.per].l}</td><td>${money(mo(x) * v)}</td></tr>`).join('') +
+    `<tr><td>รวม</td><td></td><td>${money(cur.inc * v)}</td></tr></tbody></table>`;
+  $('pAssume').textContent = `ข้อสมมติ: ผลตอบแทน ${S.rate}% ต่อปีแบบทบต้น · เงินออมที่มีอยู่แล้ว ${money(S.start)} · ${S.years} ปี · เงินเฟ้อ ${S.infl}% ต่อปี · ดอกเบี้ยเมื่อยอดติดลบ ${S.debt}% ต่อปี`;
+  drawProj();
+}
+function afterPrint() {
+  if (!printing) return;
+  printing = false; document.title = titleWas;
+  preview(); drawProj();
+}
+addEventListener('beforeprint', beforePrint);
+addEventListener('afterprint', afterPrint);
+$('bPdf').addEventListener('click', () => window.print());
 
 function renderAll() { renderLists(); preview(); renderProj(); }
 
