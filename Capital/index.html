@@ -120,6 +120,10 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .brk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;margin:0;border-top:2px solid #111;padding-top:10px}
 .brk dt{font-weight:500}.brk dd{margin:0;text-align:end;font-weight:600;font-variant-numeric:tabular-nums}
 .mile{margin:14px 0 0;font-weight:600}
+.inc{margin-top:26px;padding-top:16px;border-top:1px solid rgba(17,17,17,.3)}
+.ih{font-weight:600;margin:0}
+.lock .mid{font-size:clamp(32px,4.5vw,46px);font-weight:500;line-height:1.1;letter-spacing:-.02em;margin:6px 0 12px}
+.mid small{font-size:.42em;font-weight:600;letter-spacing:0;margin-left:.3em}
 .card{background:var(--bg);padding:clamp(16px,2.5vw,28px);margin-top:28px}
 figure{margin:0}
 figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;align-items:baseline;margin-bottom:10px}
@@ -261,6 +265,15 @@ footer p{max-width:80ch}
         <dt id="cXL">เทียบค่าเงินวันนี้</dt><dd id="cX"></dd>
       </dl>
       <p class="mile" id="cMile"></p>
+      <div class="inc" id="iBox">
+        <p class="ih" id="iHead"></p>
+        <p class="mid num" id="iVal"></p>
+        <dl class="brk" id="iBrk">
+          <dt id="iYL">ดอกผลปีละ</dt><dd id="iY"></dd>
+          <dt>เทียบค่าเงินวันนี้</dt><dd id="iX"></dd>
+        </dl>
+        <p class="hint" id="iNote"></p>
+      </div>
     </div>
   </div>
 
@@ -282,7 +295,7 @@ footer p{max-width:80ch}
         <tbody id="tbody"></tbody>
       </table>
     </div>
-    <p class="hint">วิธีคิด: ออมส่วนที่เหลือทุกสิ้นเดือนเท่ากันตลอด และคิดผลตอบแทนทบต้นทุกเดือนในอัตราที่เทียบเท่าอัตราต่อปีที่ใส่ รายได้และรายจ่ายคงที่ตามที่กรอก ไม่ได้ปรับขึ้นตามเงินเฟ้อ และยังไม่หักภาษีหรือค่าธรรมเนียม คอลัมน์ “เทียบค่าเงินวันนี้” หารด้วยเงินเฟ้อสะสม เพื่อบอกว่าเงินก้อนนั้นซื้อของได้เท่ากับเงินเท่าใดในวันนี้</p>
+    <p class="hint">วิธีคิด: ออมส่วนที่เหลือทุกสิ้นเดือนเท่ากันตลอด และคิดผลตอบแทนทบต้นทุกเดือนในอัตราที่เทียบเท่าอัตราต่อปีที่ใส่ รายได้และรายจ่ายคงที่ตามที่กรอก ไม่ได้ปรับขึ้นตามเงินเฟ้อ และยังไม่หักภาษีหรือค่าธรรมเนียม คอลัมน์ “เทียบค่าเงินวันนี้” หารด้วยเงินเฟ้อสะสม เพื่อบอกว่าเงินก้อนนั้นซื้อของได้เท่ากับเงินเท่าใดในวันนี้ เงินกินดอกต่อเดือนในกรอบสีเหลืองคือเงินสะสมสิ้นปีสุดท้าย × ผลตอบแทนต่อปี ÷ 12 ใช้เฉพาะดอกผลจึงไม่แตะเงินต้น แต่ค่าของเงินจำนวนนี้ยังลดลงตามเงินเฟ้อทุกปี</p>
   </div>
 </div></section>
 </main>
@@ -490,8 +503,11 @@ function renderSummary() {
   $('draftNote').hidden = !draft;
   $('draftNote').textContent = 'ตัวเลขนี้รวมรายการที่กำลังพิมพ์อยู่ด้วย' + (c.slices.some(s => s.draft) ? ' (ส่วนที่เป็นลายเส้นในกราฟ)' : '') + ' กด “เพิ่มรายการ” เพื่อบันทึก';
   const base = c.deficit ? 'รายจ่าย' : 'รายได้';
+  /* the table lists expenses largest first, then "อื่น ๆ", then what is left to save; the pie keeps entry order so its validated colour order holds */
+  const rank = s => s.save ? 2 : s.key === 'other' ? 1 : 0;
+  const sorted = c.slices.slice().sort((a, b) => rank(a) - rank(b) || b.amt - a.amt);
   $('legend').innerHTML = c.slices.length ? `<li class="h"><span></span><span>รายการ</span><span class="v">${unit}</span><span class="p">% ของ${base}</span></li>` +
-    c.slices.map(s => `<li data-k="${esc(s.key)}"><i class="sw" style="background:var(${s.c})${s.draft ? ';opacity:.5' : ''}"></i><span>${esc(s.name)}${s.draft ? ' (กำลังพิมพ์)' : ''}</span><span class="v">${money(s.amt * v)}</span><span class="p">${pct(s.amt / c.whole)}</span></li>`).join('') +
+    sorted.map(s => `<li data-k="${esc(s.key)}"><i class="sw" style="background:var(${s.c})${s.draft ? ';opacity:.5' : ''}"></i><span>${esc(s.name)}${s.draft ? ' (กำลังพิมพ์)' : ''}</span><span class="v">${money(s.amt * v)}</span><span class="p">${pct(s.amt / c.whole)}</span></li>`).join('') +
     `<li class="tot"><span></span><span>รวม</span><span class="v">${money(c.whole * v)}</span><span class="p">100%</span></li>` : '';
   drawPie();
 }
@@ -621,6 +637,23 @@ function renderProj() {
     mile = S.start > 0 ? `เงินออมที่มีอยู่หมดลงและเริ่มติดลบในปีที่ ${r.n} (พ.ศ. ${BE + r.n})` : `เริ่มเป็นหนี้ตั้งแต่ปีแรก`;
   }
   $('cMile').textContent = mile; $('cMile').hidden = !mile;
+  /* stop saving after the last year and spend only that year's return: balance × rate ÷ 12, principal untouched */
+  const live = last.B > 0.5 && S.rate > 0, iBox = $('iBox');
+  iBox.hidden = Math.abs(last.B) <= 0.5;
+  $('iHead').textContent = live ? `ถ้าหยุดออมหลังปีที่ ${Y} แล้วกินดอกอย่างเดียว ไม่แตะเงินต้น จะมีเงินใช้`
+    : last.B < -0.5 ? `สิ้นปีที่ ${Y} ยอดยังติดลบ จึงไม่มีดอกผลให้กิน`
+    : `ผลตอบแทน ${S.rate}% ต่อปีไม่ให้ดอกผล ถ้าหยุดออมหลังปีที่ ${Y} ทุกบาทที่ใช้จะมาจากเงินต้น`;
+  $('iVal').hidden = $('iBrk').hidden = $('iNote').hidden = !live;
+  if (live) {
+    const yr = last.B * S.rate / 100, real = yr / 12 / Math.pow(1 + S.infl / 100, Y), spend = calc(false).out;
+    $('iVal').innerHTML = money(yr / 12) + '<small>ต่อเดือน</small>';
+    $('iYL').textContent = `ดอกผลปีละ (${S.rate}%)`;
+    $('iY').textContent = money(yr);
+    $('iX').textContent = money(real) + ' ต่อเดือน';
+    $('iNote').textContent = !(spend > 0.5) ? ''
+      : real >= spend ? `ตามค่าเงินวันนี้ พอจ่ายรายจ่ายตอนนี้ (${money(spend)} ต่อเดือน) ได้ครบ เป็น ${(real / spend).toFixed(1)} เท่า`
+      : `ตามค่าเงินวันนี้ จ่ายรายจ่ายตอนนี้ (${money(spend)} ต่อเดือน) ได้ ${pct(real / spend)} ยังขาดเดือนละ ${money(spend - real)}`;
+  }
   $('tbody').innerHTML = rows.map((r, i) => `<tr${i === mileN && i < rows.length - 1 ? ' class="m"' : ''}><td>${r.n === 0 ? 'ตอนนี้' : 'ปีที่ ' + r.n}</td><td>${BE + r.n}</td><td>${money(r.C)}</td><td>${(r.R > 0.5 ? '+' : '') + money(r.R)}</td><td${r.B < -0.5 ? ' class="neg"' : ''}>${money(r.B)}</td><td>${money(r.X)}</td></tr>`).join('');
   for (const b of $('rateChips').children) b.setAttribute('aria-pressed', num(b.dataset.r) === S.rate);
   drawProj();

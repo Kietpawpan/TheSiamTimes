@@ -13,13 +13,13 @@ The whole app is one HTML file with no build step: open `index.html` in a browse
 | Section | What you do there |
 |---|---|
 | **รายรับ–รายจ่าย** (Income and spending) | Add each item as income or an expense, with an amount per day, week, month or year. Common names are one tap away. While you type an amount, the pie already shows the new item, hatched, and the line under the form says what share of income it takes. Saved items can be edited or deleted in place (with undo). The headline shows what is left to save, or the shortfall, per month or per year. |
-| **เงินสะสม 20 ปี** (Savings over 20 years) | Set the annual return, the savings you already have, the number of years (1–60), inflation, and the interest paid when the balance goes below zero. A yellow card gives the balance at the end, split into what you saved yourself and what the return added, with its value in today's money and the year a milestone is reached. A line chart (hover, tap, or use the arrow keys) and a year-by-year table show every year. |
+| **เงินสะสม 20 ปี** (Savings over 20 years) | Set the annual return, the savings you already have, the number of years (1–60), inflation, and the interest paid when the balance goes below zero. A yellow card gives the balance at the end, split into what you saved yourself and what the return added, with its value in today's money and the year a milestone is reached. Under it, the card says how much a month you could spend if you stopped saving after the last year and lived on the return alone, leaving the balance untouched, with that sum in today's money and set against what you spend now. A line chart (hover, tap, or use the arrow keys) and a year-by-year table show every year. |
 
 ### How the pie is built
 
 - **Money left over**: the whole circle is income. Each expense is a slice, and the black slice is what is left to save.
 - **Spending more than you earn**: the whole circle is spending, since income cannot cover it. A bar above the pie shows how much of the spending income covers and how much is missing.
-- More than six expenses: the six largest get their own colour and the rest are grouped into a grey "อื่น ๆ" (other) slice. The table under the pie lists every slice with its amount and share.
+- More than six expenses: the six largest get their own colour and the rest are grouped into a grey "อื่น ๆ" (other) slice. The table under the pie lists every slice with its amount and share: expenses from the largest share to the smallest, then the grey "อื่น ๆ" slice, then what is left to save. The pie itself keeps the order the items were entered in, so its colours stay in the order they were checked for side by side, and each item keeps its colour wherever it sits in the table.
 
 ### How the projection is worked out
 
@@ -28,6 +28,7 @@ The whole app is one HTML file with no build step: open `index.html` in a browse
 - If the balance falls below zero, it grows at the debt interest rate (16% by default) instead of the return.
 - Income and spending stay as entered. They are not raised with inflation, and no tax or fees are taken off.
 - "เทียบค่าเงินวันนี้" (in today's money) divides each balance by the inflation built up by that year.
+- Living on the return ("กินดอก"): the balance at the end of the last year × the annual return ÷ 12. Only the return is spent, so the balance stays the same, but what that monthly sum buys still falls with inflation every year. None is shown when the return is 0% or less, or the balance is below zero.
 
 ## Where the data is kept
 
