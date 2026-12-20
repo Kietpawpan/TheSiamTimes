@@ -19,7 +19,8 @@ The whole app is one HTML file with no build step: open `index.html` in a browse
 
 - **Money left over**: the whole circle is income. Each expense is a slice, and the black slice is what is left to save.
 - **Spending more than you earn**: the whole circle is spending, since income cannot cover it. A bar above the pie shows how much of the spending income covers and how much is missing.
-- More than six expenses: the six largest get their own colour and the rest are grouped into a grey "อื่น ๆ" (other) slice. The table under the pie lists every slice with its amount and share: expenses from the largest share to the smallest, then the grey "อื่น ๆ" slice, then what is left to save. The pie itself keeps the order the items were entered in, so its colours stay in the order they were checked for side by side, and each item keeps its colour wherever it sits in the table.
+- More than six expenses: the six largest get their own colour and the rest are grouped into a grey "อื่น ๆ" (other) slice in the pie.
+- The table under the pie lists every expense on its own, grouped ones too, with its amount and share, from the largest share to the smallest, then what is left to save. Grouped expenses have a grey swatch, and pointing at one lights up the "อื่น ๆ" slice. The pie itself keeps the order the items were entered in, so its colours stay in the order they were checked for side by side, and each item keeps its colour wherever it sits in the table.
 
 ### How the projection is worked out
 

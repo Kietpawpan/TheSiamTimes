@@ -215,7 +215,7 @@ footer p{max-width:80ch}
     <ul class="items" id="lIn"></ul>
     <div class="lh"><h2>ค่าใช้จ่าย</h2><span class="num" id="tOut"></span></div>
     <ul class="items" id="lOut"></ul>
-    <p class="hint">แก้ชื่อ จำนวนเงิน หรือความถี่ในรายการได้ตรง ๆ กราฟเปลี่ยนตามทันที ถ้ามีค่าใช้จ่ายเกิน 6 รายการ กราฟแยกสีให้ 6 รายการที่ใหญ่ที่สุด ส่วนที่เหลือรวมเป็น “อื่น ๆ” สีเทา</p>
+    <p class="hint">แก้ชื่อ จำนวนเงิน หรือความถี่ในรายการได้ตรง ๆ กราฟเปลี่ยนตามทันที ถ้ามีค่าใช้จ่ายเกิน 6 รายการ กราฟแยกสีให้ 6 รายการที่ใหญ่ที่สุด ส่วนที่เหลือรวมเป็น “อื่น ๆ” สีเทา แต่ตารางใต้กราฟยังแสดงทุกรายการ</p>
     <div class="row">
       <button type="button" id="bSample">ใส่ข้อมูลตัวอย่าง</button>
       <button type="button" id="bClear">ล้างทั้งหมด</button>
@@ -385,7 +385,10 @@ function calc(withDraft) {
   const deficit = out > inc + 0.005;
   if (!deficit && net > 0.005) slices.push({key: 'save', name: 'เหลือเก็บ', amt: net, c: '--sv', t: '--tv', save: true});
   const whole = deficit ? out : inc;
-  return {inc, out, net, deficit, whole, colorOf, slices: slices.filter(s => s.amt > 0)};
+  /* the table lists every expense on its own, grouped ones in grey and keyed to the "อื่น ๆ" slice, largest first, then what is left to save */
+  const rows = outs.map(x => ({key: keep.has(x) ? x.id : 'other', name: x.name || 'ไม่มีชื่อ', amt: mo(x), c: colorOf[x.id], draft: x === draft}))
+    .sort((a, b) => b.amt - a.amt).concat(slices.filter(s => s.save)).filter(r => r.amt > 0);
+  return {inc, out, net, deficit, whole, colorOf, rows, slices: slices.filter(s => s.amt > 0)};
 }
 
 /* ---------- entry form ---------- */
@@ -503,11 +506,9 @@ function renderSummary() {
   $('draftNote').hidden = !draft;
   $('draftNote').textContent = 'ตัวเลขนี้รวมรายการที่กำลังพิมพ์อยู่ด้วย' + (c.slices.some(s => s.draft) ? ' (ส่วนที่เป็นลายเส้นในกราฟ)' : '') + ' กด “เพิ่มรายการ” เพื่อบันทึก';
   const base = c.deficit ? 'รายจ่าย' : 'รายได้';
-  /* the table lists expenses largest first, then "อื่น ๆ", then what is left to save; the pie keeps entry order so its validated colour order holds */
-  const rank = s => s.save ? 2 : s.key === 'other' ? 1 : 0;
-  const sorted = c.slices.slice().sort((a, b) => rank(a) - rank(b) || b.amt - a.amt);
+  /* the pie keeps entry order so its validated colour order holds; the table (c.rows) is sorted */
   $('legend').innerHTML = c.slices.length ? `<li class="h"><span></span><span>รายการ</span><span class="v">${unit}</span><span class="p">% ของ${base}</span></li>` +
-    sorted.map(s => `<li data-k="${esc(s.key)}"><i class="sw" style="background:var(${s.c})${s.draft ? ';opacity:.5' : ''}"></i><span>${esc(s.name)}${s.draft ? ' (กำลังพิมพ์)' : ''}</span><span class="v">${money(s.amt * v)}</span><span class="p">${pct(s.amt / c.whole)}</span></li>`).join('') +
+    c.rows.map(s => `<li data-k="${esc(s.key)}"><i class="sw" style="background:var(${s.c})${s.draft ? ';opacity:.5' : ''}"></i><span>${esc(s.name)}${s.draft ? ' (กำลังพิมพ์)' : ''}</span><span class="v">${money(s.amt * v)}</span><span class="p">${pct(s.amt / c.whole)}</span></li>`).join('') +
     `<li class="tot"><span></span><span>รวม</span><span class="v">${money(c.whole * v)}</span><span class="p">100%</span></li>` : '';
   drawPie();
 }
