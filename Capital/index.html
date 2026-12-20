@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Capital: รายรับ รายจ่าย เงินออม</title>
-<meta name="claude:search" content="Capital, a Thai personal budget and savings calculator. You enter income and expenses one item at a time (per day, week, month or year) and a pie chart redraws at once, showing each item's share of income and how much is left to save or how far you are in the red. A second section projects the savings over the coming 20 years at a compound annual return you set, as a line chart and a year-by-year table, and says how much a month you could live on from the return alone. The whole thing can be saved as an A4 PDF report. It opens empty. Black and white with a grey band and a yellow result card; a cash-flow planner, savings projector and compound-interest calculator in one.">
+<meta name="claude:search" content="Capital, a Thai personal budget and savings calculator. You enter income and expenses one item at a time (per day, week, month or year) and a pie chart redraws at once, showing each item's share of income and how much is left to save or how far you are in the red. A second section projects the savings over the coming 20 years at a compound annual return you set, as a line chart and a year-by-year table, and says how much a month you could live on from the return alone. The whole thing can be saved as an A4 PDF report. A switch shows every label, item name, chart and report in Thai or English. It opens empty. Black and white with a grey band and a yellow result card; a cash-flow planner, savings projector and compound-interest calculator in one.">
 <meta name="description" content="กรอกรายได้และค่าใช้จ่ายทีละรายการ ดูกราฟวงกลมว่าแต่ละรายการคิดเป็นกี่เปอร์เซ็นต์ เหลือเก็บหรือติดลบเท่าใด และเงินสะสมในอีก 20 ปีข้างหน้าเมื่อได้ผลตอบแทนทบต้น">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -45,6 +45,12 @@ nav{display:flex;flex-wrap:wrap;gap:2px}
 nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;text-decoration:none;font-weight:600}
 nav a:hover{background:var(--plane)}
 .st{margin-left:auto;font-size:13px;color:var(--mute)}
+.lang{display:inline-flex;border:2px solid var(--ink)}
+.lang button{border:0;min-height:40px;padding:6px 12px;font-size:14px}
+.lang button+button{border-left:2px solid var(--ink)}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:700px){header.top{gap:4px 10px}.brand{flex:1 1 0;min-width:0}.lang{order:1}nav{order:2;flex:0 0 calc(100% + 16px);margin:0 -8px}nav a{padding:6px 8px;white-space:nowrap}.st{order:3;margin-left:0}#bPdf{order:4;margin-left:auto}}
+@media(max-width:380px){nav a{font-size:15px}.lang button{padding:6px 10px}}
 
 .band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .plane{background:var(--plane)}
@@ -162,7 +168,7 @@ footer p{max-width:80ch}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font-size:13px;line-height:1.5}
 .ponly{display:block}
-header.top nav,#st,#bPdf,#toast,.tip,.a-form,.a-list,.a-pie>.seg,#draftNote,.set,.noprint{display:none!important}
+header.top nav,#st,.lang,#bPdf,#toast,.tip,.a-form,.a-list,.a-pie>.seg,#draftNote,.set,.noprint{display:none!important}
 header.top{position:static;padding:0 0 8px}
 .pdate{margin-left:auto;font-size:12px;color:var(--mute)}
 .band{padding:14px 0 0}
@@ -199,42 +205,43 @@ footer{padding:12px 0 0;border-top-width:1px}
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#budget"><img src="icon.svg" alt=""><span><b>Capital</b><small>รายรับ รายจ่าย และเงินออม</small></span></a>
-  <nav aria-label="ส่วนของแอป">
-    <a href="#budget">รายรับ–รายจ่าย</a>
+  <a class="brand" href="#budget"><img src="icon.svg" alt=""><span><b>Capital</b><small data-t="brandSub">รายรับ รายจ่าย และเงินออม</small></span></a>
+  <nav aria-label="ส่วนของแอป" data-t-al="navAria">
+    <a href="#budget" data-t="navB">รายรับ–รายจ่าย</a>
     <a href="#future" id="navF">เงินสะสม 20 ปี</a>
   </nav>
-  <span id="st" class="st">บันทึกในเบราว์เซอร์นี้</span>
-  <button type="button" class="sm" id="bPdf">บันทึกเป็น PDF</button>
+  <span id="st" class="st" data-t="stLocal">บันทึกในเบราว์เซอร์นี้</span>
+  <div class="lang" role="group" aria-label="ภาษา / Language"><button type="button" data-l="th" lang="th" aria-pressed="true">ไทย</button><button type="button" data-l="en" lang="en" aria-pressed="false">English</button></div>
+  <button type="button" class="sm" id="bPdf" data-t="pdf">บันทึกเป็น PDF</button>
   <span class="ponly pdate" id="pDate"></span>
 </header>
 
 <main>
 <section id="budget" class="band"><div class="wrap lay">
   <div class="a-form">
-    <h1>เงินเข้าเท่าไร ออกไปไหน เหลือเก็บเท่าไร</h1>
-    <p class="lead">กรอกรายได้และค่าใช้จ่ายทีละรายการ กราฟวงกลมจะบอกทันทีว่าแต่ละรายการกินรายได้ไปกี่เปอร์เซ็นต์ และเดือนนี้เหลือเก็บหรือติดลบเท่าใด</p>
+    <h1 data-t="h1">เงินเข้าเท่าไร ออกไปไหน เหลือเก็บเท่าไร</h1>
+    <p class="lead" data-t="lead">กรอกรายได้และค่าใช้จ่ายทีละรายการ กราฟวงกลมจะบอกทันทีว่าแต่ละรายการกินรายได้ไปกี่เปอร์เซ็นต์ และเดือนนี้เหลือเก็บหรือติดลบเท่าใด</p>
     <form id="add" class="addf" novalidate>
-      <fieldset class="seg" aria-label="ประเภทรายการ">
-        <label><input type="radio" name="kind" value="in" checked> รายได้</label>
-        <label><input type="radio" name="kind" value="out"> ค่าใช้จ่าย</label>
+      <fieldset class="seg" aria-label="ประเภทรายการ" data-t-al="kindAria">
+        <label><input type="radio" name="kind" value="in" checked> <span data-t="kIn">รายได้</span></label>
+        <label><input type="radio" name="kind" value="out"> <span data-t="kOut">ค่าใช้จ่าย</span></label>
       </fieldset>
-      <label class="f" for="fName">ชื่อรายการ</label>
+      <label class="f" for="fName" data-t="fNameL">ชื่อรายการ</label>
       <input id="fName" type="text" autocomplete="off" maxlength="60" placeholder="เช่น เงินเดือน">
-      <div class="chips" id="sugg" aria-label="ชื่อที่ใช้บ่อย"></div>
+      <div class="chips" id="sugg" aria-label="ชื่อที่ใช้บ่อย" data-t-al="suggAria"></div>
       <div class="row">
-        <label>จำนวนเงิน (บาท)<input id="fAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
-        <label>ความถี่<select id="fPer"></select></label>
-        <button class="pri" type="submit">เพิ่มรายการ</button>
+        <label><span data-t="amtL">จำนวนเงิน (บาท)</span><input id="fAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+        <label><span data-t="perL">ความถี่</span><select id="fPer"></select></label>
+        <button class="pri" type="submit" data-t="add">เพิ่มรายการ</button>
       </div>
       <p class="prev" id="fPrev" aria-live="polite"></p>
     </form>
   </div>
 
-  <aside class="a-pie" aria-label="สรุปและกราฟวงกลม">
-    <fieldset class="seg sm" aria-label="แสดงตัวเลขเป็น">
-      <label><input type="radio" name="view" value="1" checked> ต่อเดือน</label>
-      <label><input type="radio" name="view" value="12"> ต่อปี</label>
+  <aside class="a-pie" aria-label="สรุปและกราฟวงกลม" data-t-al="asideAria">
+    <fieldset class="seg sm" aria-label="แสดงตัวเลขเป็น" data-t-al="viewAria">
+      <label><input type="radio" name="view" value="1" checked> <span data-t="opt_m">ต่อเดือน</span></label>
+      <label><input type="radio" name="view" value="12"> <span data-t="opt_y">ต่อปี</span></label>
     </fieldset>
     <p class="kick" id="hLab">เหลือเก็บต่อเดือน</p>
     <p class="hero num" id="hVal">฿0</p>
@@ -248,7 +255,7 @@ footer{padding:12px 0 0;border-top-width:1px}
       <div class="tip" id="pieTip" hidden></div>
     </div>
     <p class="hint" id="draftNote" hidden></p>
-    <ul class="lg" id="legend" aria-label="ตารางสัดส่วนในกราฟ"></ul>
+    <ul class="lg" id="legend" aria-label="ตารางสัดส่วนในกราฟ" data-t-al="legendAria"></ul>
     <div class="kpis">
       <div><span id="kInL">รายได้รวมต่อเดือน</span><b class="num" id="kIn">฿0</b></div>
       <div><span id="kOutL">รายจ่ายรวมต่อเดือน</span><b class="num" id="kOut">฿0</b></div>
@@ -257,24 +264,25 @@ footer{padding:12px 0 0;border-top-width:1px}
   </aside>
 
   <div class="a-list">
-    <p class="hint" id="sampleNote" hidden>ตอนนี้เป็นข้อมูลตัวอย่าง แก้ตัวเลขได้เลย หรือกด “ล้างทั้งหมด” เพื่อเริ่มจากศูนย์</p>
-    <div class="lh"><h2>รายได้</h2><span class="num" id="tIn"></span></div>
+    <p class="hint" id="sampleNote" hidden data-t="sampleNote">ตอนนี้เป็นข้อมูลตัวอย่าง แก้ตัวเลขได้เลย หรือกด “ล้างทั้งหมด” เพื่อเริ่มจากศูนย์</p>
+    <div class="lh"><h2 data-t="hIn">รายได้</h2><span class="num" id="tIn"></span></div>
     <ul class="items" id="lIn"></ul>
-    <div class="lh"><h2>ค่าใช้จ่าย</h2><span class="num" id="tOut"></span></div>
+    <div class="lh"><h2 data-t="hOut">ค่าใช้จ่าย</h2><span class="num" id="tOut"></span></div>
     <ul class="items" id="lOut"></ul>
-    <p class="hint">แก้ชื่อ จำนวนเงิน หรือความถี่ในรายการได้ตรง ๆ กราฟเปลี่ยนตามทันที ถ้ามีค่าใช้จ่ายเกิน 6 รายการ กราฟแยกสีให้ 6 รายการที่ใหญ่ที่สุด ส่วนที่เหลือรวมเป็น “อื่น ๆ” สีเทา แต่ตารางใต้กราฟยังแสดงทุกรายการ</p>
+    <p class="hint" id="enHint" hidden data-t="enHint"></p>
+    <p class="hint" data-t="listHint">แก้ชื่อ จำนวนเงิน หรือความถี่ในรายการได้ตรง ๆ กราฟเปลี่ยนตามทันที ถ้ามีค่าใช้จ่ายเกิน 6 รายการ กราฟแยกสีให้ 6 รายการที่ใหญ่ที่สุด ส่วนที่เหลือรวมเป็น “อื่น ๆ” สีเทา แต่ตารางใต้กราฟยังแสดงทุกรายการ</p>
     <div class="row">
-      <button type="button" id="bSample">ใส่ข้อมูลตัวอย่าง</button>
-      <button type="button" id="bClear">ล้างทั้งหมด</button>
+      <button type="button" id="bSample" data-t="bSample">ใส่ข้อมูลตัวอย่าง</button>
+      <button type="button" id="bClear" data-t="bClear">ล้างทั้งหมด</button>
     </div>
     <details>
-      <summary>สำรองหรือย้ายข้อมูล</summary>
-      <p class="hint">ข้อมูลเก็บไว้ในเบราว์เซอร์นี้เท่านั้น คัดลอกข้อความด้านล่างเก็บไว้ แล้ววางกลับในเครื่องอื่นและกด “นำเข้า”</p>
-      <label class="sr" for="bJson">ข้อมูลทั้งหมด</label>
+      <summary data-t="backup">สำรองหรือย้ายข้อมูล</summary>
+      <p class="hint" data-t="backupHint">ข้อมูลเก็บไว้ในเบราว์เซอร์นี้เท่านั้น คัดลอกข้อความด้านล่างเก็บไว้ แล้ววางกลับในเครื่องอื่นและกด “นำเข้า”</p>
+      <label class="sr" for="bJson" data-t="jsonL">ข้อมูลทั้งหมด</label>
       <textarea id="bJson" spellcheck="false"></textarea>
       <div class="row">
-        <button type="button" id="bCopy">คัดลอก</button>
-        <button type="button" id="bImport">นำเข้า</button>
+        <button type="button" id="bCopy" data-t="bCopy">คัดลอก</button>
+        <button type="button" id="bImport" data-t="bImport">นำเข้า</button>
       </div>
     </details>
   </div>
@@ -287,23 +295,23 @@ footer{padding:12px 0 0;border-top-width:1px}
   <p class="ponly passume" id="pAssume"></p>
   <div class="g2r">
     <div class="set">
-      <label class="wide">ผลตอบแทนต่อปี (%) แบบทบต้น
+      <label class="wide"><span data-t="rateL">ผลตอบแทนต่อปี (%) แบบทบต้น</span>
         <input id="pRate" type="number" inputmode="decimal" step="0.1" min="-50" max="50">
       </label>
-      <div class="chips wide" id="rateChips" aria-label="ผลตอบแทนที่ใช้บ่อย"></div>
-      <label>เงินออมที่มีอยู่แล้ว (บาท)
+      <div class="chips wide" id="rateChips" aria-label="ผลตอบแทนที่ใช้บ่อย" data-t-al="rateChipsAria"></div>
+      <label><span data-t="startL">เงินออมที่มีอยู่แล้ว (บาท)</span>
         <input id="pStart" type="number" inputmode="decimal" step="any" placeholder="0">
       </label>
-      <label>จำนวนปี
+      <label><span data-t="yearsL">จำนวนปี</span>
         <input id="pYears" type="number" inputmode="numeric" min="1" max="60" step="1">
       </label>
-      <label>เงินเฟ้อต่อปี (%)
+      <label><span data-t="inflL">เงินเฟ้อต่อปี (%)</span>
         <input id="pInfl" type="number" inputmode="decimal" step="0.1" min="0" max="30">
       </label>
-      <label>ดอกเบี้ยเมื่อยอดติดลบ (%)
+      <label><span data-t="debtL">ดอกเบี้ยเมื่อยอดติดลบ (%)</span>
         <input id="pDebt" type="number" inputmode="decimal" step="0.1" min="0" max="100">
       </label>
-      <p class="hint wide">ดอกเบี้ยเมื่อยอดติดลบใช้เฉพาะปีที่เงินสะสมต่ำกว่าศูนย์ เช่น ต้องกู้หรือรูดบัตรมาใช้จ่ายส่วนที่ขาด</p>
+      <p class="hint wide" data-t="debtHint">ดอกเบี้ยเมื่อยอดติดลบใช้เฉพาะปีที่เงินสะสมต่ำกว่าศูนย์ เช่น ต้องกู้หรือรูดบัตรมาใช้จ่ายส่วนที่ขาด</p>
     </div>
     <div class="lock" aria-live="polite">
       <div class="ltot">
@@ -321,7 +329,7 @@ footer{padding:12px 0 0;border-top-width:1px}
         <p class="mid num" id="iVal"></p>
         <dl class="brk" id="iBrk">
           <dt id="iYL">ดอกผลปีละ</dt><dd id="iY"></dd>
-          <dt>เทียบค่าเงินวันนี้</dt><dd id="iX"></dd>
+          <dt data-t="today">เทียบค่าเงินวันนี้</dt><dd id="iX"></dd>
         </dl>
         <p class="hint" id="iNote"></p>
       </div>
@@ -332,41 +340,40 @@ footer{padding:12px 0 0;border-top-width:1px}
   <div class="card">
     <figure>
       <figcaption><b id="chTitle">เงินสะสมตลอด 20 ปี</b>
-        <span class="keys"><span><i style="background:var(--s1)"></i>เงินสะสม (รวมผลตอบแทน)</span><span><i style="background:var(--gl)"></i>เงินที่ออมเอง</span></span>
+        <span class="keys"><span><i style="background:var(--s1)"></i><span data-t="keyB">เงินสะสม (รวมผลตอบแทน)</span></span><span><i style="background:var(--gl)"></i><span data-t="keyC">เงินที่ออมเอง</span></span></span>
       </figcaption>
       <div class="cbox" id="projBox">
         <svg id="proj" role="img" tabindex="0" aria-label="กราฟเงินสะสมตามเวลา"></svg>
         <div class="tip" id="projTip" hidden></div>
       </div>
-      <p class="hint noprint">ชี้หรือแตะบนกราฟเพื่อดูแต่ละปี หรือกดลูกศรซ้าย–ขวาเมื่อเลือกกราฟอยู่</p>
+      <p class="hint noprint" data-t="chartHint">ชี้หรือแตะบนกราฟเพื่อดูแต่ละปี หรือกดลูกศรซ้าย–ขวาเมื่อเลือกกราฟอยู่</p>
     </figure>
-    <h3>เงินสะสมแต่ละปี</h3>
+    <h3 data-t="tableH">เงินสะสมแต่ละปี</h3>
     <div class="scroll">
       <table>
-        <thead><tr><th>ปี</th><th>พ.ศ.</th><th>เงินที่ออมเอง (สะสม)</th><th id="thR">ผลตอบแทน (สะสม)</th><th>เงินสะสมสิ้นปี</th><th>เทียบค่าเงินวันนี้</th></tr></thead>
+        <thead><tr><th data-t="thYear">ปี</th><th data-t="thCal">พ.ศ.</th><th data-t="thC">เงินที่ออมเอง (สะสม)</th><th id="thR">ผลตอบแทน (สะสม)</th><th data-t="thB">เงินสะสมสิ้นปี</th><th data-t="today">เทียบค่าเงินวันนี้</th></tr></thead>
         <tbody id="tbody"></tbody>
       </table>
     </div>
-    <p class="hint">วิธีคิด: ออมส่วนที่เหลือทุกสิ้นเดือนเท่ากันตลอด และคิดผลตอบแทนทบต้นทุกเดือนในอัตราที่เทียบเท่าอัตราต่อปีที่ใส่ รายได้และรายจ่ายคงที่ตามที่กรอก ไม่ได้ปรับขึ้นตามเงินเฟ้อ และยังไม่หักภาษีหรือค่าธรรมเนียม คอลัมน์ “เทียบค่าเงินวันนี้” หารด้วยเงินเฟ้อสะสม เพื่อบอกว่าเงินก้อนนั้นซื้อของได้เท่ากับเงินเท่าใดในวันนี้ เงินกินดอกต่อเดือนในกรอบสีเหลืองคือเงินสะสมสิ้นปีสุดท้าย × ผลตอบแทนต่อปี ÷ 12 ใช้เฉพาะดอกผลจึงไม่แตะเงินต้น แต่ค่าของเงินจำนวนนี้ยังลดลงตามเงินเฟ้อทุกปี</p>
+    <p class="hint" data-t="method">วิธีคิด: ออมส่วนที่เหลือทุกสิ้นเดือนเท่ากันตลอด และคิดผลตอบแทนทบต้นทุกเดือนในอัตราที่เทียบเท่าอัตราต่อปีที่ใส่ รายได้และรายจ่ายคงที่ตามที่กรอก ไม่ได้ปรับขึ้นตามเงินเฟ้อ และยังไม่หักภาษีหรือค่าธรรมเนียม คอลัมน์ “เทียบค่าเงินวันนี้” หารด้วยเงินเฟ้อสะสม เพื่อบอกว่าเงินก้อนนั้นซื้อของได้เท่ากับเงินเท่าใดในวันนี้ เงินกินดอกต่อเดือนในกรอบสีเหลืองคือเงินสะสมสิ้นปีสุดท้าย × ผลตอบแทนต่อปี ÷ 12 ใช้เฉพาะดอกผลจึงไม่แตะเงินต้น แต่ค่าของเงินจำนวนนี้ยังลดลงตามเงินเฟ้อทุกปี</p>
   </div>
 </div></section>
 </main>
 
 <footer>
-  <p>ข้อมูลทั้งหมดเก็บอยู่ในเบราว์เซอร์ของคุณ ไม่ได้ส่งไปที่ใด ตัวเลขเป็นการคำนวณจากข้อสมมติที่คุณใส่ ผลตอบแทนจริงขึ้นลงได้ทุกปี และไม่ใช่คำแนะนำการลงทุน · <a href="../">The Siam Times</a></p>
+  <p><span data-t="foot">ข้อมูลทั้งหมดเก็บอยู่ในเบราว์เซอร์ของคุณ ไม่ได้ส่งไปที่ใด ตัวเลขเป็นการคำนวณจากข้อสมมติที่คุณใส่ ผลตอบแทนจริงขึ้นลงได้ทุกปี และไม่ใช่คำแนะนำการลงทุน</span> · <a href="../">The Siam Times</a></p>
 </footer>
-<div id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" class="sm" id="toastUndo">เลิกทำ</button></div>
+<div id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" class="sm" id="toastUndo" data-t="undo">เลิกทำ</button></div>
 
 <script>
 {
 const KEY = 'cashflow_v1';
-const PER = {d:{l:'ต่อวัน',f:365/12}, w:{l:'ต่อสัปดาห์',f:52/12}, m:{l:'ต่อเดือน',f:1}, y:{l:'ต่อปี',f:1/12}};
+const PER = {d:{f:365/12}, w:{f:52/12}, m:{f:1}, y:{f:1/12}};
 const SUGG = {
   in: ['เงินเดือน','โบนัส','รายได้เสริม','ค่าล่วงเวลา','ค่าเช่าที่ได้รับ','เงินปันผล'],
   out: ['ค่าเช่า/ผ่อนบ้าน','ค่าอาหาร','ค่าเดินทาง','ค่าน้ำค่าไฟ','ค่าโทรศัพท์/เน็ต','ผ่อนรถ','ประกัน','ช้อปปิ้ง','ดูแลพ่อแม่','หนี้บัตรเครดิต']
 };
 const DEF = {rate:5, start:0, years:20, infl:2, debt:16, view:1};
-const BE = new Date().getFullYear() + 543;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf = new Intl.NumberFormat('th-TH', {maximumFractionDigits:0});
@@ -376,9 +383,174 @@ const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const mo = it => Math.max(0, num(it.amt)) * (PER[it.per] || PER.m).f;
 
+/* ---------- language: every word on the page, in Thai and English ---------- */
+const CY = new Date().getFullYear();
+const L = {
+th: {
+  title: 'Capital: รายรับ รายจ่าย เงินออม',
+  brandSub: 'รายรับ รายจ่าย และเงินออม', navAria: 'ส่วนของแอป', navB: 'รายรับ–รายจ่าย', navF: y => `เงินสะสม ${y} ปี`,
+  stLocal: 'บันทึกในเบราว์เซอร์นี้', stSaved: 'บันทึกแล้วในเบราว์เซอร์นี้', stFail: 'เบราว์เซอร์นี้บันทึกข้อมูลไม่ได้ ข้อมูลจะหายเมื่อปิดหน้า', pdf: 'บันทึกเป็น PDF',
+  h1: 'เงินเข้าเท่าไร ออกไปไหน เหลือเก็บเท่าไร',
+  lead: 'กรอกรายได้และค่าใช้จ่ายทีละรายการ กราฟวงกลมจะบอกทันทีว่าแต่ละรายการกินรายได้ไปกี่เปอร์เซ็นต์ และเดือนนี้เหลือเก็บหรือติดลบเท่าใด',
+  kindAria: 'ประเภทรายการ', kIn: 'รายได้', kOut: 'ค่าใช้จ่าย', fNameL: 'ชื่อรายการ', phIn: 'เช่น เงินเดือน', phOut: 'เช่น ค่าเช่าห้อง',
+  suggAria: 'ชื่อที่ใช้บ่อย', amtL: 'จำนวนเงิน (บาท)', perL: 'ความถี่', add: 'เพิ่มรายการ',
+  newIn: 'รายได้ใหม่', newOut: 'รายจ่ายใหม่', needAmt: 'ใส่จำนวนเงินที่มากกว่าศูนย์ก่อน',
+  prevOut: (n, m, per, p) => `${n} ${m} ต่อเดือน${per} คิดเป็น ${p} ของรายได้`,
+  prevOutNo: (n, m, per) => `${n} ${m} ต่อเดือน${per} ยังไม่มีรายได้ให้เทียบ`,
+  prevIn: (n, m, per, p) => `${n} ${m} ต่อเดือน${per} คิดเป็น ${p} ของรายได้รวมใหม่`,
+  per_d: 'ต่อวัน', per_w: 'ต่อสัปดาห์', per_m: 'ต่อเดือน', per_y: 'ต่อปี',
+  opt_d: 'ต่อวัน', opt_w: 'ต่อสัปดาห์', opt_m: 'ต่อเดือน', opt_y: 'ต่อปี',
+  asideAria: 'สรุปและกราฟวงกลม', viewAria: 'แสดงตัวเลขเป็น',
+  hSave: u => 'เหลือเก็บ' + u, hNeg: u => 'ติดลบ' + u,
+  hNote0: 'เพิ่มรายได้และค่าใช้จ่ายเพื่อดูสัดส่วน', hNoteNoInc: 'ยังไม่มีรายได้ รายจ่ายทั้งหมดคือส่วนที่ขาด',
+  hNoteDef: p => `ใช้จ่ายเกินรายได้ ${p} กราฟจึงแสดงสัดส่วนจากรายจ่ายทั้งหมด`,
+  hNoteSave: p => `คิดเป็น ${p} ของรายได้ กราฟแสดงสัดส่วนจากรายได้ทั้งหมด`,
+  hNoteEven: 'รายจ่ายเท่ากับรายได้พอดี ไม่เหลือเก็บ',
+  meter: (c, s, u) => `สีเข้มคือส่วนที่รายได้จ่ายได้ (${c} ของรายจ่าย) สีแดงคือส่วนที่ขาด ${s} ${u}`,
+  kInL: u => 'รายได้รวม' + u, kOutL: u => 'รายจ่ายรวม' + u,
+  draftNote: h => 'ตัวเลขนี้รวมรายการที่กำลังพิมพ์อยู่ด้วย' + (h ? ' (ส่วนที่เป็นลายเส้นในกราฟ)' : '') + ' กด “เพิ่มรายการ” เพื่อบันทึก',
+  legendAria: 'ตารางสัดส่วนในกราฟ', item: 'รายการ', shareIn: '% ของรายได้', shareOut: '% ของรายจ่าย', typing: ' (กำลังพิมพ์)', total: 'รวม',
+  noname: 'ไม่มีชื่อ', save: 'เหลือเก็บ', other: n => `อื่น ๆ (${n} รายการ)`,
+  pieAria: 'กราฟวงกลม: ', pieEmpty: 'ยังไม่มีข้อมูล', pieEmptyAria: 'กราฟวงกลมว่าง ยังไม่มีข้อมูล',
+  sampleNote: 'ตอนนี้เป็นข้อมูลตัวอย่าง แก้ตัวเลขได้เลย หรือกด “ล้างทั้งหมด” เพื่อเริ่มจากศูนย์',
+  hIn: 'รายได้', hOut: 'ค่าใช้จ่าย',
+  listHint: 'แก้ชื่อ จำนวนเงิน หรือความถี่ในรายการได้ตรง ๆ กราฟเปลี่ยนตามทันที ถ้ามีค่าใช้จ่ายเกิน 6 รายการ กราฟแยกสีให้ 6 รายการที่ใหญ่ที่สุด ส่วนที่เหลือรวมเป็น “อื่น ๆ” สีเทา แต่ตารางใต้กราฟยังแสดงทุกรายการ',
+  enHint: '',
+  emptyIn: 'ยังไม่มีรายได้ เพิ่มจากฟอร์มด้านบน', emptyOut: 'ยังไม่มีค่าใช้จ่าย',
+  aName: 'ชื่อรายการ', aNameEn: n => `ชื่อภาษาอังกฤษของ ${n}`, aAmt: n => `จำนวนเงินของ ${n}`, aPer: n => `ความถี่ของ ${n}`, aDel: n => `ลบ ${n}`, deleted: n => `ลบ “${n}” แล้ว`,
+  bSample: 'ใส่ข้อมูลตัวอย่าง', bClear: 'ล้างทั้งหมด', backup: 'สำรองหรือย้ายข้อมูล',
+  backupHint: 'ข้อมูลเก็บไว้ในเบราว์เซอร์นี้เท่านั้น คัดลอกข้อความด้านล่างเก็บไว้ แล้ววางกลับในเครื่องอื่นและกด “นำเข้า”',
+  jsonL: 'ข้อมูลทั้งหมด', bCopy: 'คัดลอก', bImport: 'นำเข้า', undo: 'เลิกทำ',
+  tSample: 'ใส่ข้อมูลตัวอย่างแล้ว', tClear: 'ล้างรายการทั้งหมดแล้ว', tCopied: 'คัดลอกข้อมูลแล้ว', tSelected: 'เลือกข้อความไว้แล้ว กดคัดลอกจากแป้นพิมพ์ได้เลย',
+  tImported: n => `นำเข้า ${n} รายการแล้ว`, tBad: 'ข้อความนี้ไม่ใช่ข้อมูลของแอปนี้ ลองคัดลอกใหม่ทั้งหมด',
+  fTitle: y => `ถ้าการเงินเป็นแบบนี้ไปอีก ${y} ปี`, rateTxt: r => `${r}% ต่อปีแบบทบต้น`,
+  lead0: 'เพิ่มรายได้และค่าใช้จ่ายด้านบนก่อน ส่วนนี้จะคำนวณให้ว่าถ้าการเงินเป็นแบบนั้นไปเรื่อย ๆ เงินสะสมแต่ละปีจะเป็นเท่าใด',
+  leadSave: (m, y, r) => `ถ้ายังเหลือเก็บเดือนละ ${m} (ปีละ ${y}) ทุกเดือน และนำไปลงทุนได้ผลตอบแทน ${r} เงินสะสมแต่ละปีจะเป็นดังนี้`,
+  leadDef: (m, d) => `ถ้ายังใช้เงินเกินรายได้เดือนละ ${m} เงินออมที่มีจะถูกดึงมาใช้จนหมด แล้วกลายเป็นหนี้ที่เสียดอกเบี้ย ${d}% ต่อปี`,
+  leadZero: r => `ตอนนี้ไม่มีเงินเหลือเก็บแต่ละเดือน เงินสะสมจึงเติบโตจากเงินออมที่มีอยู่แล้วเท่านั้น ด้วยผลตอบแทน ${r}`,
+  rateL: 'ผลตอบแทนต่อปี (%) แบบทบต้น', rateChipsAria: 'ผลตอบแทนที่ใช้บ่อย', startL: 'เงินออมที่มีอยู่แล้ว (บาท)', yearsL: 'จำนวนปี', inflL: 'เงินเฟ้อต่อปี (%)', debtL: 'ดอกเบี้ยเมื่อยอดติดลบ (%)',
+  debtHint: 'ดอกเบี้ยเมื่อยอดติดลบใช้เฉพาะปีที่เงินสะสมต่ำกว่าศูนย์ เช่น ต้องกู้หรือรูดบัตรมาใช้จ่ายส่วนที่ขาด',
+  cWhen: (y, c) => `สิ้นปีที่ ${y} (${c}) จะมีเงินสะสม`,
+  cC: 'เงินที่ออมเองรวมทั้งหมด', cCneg: 'เงินที่ใช้เกินรายได้รวมทั้งหมด', cR: 'ผลตอบแทนทบต้น', cRneg: 'ดอกเบี้ยและผลขาดทุน',
+  thR: 'ผลตอบแทน (สะสม)', thRneg: 'ผลตอบแทน / ดอกเบี้ย (สะสม)', cX: i => `เทียบค่าเงินวันนี้ (เงินเฟ้อ ${i}%)`,
+  mileM: (g, n, c) => `แตะ ${g} ล้านบาทในปีที่ ${n} (${c})`, mileR: n => `ตั้งแต่ปีที่ ${n} ผลตอบแทนสะสมมากกว่าเงินที่ออมเอง`,
+  mileNeg: (n, c) => `เงินออมที่มีอยู่หมดลงและเริ่มติดลบในปีที่ ${n} (${c})`, mileDebt: 'เริ่มเป็นหนี้ตั้งแต่ปีแรก',
+  iHead: y => `ถ้าหยุดออมหลังปีที่ ${y} แล้วกินดอกอย่างเดียว ไม่แตะเงินต้น จะมีเงินใช้`,
+  iHeadNeg: y => `สิ้นปีที่ ${y} ยอดยังติดลบ จึงไม่มีดอกผลให้กิน`,
+  iHeadZero: (r, y) => `ผลตอบแทน ${r}% ต่อปีไม่ให้ดอกผล ถ้าหยุดออมหลังปีที่ ${y} ทุกบาทที่ใช้จะมาจากเงินต้น`,
+  aMonth: 'ต่อเดือน', iY: r => `ดอกผลปีละ (${r}%)`, today: 'เทียบค่าเงินวันนี้',
+  iOk: (s, x) => `ตามค่าเงินวันนี้ พอจ่ายรายจ่ายตอนนี้ (${s} ต่อเดือน) ได้ครบ เป็น ${x} เท่า`,
+  iShort: (s, p, g) => `ตามค่าเงินวันนี้ จ่ายรายจ่ายตอนนี้ (${s} ต่อเดือน) ได้ ${p} ยังขาดเดือนละ ${g}`,
+  chTitle: y => `เงินสะสมตลอด ${y} ปี`, keyB: 'เงินสะสม (รวมผลตอบแทน)', keyC: 'เงินที่ออมเอง',
+  projAria: (y, a, b, c) => `กราฟเส้นเงินสะสม ${y} ปี จาก ${a} เป็น ${b} โดยเป็นเงินที่ออมเอง ${c}`,
+  chartHint: 'ชี้หรือแตะบนกราฟเพื่อดูแต่ละปี หรือกดลูกศรซ้าย–ขวาเมื่อเลือกกราฟอยู่',
+  now: 'ตอนนี้', yearN: n => 'ปีที่ ' + n, endYear: n => 'สิ้นปีที่ ' + n, mil: ' ล้าน', endOver: 'ใช้เกินรายได้ ', endSaved: 'ออมเอง ',
+  tipB: 'เงินสะสม', tipOver: 'ใช้เกินรายได้', tipC: 'ออมเอง', tipR: 'ผลตอบแทน', tipRneg: 'ดอกเบี้ย/ขาดทุน', tipX: 'ค่าเงินวันนี้',
+  tableH: 'เงินสะสมแต่ละปี', thYear: 'ปี', thCal: 'พ.ศ.', thC: 'เงินที่ออมเอง (สะสม)', thB: 'เงินสะสมสิ้นปี',
+  method: 'วิธีคิด: ออมส่วนที่เหลือทุกสิ้นเดือนเท่ากันตลอด และคิดผลตอบแทนทบต้นทุกเดือนในอัตราที่เทียบเท่าอัตราต่อปีที่ใส่ รายได้และรายจ่ายคงที่ตามที่กรอก ไม่ได้ปรับขึ้นตามเงินเฟ้อ และยังไม่หักภาษีหรือค่าธรรมเนียม คอลัมน์ “เทียบค่าเงินวันนี้” หารด้วยเงินเฟ้อสะสม เพื่อบอกว่าเงินก้อนนั้นซื้อของได้เท่ากับเงินเท่าใดในวันนี้ เงินกินดอกต่อเดือนในกรอบสีเหลืองคือเงินสะสมสิ้นปีสุดท้าย × ผลตอบแทนต่อปี ÷ 12 ใช้เฉพาะดอกผลจึงไม่แตะเงินต้น แต่ค่าของเงินจำนวนนี้ยังลดลงตามเงินเฟ้อทุกปี',
+  foot: 'ข้อมูลทั้งหมดเก็บอยู่ในเบราว์เซอร์ของคุณ ไม่ได้ส่งไปที่ใด ตัวเลขเป็นการคำนวณจากข้อสมมติที่คุณใส่ ผลตอบแทนจริงขึ้นลงได้ทุกปี และไม่ใช่คำแนะนำการลงทุน',
+  cal: n => 'พ.ศ. ' + (CY + 543 + n), calNum: n => CY + 543 + n,
+  pDate: d => 'ข้อมูล ณ วันที่ ' + d.toLocaleDateString('th-TH', {dateStyle: 'long'}),
+  docDate: d => d.toLocaleDateString('th-TH', {day: 'numeric', month: 'short', year: 'numeric'}),
+  asEntered: 'ตามที่กรอก',
+  assume: (r, s, y, i, d) => `ข้อสมมติ: ผลตอบแทน ${r}% ต่อปีแบบทบต้น · เงินออมที่มีอยู่แล้ว ${s} · ${y} ปี · เงินเฟ้อ ${i}% ต่อปี · ดอกเบี้ยเมื่อยอดติดลบ ${d}% ต่อปี`,
+},
+en: {
+  title: 'Capital: income, spending and savings',
+  brandSub: 'Income, spending and savings', navAria: 'Sections', navB: 'Income and spending', navF: y => `Savings over ${y} years`,
+  stLocal: 'Kept in this browser', stSaved: 'Saved in this browser', stFail: 'This browser can’t save data: it will be lost when you close the page', pdf: 'Save as PDF',
+  h1: 'What comes in, where it goes, and what is left to save',
+  lead: 'Add your income and spending one item at a time. The pie shows at once what share of your income each item takes, and how much is left to save each month or how far you are in the red.',
+  kindAria: 'Type of item', kIn: 'Income', kOut: 'Expense', fNameL: 'Name', phIn: 'e.g. Salary', phOut: 'e.g. Rent',
+  suggAria: 'Common names', amtL: 'Amount (baht)', perL: 'How often', add: 'Add',
+  newIn: 'New income', newOut: 'New expense', needAmt: 'Enter an amount above zero first',
+  prevOut: (n, m, per, p) => `${n}: ${m} per month${per}, ${p} of income`,
+  prevOutNo: (n, m, per) => `${n}: ${m} per month${per}. There is no income yet to compare it with`,
+  prevIn: (n, m, per, p) => `${n}: ${m} per month${per}, ${p} of the new total income`,
+  per_d: 'per day', per_w: 'per week', per_m: 'per month', per_y: 'per year',
+  opt_d: 'Per day', opt_w: 'Per week', opt_m: 'Per month', opt_y: 'Per year',
+  asideAria: 'Summary and pie chart', viewAria: 'Show figures',
+  hSave: u => `Left to save ${u}`, hNeg: u => `Short ${u}`,
+  hNote0: 'Add income and spending to see the shares', hNoteNoInc: 'No income yet: all spending is a shortfall',
+  hNoteDef: p => `Spending is ${p} more than income, so the pie shows shares of total spending`,
+  hNoteSave: p => `${p} of income. The pie shows shares of total income`,
+  hNoteEven: 'Spending equals income exactly: nothing is left to save',
+  meter: (c, s, u) => `The dark part is what income covers (${c} of spending). The red part is the shortfall, ${s} ${u}`,
+  kInL: u => `Total income ${u}`, kOutL: u => `Total spending ${u}`,
+  draftNote: h => 'These figures include the item you are typing' + (h ? ' (the hatched slice)' : '') + '. Press “Add” to save it.',
+  legendAria: 'Shares in the pie', item: 'Item', shareIn: '% of income', shareOut: '% of spending', typing: ' (typing)', total: 'Total',
+  noname: 'Untitled', save: 'Left to save', other: n => `Other (${n} items)`,
+  pieAria: 'Pie chart: ', pieEmpty: 'No data yet', pieEmptyAria: 'Empty pie chart: no data yet',
+  sampleNote: 'These are sample figures. Change any of them, or press “Clear all” to start from zero.',
+  hIn: 'Income', hOut: 'Spending',
+  listHint: 'Change a name, amount or frequency right in the list and the pie follows at once. With more than six expenses, the pie gives the six largest their own colours and groups the rest into a grey “Other” slice, but the table under the pie still lists every one.',
+  enHint: 'In English, each name box holds the English name. Common names are translated for you. Where a box is empty, the name you typed in Thai is used: type an English one to replace it.',
+  emptyIn: 'No income yet. Add some with the form above.', emptyOut: 'No expenses yet.',
+  aName: 'Name', aNameEn: n => `English name for ${n}`, aAmt: n => `Amount for ${n}`, aPer: n => `How often for ${n}`, aDel: n => `Delete ${n}`, deleted: n => `Deleted “${n}”`,
+  bSample: 'Load sample', bClear: 'Clear all', backup: 'Back up or move your data',
+  backupHint: 'Your data is kept only in this browser. Copy the text below and keep it, then paste it into another browser and press “Import”.',
+  jsonL: 'All data', bCopy: 'Copy', bImport: 'Import', undo: 'Undo',
+  tSample: 'Sample figures loaded', tClear: 'All items cleared', tCopied: 'Data copied', tSelected: 'The text is selected: copy it with your keyboard',
+  tImported: n => `Imported ${n} items`, tBad: 'This text isn’t data from this app. Copy it again in full.',
+  fTitle: y => `If things stay like this for ${y} years`, rateTxt: r => `${r}% a year, compounded`,
+  lead0: 'Add income and spending above first. This part then works out what your savings come to each year if things carry on that way.',
+  leadSave: (m, y, r) => `If you keep saving ${m} a month (${y} a year) and invest it at ${r}, your savings grow like this.`,
+  leadDef: (m, d) => `If you keep spending ${m} a month more than you earn, your savings are used up and then turn into debt at ${d}% a year.`,
+  leadZero: r => `Nothing is left to save each month, so your savings grow only from what you already have, at ${r}.`,
+  rateL: 'Annual return (%), compounded', rateChipsAria: 'Common returns', startL: 'Savings you already have (baht)', yearsL: 'Years', inflL: 'Inflation a year (%)', debtL: 'Interest when below zero (%)',
+  debtHint: 'This interest applies only in years when your savings are below zero, for instance when you borrow or use a credit card to cover a shortfall.',
+  cWhen: (y, c) => `By the end of year ${y} (${c}) you will have`,
+  cC: 'Saved by you, in all', cCneg: 'Spent beyond income, in all', cR: 'Compound return', cRneg: 'Interest and losses',
+  thR: 'Return (to date)', thRneg: 'Return / interest (to date)', cX: i => `In today’s money (inflation ${i}%)`,
+  mileM: (g, n, c) => `Reaches ${g} million baht in year ${n} (${c})`, mileR: n => `From year ${n}, the return earned so far is more than you saved yourself`,
+  mileNeg: (n, c) => `Your savings run out and go below zero in year ${n} (${c})`, mileDebt: 'In debt from the first year',
+  iHead: y => `If you stop saving after year ${y} and live on the return alone, leaving the balance untouched, you can spend`,
+  iHeadNeg: y => `At the end of year ${y} the balance is below zero, so there is no return to live on`,
+  iHeadZero: (r, y) => `A return of ${r}% a year earns nothing, so if you stop saving after year ${y}, every baht you spend comes out of the balance`,
+  aMonth: 'a month', iY: r => `Return a year (${r}%)`, today: 'In today’s money',
+  iOk: (s, x) => `In today’s money, that covers your spending now (${s} a month) ${x} times over`,
+  iShort: (s, p, g) => `In today’s money, that covers ${p} of your spending now (${s} a month), leaving you ${g} a month short`,
+  chTitle: y => `Savings over ${y} years`, keyB: 'Savings (with return)', keyC: 'Saved by you',
+  projAria: (y, a, b, c) => `Line chart of savings over ${y} years, from ${a} to ${b}, of which ${c} saved by you`,
+  chartHint: 'Point at or tap the chart to see each year, or use the left and right arrow keys once the chart is selected.',
+  now: 'Now', yearN: n => 'Year ' + n, endYear: n => 'End of year ' + n, mil: 'M', endOver: 'Overspent ', endSaved: 'Saved ',
+  tipB: 'Savings', tipOver: 'Overspent', tipC: 'Saved', tipR: 'Return', tipRneg: 'Interest/loss', tipX: 'Today’s money',
+  tableH: 'Savings year by year', thYear: 'Year', thCal: 'Calendar year', thC: 'Saved by you (to date)', thB: 'Savings at year end',
+  method: 'How it is worked out: what is left over is saved at the end of every month, the same amount each month, and the return is compounded monthly at the rate equivalent to the annual rate you set. Income and spending stay as entered: they are not raised with inflation, and no tax or fees are taken off. The “In today’s money” column divides each sum by the inflation built up by then, to show what it would buy today. The monthly income in the yellow box is the savings at the end of the last year × the annual return ÷ 12. Only the return is spent, so the balance stays the same, but what that sum buys still falls with inflation every year.',
+  foot: 'All your data stays in your browser and is sent nowhere. The figures are worked out from the assumptions you set. Real returns rise and fall from year to year, and this is not investment advice.',
+  cal: n => String(CY + n), calNum: n => CY + n,
+  pDate: d => 'As of ' + d.toLocaleDateString('en-GB', {dateStyle: 'long'}),
+  docDate: d => d.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}),
+  asEntered: 'As entered',
+  assume: (r, s, y, i, d) => `Assumptions: return ${r}% a year, compounded · savings to start with ${s} · ${y} years · inflation ${i}% a year · interest when below zero ${d}% a year`,
+}};
+let LANG = 'th';
+const tr = (k, ...a) => { const v = k in L[LANG] ? L[LANG][k] : L.th[k]; return typeof v === 'function' ? v(...a) : v; };
+
+/* item names: English for common Thai names (yours included), matched with spaces ignored */
+const TH = /[\u0E00-\u0E7F]/;
+const key = s => String(s || '').normalize('NFC').replace(/\u0E4D\u0E32/g, '\u0E33').replace(/\s+/g, '');
+const DICT = Object.fromEntries(Object.entries({
+  'เงินเดือน': 'Salary', 'โบนัส': 'Bonus', 'รายได้เสริม': 'Side income', 'ค่าล่วงเวลา': 'Overtime', 'ค่าเช่าที่ได้รับ': 'Rent received', 'เงินปันผล': 'Dividends',
+  'รายได้อื่น': 'Other income', 'ค่าใช้จ่ายอื่น': 'Other expense', 'รายได้ใหม่': 'New income', 'รายจ่ายใหม่': 'New expense',
+  'ค่าเช่า/ผ่อนบ้าน': 'Rent or mortgage', 'ค่าเช่าบ้าน': 'Rent', 'ค่าเช่าห้อง': 'Room rent', 'ค่าเช่า': 'Rent', 'ผ่อนบ้าน': 'Mortgage',
+  'ค่าอาหาร': 'Food', 'ค่าเดินทาง': 'Transport', 'ค่าน้ำมัน': 'Fuel', 'ผ่อนรถ': 'Car loan', 'บำรุงรถยนต์': 'Car maintenance',
+  'ค่าน้ำค่าไฟ': 'Water and electricity', 'ค่าน้ำ': 'Water', 'ค่าไฟ': 'Electricity', 'ค่าโทรศัพท์': 'Phone', 'ค่าโทรศัพท์/เน็ต': 'Phone and internet',
+  'ค่าเน็ต': 'Internet', 'ค่าอินเทอร์เน็ต': 'Internet', 'ค่าน้ำค่าไฟ ค่าโทรศัพท์': 'Water, electricity and phone',
+  'ประกัน': 'Insurance', 'ประกันชีวิต': 'Life insurance', 'ประกันสุขภาพ': 'Health insurance', 'ช้อปปิ้ง': 'Shopping', 'ช้อปปิ้งและสังสรรค์': 'Shopping and going out',
+  'ดูแลพ่อแม่': 'Caring for parents', 'ให้พ่อแม่': 'Parents', 'ให้ครอบครัว': 'Family', 'ให้ครอบครัวภรรยา': 'Wife’s family',
+  'ให้มารดาและทำบุญ': 'Mother and merit-making', 'ทำบุญ': 'Merit-making', 'หนี้บัตรเครดิต': 'Credit card debt',
+  'ค่าเอไอและคลาวด์': 'AI and cloud services', 'ตัดผม': 'Haircuts', 'ค่าเครื่องใช้': 'Household items', 'เครื่องใช้ บำรุงรถยนต์': 'Household items and car maintenance',
+  'ฉุกเฉิน': 'Emergency fund', 'ออมให้บุตร': 'Savings for children', 'ค่ารักษาพยาบาล': 'Medical costs', 'ค่าเทอม': 'School fees',
+  'ภาษี': 'Tax', 'ท่องเที่ยว': 'Travel', 'สัตว์เลี้ยง': 'Pets', 'ลงทุน': 'Investments'
+}).map(([k, v]) => [key(k), v]));
+const enName = x => String(x.en || '').trim() || DICT[key(x.name)] || '';
+const dn = x => LANG === 'en' ? (enName(x) || x.name || tr('noname')) : (x.name || tr('noname'));
+const perL = k => tr('per_' + (PER[k] ? k : 'm'));
+
 function sample() {
   const it = (kind, name, amt, per) => ({id: uid(), kind, name, amt, per});
-  return {v:1, sample:true, ...DEF, start:50000, items:[
+  return {v:1, sample:true, ...DEF, lang:S.lang, start:50000, items:[
     it('in','เงินเดือน',28000,'m'), it('in','รายได้เสริม',4000,'m'), it('in','โบนัส',28000,'y'),
     it('out','ค่าเช่าห้อง',7000,'m'), it('out','ค่าอาหาร',250,'d'), it('out','ค่าเดินทาง',2500,'m'),
     it('out','ค่าน้ำค่าไฟ ค่าโทรศัพท์',1800,'m'), it('out','ช้อปปิ้งและสังสรรค์',3000,'m'), it('out','ประกันชีวิต',12000,'y')
@@ -394,22 +566,30 @@ function load() {
 function norm(d) {
   const o = {...DEF, ...d, v:1};
   o.items = (d.items || []).filter(x => x && (x.kind === 'in' || x.kind === 'out')).map(x => ({
-    id: String(x.id || uid()), kind: x.kind, name: String(x.name || '').slice(0, 60), amt: num(x.amt), per: PER[x.per] ? x.per : 'm'}));
+    id: String(x.id || uid()), kind: x.kind, name: String(x.name || '').slice(0, 60), ...(x.en ? {en: String(x.en).slice(0, 60)} : {}),
+    amt: num(x.amt), per: PER[x.per] ? x.per : 'm'}));
   for (const k of ['rate','start','years','infl','debt']) o[k] = num(o[k]);
   o.years = Math.min(60, Math.max(1, Math.round(o.years) || 20));
   o.view = o.view === 12 ? 12 : 1;
+  o.lang = o.lang === 'en' ? 'en' : 'th';
   return o;
 }
-const blank = () => ({...DEF, v:1, items:[]});
+const blank = () => ({...DEF, v:1, lang:'th', items:[]});
 let S = load() || blank();
+const qLang = new URLSearchParams(location.search).get('lang');   /* ?lang=en opens the page in English */
+if (qLang === 'en' || qLang === 'th') S.lang = qLang;
+LANG = S.lang;
 let saveT = 0;
 function save() {
   clearTimeout(saveT);
   saveT = setTimeout(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(S)); $('st').textContent = 'บันทึกแล้วในเบราว์เซอร์นี้'; }
-    catch (e) { $('st').textContent = 'เบราว์เซอร์นี้บันทึกข้อมูลไม่ได้ ข้อมูลจะหายเมื่อปิดหน้า'; }
+    saveT = 0;
+    try { localStorage.setItem(KEY, JSON.stringify(S)); $('st').textContent = tr('stSaved'); }
+    catch (e) { $('st').textContent = tr('stFail'); }
   }, 250);
 }
+// a change made just before the tab closes or reloads is still written
+addEventListener('pagehide', () => { if (!saveT) return; clearTimeout(saveT); saveT = 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} });
 function touched() { if (S.sample) { S.sample = false; $('sampleNote').hidden = true; } save(); }
 
 /* ---------- budget maths ---------- */
@@ -427,33 +607,34 @@ function calc(withDraft) {
   for (const x of outs) {
     if (!keep.has(x)) { colorOf[x.id] = '--so'; continue; }
     k++; colorOf[x.id] = '--s' + k;
-    slices.push({key: x.id, name: x.name || 'ไม่มีชื่อ', amt: mo(x), c: '--s' + k, t: '--t' + k, draft: x === draft});
+    slices.push({key: x.id, name: dn(x), amt: mo(x), c: '--s' + k, t: '--t' + k, draft: x === draft});
   }
   if (many) {
     const rest = outs.filter(x => !keep.has(x));
-    slices.push({key: 'other', name: rest.length === 1 ? (rest[0].name || 'ไม่มีชื่อ') : 'อื่น ๆ (' + rest.length + ' รายการ)',
+    slices.push({key: 'other', name: rest.length === 1 ? dn(rest[0]) : tr('other', rest.length),
       amt: rest.reduce((a, x) => a + mo(x), 0), c: '--so', t: '--to', draft: rest.includes(draft), rest});
   }
   const deficit = out > inc + 0.005;
-  if (!deficit && net > 0.005) slices.push({key: 'save', name: 'เหลือเก็บ', amt: net, c: '--sv', t: '--tv', save: true});
+  if (!deficit && net > 0.005) slices.push({key: 'save', name: tr('save'), amt: net, c: '--sv', t: '--tv', save: true});
   const whole = deficit ? out : inc;
   /* the table lists every expense on its own, grouped ones in grey and keyed to the "อื่น ๆ" slice, largest first, then what is left to save */
-  const rows = outs.map(x => ({key: keep.has(x) ? x.id : 'other', name: x.name || 'ไม่มีชื่อ', amt: mo(x), c: colorOf[x.id], draft: x === draft}))
+  const rows = outs.map(x => ({key: keep.has(x) ? x.id : 'other', name: dn(x), amt: mo(x), c: colorOf[x.id], draft: x === draft}))
     .sort((a, b) => b.amt - a.amt).concat(slices.filter(s => s.save)).filter(r => r.amt > 0);
   return {inc, out, net, deficit, whole, colorOf, rows, slices: slices.filter(s => s.amt > 0)};
 }
 
 /* ---------- entry form ---------- */
 const form = $('add'), fName = $('fName'), fAmt = $('fAmt'), fPer = $('fPer');
-fPer.innerHTML = Object.entries(PER).map(([k, p]) => `<option value="${k}"${k === 'm' ? ' selected' : ''}>${p.l}</option>`).join('');
+const perOpts = sel => Object.keys(PER).map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>${tr('opt_' + k)}</option>`).join('');
+function buildPer() { fPer.innerHTML = perOpts(fPer.value || 'm'); }
 const kind = () => form.querySelector('[name=kind]:checked').value;
 function drawSugg() {
-  $('sugg').innerHTML = SUGG[kind()].map(n => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('');
-  fName.placeholder = kind() === 'in' ? 'เช่น เงินเดือน' : 'เช่น ค่าเช่าห้อง';
+  $('sugg').innerHTML = SUGG[kind()].map(n => `<button type="button" data-n="${esc(n)}">${esc(LANG === 'en' ? DICT[key(n)] || n : n)}</button>`).join('');
+  fName.placeholder = tr(kind() === 'in' ? 'phIn' : 'phOut');
 }
 $('sugg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  fName.value = b.dataset.n; fAmt.focus(); preview();
+  fName.value = b.textContent; fName.dataset.th = b.dataset.n; fAmt.focus(); preview();
 });
 form.addEventListener('change', e => { if (e.target.name === 'kind') { drawSugg(); preview(); } });
 fName.addEventListener('input', preview);
@@ -461,53 +642,63 @@ fAmt.addEventListener('input', preview);
 fPer.addEventListener('change', preview);
 function preview() {
   const a = num(fAmt.value), k = kind();
-  const name = fName.value.trim() || (k === 'in' ? 'รายได้ใหม่' : 'รายจ่ายใหม่');
-  draft = a > 0 ? {id: 'draft', kind: k, name, amt: a, per: fPer.value} : null;
+  draft = a > 0 ? {id: 'draft', kind: k, name: typedName(k) || L.th[k === 'in' ? 'newIn' : 'newOut'], amt: a, per: fPer.value} : null;
+  const name = draft ? dn(draft) : '';
   const p = $('fPrev');
   if (!draft) { p.textContent = ''; renderSummary(); return; }
   const m = mo(draft), base = calc(false);
-  const per = fPer.value === 'm' ? '' : ` (${money(draft.amt)} ${PER[fPer.value].l})`;
+  const per = fPer.value === 'm' ? '' : ` (${money(draft.amt)} ${perL(fPer.value)})`;
   if (k === 'out') {
     p.textContent = base.inc > 0
-      ? `${name} ${money(m)} ต่อเดือน${per} คิดเป็น ${pct(m / base.inc)} ของรายได้`
-      : `${name} ${money(m)} ต่อเดือน${per} ยังไม่มีรายได้ให้เทียบ`;
+      ? tr('prevOut', name, money(m), per, pct(m / base.inc))
+      : tr('prevOutNo', name, money(m), per);
   } else {
-    p.textContent = `${name} ${money(m)} ต่อเดือน${per} คิดเป็น ${pct(m / (base.inc + m))} ของรายได้รวมใหม่`;
+    p.textContent = tr('prevIn', name, money(m), per, pct(m / (base.inc + m)));
   }
   renderSummary();
+}
+/* a name picked from the suggestions is stored in Thai, so it reads right in both languages */
+function typedName(k) {
+  const t = fName.value.trim(), th = fName.dataset.th;
+  return t && th && (t === th || t === DICT[key(th)]) ? th : t;
 }
 form.addEventListener('submit', e => {
   e.preventDefault();
   const a = num(fAmt.value);
-  if (!(a > 0)) { $('fPrev').textContent = 'ใส่จำนวนเงินที่มากกว่าศูนย์ก่อน'; fAmt.focus(); return; }
+  if (!(a > 0)) { $('fPrev').textContent = tr('needAmt'); fAmt.focus(); return; }
   const k = kind();
-  S.items.push({id: uid(), kind: k, name: fName.value.trim() || (k === 'in' ? 'รายได้อื่น' : 'ค่าใช้จ่ายอื่น'), amt: a, per: fPer.value});
-  draft = null; fName.value = ''; fAmt.value = ''; $('fPrev').textContent = '';
+  S.items.push({id: uid(), kind: k, name: typedName(k) || (k === 'in' ? 'รายได้อื่น' : 'ค่าใช้จ่ายอื่น'), amt: a, per: fPer.value});
+  draft = null; fName.value = ''; delete fName.dataset.th; fAmt.value = ''; $('fPrev').textContent = '';
   touched(); renderAll(); fName.focus();
 });
 
 /* ---------- item lists ---------- */
 function rowHTML(x) {
   const sw = x.kind === 'out' ? '<i class="sw"></i>' : '<i></i>';
+  /* in English a Thai-named item's box edits its English name; left empty, the Thai name shows (as the grey placeholder) */
+  const enBox = LANG === 'en' && TH.test(x.name), n = esc(dn(x));
   return `<li class="it" data-id="${esc(x.id)}">${sw}
-    <input class="nm" type="text" maxlength="60" value="${esc(x.name)}" aria-label="ชื่อรายการ">
-    <input class="am" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.amt)}" aria-label="จำนวนเงินของ ${esc(x.name)}">
-    <select class="pe" aria-label="ความถี่ของ ${esc(x.name)}">${Object.entries(PER).map(([k, p]) => `<option value="${k}"${k === x.per ? ' selected' : ''}>${p.l}</option>`).join('')}</select>
-    <button type="button" class="x" aria-label="ลบ ${esc(x.name)}">✕</button></li>`;
+    <input class="nm" type="text" maxlength="60" value="${esc(enBox ? enName(x) : x.name)}"${enBox ? ` placeholder="${esc(x.name)}"` : ''} aria-label="${esc(enBox ? tr('aNameEn', x.name) : tr('aName'))}">
+    <input class="am" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.amt)}" aria-label="${tr('aAmt', n)}">
+    <select class="pe" aria-label="${tr('aPer', n)}">${perOpts(x.per)}</select>
+    <button type="button" class="x" aria-label="${tr('aDel', n)}">✕</button></li>`;
 }
 function renderLists() {
   for (const k of ['in', 'out']) {
     const list = S.items.filter(x => x.kind === k);
     const el = $(k === 'in' ? 'lIn' : 'lOut');
     el.innerHTML = list.length ? list.map(rowHTML).join('')
-      : `<li class="empty">${k === 'in' ? 'ยังไม่มีรายได้ เพิ่มจากฟอร์มด้านบน' : 'ยังไม่มีค่าใช้จ่าย'}</li>`;
+      : `<li class="empty">${tr(k === 'in' ? 'emptyIn' : 'emptyOut')}</li>`;
   }
   $('bJson').value = JSON.stringify(S);
 }
 function onEdit(e) {
   const li = e.target.closest('.it'); if (!li) return;
   const x = S.items.find(i => i.id === li.dataset.id); if (!x) return;
-  if (e.target.classList.contains('nm')) x.name = e.target.value.slice(0, 60);
+  if (e.target.classList.contains('nm')) {
+    if (LANG === 'en' && TH.test(x.name)) { const v = e.target.value.trim().slice(0, 60); if (v) x.en = v; else delete x.en; }
+    else x.name = e.target.value.slice(0, 60);
+  }
   else if (e.target.classList.contains('am')) x.amt = Math.max(0, num(e.target.value));
   else if (e.target.classList.contains('pe')) x.per = e.target.value;
   else return;
@@ -520,7 +711,7 @@ function onClick(e) {
   if (b.classList.contains('x')) {
     const before = S.items.slice();
     S.items.splice(idx, 1); touched(); renderAll();
-    toast(`ลบ “${x.name}” แล้ว`, () => { S.items = before; save(); renderAll(); });
+    toast(tr('deleted', dn(x)), () => { S.items = before; save(); renderAll(); });
   }
 }
 for (const id of ['lIn', 'lOut']) { $(id).addEventListener('input', onEdit); $(id).addEventListener('change', onEdit); $(id).addEventListener('click', onClick); }
@@ -529,39 +720,38 @@ for (const id of ['lIn', 'lOut']) { $(id).addEventListener('input', onEdit); $(i
 let cur = calc(true);
 function renderSummary() {
   cur = calc(true);
-  const v = S.view, unit = v === 12 ? 'ต่อปี' : 'ต่อเดือน', c = cur;
+  const v = S.view, unit = tr(v === 12 ? 'per_y' : 'per_m'), c = cur;
   const hasData = c.inc > 0 || c.out > 0;
-  $('hLab').textContent = !hasData ? 'เหลือเก็บ' + unit : c.deficit ? 'ติดลบ' + unit : 'เหลือเก็บ' + unit;
+  $('hLab').textContent = c.deficit ? tr('hNeg', unit) : tr('hSave', unit);
   const hv = $('hVal');
   hv.innerHTML = c.deficit ? '<span class="ic" aria-hidden="true">▼</span>' + money(-c.net * v) : money(c.net * v);
   for (const li of $('lOut').querySelectorAll('.it')) { const sw = li.querySelector('.sw'); if (sw) sw.style.background = `var(${c.colorOf[li.dataset.id] || '--so'})`; }
   hv.classList.toggle('neg', c.deficit);
-  $('hNote').textContent = !hasData ? 'เพิ่มรายได้และค่าใช้จ่ายเพื่อดูสัดส่วน'
-    : c.inc <= 0 ? 'ยังไม่มีรายได้ รายจ่ายทั้งหมดคือส่วนที่ขาด'
-    : c.deficit ? `ใช้จ่ายเกินรายได้ ${pct(-c.net / c.inc)} กราฟจึงแสดงสัดส่วนจากรายจ่ายทั้งหมด`
-    : c.net > 0.005 ? `คิดเป็น ${pct(c.net / c.inc)} ของรายได้ กราฟแสดงสัดส่วนจากรายได้ทั้งหมด`
-    : 'รายจ่ายเท่ากับรายได้พอดี ไม่เหลือเก็บ';
+  $('hNote').textContent = !hasData ? tr('hNote0')
+    : c.inc <= 0 ? tr('hNoteNoInc')
+    : c.deficit ? tr('hNoteDef', pct(-c.net / c.inc))
+    : c.net > 0.005 ? tr('hNoteSave', pct(c.net / c.inc))
+    : tr('hNoteEven');
   const mb = $('meterBox');
   mb.hidden = !c.deficit;
   if (c.deficit) {
     const cov = c.out > 0 ? c.inc / c.out : 0;
     $('meterFill').style.width = (100 - cov * 100).toFixed(1) + '%';
     $('meterFill').style.marginLeft = (cov * 100).toFixed(1) + '%';
-    const t = `สีเข้มคือส่วนที่รายได้จ่ายได้ (${pct(cov)} ของรายจ่าย) สีแดงคือส่วนที่ขาด ${money(-c.net * v)} ${unit}`;
+    const t = tr('meter', pct(cov), money(-c.net * v), unit);
     $('meterTxt').textContent = t; $('meterBar').setAttribute('aria-label', t);
   }
-  $('kInL').textContent = 'รายได้รวม' + unit; $('kIn').textContent = money(c.inc * v);
-  $('kOutL').textContent = 'รายจ่ายรวม' + unit; $('kOut').textContent = money(c.out * v);
+  $('kInL').textContent = tr('kInL', unit); $('kIn').textContent = money(c.inc * v);
+  $('kOutL').textContent = tr('kOutL', unit); $('kOut').textContent = money(c.out * v);
   const real = calc(false);
   $('tIn').textContent = money(real.inc * v) + ' ' + unit;
   $('tOut').textContent = money(real.out * v) + ' ' + unit;
   $('draftNote').hidden = !draft;
-  $('draftNote').textContent = 'ตัวเลขนี้รวมรายการที่กำลังพิมพ์อยู่ด้วย' + (c.slices.some(s => s.draft) ? ' (ส่วนที่เป็นลายเส้นในกราฟ)' : '') + ' กด “เพิ่มรายการ” เพื่อบันทึก';
-  const base = c.deficit ? 'รายจ่าย' : 'รายได้';
+  $('draftNote').textContent = tr('draftNote', c.slices.some(s => s.draft));
   /* the pie keeps entry order so its validated colour order holds; the table (c.rows) is sorted */
-  $('legend').innerHTML = c.slices.length ? `<li class="h"><span></span><span>รายการ</span><span class="v">${unit}</span><span class="p">% ของ${base}</span></li>` +
-    c.rows.map(s => `<li data-k="${esc(s.key)}"><i class="sw" style="background:var(${s.c})${s.draft ? ';opacity:.5' : ''}"></i><span>${esc(s.name)}${s.draft ? ' (กำลังพิมพ์)' : ''}</span><span class="v">${money(s.amt * v)}</span><span class="p">${pct(s.amt / c.whole)}</span></li>`).join('') +
-    `<li class="tot"><span></span><span>รวม</span><span class="v">${money(c.whole * v)}</span><span class="p">100%</span></li>` : '';
+  $('legend').innerHTML = c.slices.length ? `<li class="h"><span></span><span>${tr('item')}</span><span class="v">${tr(v === 12 ? 'opt_y' : 'opt_m')}</span><span class="p">${tr(c.deficit ? 'shareOut' : 'shareIn')}</span></li>` +
+    c.rows.map(s => `<li data-k="${esc(s.key)}"><i class="sw" style="background:var(${s.c})${s.draft ? ';opacity:.5' : ''}"></i><span>${esc(s.name)}${s.draft ? tr('typing') : ''}</span><span class="v">${money(s.amt * v)}</span><span class="p">${pct(s.amt / c.whole)}</span></li>`).join('') +
+    `<li class="tot"><span></span><span>${tr('total')}</span><span class="v">${money(c.whole * v)}</span><span class="p">100%</span></li>` : '';
   drawPie();
 }
 
@@ -574,8 +764,8 @@ function drawPie() {
   pie.setAttribute('width', size); pie.setAttribute('height', size); pie.setAttribute('viewBox', `0 0 ${size} ${size}`);
   const c = cur;
   if (!c.slices.length || c.whole <= 0) {
-    pie.innerHTML = `<circle cx="${cx}" cy="${cx}" r="${R - 1}" style="fill:none;stroke:var(--line);stroke-width:2"/><text x="${cx}" y="${cx + 4}" text-anchor="middle" style="fill:var(--mute)">ยังไม่มีข้อมูล</text>`;
-    pie.setAttribute('aria-label', 'กราฟวงกลมว่าง ยังไม่มีข้อมูล');
+    pie.innerHTML = `<circle cx="${cx}" cy="${cx}" r="${R - 1}" style="fill:none;stroke:var(--line);stroke-width:2"/><text x="${cx}" y="${cx + 4}" text-anchor="middle" style="fill:var(--mute)">${tr('pieEmpty')}</text>`;
+    pie.setAttribute('aria-label', tr('pieEmptyAria'));
     return;
   }
   let a0 = -Math.PI / 2, defs = '', marks = '', labels = '';
@@ -606,7 +796,7 @@ function drawPie() {
     a0 = a1;
   }
   pie.innerHTML = `<defs>${defs}</defs><g>${marks}</g><g style="pointer-events:none">${labels}</g>`;
-  pie.setAttribute('aria-label', 'กราฟวงกลม: ' + c.slices.map(s => `${s.name} ${pct(s.amt / c.whole)}`).join(', '));
+  pie.setAttribute('aria-label', tr('pieAria') + c.slices.map(s => `${s.name} ${pct(s.amt / c.whole)}`).join(', '));
 }
 function sliceAt(e) {
   const r = pie.getBoundingClientRect(), size = r.width, cx = size / 2;
@@ -622,10 +812,10 @@ function hiPie(k) {
 pie.addEventListener('pointermove', e => {
   const s = sliceAt(e);
   if (!s) { pieTip.hidden = true; hiPie(null); return; }
-  const v = S.view, unit = v === 12 ? 'ต่อปี' : 'ต่อเดือน';
-  pieTip.innerHTML = `<b>${esc(s.name)}</b><div class="r"><span>${unit}</span><span>${money(s.amt * v)}</span></div><div class="r"><span>% ของ${cur.deficit ? 'รายจ่าย' : 'รายได้'}</span><span>${pct(s.amt / cur.whole)}</span></div>` +
-    (!cur.deficit && cur.inc > 0 ? '' : cur.inc > 0 ? `<div class="r"><span>% ของรายได้</span><span>${pct(s.amt / cur.inc)}</span></div>` : '') +
-    (s.rest ? `<div>${s.rest.map(x => esc(x.name)).join(', ')}</div>` : '');
+  const v = S.view, unit = tr(v === 12 ? 'opt_y' : 'opt_m');
+  pieTip.innerHTML = `<b>${esc(s.name)}</b><div class="r"><span>${unit}</span><span>${money(s.amt * v)}</span></div><div class="r"><span>${tr(cur.deficit ? 'shareOut' : 'shareIn')}</span><span>${pct(s.amt / cur.whole)}</span></div>` +
+    (!cur.deficit && cur.inc > 0 ? '' : cur.inc > 0 ? `<div class="r"><span>${tr('shareIn')}</span><span>${pct(s.amt / cur.inc)}</span></div>` : '') +
+    (s.rest ? `<div>${s.rest.map(x => esc(dn(x))).join(', ')}</div>` : '');
   pieTip.hidden = false;
   const box = pieBox.getBoundingClientRect();
   let x = e.clientX - box.left + 14, y = e.clientY - box.top + 14;
@@ -658,57 +848,52 @@ let proj = project();
 function renderProj() {
   proj = project();
   const {m, rows} = proj, Y = S.years, last = rows[rows.length - 1];
-  $('navF').textContent = `เงินสะสม ${Y} ปี`;
-  $('fTitle').textContent = `ถ้าการเงินเป็นแบบนี้ไปอีก ${Y} ปี`;
-  $('chTitle').textContent = `เงินสะสมตลอด ${Y} ปี`;
-  const rateTxt = `${S.rate}% ต่อปีแบบทบต้น`;
-  $('fLead').textContent = !S.items.length && !S.start
-    ? 'เพิ่มรายได้และค่าใช้จ่ายด้านบนก่อน ส่วนนี้จะคำนวณให้ว่าถ้าการเงินเป็นแบบนั้นไปเรื่อย ๆ เงินสะสมแต่ละปีจะเป็นเท่าใด'
-    : m > 0.5
-    ? `ถ้ายังเหลือเก็บเดือนละ ${money(m)} (ปีละ ${money(m * 12)}) ทุกเดือน และนำไปลงทุนได้ผลตอบแทน ${rateTxt} เงินสะสมแต่ละปีจะเป็นดังนี้`
-    : m < -0.5
-    ? `ถ้ายังใช้เงินเกินรายได้เดือนละ ${money(-m)} เงินออมที่มีจะถูกดึงมาใช้จนหมด แล้วกลายเป็นหนี้ที่เสียดอกเบี้ย ${S.debt}% ต่อปี`
-    : `ตอนนี้ไม่มีเงินเหลือเก็บแต่ละเดือน เงินสะสมจึงเติบโตจากเงินออมที่มีอยู่แล้วเท่านั้น ด้วยผลตอบแทน ${rateTxt}`;
-  $('cWhen').textContent = `สิ้นปีที่ ${Y} (พ.ศ. ${BE + Y}) จะมีเงินสะสม`;
+  $('navF').textContent = tr('navF', Y);
+  $('fTitle').textContent = tr('fTitle', Y);
+  $('chTitle').textContent = tr('chTitle', Y);
+  const rateTxt = tr('rateTxt', S.rate);
+  $('fLead').textContent = !S.items.length && !S.start ? tr('lead0')
+    : m > 0.5 ? tr('leadSave', money(m), money(m * 12), rateTxt)
+    : m < -0.5 ? tr('leadDef', money(-m), S.debt)
+    : tr('leadZero', rateTxt);
+  $('cWhen').textContent = tr('cWhen', Y, tr('cal', Y));
   const cv = $('cVal');
   cv.textContent = money(last.B); cv.classList.toggle('neg', last.B < -0.5);
-  $('cCL').textContent = last.C >= 0 ? 'เงินที่ออมเองรวมทั้งหมด' : 'เงินที่ใช้เกินรายได้รวมทั้งหมด';
+  $('cCL').textContent = tr(last.C >= 0 ? 'cC' : 'cCneg');
   $('cC').textContent = money(last.C);
-  $('cRL').textContent = last.R >= 0 ? 'ผลตอบแทนทบต้น' : 'ดอกเบี้ยและผลขาดทุน';
-  $('thR').textContent = rows.some(r => r.R < -0.5) ? 'ผลตอบแทน / ดอกเบี้ย (สะสม)' : 'ผลตอบแทน (สะสม)';
+  $('cRL').textContent = tr(last.R >= 0 ? 'cR' : 'cRneg');
+  $('thR').textContent = tr(rows.some(r => r.R < -0.5) ? 'thRneg' : 'thR');
   $('cR').textContent = (last.R > 0.5 ? '+' : '') + money(last.R);
-  $('cXL').textContent = `เทียบค่าเงินวันนี้ (เงินเฟ้อ ${S.infl}%)`;
+  $('cXL').textContent = tr('cX', S.infl);
   $('cX').textContent = money(last.X);
   let mile = '', mileN = -1;
   if (last.B > S.start && last.B > 0) {
     const goals = [1e6, 5e6, 1e7, 5e7, 1e8];
     const g = goals.find(t => t > S.start && rows.some(r => r.B >= t));
-    if (g) { const r = rows.find(r => r.B >= g); mileN = r.n; mile = `แตะ ${nf.format(g / 1e6)} ล้านบาทในปีที่ ${r.n} (พ.ศ. ${BE + r.n})`; }
+    if (g) { const r = rows.find(r => r.B >= g); mileN = r.n; mile = tr('mileM', nf.format(g / 1e6), r.n, tr('cal', r.n)); }
     const dbl = rows.find(r => r.n > 0 && r.R >= r.C && r.C > 0);
-    if (dbl && S.rate > 0) mile += (mile ? ' · ' : '') + `ตั้งแต่ปีที่ ${dbl.n} ผลตอบแทนสะสมมากกว่าเงินที่ออมเอง`;
+    if (dbl && S.rate > 0) mile += (mile ? ' · ' : '') + tr('mileR', dbl.n);
   } else if (rows.some(r => r.B < -0.5)) {
     const r = rows.find(r => r.B < -0.5); mileN = r.n;
-    mile = S.start > 0 ? `เงินออมที่มีอยู่หมดลงและเริ่มติดลบในปีที่ ${r.n} (พ.ศ. ${BE + r.n})` : `เริ่มเป็นหนี้ตั้งแต่ปีแรก`;
+    mile = S.start > 0 ? tr('mileNeg', r.n, tr('cal', r.n)) : tr('mileDebt');
   }
   $('cMile').textContent = mile; $('cMile').hidden = !mile;
   /* stop saving after the last year and spend only that year's return: balance × rate ÷ 12, principal untouched */
   const live = last.B > 0.5 && S.rate > 0, iBox = $('iBox');
   iBox.hidden = Math.abs(last.B) <= 0.5;
-  $('iHead').textContent = live ? `ถ้าหยุดออมหลังปีที่ ${Y} แล้วกินดอกอย่างเดียว ไม่แตะเงินต้น จะมีเงินใช้`
-    : last.B < -0.5 ? `สิ้นปีที่ ${Y} ยอดยังติดลบ จึงไม่มีดอกผลให้กิน`
-    : `ผลตอบแทน ${S.rate}% ต่อปีไม่ให้ดอกผล ถ้าหยุดออมหลังปีที่ ${Y} ทุกบาทที่ใช้จะมาจากเงินต้น`;
+  $('iHead').textContent = live ? tr('iHead', Y) : last.B < -0.5 ? tr('iHeadNeg', Y) : tr('iHeadZero', S.rate, Y);
   $('iVal').hidden = $('iBrk').hidden = $('iNote').hidden = !live;
   if (live) {
     const yr = last.B * S.rate / 100, real = yr / 12 / Math.pow(1 + S.infl / 100, Y), spend = calc(false).out;
-    $('iVal').innerHTML = money(yr / 12) + '<small>ต่อเดือน</small>';
-    $('iYL').textContent = `ดอกผลปีละ (${S.rate}%)`;
+    $('iVal').innerHTML = money(yr / 12) + `<small>${tr('aMonth')}</small>`;
+    $('iYL').textContent = tr('iY', S.rate);
     $('iY').textContent = money(yr);
-    $('iX').textContent = money(real) + ' ต่อเดือน';
+    $('iX').textContent = money(real) + ' ' + tr('aMonth');
     $('iNote').textContent = !(spend > 0.5) ? ''
-      : real >= spend ? `ตามค่าเงินวันนี้ พอจ่ายรายจ่ายตอนนี้ (${money(spend)} ต่อเดือน) ได้ครบ เป็น ${(real / spend).toFixed(1)} เท่า`
-      : `ตามค่าเงินวันนี้ จ่ายรายจ่ายตอนนี้ (${money(spend)} ต่อเดือน) ได้ ${pct(real / spend)} ยังขาดเดือนละ ${money(spend - real)}`;
+      : real >= spend ? tr('iOk', money(spend), (real / spend).toFixed(1))
+      : tr('iShort', money(spend), pct(real / spend), money(spend - real));
   }
-  $('tbody').innerHTML = rows.map((r, i) => `<tr${i === mileN && i < rows.length - 1 ? ' class="m"' : ''}><td>${r.n === 0 ? 'ตอนนี้' : 'ปีที่ ' + r.n}</td><td>${BE + r.n}</td><td>${money(r.C)}</td><td>${(r.R > 0.5 ? '+' : '') + money(r.R)}</td><td${r.B < -0.5 ? ' class="neg"' : ''}>${money(r.B)}</td><td>${money(r.X)}</td></tr>`).join('');
+  $('tbody').innerHTML = rows.map((r, i) => `<tr${i === mileN && i < rows.length - 1 ? ' class="m"' : ''}><td>${r.n === 0 ? tr('now') : tr('yearN', r.n)}</td><td>${tr('calNum', r.n)}</td><td>${money(r.C)}</td><td>${(r.R > 0.5 ? '+' : '') + money(r.R)}</td><td${r.B < -0.5 ? ' class="neg"' : ''}>${money(r.B)}</td><td>${money(r.X)}</td></tr>`).join('');
   for (const b of $('rateChips').children) b.setAttribute('aria-pressed', num(b.dataset.r) === S.rate);
   drawProj();
 }
@@ -742,7 +927,7 @@ function axisFmt(v, big, step) {
   if (big) {
     const sm = step / 1e6; let d = 0;   /* as many decimals as the step needs: 2.5 million steps read 2.5, 7.5, 12.5 */
     while (d < 3 && Math.abs(Math.round(sm * 10 ** d) - sm * 10 ** d) > 1e-9) d++;
-    return (v < 0 ? '−' : '') + (Math.abs(v) / 1e6).toFixed(d) + ' ล้าน';
+    return (v < 0 ? '−' : '') + (Math.abs(v) / 1e6).toFixed(d) + tr('mil');
   }
   return (v < 0 ? '−' : '') + nf.format(Math.abs(v));
 }
@@ -763,8 +948,8 @@ function drawProj() {
   let g = '';
   for (const v of ticks) g += `<line x1="${ml}" x2="${w - mr}" y1="${Yp(v)}" y2="${Yp(v)}" style="stroke:var(${v === 0 ? '--axis' : '--grid'});stroke-width:1"/><text x="${ml - 8}" y="${Yp(v) + 4}" text-anchor="end" style="fill:var(--mute)">${axisFmt(v, big, step)}</text>`;
   const xs = [1, 2, 5, 10, 20].find(s => Y / s <= (w < 500 ? 4 : 8)) || 10;
-  for (let n = 0; n <= Y; n += xs) g += `<text x="${X(n)}" y="${h - 8}" text-anchor="${n === 0 ? 'start' : n === Y ? 'end' : 'middle'}" style="fill:var(--mute)">${n === 0 ? 'ตอนนี้' : 'ปีที่ ' + n}</text>`;
-  if (Y % xs) g += `<text x="${X(Y)}" y="${h - 8}" text-anchor="end" style="fill:var(--mute)">ปีที่ ${Y}</text>`;
+  for (let n = 0; n <= Y; n += xs) g += `<text x="${X(n)}" y="${h - 8}" text-anchor="${n === 0 ? 'start' : n === Y ? 'end' : 'middle'}" style="fill:var(--mute)">${n === 0 ? tr('now') : tr('yearN', n)}</text>`;
+  if (Y % xs) g += `<text x="${X(Y)}" y="${h - 8}" text-anchor="end" style="fill:var(--mute)">${tr('yearN', Y)}</text>`;
   const line = k => rows.map((r, i) => `${i ? 'L' : 'M'}${X(r.n).toFixed(1)} ${Yp(r[k]).toFixed(1)}`).join('');
   const area = line('B') + `L${X(Y)} ${Yp(0)}L${X(0)} ${Yp(0)}Z`;
   const last = rows[rows.length - 1];
@@ -773,14 +958,14 @@ function drawProj() {
   let ends = '';
   const by = ey < mt + 18 ? ey + 22 : ey - 10;
   ends += lab(by, money(last.B));
-  if (Math.abs(cy - ey) > 30) ends += lab(cy < mt + 18 ? cy + 22 : cy - 10, (last.C < 0 ? 'ใช้เกินรายได้ ' : 'ออมเอง ') + money(last.C), true);
+  if (Math.abs(cy - ey) > 30) ends += lab(cy < mt + 18 ? cy + 22 : cy - 10, tr(last.C < 0 ? 'endOver' : 'endSaved') + money(last.C), true);
   psvg.innerHTML = g +
     `<path d="${area}" style="fill:var(--s1);opacity:.1"/>` +
     `<path d="${line('C')}" style="fill:none;stroke:var(--gl);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>` +
     `<path d="${line('B')}" style="fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>` +
     `<circle cx="${ex}" cy="${ey}" r="4.5" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"/>` + ends +
     `<g id="hv" style="display:none;pointer-events:none"><line id="hvL" y1="${mt}" y2="${h - mb}" style="stroke:var(--ink);stroke-width:1"/><circle id="hvC" r="4.5" style="fill:var(--gl);stroke:var(--bg);stroke-width:2"/><circle id="hvB" r="5" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"/></g>`;
-  psvg.setAttribute('aria-label', `กราฟเส้นเงินสะสม ${Y} ปี จาก ${money(rows[0].B)} เป็น ${money(last.B)} โดยเป็นเงินที่ออมเอง ${money(last.C)}`);
+  psvg.setAttribute('aria-label', tr('projAria', Y, money(rows[0].B), money(last.B), money(last.C)));
   if (hov >= 0) showHov(Math.min(hov, Y));
 }
 function showHov(n) {
@@ -792,11 +977,11 @@ function showHov(n) {
   const L = psvg.querySelector('#hvL'); L.setAttribute('x1', x); L.setAttribute('x2', x);
   const B = psvg.querySelector('#hvB'); B.setAttribute('cx', x); B.setAttribute('cy', Yp(r.B));
   const C = psvg.querySelector('#hvC'); C.setAttribute('cx', x); C.setAttribute('cy', Yp(r.C));
-  projTip.innerHTML = `<b>${n === 0 ? 'ตอนนี้' : 'สิ้นปีที่ ' + n} · พ.ศ. ${BE + n}</b>` +
-    `<div class="r"><span><i style="background:var(--s1)"></i>เงินสะสม</span><span>${money(r.B)}</span></div>` +
-    `<div class="r"><span><i style="background:var(--gl)"></i>${r.C < 0 ? 'ใช้เกินรายได้' : 'ออมเอง'}</span><span>${money(r.C)}</span></div>` +
-    `<div class="r"><span>${r.R >= 0 ? 'ผลตอบแทน' : 'ดอกเบี้ย/ขาดทุน'}</span><span>${(r.R > 0.5 ? '+' : '') + money(r.R)}</span></div>` +
-    `<div class="r"><span>ค่าเงินวันนี้</span><span>${money(r.X)}</span></div>`;
+  projTip.innerHTML = `<b>${n === 0 ? tr('now') : tr('endYear', n)} · ${tr('cal', n)}</b>` +
+    `<div class="r"><span><i style="background:var(--s1)"></i>${tr('tipB')}</span><span>${money(r.B)}</span></div>` +
+    `<div class="r"><span><i style="background:var(--gl)"></i>${tr(r.C < 0 ? 'tipOver' : 'tipC')}</span><span>${money(r.C)}</span></div>` +
+    `<div class="r"><span>${tr(r.R >= 0 ? 'tipR' : 'tipRneg')}</span><span>${(r.R > 0.5 ? '+' : '') + money(r.R)}</span></div>` +
+    `<div class="r"><span>${tr('tipX')}</span><span>${money(r.X)}</span></div>`;
   projTip.hidden = false;
   const tw2 = projTip.offsetWidth;
   let left = x + 14; if (left + tw2 > geo.w) left = x - tw2 - 14;
@@ -839,19 +1024,19 @@ function syncInputs() {
   for (const r of document.querySelectorAll('[name=view]')) r.checked = num(r.value) === S.view;
   $('sampleNote').hidden = !S.sample;
 }
-$('bSample').addEventListener('click', () => replaceAll(sample(), 'ใส่ข้อมูลตัวอย่างแล้ว'));
-$('bClear').addEventListener('click', () => replaceAll({...blank(), view:S.view}, 'ล้างรายการทั้งหมดแล้ว'));
+$('bSample').addEventListener('click', () => replaceAll(sample(), tr('tSample')));
+$('bClear').addEventListener('click', () => replaceAll({...blank(), view:S.view, lang:S.lang}, tr('tClear')));
 $('bCopy').addEventListener('click', async () => {
   const t = $('bJson'); t.value = JSON.stringify(S);
-  try { await navigator.clipboard.writeText(t.value); toast('คัดลอกข้อมูลแล้ว'); }
-  catch (e) { t.focus(); t.select(); toast('เลือกข้อความไว้แล้ว กดคัดลอกจากแป้นพิมพ์ได้เลย'); }
+  try { await navigator.clipboard.writeText(t.value); toast(tr('tCopied')); }
+  catch (e) { t.focus(); t.select(); toast(tr('tSelected')); }
 });
 $('bImport').addEventListener('click', () => {
   try {
     const d = JSON.parse($('bJson').value);
     if (!d || !Array.isArray(d.items)) throw 0;
-    replaceAll(norm({...d, sample:false}), `นำเข้า ${d.items.length} รายการแล้ว`);
-  } catch (e) { toast('ข้อความนี้ไม่ใช่ข้อมูลของแอปนี้ ลองคัดลอกใหม่ทั้งหมด'); }
+    replaceAll(norm({...d, sample:false, lang:S.lang}), tr('tImported', d.items.length));
+  } catch (e) { toast(tr('tBad')); }
 });
 
 /* ---------- PDF: print layout ---------- */
@@ -860,16 +1045,16 @@ function beforePrint() {
   if (printing) return;
   printing = true; titleWas = document.title;
   const d = new Date();
-  $('pDate').textContent = 'ข้อมูล ณ วันที่ ' + d.toLocaleDateString('th-TH', {dateStyle: 'long'});
-  document.title = 'Capital ' + d.toLocaleDateString('th-TH', {day: 'numeric', month: 'short', year: 'numeric'});
+  $('pDate').textContent = tr('pDate', d);
+  document.title = 'Capital ' + tr('docDate', d);
   const typed = draft; draft = null; renderSummary(); draft = typed;   /* leave out an item still being typed */
   hideHov(); hiPie(null);
-  const v = S.view, unit = v === 12 ? 'ต่อปี' : 'ต่อเดือน';
+  const v = S.view, unit = tr(v === 12 ? 'opt_y' : 'opt_m');
   const ins = S.items.filter(x => x.kind === 'in' && mo(x) > 0).sort((a, b) => mo(b) - mo(a));
-  $('pInc').innerHTML = !ins.length ? '' : `<h3>รายได้</h3><table><thead><tr><th>รายการ</th><th>ตามที่กรอก</th><th>${unit}</th></tr></thead><tbody>` +
-    ins.map(x => `<tr><td>${esc(x.name || 'ไม่มีชื่อ')}</td><td>${money(x.amt)} ${PER[x.per].l}</td><td>${money(mo(x) * v)}</td></tr>`).join('') +
-    `<tr><td>รวม</td><td></td><td>${money(cur.inc * v)}</td></tr></tbody></table>`;
-  $('pAssume').textContent = `ข้อสมมติ: ผลตอบแทน ${S.rate}% ต่อปีแบบทบต้น · เงินออมที่มีอยู่แล้ว ${money(S.start)} · ${S.years} ปี · เงินเฟ้อ ${S.infl}% ต่อปี · ดอกเบี้ยเมื่อยอดติดลบ ${S.debt}% ต่อปี`;
+  $('pInc').innerHTML = !ins.length ? '' : `<h3>${tr('hIn')}</h3><table><thead><tr><th>${tr('item')}</th><th>${tr('asEntered')}</th><th>${unit}</th></tr></thead><tbody>` +
+    ins.map(x => `<tr><td>${esc(dn(x))}</td><td>${money(x.amt)} ${perL(x.per)}</td><td>${money(mo(x) * v)}</td></tr>`).join('') +
+    `<tr><td>${tr('total')}</td><td></td><td>${money(cur.inc * v)}</td></tr></tbody></table>`;
+  $('pAssume').textContent = tr('assume', S.rate, money(S.start), S.years, S.infl, S.debt);
   drawProj();
 }
 function afterPrint() {
@@ -881,12 +1066,28 @@ addEventListener('beforeprint', beforePrint);
 addEventListener('afterprint', afterPrint);
 $('bPdf').addEventListener('click', () => window.print());
 
+/* ---------- switching language ---------- */
+function applyLang() {
+  LANG = S.lang === 'en' ? 'en' : 'th';
+  document.documentElement.lang = LANG;
+  document.title = tr('title');
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-t-al]')) el.setAttribute('aria-label', tr(el.dataset.tAl));
+  for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.l === LANG));
+  $('enHint').hidden = LANG !== 'en';
+  buildPer(); drawSugg();
+}
+document.querySelector('.lang').addEventListener('click', e => {
+  const b = e.target.closest('button[data-l]'); if (!b || b.dataset.l === LANG) return;
+  S.lang = b.dataset.l; save(); applyLang(); renderAll();
+});
+
 function renderAll() { renderLists(); preview(); renderProj(); }
 
 const ro = new ResizeObserver(() => { drawPie(); drawProj(); });
 ro.observe(pieBox); ro.observe(projBox);
 if (S.items.some(x => x.kind === 'in')) form.querySelector('[name=kind][value=out]').checked = true;
-drawSugg(); syncInputs(); renderAll();
+applyLang(); syncInputs(); renderAll();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawPie(); drawProj(); });
 }
 </script>
