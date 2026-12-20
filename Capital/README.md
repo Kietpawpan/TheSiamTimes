@@ -33,11 +33,13 @@ The whole app is one HTML file with no build step: open `index.html` in a browse
 
 ## Saving as PDF
 
-*บันทึกเป็น PDF* (save as PDF), in the header, opens the browser's print dialog, where *Save as PDF* (*บันทึกเป็น PDF*) gives the file. Pressing Ctrl+P or ⌘P does the same. A print stylesheet turns the page into an A4 report, always in light colours:
+*บันทึกเป็น PDF* (save as PDF), in the header, opens the browser's print dialog, where *Save as PDF* (*บันทึกเป็น PDF*) gives the file. Pressing Ctrl+P or ⌘P does the same. A print stylesheet turns the page into an A4 report, always in light colours, in this order:
 
 1. The date, what is left to save (or the shortfall), the pie beside the table of every expense, total income and spending, and each income as entered.
-2. On a new page: the assumptions (return, savings to start with, years, inflation, debt interest), the yellow card with the monthly income from living on the return, and the line chart.
+2. The assumptions (return, savings to start with, years, inflation, debt interest) and the yellow card, in two columns: the balance at the end, and the monthly income from living on the return. Then the line chart.
 3. The year-by-year table and how it is worked out.
+
+The report flows from page to page with no forced page breaks, so a page never holds a single stray row. The heading, assumptions and yellow card move to the next page together when they do not fit, and so do the chart, the income table and each table row. The layout keeps to block flow and floats where a page may break, because Safari does not split grid or flex layouts across pages cleanly. A typical budget fills three pages.
 
 The form, the editable lists, the buttons and the settings are left out. So is an item still being typed in the form: the report shows only saved items. The suggested file name is *Capital* and the date. Some in-app browsers, such as the ones inside chat apps, do not open a print dialog: open the page in Safari or Chrome first.
 
