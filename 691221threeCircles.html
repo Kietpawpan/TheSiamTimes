@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>The Siam Times</title>
+            <link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Playfair+Display:ital,wght@0,400;0,900;1,400;1,900&family=Pridi:wght@700&family=Sarabun:ital,wght@0,400;0,700;1,400;1,700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+            <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+            <style>
+                
+        body { 
+            font-family: Lora; 
+            background: #e9ecef; 
+            padding: 20px; 
+            margin: 0;
+            color: #212529;
+        }
+        h2 { 
+            text-align: center; 
+            color: #343a40; 
+            font-family: 'Playfair Display';
+        }
+        
+        /* Loader Styles */
+        .loader-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            backdrop-filter: blur(2px);
+        }
+        .spinner {
+            border: 6px solid #e9ecef;
+            border-top: 6px solid #6f42c1;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 
+            0% { transform: rotate(0deg); } 
+            100% { transform: rotate(360deg); } 
+        }
+        .loader-text { 
+            margin-top: 20px; 
+            font-weight: bold; 
+            font-family: 'Sarabun', sans-serif; 
+            color: #495057;
+            font-size: 18px;
+        }
+
+        .container { 
+            display: flex; 
+            gap: 20px; 
+            margin-bottom: 20px; 
+        }
+        .box { 
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        label {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #495057;
+        }
+
+        /* Rich Text Editor Styles (replaces textarea) */
+        .rich-textarea { 
+            width: 100%; 
+            height: 250px; 
+            padding: 12px; 
+            font-size: 16px; 
+            border: 1px solid #ced4da; 
+            border-radius: 8px; 
+            resize: vertical; 
+            overflow-y: auto;
+            box-sizing: border-box;
+            line-height: 1.6;
+            font-family: Lora, 'Sarabun', serif;
+            background: white;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            outline: none;
+        }
+        .rich-textarea:focus {
+            border-color: #6f42c1;
+            box-shadow: 0 0 0 2px rgba(111, 66, 193, 0.15);
+        }
+        .rich-textarea:empty:before {
+            content: attr(data-placeholder);
+            color: #6c757d;
+            pointer-events: none;
+        }
+
+        /* Formatting Toolbar Buttons */
+        .format-toolbar {
+            display: inline-flex;
+            gap: 4px;
+            margin-right: 6px;
+        }
+        .btn-format {
+            padding: 4px 10px;
+            font-size: 13px;
+            background: #f8f9fa;
+            color: #212529;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: none;
+            font-family: Lora, serif;
+            transition: all 0.2s;
+        }
+        .btn-format:hover {
+            background: #e2e6ea;
+        }
+        
+        .ai-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px #0000001a;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .ai-controls select, .ai-controls input[type="file"], .ai-controls input[type="text"] {
+            padding: 8px 10px;
+            font-size: 15px;
+            border-radius: 6px;
+            border: 1px solid #ced4da;
+            font-family: Lora;
+            background: #f8f9fa;
+        }
+        
+        .btn-ai {
+            background: #6f42c1;
+            padding: 10px 20px;
+            align-self: flex-end;
+            margin-top: 15px; 
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 6px #0000001a;
+        }
+        .btn-ai:hover {
+            background: #59339d;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        button { 
+            padding: 12px 25px; 
+            font-size: 16px; 
+            font-weight: bold;
+            cursor: pointer; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            transition: all 0.3s; 
+            box-shadow: 0 4px 6px #0000001a;
+        }
+        .btn-proofread { background: #0d6efd; }
+        .btn-proofread:hover { background: #0b5ed7; }
+        .btn-nyt { background: #212529; font-family: 'Playfair Display'; }
+        .btn-nyt:hover { background: #f8f9fa; color: #212529; border: 1px solid #212529; }
+        .btn-thai { background: #b91d1d; font-family: 'Sarabun'; }
+        .btn-thai:hover { background: #f8f9fa; color: #b91d1d; border: 1px solid #b91d1d; }
+        .btn-export { background: #198754; font-family: 'Sarabun'; }
+        .btn-export:hover { background: #f8f9fa; color: #198754; border: 1px solid #198754; }
+        
+        .result-container { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 15px #0000000d; 
+            min-height: 200px; 
+            font-size: 18px; 
+            line-height: 2; 
+            white-space: pre-wrap;
+            display: block; 
+        }
+        del { text-decoration: line-through; color: #dc3545; background: #f8d7da; padding: 2px 4px; border-radius: 4px; }
+        ins { text-decoration: none; color: #198754; background: #d1e7dd; padding: 2px 4px; border-bottom: 2px dashed #198754; font-weight: bold; }
+        del u, ins u { text-decoration: underline; }
+        
+        .newspaper-container {
+            background: #fdfbf7; 
+            padding: 40px 60px;
+            border: 1px solid #dee2e6;
+            box-shadow: 0 10px 30px #0000001a;
+            display: none; 
+            max-width: 1000px;
+            margin: 0 auto;
+            color: #212529;
+            position: relative;
+        }
+
+        .nyt-top-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            margin-bottom: 10px;
+        }
+        
+        @font-face {
+            font-family: 'Chomsky';
+            src: url('Chomsky.woff2') format('woff2');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        .nyt-slogan-box {
+            position: absolute;
+            left: 0;
+            border: 1px solid #212529;
+            padding: 16px 18px;
+            font-family: Lora, 'Chomsky';
+            font-size: 11px;
+            text-align: center;
+            font-style: normal;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .nyt-header { text-align: center; font-family: 'Chomsky'; font-size: 70px; color: #212529; line-height: 1; }
+        .nyt-date-line { font-family: Lora; font-size: 12px; text-transform: uppercase; display: flex; justify-content: space-between; border-top: 1px solid #212529; border-bottom: 2px solid #212529; padding: 8px 0; margin-bottom: 35px; font-weight: bold; letter-spacing: 1px; }
+        .nyt-title { font-family: 'Newsreader'; font-size: 52px; font-weight: 900; line-height: 1.1; text-align: left; margin-top: 0; margin-bottom: 20px; }
+        
+        .nyt-image-container {
+            margin: 5px 0 15px 0;
+            text-align: center;
+            break-inside: avoid;
+            width: 100%;
+        }
+
+        .nyt-image {
+            max-width: 100%;
+            height: auto;
+            box-sizing: border-box;
+        }
+        
+        .nyt-image-caption {
+            text-align: left;
+            font-size: 13px;
+            margin-top: 8px;
+            color: #495057;
+            font-family: inherit;
+            font-style: italic;
+            line-height: 1.4;
+        }
+
+        .nyt-content { font-family: Newsreader; font-size: 16px; line-height: 1.7; column-count: 3; column-gap: 25px; column-rule: 3px solid #6c757d; text-align: justify; }
+        .nyt-content p { margin-top: 0; margin-bottom: 1.2em; text-indent: 2em; }
+        
+        .nyt-inline-subheading {
+            font-family: 'Newsreader';
+            font-size: 20px;
+            text-align: center;
+            padding: 10px 0;
+            margin-bottom: 15px;
+            line-height: 1.4;
+            break-inside: avoid;
+            position: relative;
+        }
+        
+        .nyt-inline-subheading::before,
+        .nyt-inline-subheading::after {
+            content: '';
+            position: absolute;
+            left: 25%;
+            width: 50%;
+            height: 1px;
+            background-color: #6c757d;
+        }
+        
+        .nyt-inline-subheading::before { top: 0; }
+        .nyt-inline-subheading::after { bottom: 0; }
+
+        .nyt-footer {
+            text-align: left;
+            font-size: 11px;
+            color: #6c757d;
+            margin-top: 30px;
+            padding-top: 10px;
+            font-style: italic;
+        }
+        
+        .lang-th .nyt-header { font-family: 'Chonburi'; font-size: 55px; }
+        .lang-th .nyt-date-line { font-family: 'Sarabun'; font-size: 14px; }
+        .lang-th .nyt-title { font-family: 'Pridi'; font-size: 44px;}
+        .lang-th .nyt-content { font-family: 'Sarabun'; font-size: 18px; }
+        .lang-th .nyt-image-caption { font-size: 16px; font-family: 'Sarabun'; }
+        .lang-th .nyt-inline-subheading { font-family: 'Pridi'; font-size: 22px; font-weight: 700; }
+        .lang-th .nyt-slogan-box { display: none; }
+        .lang-th .nyt-footer { font-family: 'Sarabun'; }
+        .lang-en .nyt-footer { font-family: Lora; }
+
+        @media screen and (max-width: 768px) {
+            .container { flex-direction: column; }
+            .ai-controls { align-items: stretch; padding: 20px; }
+            .control-group { width: 100%; margin-bottom: 5px;}
+            .btn-ai { width: 100%; margin-top: 10px; }
+            .btn-group { flex-direction: column; width: 100%; }
+            .btn-group button { width: 100%; }
+            
+            .newspaper-container { padding: 20px; }
+            .nyt-content { column-count: 1; text-align: left; }
+            .nyt-content p { text-indent: 1.5em; }
+            .nyt-slogan-box { display: none; }
+            .nyt-header { font-size: 45px; }
+            .lang-th .nyt-header { font-size: 40px; }
+            .nyt-title { font-size: 36px; text-align: center; }
+            .lang-th .nyt-title { font-size: 32px; }
+            .nyt-date-line { font-size: 10px; flex-direction: column; align-items: center; gap: 5px; text-align: center; }
+        }
+
+        .box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .box-header label {
+            margin-bottom: 0;
+        }
+        .btn-action-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .btn-copy {
+            padding: 5px 12px;
+            font-size: 13px;
+            font-weight: bold;
+            background: #198754;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 4px #0000001a;
+        }
+        .btn-copy:hover {
+            background: #157347;
+        }
+        .btn-fetch {
+            background: #0d6efd;
+        }
+        .btn-fetch:hover {
+            background: #0b5ed7;
+        }
+        .btn-clear {
+            padding: 5px 12px;
+            font-size: 13px;
+            font-weight: bold;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 4px #0000001a;
+        }
+        .btn-clear:hover {
+            background: #bb2d3b;
+        }
+
+        /* Styles for Popup (Dialog) & Info Button */
+        .info-button {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            margin-left: 6px;
+            color: #6c757d; 
+            vertical-align: middle;
+            display: inline-flex;
+            align-items: center;
+            transition: color 0.3s;
+            box-shadow: none;
+        }
+        .info-button:hover { 
+            color: #212529; 
+            background: transparent;
+        }
+        .info-button svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+
+        dialog.credit-popup {
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 20px;
+            max-width: 400px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+            color: #212529;
+            text-align: left;
+        }
+        
+        dialog.credit-popup::backdrop { background: rgba(0, 0, 0, 0.6); }
+        .close-button {
+            margin-top: 15px;
+            padding: 8px 12px;
+            background: #333;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+        }
+        .close-button:hover { background: #555; }
+
+        /* Authentication Overlay Styles */
+        #auth-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #e9ecef;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+        .auth-box {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px #0000001a;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            font-family: Lora;
+        }
+        .auth-box h2 {
+            margin-top: 0;
+            color: #343a40;
+            font-family: 'Playfair Display';
+        }
+        .auth-box p {
+            color: #6c757d;
+            margin-bottom: 20px;
+        }
+        .auth-box input {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+            font-family: Lora;
+            text-align: center;
+            background: #f8f9fa;
+        }
+        .auth-box button {
+            width: 100%;
+            background: #6f42c1;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px #0000001a;
+            transition: all 0.3s;
+        }
+        .auth-box button:hover {
+            background: #59339d;
+        }
+        #auth-error {
+            color: #dc3545;
+            font-size: 14px;
+            margin-top: 15px;
+            display: none;
+            font-weight: bold;
+            margin-bottom: 0;
+        }
+        #main-app {
+            display: none;
+        }
+    
+                body { background: #e9ecef; margin: 0; padding: 20px; }
+            </style>
+        </head>
+        <body>
+            <div class="newspaper-container lang-en" id="result-newspaper" style="display: block; margin: 40px auto;">
+            <div class="nyt-top-row">
+                <div class="nyt-slogan-box">
+                    “Keeping Siam’s Time,<br>One Story at a Time”
+                </div>
+                <div class="nyt-header">The Siam Times</div>
+            </div>
+            <div class="nyt-date-line"><span>VOL. I</span><span>BANGKOK, MONDAY, DECEMBER 21, 2026</span><span>NO. 61</span></div>
+            
+            <div class="nyt-title" id="nyt-title-display">Three Circles Won't Clear the Air. A Ceiling Might.</div>
+
+            <div class="nyt-content" id="nyt-body"><div class="nyt-inline-subheading">A neat diagram points Thailand towards "managed burning" of crop stubble. The idea is sound, but the geometry is wrong. Smoke adds up, and the air's capacity to absorb it can be measured, rationed and lowered year by year.</div><p>Picture three overlapping circles. The first holds the farmers who want to burn their stubble. The second holds what government policy allows. The third holds the days when the weather is open and the air ventilates well. Where all three overlap lies the answer: managed burning. It is tidy and intuitive, and it is about half right.</p><p>The right half deserves credit. The diagram accepts that farmers burn for economic reasons, and that a blanket ban is not a policy so much as a hope. Bans have a mixed record. Farmers who must clear a field before the next planting tend to burn just before a ban begins, just after it ends, or at night. The diagram also grasps that timing matters. The same pile of straw does far less harm burned at one in the afternoon, when the air is mixing freely, than at seven in the morning, when a lid of cold air traps smoke at ground level.</p><p>As mathematics, though, the diagram has holes. They matter, because they decide whether managed burning cuts pollution or merely licenses it.</p><p>The first hole is that the three circles hold different kinds of things. One is a wish, one is a rule and one is the weather. An overlap only makes sense once you say what is being counted, such as a particular field on a particular day at a particular hour. Once you do, a second problem appears. The government's circle is not a fact of nature but a choice. Saying the overlap is "managed burning" amounts to saying that if the government allows burning only on good days, that is managed burning. The conclusion is hidden in the premise. The real question is how that circle should be drawn.</p><p>The biggest hole is that a Venn diagram judges one field at a time, while air pollution is a sum. Suppose the forecast promises excellent ventilation tomorrow. Every farmer in a district who has been waiting for a good day lights up at once. Each fire passes all three tests, and the air still fails. What the air can bear is a limit on the total, not on each fire:</p><p>q₁ + q₂ + … + qₙ ≤ Qmax</p><p>Here q₁ to qₙ are the smoke from each of the n fires burning in a province that day, and Qmax is the most smoke the air can carry. Good ventilation raises Qmax. It does not remove it.</p><p>A simple model shows how large Qmax is. Think of the air over a province as a box. Its lid is the mixing height, H, the layer in which smoke can spread, and wind of speed u blows through it. Smoke added at a rate Q to a box of width W raises the concentration of fine dust by roughly</p><p>ΔC ≈ Q ÷ (H × u × W)</p><p>Lid height multiplied by wind speed is the ventilation rate, V, that the Thai Meteorological Department publishes:</p><p>V = H × u</p><p>so the rise can be written as ΔC ≈ Q ÷ (V × W). With Q in micrograms per second, V in square metres per second and W in metres, ΔC comes out in micrograms per cubic metre, the unit of the PM2.5 standard.</p><p>Now turn the relationship around. Thailand's standard for PM2.5 is 37.5 micrograms per cubic metre, averaged over 24 hours, tightened from 50 in 2023. If the background level is B, the air stays within the standard only while B + ΔC ≤ 37.5. The most smoke the air can take is therefore</p><p>Qmax = (37.5 − B) × V × W</p><p>The consequence is blunt. If the background is already 37.5, the first bracket is zero, and no amount of wind creates room.</p><p>The third hole is that good ventilation means dilution and transport, not disappearance. Smoke that leaves one province lands in the next, on people who appear in none of the three circles. The greenhouse gases released and the organic matter lost from the soil do not depend on the weather at all.</p><p>The fourth is that the farmers' circle is drawn as if it could never change. Wanting to burn is a response to costs: the labour of cutting sugarcane green, the short gap between rice crops, the lack of a baler or a buyer for straw. Policy can shrink that circle. Biomass power plants can buy straw and cane leaves, machinery can be made affordable, and fresh cane can earn a price premium over burnt cane. A diagram that treats the wish to burn as permanent risks treating burning as a right.</p><p>The last hole is that nobody knows how large the overlap is, and it may be small. The months when farmers most need to burn often coincide with the worst air. The sugarcane harvest, which runs roughly from December to April, overlaps with the cool-season inversions that trap smoke. When good days are scarce, someone must decide who gets them. Unless satellite hotspots are checked against registered burns and penalties are enforced, managed burning becomes a permit to burn.</p><p>A new edition of the Fire Radar map, called Map11, turns this arithmetic into a daily number. For each province and each of the next three days, it takes two readings. The first is the background, B: the latest 24-hour average of PM2.5 from the Pollution Control Department's monitoring stations. The second is the forecast ventilation rate, averaged over the five hourly readings from 11 a.m. to 3 p.m.:</p><p>V = (V₁₁ + V₁₂ + V₁₃ + V₁₄ + V₁₅) ÷ 5</p><p>That is the window after the morning inversion has lifted and before the evening one sets in. The map then compares the province's Qmax with what it would be on a reference day. On that day the background is 25 micrograms, the top of the department's "good" band, and ventilation is 4,000 square metres per second, the bottom of the meteorological department's "good" band. The width of the province appears in both, so it cancels out:</p><p>Capacity = (37.5 − B) × V ÷ [(37.5 − 25) × 4,000] = (37.5 − B) × V ÷ 50,000</p><p>A capacity of 1, shown as 100 percent, means the air can take as much smoke as it could on the reference day. Because W cancels, the figure compares each province with itself, not one province's tonnage with another's.</p><p>The map then checks four rules, in this order:</p><p>No burning: B ≥ 37.5, or V &lt; 2,000</p><p>Avoid burning: Capacity &lt; 0.5</p><p>Limited burning: Capacity &lt; 1, or V &lt; 4,000</p><p>Burn within quota: Capacity ≥ 1 and V ≥ 4,000</p><p>The threshold of 2,000 is the level the meteorological department calls poor. Winds above about 22 kilometres an hour, which can spread a fire, and a high chance of rain are flagged as warnings rather than rules.</p><p>Take a hypothetical province with a background of 30 micrograms and a ventilation rate of 6,000 forecast for tomorrow:</p><p>Capacity = (37.5 − 30) × 6,000 ÷ 50,000 = 0.9, or 90 percent</p><p>Burning is limited, and quotas should be cut to 90 percent of the reference day's. If ventilation the day after rises to 10,000:</p><p>Capacity = (37.5 − 30) × 10,000 ÷ 50,000 = 1.5, or 150 percent</p><p>and burning within quota becomes possible. A neighbouring province at 45 micrograms has a negative first bracket, 37.5 − 45 = −7.5, so it is closed to burning every day, however hard the wind blows.</p><p>The map is just as clear about what the number is not. It is a budget for a whole province, not a permit for a single field, so even a good day needs a queue to stop everyone burning at once. The background for tomorrow and the day after is today's reading, so it should be checked again on the morning of a burn. The ventilation rate uses wind measured 10 metres above the ground, which tends to be weaker than the wind across the whole mixing layer that the meteorological department uses, so the map errs on the side of caution. It does not count smoke blown downwind, forest fires or haze from neighbouring countries. It grants no legal permission, and provincial orders still apply. These caveats are printed on the map itself.</p><p>There is precedent for the approach. In California's Sacramento Valley, rice farmers may burn only on days the authorities declare suitable, with each day's acreage allocated according to the weather. Alongside that system, a 1991 state law phased burning down until only about a quarter of the planted area could be burned. The daily allocation was the ceiling. The law made the ceiling fall.</p><p>That is the ingredient the three circles leave out: time. Written as arithmetic, managed burning needs two limits, one for each day and one for each year:</p><p>Smoke burned on day t ≤ Qmax(t)</p><p>Total smoke burned in year y ≤ E(y), where E(y + 1) &lt; E(y)</p><p>The first limit is what Map11 measures. The second, a ceiling that falls every year, is a political choice. Together they turn the overlap of the three circles from "burn when allowed" into "burn only as much as the air can carry, on the days set, and less each year". Managed burning can be defended as a bridge to no burning, not as a destination.</p><p><i>Map11 is free to use at <a href="fireRadar2.html">thesiamtimes.com/fireRadar2.html</a>.</i></p></div>
+
+            <div class="nyt-footer" id="nyt-footer-display">© 2026 The Siam Times. All rights reserved. Images and referenced information remain the copyright of their respective sources as credited within the content.</div>
+        </div>
+        </body>
+        </html>
