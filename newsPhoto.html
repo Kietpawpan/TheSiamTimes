@@ -4,17 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ภาพข่าวขาวดำ</title>
-<meta name="claude:search" content="เครื่องมือแปลงภาพสีเป็นภาพข่าวขาวดำล้วน เลือกภาพ ตัดสัดส่วน หมุนภาพ ใส่คำบรรยายและเครดิต แล้วบันทึกเป็น JPEG หน้าจอเป็นภาพใหญ่บนพื้นดำ Black and white news photo converter, colour to greyscale.">
-<meta name="description" content="แปลงภาพสีเป็นภาพข่าวขาวดำ ตัดสัดส่วน ใส่คำบรรยายและเครดิตภาพ ประมวลผลในเครื่องของคุณ">
+<meta name="claude:search" content="เครื่องมือแปลงภาพสีเป็นภาพข่าวขาวดำแบบถ่ายเอกสาร มีแต่ดำสนิทกับขาวสนิท เลือกภาพ ปรับความเข้ม ตัดสัดส่วน หมุนภาพ ใส่คำบรรยายและเครดิต แล้วบันทึกเป็น PNG หน้าจอเป็นภาพใหญ่บนพื้นดำ Black and white news photo converter, photocopy or threshold effect.">
+<meta name="description" content="แปลงภาพสีเป็นภาพข่าวขาวดำแบบถ่ายเอกสาร ตัดสัดส่วน ใส่คำบรรยายและเครดิตภาพ ประมวลผลในเครื่องของคุณ">
 <link rel="icon" type="image/png" href="/Fav48.png?v=1">
 <meta name="theme-color" content="#111111">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <!--
-  News photo (December 2026). Turns a colour photo into a plain black-and-white one, entirely in
-  the browser: no upload, and the saved JPEG carries none of the original's EXIF (so no GPS).
-  There is one conversion on purpose: neutral grey by perceived brightness, no tint or effects.
+  News photo (December 2026). Turns a colour photo into a photocopy-style picture, entirely in the
+  browser: no upload, and the saved file carries none of the original's EXIF (so no GPS).
+  There is one conversion on purpose: every pixel is solid black or solid white, no greys. It is
+  saved as PNG because JPEG would put greys back around the edges.
   Only the credit line is remembered (localStorage).
 -->
 <style>
@@ -49,6 +50,8 @@ legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
 .seg span{display:grid;place-items:center;min-height:44px;padding:2px 4px;font-size:15px}
 .seg input:checked+span{background:var(--ink);color:var(--bg)}
 .seg input:focus-visible+span{outline:3px solid #f0a500;outline-offset:-3px}
+.sl{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:15px}
+.sl input{flex:1;height:44px;margin:0;accent-color:var(--red)}
 .txt{width:100%;min-height:46px;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:9px 12px;display:block;margin-bottom:12px;resize:vertical}
 .note{color:var(--mute);font-size:14px;margin:0 0 16px}
 .plain{min-height:44px;border:0;background:none;padding:0;color:var(--mark);text-decoration:underline;text-underline-offset:4px}
@@ -76,6 +79,8 @@ legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
   <div id="under"><span id="hint">ภาพตัวอย่าง เลือกภาพของคุณเพื่อเริ่ม</span><button id="colour" type="button" aria-pressed="false">ดูภาพสี</button></div>
 </section>
 <main id="panel">
+  <label class="lab" for="dark">ความเข้ม</label>
+  <div class="sl" style="margin-bottom:12px"><span>อ่อน</span><input type="range" id="dark" min="-50" max="50" value="0"><span>เข้ม</span></div>
   <fieldset><legend>สัดส่วนภาพ</legend><div class="seg" id="ratio"></div></fieldset>
   <label class="lab" for="cap">คำบรรยายใต้ภาพ</label>
   <textarea class="txt" id="cap" rows="2" maxlength="400" placeholder="ใคร ทำอะไร ที่ไหน เมื่อไร"></textarea>
@@ -94,7 +99,7 @@ legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
 {
 const $ = id => document.getElementById(id);
 const RATIO = { o: ['เดิม', 0], a: ['3:2', 3 / 2], b: ['4:3', 4 / 3], c: ['16:9', 16 / 9], d: ['1:1', 1], e: ['4:5', 4 / 5] };
-const S = { ratio: 'o', fx: .5, fy: .5 };
+const S = { ratio: 'o', fx: .5, fy: .5, dark: 0 };
 let full = null, mid = null, name = 'news-photo', colour = false, version = 0, ready = null, busy = false;
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -108,14 +113,54 @@ function crop(src) {
   return { x: (W - w) * S.fx, y: (H - h) * S.fy, w, h };
 }
 
-// Draws the cropped photo at w x h, in grey unless colour is asked for. Works in strips so that a
-// full-size save stays within a phone's memory.
+// Draws the cropped photo at w x h, as solid black and white unless colour is asked for.
+// Each pixel is compared with a level set partly by the whole photo and partly by its surroundings,
+// so faces in shade and pale skies both keep their shapes. Tones come from a copy at most 1500 px
+// long, enlarged smoothly: noise does not turn into specks, edges stay clean at full size, and the
+// preview matches the saved file. Works in strips to stay within a phone's memory.
 function develop(src, w, h, inColour) {
   const c = canvas(w, h), x = pen(c), r = crop(src);
-  x.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
-  if (!inColour) for (let top = 0; top < c.height; top += 512) {
-    const im = x.getImageData(0, top, c.width, Math.min(512, c.height - top)), d = im.data;
-    for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2] + .5 | 0;
+  w = c.width; h = c.height;
+  if (inColour) { x.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, w, h); return c; }
+  const m = crop(mid), long = Math.max(m.w, m.h), k = Math.min(1, 1500 / long), tone = canvas(m.w * k, m.h * k);
+  pen(tone).drawImage(mid, m.x, m.y, m.w, m.h, 0, 0, tone.width, tone.height);
+  x.drawImage(tone, 0, 0, w, h);
+
+  const gw = Math.max(8, Math.round(96 * m.w / long)), gh = Math.max(8, Math.round(96 * m.h / long));
+  const s = canvas(gw * 3, gh * 3), sx = pen(s); sx.drawImage(tone, 0, 0, gw * 3, gh * 3);
+  const sd = sx.getImageData(0, 0, gw * 3, gh * 3).data, hist = new Float64Array(256), cell = new Float32Array(gw * gh);
+  for (let i = 0, p = 0; i < sd.length; i += 4, p++) {
+    const l = .299 * sd[i] + .587 * sd[i + 1] + .114 * sd[i + 2];
+    hist[l | 0]++; cell[((p / (gw * 3) | 0) / 3 | 0) * gw + (p % (gw * 3) / 3 | 0)] += l / 9;
+  }
+  // Otsu's method: the level that best separates the photo's darks from its lights.
+  let n = 0, total = 0, sum = 0, below = 0, best = -1, level = 128;
+  for (let i = 0; i < 256; i++) { total += hist[i]; sum += i * hist[i]; }
+  for (let i = 0; i < 255; i++) {
+    n += hist[i]; below += i * hist[i];
+    if (!n || n === total) continue;
+    const gap = below / n - (sum - below) / (total - n), v = n * (total - n) * gap * gap;
+    if (v > best) { best = v; level = i + 1; }
+  }
+  const R = 4, limit = new Float32Array(gw * gh);
+  for (let a = 0; a < gh; a++) for (let b = 0; b < gw; b++) {
+    let t = 0, q = 0;
+    for (let i = Math.max(0, a - R); i <= Math.min(gh - 1, a + R); i++) for (let j = Math.max(0, b - R); j <= Math.min(gw - 1, b + R); j++) {
+      const g = Math.exp(-((i - a) * (i - a) + (j - b) * (j - b)) / 8); t += g * cell[i * gw + j]; q += g;
+    }
+    limit[a * gw + b] = (level * .45 + t / q * .55 - 4) * Math.pow(2, S.dark / 50);
+  }
+
+  for (let top = 0; top < h; top += 512) {
+    const im = x.getImageData(0, top, w, Math.min(512, h - top)), d = im.data;
+    for (let j = 0, i = 0; j < im.height; j++) {
+      const v = clamp((top + j + .5) / h * gh - .5, 0, gh - 1), a = v | 0, fv = v - a, A = a * gw, B = Math.min(gh - 1, a + 1) * gw;
+      for (let X = 0; X < w; X++, i += 4) {
+        const u = clamp((X + .5) / w * gw - .5, 0, gw - 1), b = u | 0, fu = u - b, e = Math.min(gw - 1, b + 1);
+        const T = (limit[A + b] * (1 - fu) + limit[A + e] * fu) * (1 - fv) + (limit[B + b] * (1 - fu) + limit[B + e] * fu) * fv;
+        d[i] = d[i + 1] = d[i + 2] = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2] < T ? 0 : 255;
+      }
+    }
     x.putImageData(im, 0, top);
   }
   return c;
@@ -159,6 +204,11 @@ function finish(src, w, h, inColour) {
   let y = h + p.pad * .6;
   x.font = p.big; for (const t of p.a) { y += p.f * 1.5; x.fillText(t, p.pad, y - p.f * .4); }
   x.font = p.small; for (const t of p.b) { y += p.f * 1.3; x.fillText(t, p.pad, y - p.f * .4); }
+  if (!inColour) {   // letters are drawn with soft grey edges; make them solid too
+    const im = x.getImageData(0, h, c.width, p.h), d = im.data;
+    for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = d[i] < 140 ? 0 : 255;
+    x.putImageData(im, 0, h);
+  }
   return c;
 }
 
@@ -225,10 +275,10 @@ async function save() {
       $('save').textContent = 'กำลังสร้างภาพ'; const was = version;
       await new Promise(r => setTimeout(r, 40));
       const r = crop(full), out = finish(full, Math.round(r.w), Math.round(r.h));
-      const blob = await new Promise(ok => out.toBlob(ok, 'image/jpeg', .92));
+      const blob = await new Promise(ok => out.toBlob(ok, 'image/png'));
       text = `${out.width} × ${out.height} พิกเซล`; out.width = 0;
       if (!blob) throw new Error('encode');
-      const file = new File([blob], name + '-bw.jpg', { type: 'image/jpeg' });
+      const file = new File([blob], name + '-bw.png', { type: 'image/png' });
       if (was === version) ready = file;
       await hand(file);
     } else await hand(ready);
@@ -245,6 +295,7 @@ async function save() {
 // Controls
 $('ratio').innerHTML = Object.entries(RATIO).map(([k, a]) => `<label><input type="radio" name="ratio" id="ratio-${k}" value="${k}"${k === S.ratio ? ' checked' : ''}><span>${a[0]}</span></label>`).join('');
 $('ratio').addEventListener('change', e => { S.ratio = e.target.value; S.fx = S.fy = .5; draw(); });
+$('dark').addEventListener('input', e => { S.dark = +e.target.value; setColour(false); draw(); });
 function setColour(on) { colour = on; $('colour').setAttribute('aria-pressed', on); }
 $('rot').onclick = () => { if (full) setSource(full, full.width, full.height, true); };
 $('colour').onclick = () => { setColour(!colour); cancelAnimationFrame(queued); queued = requestAnimationFrame(show); };
