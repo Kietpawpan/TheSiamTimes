@@ -4,17 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ภาพข่าวขาวดำ</title>
-<meta name="claude:search" content="เครื่องมือแปลงภาพสีเป็นภาพข่าวขาวดำ เลือกภาพ เลือกแบบ เช่น ข่าวคมชัด หนังสือพิมพ์เก่า ฟิล์มเกรนหยาบ ปรับแสง คอนทราสต์ เกรน เม็ดสกรีน ตัดสัดส่วน ใส่คำบรรยายและเครดิต แล้วบันทึกเป็น JPEG หน้าจอเป็นภาพใหญ่บนพื้นดำกับแถบฟิล์มตัวอย่าง Black and white news photo converter, halftone newspaper effect.">
-<meta name="description" content="แปลงภาพสีเป็นภาพข่าวขาวดำแบบหนังสือพิมพ์ ปรับแสง เกรน เม็ดสกรีน ตัดสัดส่วน ใส่คำบรรยายและเครดิตภาพ ประมวลผลในเครื่องของคุณ">
+<meta name="claude:search" content="เครื่องมือแปลงภาพสีเป็นภาพข่าวขาวดำล้วน เลือกภาพ ตัดสัดส่วน หมุนภาพ ใส่คำบรรยายและเครดิต แล้วบันทึกเป็น JPEG หน้าจอเป็นภาพใหญ่บนพื้นดำ Black and white news photo converter, colour to greyscale.">
+<meta name="description" content="แปลงภาพสีเป็นภาพข่าวขาวดำ ตัดสัดส่วน ใส่คำบรรยายและเครดิตภาพ ประมวลผลในเครื่องของคุณ">
 <link rel="icon" type="image/png" href="/Fav48.png?v=1">
 <meta name="theme-color" content="#111111">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <!--
-  News photo (December 2026). Turns a colour photo into a black-and-white press photo, entirely in
+  News photo (December 2026). Turns a colour photo into a plain black-and-white one, entirely in
   the browser: no upload, and the saved JPEG carries none of the original's EXIF (so no GPS).
-  Grain, dot and caption sizes are relative to the photo, so the preview matches the saved file.
+  There is one conversion on purpose: neutral grey by perceived brightness, no tint or effects.
   Only the credit line is remembered (localStorage).
 -->
 <style>
@@ -33,17 +33,12 @@ header{background:#111;color:#fff;display:flex;align-items:center;justify-conten
 h1{font-size:24px;line-height:1.5;margin:0}
 header a{color:#ddd;min-height:44px;display:flex;align-items:center;font-size:15px;text-underline-offset:4px}
 #photo{background:#111;position:sticky;top:0;z-index:2;padding:0 16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#frame{width:100%;height:42vh;height:42svh;display:grid;place-items:center}
+#frame{width:100%;height:46vh;height:46svh;display:grid;place-items:center}
 #view{display:block;max-width:100%;box-shadow:0 0 0 1px #3a3a3a}
 #view.move{cursor:grab}
 #under{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#c4c4c4;font-size:14px;line-height:1.4;padding-top:8px}
 #under button{flex:none;min-height:44px;padding:0 14px;border:1px solid #777;border-radius:4px;background:#111;color:#fff}
 #under button[aria-pressed=true]{background:#fff;color:#111}
-#strip{background:#111;padding:4px 12px 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:start}
-#strip button{position:relative;border:0;background:none;color:#fff;padding:6px 4px;font-size:14px;line-height:1.35}
-#strip canvas{display:block;width:100%;margin-bottom:6px}
-#strip svg{position:absolute;left:-3%;top:0;width:106%;height:calc(100% - 4px);overflow:visible;display:none;pointer-events:none}
-#strip [aria-pressed=true] svg{display:block}
 #panel{padding:16px 16px 0}
 fieldset{border:0;margin:0 0 18px;padding:0}
 legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
@@ -54,9 +49,6 @@ legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
 .seg span{display:grid;place-items:center;min-height:44px;padding:2px 4px;font-size:15px}
 .seg input:checked+span{background:var(--ink);color:var(--bg)}
 .seg input:focus-visible+span{outline:3px solid #f0a500;outline-offset:-3px}
-.sl{display:grid;grid-template-columns:112px minmax(0,1fr) 40px;align-items:center;gap:10px;min-height:44px}
-.sl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
-.sl input{width:100%;height:44px;margin:0;accent-color:var(--red)}
 .txt{width:100%;min-height:46px;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:9px 12px;display:block;margin-bottom:12px;resize:vertical}
 .note{color:var(--mute);font-size:14px;margin:0 0 16px}
 .plain{min-height:44px;border:0;background:none;padding:0;color:var(--mark);text-decoration:underline;text-underline-offset:4px}
@@ -68,12 +60,11 @@ legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
 #say:empty{display:none}
 #drop{position:fixed;inset:0;z-index:9;background:#111d;color:#fff;display:grid;place-items:center;font-size:28px;font-weight:700;pointer-events:none}
 @media(min-width:860px){
- body{height:100vh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 380px}
+ body{height:100vh;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 380px}
  header{grid-column:1/-1;padding-inline:24px}
- #photo{position:static;padding:0 24px 8px}
+ #photo{position:static;padding:0 24px 20px}
  #frame{height:auto;flex:1;min-height:0;overflow:hidden}
- #strip{padding:4px 24px 20px;grid-template-columns:repeat(4,minmax(0,170px));justify-content:center;gap:12px}
- #panel{grid-column:2;grid-row:2/4;overflow-y:auto;padding:20px 20px 0}
+ #panel{grid-column:2;grid-row:2;overflow-y:auto;padding:20px 20px 0}
  #bar{margin-inline:-20px;padding-inline:20px}
 }
 </style>
@@ -84,18 +75,13 @@ legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
   <div id="frame"><canvas id="view" tabindex="0" role="img" aria-label="ภาพข่าวขาวดำที่กำลังปรับ"></canvas></div>
   <div id="under"><span id="hint">ภาพตัวอย่าง เลือกภาพของคุณเพื่อเริ่ม</span><button id="colour" type="button" aria-pressed="false">ดูภาพสี</button></div>
 </section>
-<div id="strip" role="group" aria-label="แบบภาพ"></div>
 <main id="panel">
   <fieldset><legend>สัดส่วนภาพ</legend><div class="seg" id="ratio"></div></fieldset>
-  <fieldset><legend>ฟิลเตอร์สีหน้าเลนส์</legend><div class="seg" id="lens"></div>
-    <p class="note" id="lensNote" style="margin:6px 0 0"></p></fieldset>
-  <fieldset><legend>ปรับละเอียด</legend><div id="sliders"></div></fieldset>
-  <fieldset><legend>สีกระดาษ</legend><div class="seg" id="paper"></div></fieldset>
   <label class="lab" for="cap">คำบรรยายใต้ภาพ</label>
   <textarea class="txt" id="cap" rows="2" maxlength="400" placeholder="ใคร ทำอะไร ที่ไหน เมื่อไร"></textarea>
   <label class="lab" for="credit">เครดิตภาพ</label>
   <input class="txt" id="credit" maxlength="100" placeholder="ชื่อช่างภาพหรือหน่วยงาน" autocomplete="off">
-  <div style="display:flex;gap:24px;flex-wrap:wrap"><button class="plain" id="rot" type="button">หมุนภาพ 90°</button><button class="plain" id="reset" type="button">คืนค่าเดิมของแบบนี้</button></div>
+  <div style="display:flex;gap:24px;flex-wrap:wrap"><button class="plain" id="rot" type="button">หมุนภาพ 90°</button></div>
   <p class="note">ภาพประมวลผลในเครื่องของคุณ ไม่ถูกอัปโหลด ไฟล์ที่บันทึกไม่มีพิกัดและข้อมูลกล้องติดไป</p>
   <div id="bar">
     <p id="say" role="status"></p>
@@ -107,41 +93,13 @@ legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
 <script>
 {
 const $ = id => document.getElementById(id);
-const LOOKS = [
-  { n: 'ข่าวคมชัด', lens: 'y', paper: 'w', v: { bri: 4, con: 24, det: 36, grain: 10, dot: 0 } },
-  { n: 'หนังสือพิมพ์เก่า', lens: 'n', paper: 'p', v: { bri: 10, con: 30, det: 60, grain: 0, dot: 35 } },
-  { n: 'ฟิล์มเกรนหยาบ', lens: 'r', paper: 'w', v: { bri: 0, con: 60, det: 50, grain: 60, dot: 0 } },
-  { n: 'นุ่มนวล', lens: 'g', paper: 'w', v: { bri: 8, con: 12, det: 15, grain: 6, dot: 0 } }
-];
-const LENS = {
-  n: ['ไม่ใส่', [.299, .587, .114], 'น้ำหนักสีใกล้เคียงที่ตาเห็น'],
-  y: ['เหลือง', [.42, .53, .05], 'ท้องฟ้าเข้มขึ้นเล็กน้อย เมฆเด่นขึ้น'],
-  r: ['แดง', [.82, .18, 0], 'ท้องฟ้าเข้มจัด สีแดงและส้มสว่างขึ้น'],
-  g: ['เขียว', [.18, .74, .08], 'ใบไม้และหญ้าสว่างขึ้น สีแดงเข้มขึ้น']
-};
 const RATIO = { o: ['เดิม', 0], a: ['3:2', 3 / 2], b: ['4:3', 4 / 3], c: ['16:9', 16 / 9], d: ['1:1', 1], e: ['4:5', 4 / 5] };
-const PAPER = { w: ['ขาว', [255, 255, 255], [0, 0, 0]], p: ['กระดาษหนังสือพิมพ์', [236, 230, 214], [30, 27, 25]] };
-const SL = { bri: ['แสง', -50, 50], con: ['คอนทราสต์', -30, 100], det: ['รายละเอียด', 0, 100], grain: ['เกรน', 0, 100], dot: ['เม็ดสกรีน', 0, 100] };
-
-const S = { look: 0, lens: 'y', paper: 'w', ratio: 'o', fx: .5, fy: .5, v: { ...LOOKS[0].v } };
+const S = { ratio: 'o', fx: .5, fy: .5 };
 let full = null, mid = null, name = 'news-photo', colour = false, version = 0, ready = null, busy = false;
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const pen = c => { const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; return x; };
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-
-// Shared tables: a fixed noise tile for grain, a cosine wave, and a threshold curve that makes
-// halftone ink coverage match the tone it stands for.
-const NOISE = new Float32Array(65536), COS = new Float32Array(1024), EVEN = new Float32Array(1025);
-{
-  let s = 1864;
-  const r = () => (s = Math.imul(s, 1664525) + 1013904223 | 0, (s >>> 0) / 4294967296);
-  for (let i = 0; i < 65536; i++) NOISE[i] = (r() + r() + r()) / 1.5 - 1;
-  for (let i = 0; i < 1024; i++) COS[i] = Math.cos(i / 1024 * 2 * Math.PI) / 4;
-  for (let i = 0; i < 1024; i += 4) for (let j = 0; j < 1024; j += 4) EVEN[Math.round((COS[i] + COS[j] + .5) * 1024)]++;
-  for (let i = 1; i < 1025; i++) EVEN[i] += EVEN[i - 1];
-  for (let i = 0; i < 1025; i++) EVEN[i] /= 65536;
-}
 
 function crop(src) {
   const k = RATIO[S.ratio][1], W = src.width, H = src.height;
@@ -150,76 +108,14 @@ function crop(src) {
   return { x: (W - w) * S.fx, y: (H - h) * S.fy, w, h };
 }
 
-// Draws the cropped photo at w x h and converts it with settings o. Works in strips so that a
+// Draws the cropped photo at w x h, in grey unless colour is asked for. Works in strips so that a
 // full-size save stays within a phone's memory.
-function develop(src, w, h, o) {
+function develop(src, w, h, inColour) {
   const c = canvas(w, h), x = pen(c), r = crop(src);
-  w = c.width; h = c.height;
-  x.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, w, h);
-  if (!o) return c;
-  const [R, G, B] = LENS[o.lens][1], v = o.v, long = Math.max(w, h);
-
-  // A tiny copy gives the tone range and the neighbourhood brightness for the detail control.
-  const m = crop(mid), sw = Math.max(8, Math.round(72 * w / long)), sh = Math.max(8, Math.round(72 * h / long));
-  const sc = canvas(sw * 3, sh * 3), sx = pen(sc);
-  sx.drawImage(mid, m.x, m.y, m.w, m.h, 0, 0, sw * 3, sh * 3);
-  const sd = sx.getImageData(0, 0, sw * 3, sh * 3).data, hist = new Uint32Array(256), sum = new Float32Array(sw * sh);
-  for (let i = 0, p = 0; i < sd.length; i += 4, p++) {
-    const l = R * sd[i] + G * sd[i + 1] + B * sd[i + 2];
-    hist[l | 0]++;
-    sum[((p / (sw * 3) | 0) / 3 | 0) * sw + (p % (sw * 3) / 3 | 0)] += l / 9;
-  }
-  const at = q => { let n = 0; for (let i = 0; i < 256; i++) if ((n += hist[i]) >= q * sd.length / 4) return i; return 255; };
-  // Stretch to full range, but only part of the way for flat scenes such as fog.
-  let lo = Math.min(at(.004), 70), hi = Math.max(at(.996), 175);
-  const blur = new Float32Array(sw * sh);
-  for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < sw; xx++) {
-    let t = 0, n = 0;
-    for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) {
-      const X = xx + a, Y = yy + b;
-      if (X >= 0 && Y >= 0 && X < sw && Y < sh) { const g = 3 - Math.max(Math.abs(a), Math.abs(b)); t += g * sum[Y * sw + X]; n += g; }
-    }
-    blur[yy * sw + xx] = (t / n - lo) / (hi - lo);
-  }
-
-  // Brightness and contrast as one curve.
-  const curve = new Float32Array(1025), gamma = Math.pow(2, -v.bri / 45), amt = v.con / 100;
-  for (let i = 0; i < 1025; i++) {
-    const t = Math.pow(i / 1024, gamma), s = t * t * t * (t * (t * 6 - 15) + 10);
-    curve[i] = amt >= 0 ? t + (s - t) * amt * .85 : .5 + (t - .5) * (1 + amt);
-  }
-  const det = v.det / 100 * .8, gr = v.grain / 100 * .42, gs = Math.min(1, 1500 / long);
-  const pitch = v.dot ? long / (270 - 1.9 * v.dot) : 0;
-  const step = pitch ? 1024 / pitch * Math.SQRT1_2 : 0, soft = Math.max(1, pitch * .55);
-  const P = PAPER[o.paper][1], K = PAPER[o.paper][2];
-
-  for (let top = 0; top < h; top += 512) {
-    const rows = Math.min(512, h - top), im = x.getImageData(0, top, w, rows), d = im.data;
-    for (let j = 0, i = 0; j < rows; j++) {
-      const y = top + j;
-      const by = clamp((y + .5) / h * sh - .5, 0, sh - 1), y0 = by | 0, y1 = Math.min(sh - 1, y0 + 1), fy = by - y0;
-      const ny = y * gs, ny0 = ny | 0, nf = ny - ny0, na = (ny0 & 255) << 8, nb = (ny0 + 1 & 255) << 8;
-      for (let X = 0; X < w; X++, i += 4) {
-        let l = (R * d[i] + G * d[i + 1] + B * d[i + 2] - lo) / (hi - lo);
-        if (det) {
-          const bx = clamp((X + .5) / w * sw - .5, 0, sw - 1), x0 = bx | 0, x1 = x0 + 1 < sw ? x0 + 1 : x0, fx = bx - x0;
-          const a = blur[y0 * sw + x0] * (1 - fx) + blur[y0 * sw + x1] * fx, b = blur[y1 * sw + x0] * (1 - fx) + blur[y1 * sw + x1] * fx;
-          l += (l - a - (b - a) * fy) * det;
-        }
-        l = curve[clamp(l, 0, 1) * 1024 + .5 | 0];
-        if (gr) {
-          const nx = X * gs, n0 = nx | 0, f = nx - n0, p = n0 & 255, q = n0 + 1 & 255;
-          const a = NOISE[na + p] * (1 - f) + NOISE[na + q] * f, b = NOISE[nb + p] * (1 - f) + NOISE[nb + q] * f;
-          l += (a + (b - a) * nf) * gr * (.35 + 2.6 * l * (1 - l));
-        }
-        if (pitch) {
-          const t = COS[(X + y) * step & 1023] + COS[(X - y) * step & 1023] + .5;
-          l = (l - EVEN[t * 1024 | 0]) * soft + .5;
-        }
-        l = clamp(l, 0, 1);
-        d[i] = K[0] + (P[0] - K[0]) * l; d[i + 1] = K[1] + (P[1] - K[1]) * l; d[i + 2] = K[2] + (P[2] - K[2]) * l;
-      }
-    }
+  x.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+  if (!inColour) for (let top = 0; top < c.height; top += 512) {
+    const im = x.getImageData(0, top, c.width, Math.min(512, c.height - top)), d = im.data;
+    for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2] + .5 | 0;
     x.putImageData(im, 0, top);
   }
   return c;
@@ -253,43 +149,30 @@ function captionPlan(w, h) {
   x.font = small; const b = cr ? lines(x, 'ภาพ: ' + cr, w - pad * 2) : [];
   return { f, pad, big, small, a, b, h: Math.round(pad * 1.5 + a.length * f * 1.5 + b.length * f * 1.3) };
 }
-function finish(src, w, h, o) {
-  const pic = develop(src, w, h, o), p = captionPlan(pic.width, pic.height);
+function finish(src, w, h, inColour) {
+  const pic = develop(src, w, h, inColour), p = captionPlan(pic.width, pic.height);
   if (!p.h) return pic;
-  const c = canvas(pic.width, pic.height + p.h), x = pen(c), [, P, K] = PAPER[S.paper];
-  x.fillStyle = `rgb(${P})`; x.fillRect(0, 0, c.width, c.height);
+  const c = canvas(pic.width, pic.height + p.h), x = pen(c);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
   x.drawImage(pic, 0, 0); pic.width = 0;
-  x.fillStyle = `rgb(${K})`; x.textBaseline = 'alphabetic';
+  x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
   let y = h + p.pad * .6;
   x.font = p.big; for (const t of p.a) { y += p.f * 1.5; x.fillText(t, p.pad, y - p.f * .4); }
   x.font = p.small; for (const t of p.b) { y += p.f * 1.3; x.fillText(t, p.pad, y - p.f * .4); }
   return c;
 }
 
-// Preview at the exact pixels it is shown at, so halftone dots do not shimmer.
 function show() {
   if (!mid) return;
   const box = $('frame'), r = crop(mid), W = box.clientWidth, H = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, 3);
   let w = Math.min(W, H * r.w / r.h);
   for (let i = 0; i < 4; i++) { const h = w * r.h / r.w, all = h + captionPlan(w, h).h; if (all > H) w *= H / all; }
-  const h = w * r.h / r.w, k = Math.min(dpr, 1800 / Math.max(w, h)), out = finish(mid, Math.round(w * k), Math.round(h * k), colour ? null : S);
+  const h = w * r.h / r.w, k = Math.min(dpr, 1800 / Math.max(w, h)), out = finish(mid, Math.round(w * k), Math.round(h * k), colour);
   const v = $('view'); v.width = out.width; v.height = out.height; v.style.width = out.width / k + 'px'; v.style.height = out.height / k + 'px';
   v.getContext('2d').drawImage(out, 0, 0);
   const dx = mid.width - r.w > 1, dy = mid.height - r.h > 1;
   v.classList.toggle('move', dx || dy); v.style.touchAction = dx ? 'pan-y' : dy ? 'pan-x' : '';
   $('hint').textContent = dx || dy ? 'ลากภาพเพื่อเลือกส่วนที่ต้องการ' : name === 'news-photo' ? 'ภาพตัวอย่าง เลือกภาพของคุณเพื่อเริ่ม' : '';
-}
-function thumbs() {
-  if (!mid) return;
-  document.querySelectorAll('#strip canvas').forEach((c, i) => {
-    const s = canvas(330, 220), k = Math.max(330 / mid.width, 220 / mid.height), keep = S.ratio;
-    // The dots are enlarged on the thumbnail; true size would be too fine to see.
-    S.ratio = 'o';
-    const t = develop(mid, mid.width * k, mid.height * k, { ...LOOKS[i], v: { ...LOOKS[i].v, dot: LOOKS[i].v.dot ? 95 : 0 } });
-    S.ratio = keep;
-    s.getContext('2d').drawImage(t, (330 - t.width) / 2, (220 - t.height) / 2);
-    c.width = 330; c.height = 220; c.getContext('2d').drawImage(s, 0, 0);
-  });
 }
 let queued = 0;
 function draw() {
@@ -309,7 +192,7 @@ function setSource(img, w, h, turn) {
   const m = Math.min(1, 1800 / Math.max(c.width, c.height));
   mid = canvas(c.width * m, c.height * m); pen(mid).drawImage(c, 0, 0, mid.width, mid.height);
   S.fx = S.fy = .5; $('save').disabled = false;
-  thumbs(); draw();
+  draw();
 }
 let opening = 0;
 async function open(blob, label) {
@@ -341,7 +224,7 @@ async function save() {
     if (!ready) {
       $('save').textContent = 'กำลังสร้างภาพ'; const was = version;
       await new Promise(r => setTimeout(r, 40));
-      const r = crop(full), out = finish(full, Math.round(r.w), Math.round(r.h), S);
+      const r = crop(full), out = finish(full, Math.round(r.w), Math.round(r.h));
       const blob = await new Promise(ok => out.toBlob(ok, 'image/jpeg', .92));
       text = `${out.width} × ${out.height} พิกเซล`; out.width = 0;
       if (!blob) throw new Error('encode');
@@ -360,24 +243,9 @@ async function save() {
 }
 
 // Controls
-const seg = (id, map) => {
-  $(id).innerHTML = Object.entries(map).map(([k, a]) => `<label><input type="radio" name="${id}" id="${id}-${k}" value="${k}"><span>${a[0]}</span></label>`).join('');
-  $(id).addEventListener('change', e => { S[id] = e.target.value; if (id === 'ratio') S.fx = S.fy = .5; sync(); draw(); });
-};
-seg('ratio', RATIO); seg('lens', LENS); seg('paper', PAPER);
-$('sliders').innerHTML = Object.entries(SL).map(([k, a]) => `<div class="sl"><label for="s-${k}">${a[0]}</label><input type="range" id="s-${k}" min="${a[1]}" max="${a[2]}"><output for="s-${k}"></output></div>`).join('');
-$('strip').innerHTML = LOOKS.map((l, i) => `<button type="button" data-i="${i}"><canvas width="330" height="220"></canvas>${l.n}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M12 9C38 1 82 0 95 14C104 40 101 78 90 93C62 101 20 101 6 90C-3 66 -1 26 9 12C22 4 44 3 61 5" fill="none" stroke="#f0372d" stroke-width="3.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></button>`).join('');
-function sync() {
-  for (const id of ['ratio', 'lens', 'paper']) $(id + '-' + S[id]).checked = true;
-  $('lensNote').textContent = LENS[S.lens][2];
-  for (const k in SL) { $('s-' + k).value = S.v[k]; $('s-' + k).nextElementSibling.value = S.v[k]; }
-  document.querySelectorAll('#strip button').forEach((b, i) => b.setAttribute('aria-pressed', i === S.look));
-}
-function look(i) { const l = LOOKS[i]; S.look = i; S.lens = l.lens; S.paper = l.paper; S.v = { ...l.v }; setColour(false); sync(); draw(); }
+$('ratio').innerHTML = Object.entries(RATIO).map(([k, a]) => `<label><input type="radio" name="ratio" id="ratio-${k}" value="${k}"${k === S.ratio ? ' checked' : ''}><span>${a[0]}</span></label>`).join('');
+$('ratio').addEventListener('change', e => { S.ratio = e.target.value; S.fx = S.fy = .5; draw(); });
 function setColour(on) { colour = on; $('colour').setAttribute('aria-pressed', on); }
-$('strip').addEventListener('click', e => { const b = e.target.closest('button'); if (b) look(+b.dataset.i); });
-$('sliders').addEventListener('input', e => { S.v[e.target.id.slice(2)] = +e.target.value; e.target.nextElementSibling.value = e.target.value; setColour(false); draw(); });
-$('reset').onclick = () => look(S.look);
 $('rot').onclick = () => { if (full) setSource(full, full.width, full.height, true); };
 $('colour').onclick = () => { setColour(!colour); cancelAnimationFrame(queued); queued = requestAnimationFrame(show); };
 $('pick').onclick = () => $('file').click();
@@ -416,7 +284,6 @@ addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); over = 0; $('drop').hidden = true; take(e.dataTransfer.files[0]); });
 addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) { e.preventDefault(); take(f); } });
 
-sync();
 const sized = new ResizeObserver(() => { cancelAnimationFrame(queued); queued = requestAnimationFrame(show); });
 sized.observe($('frame'));
 fetch('img/news-photo-sample.jpg').then(r => r.ok ? r.blob() : Promise.reject()).then(b => { if (!opening) return open(b, 'news-photo'); }).catch(() => { if (!mid) $('hint').textContent = 'เลือกภาพเพื่อเริ่ม'; });
