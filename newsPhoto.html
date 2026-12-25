@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ภาพข่าวขาวดำ</title>
-<meta name="claude:search" content="เครื่องมือแปลงภาพสีเป็นภาพข่าวขาวดำแบบถ่ายเอกสาร มีแต่ดำสนิทกับขาวสนิท เลือกภาพ ปรับความเข้ม ตัดสัดส่วน หมุนภาพ ใส่คำบรรยายและเครดิต แล้วบันทึกเป็น PNG หน้าจอเป็นภาพใหญ่บนพื้นดำ Black and white news photo converter, photocopy or threshold effect.">
-<meta name="description" content="แปลงภาพสีเป็นภาพข่าวขาวดำแบบถ่ายเอกสาร ตัดสัดส่วน ใส่คำบรรยายและเครดิตภาพ ประมวลผลในเครื่องของคุณ">
+<meta name="claude:search" content="เครื่องมือแปลงภาพสีเป็นภาพข่าวขาวดำแบบถ่ายเอกสาร มีแต่ดำสนิทกับขาวสนิท เลือกภาพ ปรับความเข้ม ลากกรอบตัดภาพ หมุนภาพ ใส่คำบรรยายและเครดิต แล้วบันทึกเป็น PNG หน้าจอเป็นภาพใหญ่บนพื้นดำ Black and white news photo converter, photocopy or threshold effect.">
+<meta name="description" content="แปลงภาพสีเป็นภาพข่าวขาวดำแบบถ่ายเอกสาร ลากกรอบตัดภาพ ใส่คำบรรยายและเครดิตภาพ ประมวลผลในเครื่องของคุณ">
 <link rel="icon" type="image/png" href="/Fav48.png?v=1">
 <meta name="theme-color" content="#111111">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,13 +36,20 @@ header a{color:#ddd;min-height:44px;display:flex;align-items:center;font-size:15
 #photo{background:#111;position:sticky;top:0;z-index:2;padding:0 16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #frame{width:100%;height:46vh;height:46svh;display:grid;place-items:center}
 #view{display:block;max-width:100%;box-shadow:0 0 0 1px #3a3a3a}
-#view.move{cursor:grab}
+#hold{position:relative;overflow:hidden;line-height:0}
+#cut{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px #000a;cursor:move;background:linear-gradient(#fff,#fff) 33.3% 0/1px 100% no-repeat,linear-gradient(#fff,#fff) 66.6% 0/1px 100% no-repeat,linear-gradient(#fff,#fff) 0 33.3%/100% 1px no-repeat,linear-gradient(#fff,#fff) 0 66.6%/100% 1px no-repeat}
+#cut::after{content:"";position:absolute;inset:-2px;--c:linear-gradient(#f0372d,#f0372d);background:var(--c) 0 0/26px 6px,var(--c) 0 0/6px 26px,var(--c) 100% 0/26px 6px,var(--c) 100% 0/6px 26px,var(--c) 0 100%/26px 6px,var(--c) 0 100%/6px 26px,var(--c) 100% 100%/26px 6px,var(--c) 100% 100%/6px 26px;background-repeat:no-repeat}
+#frame.cutting{touch-action:none;user-select:none;-webkit-user-select:none}
 #under{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#c4c4c4;font-size:14px;line-height:1.4;padding-top:8px}
 #under button{flex:none;min-height:44px;padding:0 14px;border:1px solid #777;border-radius:4px;background:#111;color:#fff}
-#under button[aria-pressed=true]{background:#fff;color:#111}
+#under button[aria-pressed=true],#under #cutOk{background:#fff;color:#111;border-color:#fff}
+.btns{display:flex;gap:8px;flex:none}
+#cutBar{width:100%;padding-top:8px;color:#fff}
+#cutBar .seg,#cutBar .seg label+label{border-color:#777}
+#cutBar .seg input:checked+span{background:#fff;color:#111}
+#cutBar[hidden]+#under #cutOk,#cutBar[hidden]+#under #cutNo,#cutBar:not([hidden])+#under #cutGo,#cutBar:not([hidden])+#under #colour{display:none}
 #panel{padding:16px 16px 0}
-fieldset{border:0;margin:0 0 18px;padding:0}
-legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
+.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
 .seg{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .seg label{flex:1 1 auto;position:relative;text-align:center}
 .seg label+label{border-left:1px solid var(--line)}
@@ -75,13 +82,13 @@ legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
 <body>
 <header><h1>ภาพข่าวขาวดำ</h1><a href="https://thesiamtimes.com/">The Siam Times</a></header>
 <section id="photo" aria-label="ภาพ">
-  <div id="frame"><canvas id="view" tabindex="0" role="img" aria-label="ภาพข่าวขาวดำที่กำลังปรับ"></canvas></div>
-  <div id="under"><span id="hint">ภาพตัวอย่าง เลือกภาพของคุณเพื่อเริ่ม</span><button id="colour" type="button" aria-pressed="false">ดูภาพสี</button></div>
+  <div id="frame"><div id="hold"><canvas id="view" role="img" aria-label="ภาพข่าวขาวดำที่กำลังปรับ"></canvas><div id="cut" tabindex="0" role="group" aria-label="กรอบตัดภาพ ใช้ปุ่มลูกศรเพื่อเลื่อน กด Shift ค้างกับลูกศรเพื่อปรับขนาด" hidden></div></div></div>
+  <div id="cutBar" hidden><div class="seg" id="ratio" role="group" aria-label="สัดส่วนกรอบ"></div></div>
+  <div id="under"><span id="hint">ภาพตัวอย่าง เลือกภาพของคุณเพื่อเริ่ม</span><div class="btns"><button id="colour" type="button" aria-pressed="false">ดูภาพสี</button><button id="cutGo" type="button">ตัดภาพ</button><button id="cutNo" type="button">ยกเลิก</button><button id="cutOk" type="button">ใช้กรอบนี้</button></div></div>
 </section>
 <main id="panel">
   <label class="lab" for="dark">ความเข้ม</label>
   <div class="sl" style="margin-bottom:12px"><span>อ่อน</span><input type="range" id="dark" min="-50" max="50" value="0"><span>เข้ม</span></div>
-  <fieldset><legend>สัดส่วนภาพ</legend><div class="seg" id="ratio"></div></fieldset>
   <label class="lab" for="cap">คำบรรยายใต้ภาพ</label>
   <textarea class="txt" id="cap" rows="2" maxlength="400" placeholder="ใคร ทำอะไร ที่ไหน เมื่อไร"></textarea>
   <label class="lab" for="credit">เครดิตภาพ</label>
@@ -98,8 +105,10 @@ legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
 <script>
 {
 const $ = id => document.getElementById(id);
-const RATIO = { o: ['เดิม', 0], a: ['3:2', 3 / 2], b: ['4:3', 4 / 3], c: ['16:9', 16 / 9], d: ['1:1', 1], e: ['4:5', 4 / 5] };
-const S = { ratio: 'o', fx: .5, fy: .5, dark: 0 };
+const RATIO = { o: ['อิสระ', 0], a: ['3:2', 3 / 2], b: ['4:3', 4 / 3], c: ['16:9', 16 / 9], d: ['1:1', 1], e: ['4:5', 4 / 5] };
+const ALL = { x: 0, y: 0, w: 1, h: 1 };
+const S = { ratio: 'o', dark: 0, r: ALL };   // r: the crop, as fractions of the photo
+let frame = null;                            // the crop frame while it is being adjusted, else null
 let full = null, mid = null, name = 'news-photo', colour = false, version = 0, ready = null, busy = false;
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -107,10 +116,8 @@ const pen = c => { const x = c.getContext('2d', { willReadFrequently: true }); x
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 
 function crop(src) {
-  const k = RATIO[S.ratio][1], W = src.width, H = src.height;
-  if (!k) return { x: 0, y: 0, w: W, h: H };
-  const w = Math.min(W, H * k), h = w / k;
-  return { x: (W - w) * S.fx, y: (H - h) * S.fy, w, h };
+  const r = frame ? ALL : S.r, W = src.width, H = src.height;
+  return { x: r.x * W, y: r.y * H, w: Math.max(1, r.w * W), h: Math.max(1, r.h * H) };
 }
 
 // Draws the cropped photo at w x h, as solid black and white unless colour is asked for.
@@ -186,6 +193,7 @@ function lines(x, text, width) {
   return out;
 }
 function captionPlan(w, h) {
+  if (frame) return { h: 0 };
   const cap = $('cap').value.trim(), cr = $('credit').value.trim();
   if (!cap && !cr) return { h: 0 };
   const f = Math.max(w * .026, Math.min(w, h) * .032), x = pen(canvas(1, 1)), pad = f * .75, fam = 'px Sarabun,"Noto Sans Thai",Thonburi,sans-serif';
@@ -220,9 +228,8 @@ function show() {
   const h = w * r.h / r.w, k = Math.min(dpr, 1800 / Math.max(w, h)), out = finish(mid, Math.round(w * k), Math.round(h * k), colour);
   const v = $('view'); v.width = out.width; v.height = out.height; v.style.width = out.width / k + 'px'; v.style.height = out.height / k + 'px';
   v.getContext('2d').drawImage(out, 0, 0);
-  const dx = mid.width - r.w > 1, dy = mid.height - r.h > 1;
-  v.classList.toggle('move', dx || dy); v.style.touchAction = dx ? 'pan-y' : dy ? 'pan-x' : '';
-  $('hint').textContent = dx || dy ? 'ลากภาพเพื่อเลือกส่วนที่ต้องการ' : name === 'news-photo' ? 'ภาพตัวอย่าง เลือกภาพของคุณเพื่อเริ่ม' : '';
+  place();
+  if (!frame) $('hint').textContent = name === 'news-photo' ? 'ภาพตัวอย่าง เลือกภาพของคุณเพื่อเริ่ม' : S.r === ALL ? '' : 'ตัดภาพแล้ว';
 }
 let queued = 0;
 function draw() {
@@ -241,7 +248,7 @@ function setSource(img, w, h, turn) {
   full = c;
   const m = Math.min(1, 1800 / Math.max(c.width, c.height));
   mid = canvas(c.width * m, c.height * m); pen(mid).drawImage(c, 0, 0, mid.width, mid.height);
-  S.fx = S.fy = .5; $('save').disabled = false;
+  $('save').disabled = false;
   draw();
 }
 let opening = 0;
@@ -250,7 +257,7 @@ async function open(blob, label) {
   try {
     img.src = url; await img.decode();
     if (mine !== opening) return;
-    name = label; setColour(false); setSource(img, img.naturalWidth, img.naturalHeight);
+    name = label; setColour(false); cutting(null); S.r = ALL; S.ratio = 'o'; $('ratio-o').checked = true; setSource(img, img.naturalWidth, img.naturalHeight);
   } catch {
     if (mine === opening) $('say').textContent = 'เปิดไฟล์นี้ไม่ได้ ลองใช้ภาพ JPEG หรือ PNG';
   } finally { URL.revokeObjectURL(url); }
@@ -268,6 +275,7 @@ async function hand(file) {
 }
 async function save() {
   if (busy || !full) return;
+  if (frame) useFrame();
   busy = true; $('save').disabled = true;
   let text = '';
   try {
@@ -294,10 +302,16 @@ async function save() {
 
 // Controls
 $('ratio').innerHTML = Object.entries(RATIO).map(([k, a]) => `<label><input type="radio" name="ratio" id="ratio-${k}" value="${k}"${k === S.ratio ? ' checked' : ''}><span>${a[0]}</span></label>`).join('');
-$('ratio').addEventListener('change', e => { S.ratio = e.target.value; S.fx = S.fy = .5; draw(); });
+$('ratio').addEventListener('change', e => { S.ratio = e.target.value; shape(); place(); });
 $('dark').addEventListener('input', e => { S.dark = +e.target.value; setColour(false); draw(); });
 function setColour(on) { colour = on; $('colour').setAttribute('aria-pressed', on); }
-$('rot').onclick = () => { if (full) setSource(full, full.width, full.height, true); };
+$('rot').onclick = () => { 
+  if (!full) return;
+  const turn = r => r === ALL ? ALL : { x: 1 - r.y - r.h, y: r.x, w: r.h, h: r.w };
+  S.r = turn(S.r);
+  if (frame) { frame = turn({ ...frame }); S.ratio = 'o'; $('ratio-o').checked = true; }
+  setSource(full, full.width, full.height, true);
+};
 $('colour').onclick = () => { setColour(!colour); cancelAnimationFrame(queued); queued = requestAnimationFrame(show); };
 $('pick').onclick = () => $('file').click();
 $('file').onchange = e => { take(e.target.files[0]); e.target.value = ''; };
@@ -312,20 +326,77 @@ const typed = async () => {
 const fonts = () => { const t = 'ภาพ: ' + $('cap').value + $('credit').value; return Promise.all(['400', '600'].map(w => document.fonts.load(w + ' 20px Sarabun', t))).catch(() => {}); };
 $('cap').addEventListener('input', typed); $('credit').addEventListener('input', typed);
 
-// Move the crop by dragging, or with the arrow keys.
-let drag = null;
-const nudge = (dx, dy) => {
-  const r = crop(mid), k = r.w / $('view').clientWidth, a = mid.width - r.w, b = mid.height - r.h;
-  if (a > 1) S.fx = clamp(S.fx - dx * k / a, 0, 1);
-  if (b > 1) S.fy = clamp(S.fy - dy * k / b, 0, 1);
-  draw();
+// Crop frame: drag a corner or an edge to resize, the middle to move. Nothing changes until it is applied.
+function place() {
+  $('cut').hidden = !frame;
+  if (!frame) return;
+  const v = $('view'), W = parseFloat(v.style.width), H = parseFloat(v.style.height), s = $('cut').style;
+  s.left = frame.x * W + 'px'; s.top = frame.y * H + 'px'; s.width = frame.w * W + 'px'; s.height = frame.h * H + 'px';
+  $('hint').textContent = `${Math.round(frame.w * full.width)} × ${Math.round(frame.h * full.height)} พิกเซล`;
+}
+function cutting(f) {
+  frame = f; $('cutBar').hidden = !f; $('frame').classList.toggle('cutting', !!f);
+}
+const lock = () => { const k = RATIO[S.ratio][1]; return k && k * mid.height / mid.width; };   // width / height, in fractions
+// Fits the chosen ratio into the photo, as large as it goes, around the frame's centre.
+function shape() {
+  const k = lock(); if (!frame || !k) return;
+  const w = Math.min(1, k), h = w / k, cx = frame.x + frame.w / 2, cy = frame.y + frame.h / 2;
+  frame = { w, h, x: clamp(cx - w / 2, 0, 1 - w), y: clamp(cy - h / 2, 0, 1 - h) };
+}
+function useFrame() {
+  const f = frame; cutting(null);
+  S.r = f.w > .995 && f.h > .995 ? ALL : f; draw();
+}
+$('cutGo').onclick = () => {
+  if (!mid) return;
+  setColour(false); cutting(S.r === ALL ? { x: .08, y: .08, w: .84, h: .84 } : { ...S.r });
+  if (S.r === ALL) shape();
+  draw(); $('cut').hidden = false; $('cut').focus({ preventScroll: true });
 };
-$('view').addEventListener('pointerdown', e => { if (mid && e.currentTarget.classList.contains('move')) { drag = [e.clientX, e.clientY]; e.currentTarget.setPointerCapture(e.pointerId); } });
-$('view').addEventListener('pointermove', e => { if (drag) { nudge(e.clientX - drag[0], e.clientY - drag[1]); drag = [e.clientX, e.clientY]; } });
-for (const t of ['pointerup', 'pointercancel']) $('view').addEventListener(t, () => { drag = null; });
-$('view').addEventListener('keydown', e => {
-  const d = { ArrowLeft: [12, 0], ArrowRight: [-12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] }[e.key];
-  if (d && mid && e.currentTarget.classList.contains('move')) { e.preventDefault(); nudge(...d); }
+$('cutNo').onclick = () => { cutting(null); draw(); $('cutGo').focus({ preventScroll: true }); };
+$('cutOk').onclick = () => { useFrame(); $('cutGo').focus({ preventScroll: true }); };
+
+// Moves the sides named by sx, sy (-1 left/top, 1 right/bottom, 0 neither) of frame f to point px, py.
+function resize(f, sx, sy, px, py) {
+  const v = $('view'), minW = Math.min(1, 48 / v.clientWidth), minH = Math.min(1, 48 / v.clientHeight), k = lock();
+  const ax = sx < 0 ? f.x + f.w : f.x, ay = sy < 0 ? f.y + f.h : f.y, roomX = sx < 0 ? ax : 1 - ax, roomY = sy < 0 ? ay : 1 - ay;
+  let w = sx ? clamp((px - ax) * sx, Math.min(minW, roomX), roomX) : f.w, h = sy ? clamp((py - ay) * sy, Math.min(minH, roomY), roomY) : f.h;
+  if (k) { w = Math.min(Math.max(w, h * k), roomX, roomY * k); h = w / k; }
+  frame = { w, h, x: sx < 0 ? ax - w : ax, y: sy < 0 ? ay - h : ay };
+}
+const move = (f, dx, dy) => { frame = { ...f, x: clamp(f.x + dx, 0, 1 - f.w), y: clamp(f.y + dy, 0, 1 - f.h) }; };
+let drag = null;
+const point = e => { const b = $('view').getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height, W: b.width, H: b.height }; };
+$('frame').addEventListener('pointerdown', e => {
+  if (!frame || drag || e.button) return;
+  const p = point(e), f = frame, w = f.w * p.W, h = f.h * p.H, l = (p.x - f.x) * p.W, t = (p.y - f.y) * p.H;
+  const gx = Math.min(34, w / 3), gy = Math.min(34, h / 3), out = 30;   // how near a side counts as grabbing it
+  if (l < -out || t < -out || l > w + out || t > h + out) return;
+  let sx = l < gx ? -1 : l > w - gx ? 1 : 0, sy = t < gy ? -1 : t > h - gy ? 1 : 0;
+  if (lock() && (sx || sy)) { sx = sx || (l < w / 2 ? -1 : 1); sy = sy || (t < h / 2 ? -1 : 1); }
+  // Remember how far the finger is from the side, so the frame does not jump to it.
+  drag = { id: e.pointerId, f, sx, sy, p, ox: sx ? p.x - (sx < 0 ? f.x : f.x + f.w) : 0, oy: sy ? p.y - (sy < 0 ? f.y : f.y + f.h) : 0 };
+  $('frame').setPointerCapture(e.pointerId); e.preventDefault();
+});
+$('frame').addEventListener('pointermove', e => {
+  if (!drag || !frame || e.pointerId !== drag.id) return;
+  const p = point(e);
+  if (drag.sx || drag.sy) resize(drag.f, drag.sx, drag.sy, p.x - drag.ox, p.y - drag.oy); else move(drag.f, p.x - drag.p.x, p.y - drag.p.y);
+  place();
+});
+for (const t of ['pointerup', 'pointercancel']) $('frame').addEventListener(t, e => { if (drag && e.pointerId === drag.id) drag = null; });
+$('cut').addEventListener('keydown', e => {
+  if (e.key === 'Enter') return $('cutOk').click();
+  if (e.key === 'Escape') return $('cutNo').click();
+  const d = { ArrowLeft: [-.01, 0], ArrowRight: [.01, 0], ArrowUp: [0, -.01], ArrowDown: [0, .01] }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const f = frame, k = lock(), g = d[0] + d[1];
+  if (!e.shiftKey) move(f, ...d);
+  else if (k) resize(f, 1, 1, f.x + f.w * (1 + g), f.y + f.h * (1 + g));
+  else resize(f, 1, 1, f.x + f.w + d[0], f.y + f.h + d[1]);
+  place();
 });
 
 let over = 0;
