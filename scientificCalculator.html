@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เครื่องคิดเลขวิทยาศาสตร์</title>
+<meta name="claude:search" content="เครื่องคิดเลขวิทยาศาสตร์ภาษาไทย พิมพ์ทั้งนิพจน์แล้วแก้กลางบรรทัดได้ มีตรีโกณมิติ ลอการิทึม ยกกำลัง ราก แฟกทอเรียล nPr nCr เศษส่วน หน่วยความจำ และประวัติ หน้าตาเหมือนเครื่องคิดเลขจริงสีเทาเข้ม จอสีเขียวหม่น มีโหมดการเงินสำหรับ N I/Y PV PMT FV ผลตอบแทนหุ้น และมูลค่ากิจการ Scientific and financial calculator, TVM, CAGR, DCF, owner earnings.">
+<meta name="description" content="เครื่องคิดเลขวิทยาศาสตร์ ตรีโกณมิติ ลอการิทึม ยกกำลัง ราก เศษส่วน พร้อมโหมดการเงิน ดอกเบี้ยทบต้น เงินผ่อน ผลตอบแทนหุ้น และมูลค่ากิจการ">
+<link rel="icon" type="image/png" href="/Fav48.png?v=1">
+<meta name="theme-color" content="#2b2f33">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Only ( and ) from Sarabun: Chakra Petch draws them like square brackets. -->
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&text=%28%29&amp;display=swap" rel="stylesheet">
+<!--
+  Scientific calculator (December 2026). One file, no libraries, nothing sent anywhere.
+  The entry is a list of tokens (one per key press) with a cursor. The first script is the engine
+  (parser and number formatting, no DOM); the second is the interface.
+  Choices worth knowing:
+  - 100+7% is 107, as on a phone; 7% anywhere else is 0.07.
+  - 1÷2π is 1÷(2π), as on school calculators; "=" writes those brackets into the entry.
+  - The finance mode (#finance) has three tools: time value of money, expected return on a share,
+    and intrinsic value from owner earnings. Its formulas are Fin in the engine script.
+  - 2^3^2 is 2^(3^2), and -3² is -9.
+-->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17191b);--ink:light-dark(#1b1d1f,#efefec);--mute:light-dark(#5a5e62,#b3b6b8);--line:light-dark(#d3d3cf,#3e4245);
+--case:#2b2f33;--lcd:#cdd6bf;--seg:#171c12;--cyan:#8fdcec;--red:#d3231b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--case);color:var(--ink);font:16px/1.5 Sarabun,"Chakra Petch","Noto Sans Thai",Thonburi,"Leelawadee UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+sup{font-size:.68em;line-height:0;vertical-align:.5em}
+#left{height:100%}
+#calc{height:100%;min-height:580px;max-width:560px;margin:auto;background:var(--case);color:#fff;display:flex;flex-direction:column;gap:8px;padding:4px 12px max(12px,env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header a{color:#d5d8da;font-size:14px;min-height:44px;display:flex;align-items:center;white-space:nowrap;text-underline-offset:4px}
+#lcd{background:linear-gradient(#c3cdb4,var(--lcd) 14px);color:var(--seg);border-radius:6px;box-shadow:0 0 0 3px #15181a,0 1px 0 4px #4a5056;margin:2px 3px 6px;padding:4px 12px 8px;flex:1 0 136px;max-height:210px;display:flex;flex-direction:column}
+#stat{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600}
+#stat button{margin-left:auto;border:0;background:none;padding:0;min-height:36px;text-decoration:underline;text-underline-offset:4px;font-weight:500}
+#lcd :focus-visible{outline-color:#174a57}
+#expr{font-size:23px;line-height:1.5;min-height:1.5em;white-space:nowrap;overflow-x:auto;scrollbar-width:none;cursor:text}
+#expr::-webkit-scrollbar{display:none}
+#expr i{font-style:normal}
+#expr b{display:inline-block;width:2px;height:1.1em;margin:0 -1px;vertical-align:-.18em;background:var(--seg);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#res{margin-top:auto;border:0;background:none;padding:0;text-align:right;font-weight:600;line-height:1.25;min-height:1.25em;font-size:40px;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums;color:inherit;user-select:text;-webkit-user-select:text}
+#res.live{opacity:.62;font-weight:500}
+#res.msg{font-size:18px;white-space:normal;font-weight:600}
+.keys{display:grid;gap:6px}
+#fn{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);flex:4 1 194px;max-height:240px}
+#num{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr);flex:5 1 210px;max-height:300px;gap:7px}
+.keys button{border:0;border-radius:6px;padding:0;background:#4b5157;color:#fff;box-shadow:0 3px 0 #16191b;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;font-size:16px}
+.keys button:active{transform:translateY(2px);box-shadow:0 1px 0 #16191b}
+.keys small{font-size:13px;color:var(--cyan);font-weight:400;line-height:1.2}
+#num button{background:#f0eee8;color:#1b1d1f;font-size:24px;font-weight:600}
+#num .op{background:#c9cbc9}
+#num .del{background:#66707a;color:#fff;font-size:19px}
+#num .sm{font-size:18px}
+#num #eq{background:var(--red);color:#fff;font-size:30px}
+#shift{background:var(--cyan)!important;color:#0f2a30!important}
+.on #shift{box-shadow:0 0 0 3px #fff}
+.on #fn button:not(#shift)[data-b]{background:var(--cyan);color:#4c6a71}
+.on #fn button:not(#shift)[data-b] small{color:#0f2a30;font-weight:600;font-size:16px;order:-1}
+.on #fn button:not(#shift)[data-b] span{font-size:13px}
+#side{background:var(--bg);color:var(--ink);padding:16px 20px 24px;overflow-y:auto}
+#side h2{font-size:20px;line-height:1.4;margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.plain{border:0;background:none;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;color:var(--mute)}
+#hist{list-style:none;margin:0 0 24px;padding:0}
+#hist li{border-bottom:1px solid var(--line);display:grid;padding:6px 0}
+#hist button{border:0;background:none;min-height:36px;padding:2px 0;text-align:right;overflow-wrap:anywhere}
+#hist .e{color:var(--mute)}#hist .r{font-size:22px;font-weight:600}
+#none{color:var(--mute);margin:4px 0 24px}
+dl{margin:8px 0 0}dt{font-weight:600}dd{margin:0 0 10px;color:var(--mute)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tabs{display:flex;gap:4px;background:#16191b;border-radius:8px;padding:3px}
+.tabs button{border:0;border-radius:6px;background:none;color:#d5d8da;min-height:40px;padding:0 12px;font-weight:500;flex:1 1 auto;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:#f0eee8;color:#1b1d1f;font-weight:600}
+#fin{color:#fff;max-width:1120px;margin:auto;padding:4px 12px max(24px,env(safe-area-inset-bottom))}
+#out{position:sticky;top:8px;z-index:2;background:var(--lcd);color:var(--seg);border-radius:6px;box-shadow:0 0 0 3px #15181a,0 0 0 11px var(--case);margin:12px 3px 16px;padding:10px 14px}
+#out h2{font-size:16px;font-weight:600;margin:0;line-height:1.4}
+#big{font-size:34px;font-weight:600;line-height:1.25;margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#big.msg{font-size:19px}
+#more2{list-style:none;margin:4px 0 0;padding:0;font-size:15px}
+#more2 li{display:flex;justify-content:space-between;gap:12px}#more2 b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+#kinds{margin-top:6px}#kinds button{padding:0 6px}@media(max-width:359px){#kinds button{font-size:14px;padding:0 2px}}
+#pre{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px;color:#d5d8da;font-size:15px}
+#pre button,.pick{border:1px solid #7b838a;border-radius:6px;background:none;color:#fff;min-height:44px;padding:0 12px;font-size:15px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px) 64px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #43494e}
+.f label{line-height:1.35;font-weight:500}.f label small{display:block;font-size:14px;color:#c3c8cb;font-weight:400}
+.f input,.f select{font:inherit;font-size:18px;font-weight:600;width:100%;min-height:44px;border:0;border-radius:6px;background:#f0eee8;color:#1b1d1f;padding:0 10px;text-align:right;font-variant-numeric:tabular-nums}
+.f select{grid-column:2/-1;font-size:16px}
+.f input[readonly]{background:var(--lcd)}
+.f .u{font-size:15px;color:#d5d8da}
+.f .pick{padding:0 2px;width:100%}
+.f .pick[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan);color:#0f2a30;font-weight:600}
+.tvm .f{grid-template-columns:minmax(0,1fr) minmax(0,136px) 56px 48px}.tvm .f .wide{grid-column:2/-1}
+#about{color:#d5d8da;font-size:15px;max-width:70ch}#about p{margin:14px 0 0}#about a{color:var(--cyan)}
+.fin{height:auto}.fin #left{height:auto;min-height:100%}
+@media(min-width:860px){
+ body.fin{display:block;background:var(--case);height:100%}.fin #left{height:100%}
+ #fin{padding:16px 32px 32px}
+ #two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px 48px;align-items:start}
+ #form{grid-column:1;grid-row:1/3}#out{grid-column:2;grid-row:1;position:static;padding:16px 20px;margin-top:8px}#about{grid-column:2;grid-row:2}
+ #big{font-size:44px}
+}
+@media(max-width:859px){#side{position:fixed;inset:0;z-index:5}#side:not(.open){display:none}}
+@media(min-width:860px){
+ body{background:var(--bg);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr)}
+ #left{background:var(--case);height:100%;overflow-y:auto}
+ #calc{max-width:600px;padding:16px 24px 24px}
+ #lcd{max-height:260px}#fn{max-height:280px}#num{max-height:360px}
+ #side{padding:24px 32px}#more,#close{display:none}
+}
+@media(prefers-reduced-motion:reduce){#expr b{animation:none}}
+</style>
+</head>
+<body>
+<div id="left"><main id="calc">
+  <h1 class="sr">เครื่องคิดเลขวิทยาศาสตร์</h1>
+  <header><div class="tabs modes" role="group" aria-label="โหมด"><button type="button" data-m="sci">วิทยาศาสตร์</button><button type="button" data-m="fin">การเงิน</button></div><a href="https://thesiamtimes.com/">The Siam Times</a></header>
+  <section id="lcd" aria-label="จอแสดงผล">
+    <div id="stat"><span id="ang">DEG</span><span id="mem"></span><button id="more" type="button">ประวัติและวิธีใช้</button></div>
+    <div id="expr" role="textbox" aria-readonly="true" aria-label="นิพจน์" tabindex="0"></div>
+    <button id="res" type="button" aria-live="polite" title="แตะเพื่อคัดลอก"></button>
+  </section>
+  <div class="keys" id="fn"></div>
+  <div class="keys" id="num"></div>
+</main>
+<main id="fin" hidden>
+  <h1 class="sr">เครื่องคิดเลขการเงิน</h1>
+  <header><div class="tabs modes" role="group" aria-label="โหมด"><button type="button" data-m="sci">วิทยาศาสตร์</button><button type="button" data-m="fin">การเงิน</button></div><a href="https://thesiamtimes.com/">The Siam Times</a></header>
+  <div class="tabs" id="kinds" role="group" aria-label="เครื่องมือการเงิน"></div>
+  <div id="two">
+    <section id="out" aria-live="polite"><h2 id="cap"></h2><p id="big"></p><ul id="more2"></ul></section>
+    <div id="form"></div>
+    <div id="about"></div>
+  </div>
+</main></div>
+<aside id="side" aria-label="ประวัติและวิธีใช้">
+  <div class="row"><h2>ประวัติ</h2><span class="row"><button class="plain" id="wipe" type="button">ล้างประวัติ</button><button class="plain" id="close" type="button">ปิด</button></span></div>
+  <p id="none">ยังไม่มีรายการ ผลที่กด = จะเก็บไว้ที่นี่ในเครื่องนี้เท่านั้น</p>
+  <ul id="hist"></ul>
+  <h2>วิธีใช้</h2>
+  <dl>
+    <dt>2nd</dt><dd>กดก่อน แล้วปุ่มถัดไปจะใช้คำสั่งสีฟ้า เช่น sin<sup>−1</sup></dd>
+    <dt>DEG / RAD</dt><dd>สลับหน่วยมุมระหว่างองศากับเรเดียน</dd>
+    <dt>S⇔D และ ENG</dt><dd>สลับผลเป็นเศษส่วน หรือเลขยกกำลังทีละ 3</dd>
+    <dt>%</dt><dd>100 + 7% ได้ 107 ส่วน 200 × 7% ได้ 14</dd>
+    <dt>log<sub>a</sub></dt><dd>ใส่ฐานก่อน คั่นด้วยจุลภาค เช่น log<sub>a</sub>(2,8) ได้ 3</dd>
+    <dt>nPr และ nCr</dt><dd>ใส่ n ก่อน แล้วกดปุ่ม ตามด้วย r เช่น 5C2 ได้ 10</dd>
+    <dt>การคูณที่ละเครื่องหมาย</dt><dd>1÷2π คิดเป็น 1÷(2π)</dd>
+    <dt>M+ M− MR MC</dt><dd>บวกหรือลบผลกับหน่วยความจำ เรียกใช้ และล้าง</dd>
+    <dt>แก้ไขและคัดลอก</dt><dd>แตะในนิพจน์หรือใช้ลูกศรเพื่อย้ายตำแหน่ง แตะผลลัพธ์เพื่อคัดลอก</dd>
+    <dt>แป้นพิมพ์</dt><dd>ใช้ตัวเลข + - * / ^ ! % ( ) Enter และ Backspace ได้ กด p สำหรับ π</dd>
+  </dl>
+</aside>
+<script id="engine">
+// Token id -> how it looks. Tokens not listed look like themselves.
+const LOOK={'asin(':'sin<sup>−1</sup>(','acos(':'cos<sup>−1</sup>(','atan(':'tan<sup>−1</sup>(','asinh(':'sinh<sup>−1</sup>(','acosh(':'cosh<sup>−1</sup>(','atanh(':'tanh<sup>−1</sup>(',
+ 'logb(':'log<sub>a</sub>(','cbrt(':'<sup>3</sup>√(','sqrt(':'√(','abs(':'abs(','root(':'<sup>x</sup>√(','sq':'<sup>2</sup>','cu':'<sup>3</sup>','inv':'<sup>−1</sup>','E':'<small>×10^</small>','-':'−','*':'×','/':'÷','pi':'π'};
+const Calc=(()=>{
+ class Err extends Error{constructor(m,at){super(m);this.at=at}}
+ const SYN='นิพจน์ยังไม่สมบูรณ์',ZERO='หารด้วยศูนย์ไม่ได้',DOM='ไม่มีคำตอบที่เป็นจำนวนจริง',BIG='ตัวเลขใหญ่เกินไป';
+ const near=x=>{const r=Math.round(x);return Math.abs(x-r)<=1e-13*Math.max(1,Math.abs(x))?r:x};
+ const r15=x=>Number.isFinite(x)&&!Number.isInteger(x)?Number(x.toPrecision(15)):x;
+ // Decimal-style add: drop binary noise below the 15th digit of the larger number.
+ const add=(a,b)=>{const r=a+b;if(Number.isInteger(a)&&Number.isInteger(b)||!Number.isFinite(r))return r;
+  const p=14-Math.floor(Math.log10(Math.max(Math.abs(a),Math.abs(b))));
+  return p>=0&&p<=100?Number(r.toFixed(p)):r};
+ const FN={
+  sqrt:x=>x<0?NaN:Math.sqrt(x),cbrt:Math.cbrt,abs:Math.abs,ln:x=>x>0?Math.log(x):NaN,log:x=>x>0?Math.log10(x):NaN,
+  sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,asinh:x=>x<0?-Math.asinh(-x):Math.asinh(x),acosh:Math.acosh,atanh:x=>Math.abs(x)<1?Math.atanh(x):NaN};
+ const NUM=/^[0-9.]$/;
+ function run(tk,o={}){
+  let p=0,bin=0;const wraps=[],deg=o.deg!==false,k=Math.PI/180;
+  const bad=(m=SYN)=>{throw new Err(m,p)};
+  const ok=v=>{if(Number.isNaN(v))bad(DOM);if(!Number.isFinite(v))bad(BIG);return v};
+  const trig=(f,x)=>{const a=deg?x%360*k:x,z=v=>Math.abs(v)<4e-16*Math.max(1,Math.abs(a))&&Math.abs(a)>=.5?0:v,s=z(Math.sin(a)),c=z(Math.cos(a));
+   if(f==='sin')return r15(s);if(f==='cos')return r15(c);if(c===0)bad(DOM);return r15(s===0?0:Math.tan(a))};
+  const starts=t=>t!==undefined&&(NUM.test(t)||t==='('||t==='pi'||t==='e'||t==='Ans'||t==='M'||(t.endsWith('(')&&t!=='root('));
+  const close=()=>{if(tk[p]===')')p++;else if(p<tk.length)bad()};
+  const inner=()=>{const b=bin,v=expr();bin=b;return v};
+  const pow=(a,b)=>{if(a===0&&b===0)bad(DOM);if(a===0&&b<0)bad(ZERO);return ok(Math.pow(a,b))};
+  const whole=(x)=>{x=near(x);if(!Number.isInteger(x)||x<0)bad(DOM);return x};
+  function expr(){let v=term().v;for(;;){const t=tk[p];if(t!=='+'&&t!=='-')return v;p++;const s=t==='+'?1:-1,r=term();v=ok(r.pct?v*(1+s*r.v):add(v,s*r.v))}}
+  function term(){const b=bin;let v=imp();for(;;){const t=tk[p];if(t!=='*'&&t!=='/')break;p++;bin++;const at=p,r=imp(t==='/');if(t==='/'&&r===0){p=at;bad(ZERO)}v=ok(t==='*'?v*r:v/r)}
+   return{v,pct:bin===b&&tk[p-1]==='%'}}
+  function imp(div){const at=p;let v=unary(),n=0;while(starts(tk[p])){bin++;n++;v=ok(v*perm())}if(div&&n)wraps.push([at,p]);return v}
+  function unary(){if(tk[p]==='-'){p++;return -unary()}if(tk[p]==='+'){p++;return unary()}return perm()}
+  function perm(){let n=pw();for(;;){const t=tk[p];if(t!=='P'&&t!=='C')return n;p++;bin++;let r=whole(pw());n=whole(n);if(r>n)bad(DOM);
+   let v=1;if(t==='P'){if(n===r&&n>170||r>1e5)bad(BIG);for(let i=0;i<r&&v<1/0;i++)v*=n-i}else{r=Math.min(r,n-r);for(let i=1;i<=r&&v<1/0;i++)v=v*(n-r+i)/i;v=v<9e15?Math.round(v):v}
+   n=ok(v)}}
+  function pw(){const a=post(),t=tk[p];if(t==='^'){p++;bin++;return pow(a,exp())}
+   if(t==='root('){p++;bin++;const x=inner();close();if(a===0)bad(ZERO);const n=near(a);if(x===0&&n<0)bad(ZERO);
+    if(x<0)return Number.isInteger(n)&&n%2?ok(-r15(Math.pow(-x,1/n))):bad(DOM);return ok(r15(Math.pow(x,1/a)))}
+   return a}
+  function exp(){if(tk[p]==='-'){p++;return -exp()}return pw()}
+  function post(){let v=prim();for(;;){const t=tk[p];
+   if(t==='sq')v=v*v;else if(t==='cu')v=v*v*v;else if(t==='%')v=v/100;
+   else if(t==='inv'){if(v===0)bad(ZERO);v=1/v}
+   else if(t==='!'){const n=whole(v);if(n>170)bad(BIG);v=1;for(let i=2;i<=n;i++)v*=i}
+   else return v;p++;ok(v)}}
+  function prim(){const t=tk[p];if(t===undefined)bad();
+   if(NUM.test(t)){let s='';while(tk[p]!==undefined&&NUM.test(tk[p]))s+=tk[p++];if(!/^(\d+\.?\d*|\.\d+)$/.test(s))bad();
+    if(tk[p]==='E'){p++;s+='e';if(tk[p]==='-'||tk[p]==='+')s+=tk[p++];let d='';while(/^\d$/.test(tk[p]))d+=tk[p++];if(!d)bad();s+=d}return ok(Number(s))}
+   if(t==='pi'){p++;return Math.PI}if(t==='e'){p++;return Math.E}if(t==='Ans'){p++;return o.ans||0}if(t==='M'){p++;return o.mem||0}
+   if(t==='('){p++;const v=inner();close();return v}
+   if(t.endsWith('(')&&t!=='root('){p++;const f=t.slice(0,-1),x=inner();
+    if(f==='logb'){if(tk[p]!==',')bad();p++;const y=inner();close();if(x<=0||x===1||y<=0)bad(DOM);return r15(Math.log(y)/Math.log(x))}
+    close();
+    if(f==='sin'||f==='cos'||f==='tan')return trig(f,x);
+    if(f==='asin'||f==='acos'||f==='atan'){const v=ok(Math[f](x));return r15(deg?v/k:v)}
+    return ok(r15(FN[f](x)))}
+   bad()}
+  const v=expr();if(p<tk.length)bad();
+  return{v:v===0?0:v,wraps}}
+ const depth=t=>t.reduce((n,x)=>n+(x.endsWith('(')?1:x===')'?-1:0),0);
+ // The entry with missing brackets closed and the brackets implied by ÷2π written out.
+ function tidy(tk,wraps){const t=tk.concat(Array(Math.max(0,depth(tk))).fill(')')),open={},shut={};
+  for(const[a,b]of wraps){open[a]=(open[a]||0)+1;shut[b]=(shut[b]||0)+1}
+  const out=[];for(let i=0;i<=t.length;i++){for(let n=shut[i]||0;n--;)out.push(')');for(let n=open[i]||0;n--;)out.push('(');if(i<t.length)out.push(t[i])}return out}
+ const sci=s=>{let[m,e]=s.split('e');if(m.includes('.'))m=m.replace(/\.?0+$/,'');return[m,e===undefined?null:Number(e)]};
+ // -> [mantissa text, power of ten or null]
+ function parts(v,mode){
+  if(v===0)return['0',null];
+  if(mode==='eng'){let e=Math.floor(Number(v.toExponential(11).split('e')[1])/3)*3;const m=v/10**e;return[sci(Math.abs(e)>300?(v*1e10/10**(e+10)).toPrecision(12):m.toPrecision(12))[0],e]}
+  if(Number.isSafeInteger(v))return[String(v),null];
+  const a=Math.abs(v);if(a>=1e12||a<1e-6)return sci(v.toExponential(11));
+  return sci(v.toPrecision(12))}
+ const group=s=>s.replace(/^(-?)(\d+)/,(_,m,d)=>(m?'−':'')+d.replace(/\B(?=(\d{3})+$)/g,','));
+ function frac(v){const a=Math.abs(v);if(Number.isInteger(v)||a>1e9||a<1e-9)return null;let h=1,h0=0,k=0,k0=1,x=a;
+  for(let i=0;i<30;i++){const n=Math.floor(x);[h,h0]=[n*h+h0,h];[k,k0]=[n*k+k0,k];if(k>99999)return null;if(Math.abs(a-h/k)<=3e-14*a)return[v<0?-h:h,k];x=1/(x-n)}return null}
+ return{run,tidy,parts,group,frac,Err}})();
+// Finance. Rates are per cent. Money paid out is negative, money received is positive.
+const Fin=(()=>{
+ const annuity=(i,n,b)=>i===0?n:(1+i*b)*Math.expm1(n*Math.log1p(i))/i;
+ // What is left over: 0 when the five values agree.
+ const left=(i,n,pv,pmt,fv,b)=>pv*(1+i)**n+pmt*annuity(i,n,b)+fv;
+ function bisect(f,a,b){let u=f(a);if(u===0)return a;for(let k=0;k<200;k++){const m=(a+b)/2,w=f(m);if(w===0||m===a||m===b)return m;if((w<0)===(u<0)){a=m;u=w}else b=m}return(a+b)/2}
+ // py = periods a year, b = 1 when payments fall at the start of a period. Returns NaN when there is no answer.
+ function tvm(want,{n,iy,pv,pmt,fv,py=1,b=0}){
+  const i=iy/100/py;
+  if(want!=='iy'&&i<=-1||want!=='n'&&!(n>0))return NaN;
+  if(want==='fv')return -(pv*(1+i)**n+pmt*annuity(i,n,b));
+  if(want==='pv')return -(fv+pmt*annuity(i,n,b))/(1+i)**n;
+  if(want==='pmt')return -(pv*(1+i)**n+fv)/annuity(i,n,b);
+  if(want==='n'){let x;if(i===0)x=-(pv+fv)/pmt;else{const a=pmt*(1+i*b)/i;x=Math.log((a-fv)/(pv+a))/Math.log1p(i)}return x>0&&Number.isFinite(x)?x:NaN}
+  // Rate: look outwards from zero for the nearest sign change, then halve.
+  const f=x=>left(x,n,pv,pmt,fv,b),z=f(0);if(Math.abs(z)<=1e-12*(Math.abs(pv)+Math.abs(n*pmt)+Math.abs(fv)))return pv||pmt||fv?0:NaN;
+  let u=0,d=0;for(let s=1e-6;s<100;s*=1.15){
+   if(Number.isFinite(f(s))&&(f(s)<0)!==(z<0))return bisect(f,u,s)*100*py;u=s;
+   if(s<.9999){if(Number.isFinite(f(-s))&&(f(-s)<0)!==(z<0))return bisect(f,d,-s)*100*py;d=-s}}
+  return NaN}
+ // Share: earnings grow, part is paid out, the share is sold at a P/E at the end.
+ function share({price,eps,g,years,pe,payout,target}){
+  const G=1+g/100,worth=r=>{let v=0;for(let t=1;t<=years;t++)v+=eps*G**t*payout/100/(1+r)**t;return v+eps*G**years*pe/(1+r)**years};
+  const epsN=eps*G**years,f=r=>worth(r)-price;
+  return{epsN,priceN:epsN*pe,rate:f(-.99)>0&&f(100)<0?bisect(f,-.99,100)*100:NaN,most:worth(target/100)}}
+ function value({ni,dep,capex,g,years,gt,r,shares,mos}){
+  const oe=ni+dep-capex,R=1+r/100,G=1+g/100;let v=0;for(let t=1;t<=years;t++)v+=oe*(G/R)**t;
+  const tail=r>gt?oe*G**years*(1+gt/100)/((r-gt)/100)/R**years:NaN,total=v+tail,per=total/shares;
+  return{oe,total,per,tail:tail/total*100,buy:per*(1-mos/100)}}
+ return{tvm,share,value}})();
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='siamCalc1';
+// [token or @action, label, second token, second label, spoken name, second spoken name]
+const F=[['@shift','2nd'],['@ang','DEG'],['@left','◀','@home','⏮','เลื่อนซ้าย','ไปต้นนิพจน์'],['@right','▶','@end','⏭','เลื่อนขวา','ไปท้ายนิพจน์'],['@m+','M+','@m-','M−','บวกเข้าหน่วยความจำ','ลบจากหน่วยความจำ'],['M','MR','@mc','MC','เรียกหน่วยความจำ','ล้างหน่วยความจำ'],
+['sin(','sin','asin(','sin<sup>−1</sup>','ไซน์','อาร์กไซน์'],['cos(','cos','acos(','cos<sup>−1</sup>','โคไซน์','อาร์กโคไซน์'],['tan(','tan','atan(','tan<sup>−1</sup>','แทนเจนต์','อาร์กแทนเจนต์'],['ln(','ln','e ^','e<sup>x</sup>','ลอการิทึมธรรมชาติ','e ยกกำลัง'],['log(','log','1 0 ^','10<sup>x</sup>','ลอการิทึมฐานสิบ','สิบยกกำลัง'],['pi','π','e','e','พาย','ค่า e'],
+['sinh(','sinh','asinh(','sinh<sup>−1</sup>'],['cosh(','cosh','acosh(','cosh<sup>−1</sup>'],['tanh(','tanh','atanh(','tanh<sup>−1</sup>'],['sq','x<sup>2</sup>','cu','x<sup>3</sup>','ยกกำลังสอง','ยกกำลังสาม'],['sqrt(','√','cbrt(','<sup>3</sup>√','รากที่สอง','รากที่สาม'],['^','x<sup>y</sup>','root(','<sup>x</sup>√','ยกกำลัง','รากที่ x'],
+['inv','x<sup>−1</sup>','abs(','|x|','ส่วนกลับ','ค่าสัมบูรณ์'],['!','n!','P','nPr','แฟกทอเรียล','การเรียงสับเปลี่ยน'],['%','%','C','nCr','เปอร์เซ็นต์','การจัดหมู่'],['(','(','logb(','log<sub>a</sub>','วงเล็บเปิด','ลอการิทึมฐาน a'],[')',')',',',',','วงเล็บปิด','จุลภาค'],['@frac','S⇔D','@eng','ENG','สลับเศษส่วนกับทศนิยม','เลขยกกำลังทีละสาม']];
+const N=[['7'],['8'],['9'],['@del','DEL',,,'ลบ','','del'],['@ac','AC',,,'ล้างทั้งหมด','','del'],['4'],['5'],['6'],['*','×',,,'คูณ','','op'],['/','÷',,,'หาร','','op'],['1'],['2'],['3'],['+','+',,,'บวก','','op'],['-','−',,,'ลบ','','op'],['0'],['.','.',,,'จุดทศนิยม'],['E','×10<sup>x</sup>',,,'คูณสิบยกกำลัง','','sm'],['Ans','Ans',,,'คำตอบล่าสุด','','sm'],['@eq','=',,,'เท่ากับ']];
+const btn=([a,l=a,b,m,n,n2,c])=>`<button type="button" data-a="${a}"${b?` data-b="${b}" data-n2="${n2||''}"`:''}${n?` aria-label="${n}" data-n="${n}"`:''}${c?` class="${c}"`:''}${a==='@shift'?' id="shift" aria-pressed="false"':a==='@eq'?' id="eq"':a==='@ang'?' id="angKey"':''}>${b?`<small>${m}</small>`:''}<span>${l}</span></button>`;
+$('fn').innerHTML=F.map(btn).join('');$('num').innerHTML=N.map(btn).join('');
+
+const KNOWN=new Set([...F,...N].flatMap(k=>[k[0],k[2]]).filter(t=>t&&t[0]!=='@').flatMap(t=>t.split(' ')));
+const okT=t=>Array.isArray(t)&&t.every(x=>KNOWN.has(x)),num=x=>Number.isFinite(x)?x:0;
+let S={t:[],c:0,deg:true,ans:0,mem:0,hist:[],done:false,v:0,mode:''},shift=false,note='',timer=0;
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&okT(o.t))S={t:o.t,c:Math.min(o.t.length,Math.max(0,o.c|0)),deg:o.deg!==false,ans:num(o.ans),mem:num(o.mem),v:num(o.v),done:!!o.done,mode:['frac','eng'].includes(o.mode)?o.mode:'',
+ hist:(Array.isArray(o.hist)?o.hist:[]).filter(h=>h&&okT(h.t)&&Number.isFinite(h.v)).slice(0,50)}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const look=t=>LOOK[t]||t,opts=()=>({deg:S.deg,ans:S.ans,mem:S.mem});
+const html=(v,mode)=>{if(mode==='frac'){const f=Calc.frac(v);if(f)return Calc.group(String(f[0]))+'/'+Calc.group(String(f[1]))}
+ const[m,e]=Calc.parts(v,mode);return Calc.group(m)+(e===null?'':`×10<sup>${String(e).replace('-','−')}</sup>`)};
+const attempt=()=>{try{return Calc.run(S.t,opts())}catch(e){if(!(e instanceof Calc.Err))throw e;return{err:e}}};
+
+function draw(){
+ $('expr').innerHTML=S.t.map((t,i)=>(i===S.c&&!S.done?'<b></b>':'')+`<i data-i="${i}">${look(t)}</i>`).join('')+(S.c===S.t.length&&!S.done?'<b></b>':'')||'&nbsp;';
+ const cur=$('expr').querySelector('b'),x=$('expr');
+ if(cur){const l=cur.offsetLeft-x.offsetLeft;if(l<x.scrollLeft+20)x.scrollLeft=l-60;else if(l>x.scrollLeft+x.clientWidth-20)x.scrollLeft=l-x.clientWidth+40}else x.scrollLeft=x.scrollWidth;
+ const r=$('res');let h='',live=false;
+ if(note)h=note;else if(S.done)h=html(S.v,S.mode);else if(!S.t.length)h='0';else{const a=attempt();if(!a.err&&S.t.some(t=>!/^[0-9.]$/.test(t))){h=html(a.v,S.mode);live=true}}
+ r.innerHTML=h;r.className=note?'msg':live?'live':'';r.style.fontSize='';
+ if(!note&&r.scrollWidth>r.clientWidth)r.style.fontSize=Math.max(16,Math.floor(40*r.clientWidth/r.scrollWidth)-1)+'px';
+ $('ang').textContent=S.deg?'DEG':'RAD';$('angKey').lastChild.textContent=S.deg?'DEG':'RAD';$('angKey').setAttribute('aria-label',S.deg?'หน่วยมุม องศา':'หน่วยมุม เรเดียน');
+ $('mem').innerHTML=S.mem?'M = '+html(S.mem):'';
+ document.body.classList.toggle('on',shift);$('shift').setAttribute('aria-pressed',shift);
+ for(const b of $('fn').querySelectorAll('[data-n]'))b.setAttribute('aria-label',shift&&b.dataset.n2||b.dataset.n);
+}
+function drawHist(){$('none').hidden=S.hist.length>0;$('wipe').hidden=!S.hist.length;
+ $('hist').innerHTML=S.hist.map((h,i)=>`<li><button type="button" class="e" data-h="${i}" title="นำนิพจน์กลับมาแก้">${h.t.map(look).join('')}</button><button type="button" class="r" data-r="${i}" title="ใส่ผลนี้ในนิพจน์">${html(h.v)}</button></li>`).join('')}
+const say=(m,ms)=>{note=m;clearTimeout(timer);if(ms)timer=setTimeout(()=>{note='';draw()},ms)};
+const edit=()=>{S.done=false;S.mode=''};
+function put(list){
+ if(S.done){const first=list[0];edit();S.t=/^([-+*\/^!%PC,E]|sq|cu|inv|root\()$/.test(first)?['Ans']:[];S.c=S.t.length}
+ if(S.t.length+list.length>200)return say('นิพจน์ยาวเกินไป',1500);
+ // A second operator replaces the one before it, except a minus sign after × ÷ ^
+ const prev=S.t[S.c-1];if(list.length===1&&/^[-+*\/]$/.test(list[0])&&/^[-+*\/]$/.test(prev)&&!(list[0]==='-'&&/[*\/]/.test(prev))){S.t.splice(S.c-1,1);S.c--;
+  if(/^[*\/]$/.test(S.t[S.c-1])){S.t.splice(S.c-1,1);S.c--}}
+ S.t.splice(S.c,0,...list);S.c+=list.length}
+function value(){if(S.done)return S.v;if(!S.t.length)return null;const a=attempt();if(a.err){say(a.err.message);S.c=Math.min(a.err.at,S.t.length);return null}return a.v}
+function insertValue(v){const m=String(v).toUpperCase().replace('E+','E'),t=[...m];return v<0?['(',...t,')']:t}
+const A={
+ shift(){shift=!shift},ang(){S.deg=!S.deg;edit();S.c=S.t.length},
+ left(){if(S.done){edit();S.c=S.t.length}else S.c=Math.max(0,S.c-1)},right(){if(S.done){edit();S.c=0}else S.c=Math.min(S.t.length,S.c+1)},
+ home(){edit();S.c=0},end(){edit();S.c=S.t.length},
+ del(){if(S.done){edit();S.c=S.t.length}if(S.c>0)S.t.splice(--S.c,1);else S.t.shift()},
+ ac(){edit();S.t=[];S.c=0},
+ eq(){if(S.done||!S.t.length)return;const a=attempt();if(a.err){say(a.err.message);S.c=Math.min(a.err.at,S.t.length);return}
+  S.t=Calc.tidy(S.t,a.wraps);S.c=S.t.length;S.v=a.v;S.done=true;
+  // Ans and M change later, so history keeps their values at the time.
+  const t=S.t.flatMap(x=>x==='Ans'?insertValue(S.ans):x==='M'?insertValue(S.mem):[x]);
+  S.ans=a.v;S.hist.unshift({t,v:a.v});S.hist.length=Math.min(50,S.hist.length);drawHist()},
+ 'm+'(){const v=value();if(v!==null){S.mem=num(S.mem+v);say('บวกเข้า M แล้ว',900)}},'m-'(){const v=value();if(v!==null){S.mem=num(S.mem-v);say('ลบจาก M แล้ว',900)}},mc(){S.mem=0},
+ frac(){if(!S.done)A.eq();if(!S.done)return;if(S.mode==='frac')S.mode='';else if(Calc.frac(S.v))S.mode='frac';else say(Number.isInteger(S.v)?'ผลเป็นจำนวนเต็มอยู่แล้ว':'แสดงเป็นเศษส่วนไม่ได้',1500)},
+ eng(){if(!S.done)A.eq();if(S.done)S.mode=S.mode==='eng'?'':'eng'}};
+function act(k){note='';clearTimeout(timer);if(k!=='@shift')shift=false;if(k[0]==='@')A[k.slice(1)]();else put(k.split(' '));draw();save()}
+for(const id of['fn','num'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)act(shift&&b.dataset.b||b.dataset.a)});
+$('expr').addEventListener('click',e=>{const i=e.target.closest('i');edit();note='';if(i){const r=i.getBoundingClientRect();S.c=+i.dataset.i+(e.clientX>r.left+r.width/2?1:0)}else S.c=S.t.length;draw();save()});
+$('res').addEventListener('click',async()=>{if(note)return;const a=S.done?S.v:S.t.length?attempt().v:0;if(a===undefined)return;
+ const[m,e]=Calc.parts(a),f=S.mode==='frac'&&Calc.frac(a);try{await navigator.clipboard.writeText(f?f.join('/'):m+(e===null?'':'e'+e));say('คัดลอกแล้ว',1000)}catch{say('คัดลอกไม่ได้ ลองแตะค้างที่ผลแทน',1800)}draw()});
+const open=v=>{$('side').classList.toggle('open',v);$('left').inert=v;(v?$('close'):$('more')).focus()};
+$('more').onclick=()=>open(true);$('close').onclick=()=>open(false);
+$('wipe').onclick=()=>{S.hist=[];drawHist();save()};
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;note='';
+ if(b.dataset.h){edit();S.t=[...S.hist[b.dataset.h].t];S.c=S.t.length}else put(insertValue(S.hist[b.dataset.r].v));
+ if($('side').classList.contains('open'))open(false);draw();save()});
+const K={Enter:'@eq','=':'@eq',Backspace:'@del',Escape:'@ac',ArrowLeft:'@left',ArrowRight:'@right',Home:'@home',End:'@end',x:'*','×':'*','÷':'/','−':'-',p:'pi',E:'E'};
+addEventListener('keydown',e=>{if(!$('fin').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+ if($('side').classList.contains('open')){if(e.key==='Escape')open(false);return}
+ if(e.key==='Enter'&&e.target.closest?.('a,#side,#more,#res'))return;
+ const k=K[e.key]||(/^[0-9.+\-*\/^!%(),e]$/.test(e.key)?e.key:'');if(k){e.preventDefault();act(k)}});
+addEventListener('paste',e=>{if(!$('fin').hidden)return;const s=(e.clipboardData?.getData('text')||'').replace(/[\s,]/g,'').replace(/[×x]/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'p').replace(/(\d)e(?=[-+]?\d)/gi,'$1E');
+ if(!s||s.length>200||!/^[0-9.+\-*\/^!%()pE]+$/.test(s))return;e.preventDefault();note='';put([...s].map(c=>c==='p'?'pi':c));draw();save()});
+addEventListener('resize',draw);document.fonts?.ready.then(draw);
+drawHist();draw();
+
+// Finance mode
+const FKEY='siamFin1',PCT='%';
+// [id, label, hint, unit, minimum, maximum, whole number]
+const TOOLS={
+ tvm:{name:'เงินตามเวลา',d:{n:'120',iy:'5',pv:'-100000',pmt:'-5000',fv:'0',py:'12',b:'0',want:'fv'},
+  f:[['n','N','จำนวนงวด'],['iy','I/Y','ดอกเบี้ยต่อปี (%)'],['pv','PV','เงินก้อนตอนนี้'],['pmt','PMT','เงินต่องวด'],['fv','FV','เงินก้อนตอนจบ']]},
+ share:{name:'ผลตอบแทนหุ้น',d:{price:'100',eps:'8',g:'7',years:'10',pe:'13',payout:'40',target:'12'},
+  f:[['price','ราคาหุ้นวันนี้','','บาท',1e-9],['eps','กำไรต่อหุ้น (EPS)','ปีล่าสุด','บาท',1e-9],['g','กำไรโตปีละ','',PCT,-99,100],['years','ถือกี่ปี','','ปี',1,100,1],['pe','P/E ตอนขาย','ที่คาดในปีสุดท้าย','เท่า',0],['payout','จ่ายปันผล','สัดส่วนของกำไร',PCT,0,100],['target','ผลตอบแทนที่ต้องการ','ต่อปี',PCT,-99,100]]},
+ value:{name:'มูลค่ากิจการ',d:{ni:'1000',dep:'300',capex:'250',g:'6',years:'10',gt:'2',r:'9',shares:'500',mos:'30',price:'25'},
+  f:[['ni','กำไรสุทธิ','','ล้านบาท'],['dep','บวก ค่าเสื่อมราคา','และรายการที่ไม่ใช่เงินสด','ล้านบาท'],['capex','หัก เงินลงทุนที่จำเป็น','เพื่อรักษาธุรกิจ เฉลี่ยต่อปี','ล้านบาท',0],['g','โตปีละ','ในช่วงคาดการณ์',PCT,-99,100],['years','ช่วงคาดการณ์','','ปี',1,100,1],['gt','โตระยะยาว','หลังช่วงคาดการณ์',PCT,-50,50],['r','อัตราคิดลด','ต่อปี',PCT,0,100],['shares','จำนวนหุ้น','','ล้านหุ้น',1e-9],['mos','ส่วนเผื่อความปลอดภัย','',PCT,0,99],['price','ราคาหุ้นวันนี้','','บาท',0]]}};
+const PRE=[['ออมทุกเดือน',{n:'120',iy:'5',pv:'-100000',pmt:'-5000',fv:'0',py:'12',b:'0',want:'fv'}],['ผ่อนบ้าน',{n:'360',iy:'6',pv:'3000000',pmt:'0',fv:'0',py:'12',b:'0',want:'pmt'}],['โตเฉลี่ยต่อปี',{n:'10',iy:'0',pv:'-100000',pmt:'0',fv:'250000',py:'1',b:'0',want:'iy'}]];
+const ABOUT={
+ tvm:'<p>เลือก “หา” ที่ค่าที่ต้องการ แล้วกรอกค่าที่เหลือ เงินที่คุณจ่ายออกเลือก “จ่าย” เงินที่คุณได้รับเลือก “รับ” เช่น กู้เงินคือรับ PV แล้วจ่าย PMT</p><p>คิดดอกเบี้ยทบต้นตามรอบเดียวกับงวด</p>',
+ share:'<p>คาดกำไรต่อหุ้นในปีสุดท้าย คูณด้วย P/E ที่คาด รวมเงินปันผลระหว่างทาง แล้วคิดกลับเป็นผลตอบแทนทบต้นต่อปี</p><p>หนังสือ <a href="https://www.scribd.com/document/36692283/The-Buffettology-Workbook">The Buffettology Workbook</a> เสนอการคาดผลตอบแทนทบต้นต่อปีเป็นวิธีพิจารณาราคาที่จะจ่าย</p>',
+ value:'<p>Buffett เรียกกำไรสุทธิ บวกค่าเสื่อมราคาและรายการที่ไม่ใช่เงินสด หักเงินลงทุนที่จำเป็นต่อการรักษาธุรกิจ ว่า owner earnings ใน<a href="https://www.berkshirehathaway.com/letters/1986.html">จดหมายถึงผู้ถือหุ้นปี 1986</a> ถ้าธุรกิจต้องใช้เงินทุนหมุนเวียนเพิ่ม ให้รวมในรายการหักด้วย</p><p>มูลค่าที่แท้จริงคือเงินสดที่นำออกจากธุรกิจได้ตลอดอายุที่เหลือ คิดลดเป็นมูลค่าวันนี้ และเป็นค่าประมาณ ไม่ใช่ตัวเลขที่แน่นอน ตาม<a href="https://www.berkshirehathaway.com/2000ar/ownersmanual.html">คู่มือเจ้าของ Berkshire</a></p><p>มีผู้<a href="https://acquirersmultiple.com/2024/07/warren-buffett-choosing-the-right-discount-rate-for-valuations">บันทึกคำพูดของเขาในปี 1996</a> ว่าคิดอัตราคิดลดโดยอิงพันธบัตรรัฐบาลระยะยาว ช่วงเวลา การโตระยะยาว และตัวเลขตั้งต้นในหน้านี้เป็นของเครื่องคิดเลขนี้ ไม่ใช่ของ Buffett</p>'};
+const SAMPLE='<p>ตัวเลขตั้งต้นเป็นตัวอย่างสมมติ ผลเป็นการประมาณจากตัวเลขที่กรอก ไม่ใช่คำแนะนำการลงทุน</p>';
+const copyD=()=>Object.fromEntries(Object.entries(TOOLS).map(([k,t])=>[k,{...t.d}]));
+let Q={k:'tvm',v:copyD()};
+try{const o=JSON.parse(localStorage.getItem(FKEY));if(o){if(Object.hasOwn(TOOLS,o.k))Q.k=o.k;for(const k in TOOLS)for(const i in TOOLS[k].d){const x=o.v?.[k]?.[i];if(typeof x==='string'&&/^-?[\d.]{0,20}$/.test(x)||i==='want'&&['n','iy','pv','pmt','fv'].includes(x))Q.v[k][i]=x}
+ const t=Q.v.tvm;if(!['1','2','4','12'].includes(t.py))t.py='12';if(!['0','1'].includes(t.b))t.b='0'}}catch{}
+const saveF=()=>{try{localStorage.setItem(FKEY,JSON.stringify(Q))}catch{}};
+const nf=(x,d=2)=>Math.abs(x)>=1e15?Number(x).toExponential(6).replace('-','−'):x.toLocaleString('en-US',{minimumFractionDigits:d===2?2:0,maximumFractionDigits:d}).replace(/^-/,'−').replace(/^−(0(\.0*)?)$/,'$1');
+const commas=t=>t.replace(/^(-?)(\d+)/,(_,m,d)=>(m?'−':'')+d.replace(/\B(?=(\d{3})+$)/g,','));
+const SIGN=['pv','pmt','fv'],minus=(k,i)=>k!=='tvm'&&(['g','gt','ni','target'].includes(i))||k==='tvm'&&i==='iy';
+// Money in the time-value tool shows without its sign: the จ่าย/รับ button carries it.
+const shown=(k,i)=>{const x=Q.v[k][i];return commas(k==='tvm'&&SIGN.includes(i)?x.replace('-',''):x)};
+function form(){
+ const k=Q.k,t=TOOLS[k],v=Q.v[k];
+ $('kinds').innerHTML=Object.entries(TOOLS).map(([i,x])=>`<button type="button" data-k="${i}" aria-pressed="${i===k}">${x.name}</button>`).join('');
+ const input=i=>`<input id="f-${k}-${i}" data-i="${i}" inputmode="decimal" autocomplete="off" value="${shown(k,i)}">`;
+ $('form').className=k;
+ $('form').innerHTML=k==='tvm'
+  ?`<div id="pre">ตัวอย่าง ${PRE.map((p,i)=>`<button type="button" data-p="${i}">${p[0]}</button>`).join('')}</div>`
+   +t.f.map(([i,l,h])=>`<div class="f"><label for="f-tvm-${i}">${l}<small>${h}</small></label>${input(i)}${SIGN.includes(i)?`<button type="button" class="pick" data-s="${i}"></button>`:i==='iy'?'<button type="button" class="pick" data-s="iy" aria-label="สลับบวกลบ I/Y">±</button>':'<span class="u" id="yrs"></span>'}<button type="button" class="pick" data-w="${i}" aria-label="หา ${l}">หา</button></div>`).join('')
+   +`<div class="f"><label for="f-tvm-py">งวดละ</label><select class="wide" id="f-tvm-py" data-i="py">${[['12','เดือน'],['4','ไตรมาส'],['2','ครึ่งปี'],['1','ปี']].map(([a,b])=>`<option value="${a}"${v.py===a?' selected':''}>${b}</option>`).join('')}</select></div>
+   <div class="f"><label for="f-tvm-b">จ่ายหรือรับ PMT</label><select class="wide" id="f-tvm-b" data-i="b"><option value="0">ปลายงวด</option><option value="1"${v.b==='1'?' selected':''}>ต้นงวด</option></select></div>`
+  :t.f.map(([i,l,h,u])=>`<div class="f"><label for="f-${k}-${i}">${l}${h?`<small>${h}</small>`:''}</label>${input(i)}${minus(k,i)?`<button type="button" class="pick" data-s="${i}" aria-label="สลับบวกลบ ${l}">${u===PCT?'% ±':'ล้าน ±'}</button>`:`<span class="u">${u}</span>`}</div>`).join('');
+ $('form').insertAdjacentHTML('beforeend','<button type="button" class="pick" id="reset" style="margin-top:14px">กลับเป็นตัวอย่าง</button>');
+ $('about').innerHTML=ABOUT[k]+SAMPLE;calc()}
+function answer(cap,big,rows=[],msg){$('cap').textContent=cap;$('big').textContent=big;$('big').className=msg?'msg':'';
+ $('more2').innerHTML=rows.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}
+function calc(){
+ const k=Q.k,t=TOOLS[k],v={},want=k==='tvm'?Q.v.tvm.want:'';
+ if(k==='tvm')for(const[i]of t.f){const e=$('f-tvm-'+i),me=i===want;e.readOnly=me;$('form').querySelector(`[data-w="${i}"]`).setAttribute('aria-pressed',me);
+  const s=$('form').querySelector(`[data-s="${i}"]`);if(s){s.disabled=me;if(i!=='iy'){s.textContent=Q.v.tvm[i].startsWith('-')?'จ่าย':'รับ';s.setAttribute('aria-label',`${i.toUpperCase()} ${s.textContent} แตะเพื่อสลับ`)}}
+  if(me)e.value=''}
+ for(const[i,l,,,lo,hi,int]of t.f){if(i===want)continue;const s=Q.v[k][i],x=Number(s);
+  if(!/\d/.test(s)||!Number.isFinite(x))return answer(l,'กรอก '+l,[],1);
+  if(lo!==undefined&&x<lo||hi!==undefined&&x>hi||int&&!Number.isInteger(x))return answer(l,int?`${l} ต้องเป็นจำนวนเต็ม ${lo} ถึง ${hi}`:lo===1e-9?`${l} ต้องมากกว่า 0`:hi===undefined?`${l} ต้องไม่ติดลบ`:`${l} ต้องอยู่ระหว่าง ${nf(lo,0)} ถึง ${hi}`,[],1);v[i]=x}
+ if(k==='tvm'){
+  v.py=+Q.v.tvm.py;v.b=+Q.v.tvm.b;const x=Fin.tvm(want,v),f=t.f.find(a=>a[0]===want),cap=`${f[1]} ${f[2]}`;
+  $('yrs').textContent='งวด';
+  if(!Number.isFinite(x))return answer(cap,want==='iy'||want==='n'?'หาคำตอบไม่ได้ ตรวจว่ามีทั้งเงินจ่ายและเงินรับ':'หาคำตอบไม่ได้จากค่าเหล่านี้',[],1);
+  const all={...v,[want]:x},money=SIGN.includes(want),e=$('f-tvm-'+want);e.value=money?nf(Math.abs(x)):nf(x,4);
+  if(money)$('form').querySelector(`[data-s="${want}"]`).textContent=x<0?'จ่าย':'รับ';
+  const net=all.pv+all.pmt*all.n+all.fv,rows=[[net<0?'ดอกเบี้ยหรือส่วนที่จ่ายเกินรับ':'ดอกเบี้ยหรือส่วนที่รับเกินจ่าย',nf(Math.abs(net))+' บาท']];
+  if(v.py>1){rows.push(['ระยะเวลา',nf(all.n/v.py,2).replace(/\.00$/,'')+' ปี']);rows.push(['อัตราที่แท้จริงต่อปี',nf(((1+all.iy/100/v.py)**v.py-1)*100)+'%'])}
+  return answer(cap,money?`${x<0?'จ่าย':'รับ'} ${nf(Math.abs(x))} บาท`:want==='iy'?nf(x,4)+'% ต่อปี':nf(x,2).replace(/\.00$/,'')+' งวด',rows)}
+ if(k==='share'){const a=Fin.share(v);
+  if(!Number.isFinite(a.rate))return answer('ผลตอบแทนทบต้นต่อปี','หาคำตอบไม่ได้จากค่าเหล่านี้',[],1);
+  return answer('ผลตอบแทนทบต้นที่คาด',nf(a.rate)+'% ต่อปี',[[`EPS ปีที่ ${v.years}`,nf(a.epsN)+' บาท'],[`ราคาหุ้นปีที่ ${v.years}`,nf(a.priceN)+' บาท'],[`ราคาสูงสุดเพื่อให้ได้ ${nf(v.target,2).replace(/\.00$/,'')}%`,nf(a.most)+' บาท']])}
+ if(v.r<=v.gt)return answer('มูลค่าที่แท้จริงต่อหุ้น','อัตราคิดลดต้องสูงกว่าอัตราโตระยะยาว',[],1);
+ const a=Fin.value(v);if(a.oe<=0)return answer('มูลค่าที่แท้จริงต่อหุ้น','Owner earnings ไม่เป็นบวก จึงประเมินด้วยวิธีนี้ไม่ได้',[],1);
+ const hi=v.r-1>v.gt?nf(Fin.value({...v,r:v.r-1}).per):null,lo=nf(Fin.value({...v,r:v.r+1}).per);
+ answer('มูลค่าที่แท้จริงต่อหุ้น',nf(a.per)+' บาท',[['Owner earnings',nf(a.oe)+' ล้านบาท'],[`ราคาหลังเผื่อ ${nf(v.mos,2).replace(/\.00$/,'')}%`,nf(a.buy)+' บาท'],
+  ['ราคาวันนี้เทียบกับมูลค่า',Math.abs(v.price/a.per-1)<5e-5?'เท่ากัน':(v.price<a.per?'ต่ำกว่า ':'สูงกว่า ')+nf(Math.abs(v.price/a.per-1)*100)+'%'],
+  ['ถ้าอัตราคิดลดต่างไป ±1%',hi?`${lo} ถึง ${hi}`:`${lo} ขึ้นไป`],['สัดส่วนจากหลังช่วงคาดการณ์',nf(a.tail,0)+'%']])}
+$('form').addEventListener('input',e=>{const i=e.target.dataset.i;if(!i)return;let x=e.target.value;const v=Q.v[Q.k];
+ if(e.target.tagName!=='SELECT'){const neg=/^\s*[-−]/.test(x);x=x.replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1').slice(0,18);
+  // A typed minus sign counts; without one, money keeps the จ่าย/รับ side it had.
+  if(neg||Q.k==='tvm'&&SIGN.includes(i)&&v[i].startsWith('-'))x='-'+x}
+ v[i]=x;calc();saveF()});
+$('form').addEventListener('focusin',e=>{if(e.target.matches('input:not([readonly])'))setTimeout(()=>e.target.select?.(),0)});
+$('form').addEventListener('focusout',e=>{const i=e.target.dataset.i;if(i&&e.target.matches('input:not([readonly])'))e.target.value=shown(Q.k,i)});
+$('form').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=Q.v[Q.k],d=b.dataset;
+ if(b.id==='reset'){Q.v[Q.k]={...TOOLS[Q.k].d};form()}
+ else if(d.p){Q.v.tvm={...PRE[d.p][1]};form()}
+ else if(d.s){v[d.s]=v[d.s].startsWith('-')?v[d.s].slice(1):'-'+v[d.s];$(`f-${Q.k}-${d.s}`).value=shown(Q.k,d.s);calc()}
+ else if(d.w&&d.w!==v.want){const old=v.want,all={};
+  // Keep the answer just found as an ordinary input, so the five values still agree.
+  for(const[i]of TOOLS.tvm.f)all[i]=Number(v[i]);const x=Fin.tvm(old,{...all,py:+v.py,b:+v.b});
+  if(Number.isFinite(x)&&Math.abs(x)<1e15)v[old]=String(Number(x.toFixed(SIGN.includes(old)?2:4))).replace(/^.*e.*$/,'0');
+  v.want=d.w;form();$('form').querySelector(`[data-w="${d.w}"]`).focus()}
+ saveF()});
+$('kinds').addEventListener('click',e=>{const b=e.target.closest('button');if(b){Q.k=b.dataset.k;form();$('kinds').querySelector(`[data-k="${Q.k}"]`).focus();saveF()}});
+function mode(){const f=location.hash==='#finance';$('fin').hidden=!f;$('calc').hidden=f;$('side').hidden=f;document.body.classList.toggle('fin',f);
+ document.title=f?'เครื่องคิดเลขการเงิน':'เครื่องคิดเลขวิทยาศาสตร์';
+ for(const b of document.querySelectorAll('.modes button'))b.setAttribute('aria-pressed',(b.dataset.m==='fin')===f);if(!f)draw()}
+for(const m of document.querySelectorAll('.modes'))m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;location.hash=b.dataset.m==='fin'?'finance':'scientific';mode();scrollTo(0,0);(b.dataset.m==='fin'?$('fin'):$('calc')).querySelector(`[data-m="${b.dataset.m}"]`).focus()});
+addEventListener('hashchange',mode);
+form();mode();
+}
+</script>
+</body>
+</html>
