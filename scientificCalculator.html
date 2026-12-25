@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เครื่องคิดเลขวิทยาศาสตร์</title>
+<meta name="claude:search" content="เครื่องคิดเลขวิทยาศาสตร์ภาษาไทย พิมพ์ทั้งนิพจน์แล้วแก้กลางบรรทัดได้ มีตรีโกณมิติ ลอการิทึม ยกกำลัง ราก แฟกทอเรียล nPr nCr เศษส่วน หน่วยความจำ และประวัติ หน้าตาเหมือนเครื่องคิดเลขจริงสีเทาเข้ม จอสีเขียวหม่น Scientific calculator with history, memory, degrees and radians.">
+<meta name="description" content="เครื่องคิดเลขวิทยาศาสตร์ ตรีโกณมิติ ลอการิทึม ยกกำลัง ราก เศษส่วน หน่วยความจำ และประวัติการคำนวณ">
+<link rel="icon" type="image/png" href="/Fav48.png?v=1">
+<meta name="theme-color" content="#2b2f33">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Only ( and ) from Sarabun: Chakra Petch draws them like square brackets. -->
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&text=%28%29&amp;display=swap" rel="stylesheet">
+<!--
+  Scientific calculator (December 2026). One file, no libraries, nothing sent anywhere.
+  The entry is a list of tokens (one per key press) with a cursor. The first script is the engine
+  (parser and number formatting, no DOM); the second is the interface.
+  Choices worth knowing:
+  - 100+7% is 107, as on a phone; 7% anywhere else is 0.07.
+  - 1÷2π is 1÷(2π), as on school calculators; "=" writes those brackets into the entry.
+  - 2^3^2 is 2^(3^2), and -3² is -9.
+-->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17191b);--ink:light-dark(#1b1d1f,#efefec);--mute:light-dark(#5a5e62,#b3b6b8);--line:light-dark(#d3d3cf,#3e4245);
+--case:#2b2f33;--lcd:#cdd6bf;--seg:#171c12;--cyan:#8fdcec;--red:#d3231b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--case);color:var(--ink);font:16px/1.5 Sarabun,"Chakra Petch","Noto Sans Thai",Thonburi,"Leelawadee UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+sup{font-size:.68em;line-height:0;vertical-align:.5em}
+#left{height:100%}
+#calc{height:100%;min-height:580px;max-width:560px;margin:auto;background:var(--case);color:#fff;display:flex;flex-direction:column;gap:8px;padding:4px 12px max(12px,env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:19px;font-weight:600;line-height:1.4;margin:0}
+header a{color:#d5d8da;font-size:14px;min-height:40px;display:flex;align-items:center;white-space:nowrap;text-underline-offset:4px}
+#lcd{background:linear-gradient(#c3cdb4,var(--lcd) 14px);color:var(--seg);border-radius:6px;box-shadow:0 0 0 3px #15181a,0 1px 0 4px #4a5056;margin:2px 3px 6px;padding:4px 12px 8px;flex:1 0 136px;max-height:210px;display:flex;flex-direction:column}
+#stat{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600}
+#stat button{margin-left:auto;border:0;background:none;padding:0;min-height:36px;text-decoration:underline;text-underline-offset:4px;font-weight:500}
+#lcd :focus-visible{outline-color:#174a57}
+#expr{font-size:23px;line-height:1.5;min-height:1.5em;white-space:nowrap;overflow-x:auto;scrollbar-width:none;cursor:text}
+#expr::-webkit-scrollbar{display:none}
+#expr i{font-style:normal}
+#expr b{display:inline-block;width:2px;height:1.1em;margin:0 -1px;vertical-align:-.18em;background:var(--seg);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#res{margin-top:auto;border:0;background:none;padding:0;text-align:right;font-weight:600;line-height:1.25;min-height:1.25em;font-size:40px;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums;color:inherit;user-select:text;-webkit-user-select:text}
+#res.live{opacity:.62;font-weight:500}
+#res.msg{font-size:18px;white-space:normal;font-weight:600}
+.keys{display:grid;gap:6px}
+#fn{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);flex:4 1 194px;max-height:240px}
+#num{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr);flex:5 1 210px;max-height:300px;gap:7px}
+.keys button{border:0;border-radius:6px;padding:0;background:#4b5157;color:#fff;box-shadow:0 3px 0 #16191b;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;font-size:16px}
+.keys button:active{transform:translateY(2px);box-shadow:0 1px 0 #16191b}
+.keys small{font-size:13px;color:var(--cyan);font-weight:400;line-height:1.2}
+#num button{background:#f0eee8;color:#1b1d1f;font-size:24px;font-weight:600}
+#num .op{background:#c9cbc9}
+#num .del{background:#66707a;color:#fff;font-size:19px}
+#num .sm{font-size:18px}
+#num #eq{background:var(--red);color:#fff;font-size:30px}
+#shift{background:var(--cyan)!important;color:#0f2a30!important}
+.on #shift{box-shadow:0 0 0 3px #fff}
+.on #fn button:not(#shift)[data-b]{background:var(--cyan);color:#4c6a71}
+.on #fn button:not(#shift)[data-b] small{color:#0f2a30;font-weight:600;font-size:16px;order:-1}
+.on #fn button:not(#shift)[data-b] span{font-size:13px}
+#side{background:var(--bg);color:var(--ink);padding:16px 20px 24px;overflow-y:auto}
+#side h2{font-size:20px;line-height:1.4;margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.plain{border:0;background:none;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;color:var(--mute)}
+#hist{list-style:none;margin:0 0 24px;padding:0}
+#hist li{border-bottom:1px solid var(--line);display:grid;padding:6px 0}
+#hist button{border:0;background:none;min-height:36px;padding:2px 0;text-align:right;overflow-wrap:anywhere}
+#hist .e{color:var(--mute)}#hist .r{font-size:22px;font-weight:600}
+#none{color:var(--mute);margin:4px 0 24px}
+dl{margin:8px 0 0}dt{font-weight:600}dd{margin:0 0 10px;color:var(--mute)}
+@media(max-width:859px){#side{position:fixed;inset:0;z-index:5}#side:not(.open){display:none}}
+@media(min-width:860px){
+ body{background:var(--bg);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr)}
+ #left{background:var(--case);height:100%;overflow-y:auto}
+ #calc{max-width:600px;padding:16px 24px 24px}
+ #lcd{max-height:260px}#fn{max-height:280px}#num{max-height:360px}
+ #side{padding:24px 32px}#more,#close{display:none}
+}
+@media(prefers-reduced-motion:reduce){#expr b{animation:none}}
+</style>
+</head>
+<body>
+<div id="left"><main id="calc">
+  <header><h1>เครื่องคิดเลขวิทยาศาสตร์</h1><a href="https://thesiamtimes.com/">The Siam Times</a></header>
+  <section id="lcd" aria-label="จอแสดงผล">
+    <div id="stat"><span id="ang">DEG</span><span id="mem"></span><button id="more" type="button">ประวัติและวิธีใช้</button></div>
+    <div id="expr" role="textbox" aria-readonly="true" aria-label="นิพจน์" tabindex="0"></div>
+    <button id="res" type="button" aria-live="polite" title="แตะเพื่อคัดลอก"></button>
+  </section>
+  <div class="keys" id="fn"></div>
+  <div class="keys" id="num"></div>
+</main></div>
+<aside id="side" aria-label="ประวัติและวิธีใช้">
+  <div class="row"><h2>ประวัติ</h2><span class="row"><button class="plain" id="wipe" type="button">ล้างประวัติ</button><button class="plain" id="close" type="button">ปิด</button></span></div>
+  <p id="none">ยังไม่มีรายการ ผลที่กด = จะเก็บไว้ที่นี่ในเครื่องนี้เท่านั้น</p>
+  <ul id="hist"></ul>
+  <h2>วิธีใช้</h2>
+  <dl>
+    <dt>2nd</dt><dd>กดก่อน แล้วปุ่มถัดไปจะใช้คำสั่งสีฟ้า เช่น sin<sup>−1</sup></dd>
+    <dt>DEG / RAD</dt><dd>สลับหน่วยมุมระหว่างองศากับเรเดียน</dd>
+    <dt>S⇔D และ ENG</dt><dd>สลับผลเป็นเศษส่วน หรือเลขยกกำลังทีละ 3</dd>
+    <dt>%</dt><dd>100 + 7% ได้ 107 ส่วน 200 × 7% ได้ 14</dd>
+    <dt>log<sub>a</sub></dt><dd>ใส่ฐานก่อน คั่นด้วยจุลภาค เช่น log<sub>a</sub>(2,8) ได้ 3</dd>
+    <dt>nPr และ nCr</dt><dd>ใส่ n ก่อน แล้วกดปุ่ม ตามด้วย r เช่น 5C2 ได้ 10</dd>
+    <dt>การคูณที่ละเครื่องหมาย</dt><dd>1÷2π คิดเป็น 1÷(2π)</dd>
+    <dt>M+ M− MR MC</dt><dd>บวกหรือลบผลกับหน่วยความจำ เรียกใช้ และล้าง</dd>
+    <dt>แก้ไขและคัดลอก</dt><dd>แตะในนิพจน์หรือใช้ลูกศรเพื่อย้ายตำแหน่ง แตะผลลัพธ์เพื่อคัดลอก</dd>
+    <dt>แป้นพิมพ์</dt><dd>ใช้ตัวเลข + - * / ^ ! % ( ) Enter และ Backspace ได้ กด p สำหรับ π</dd>
+  </dl>
+</aside>
+<script id="engine">
+// Token id -> how it looks. Tokens not listed look like themselves.
+const LOOK={'asin(':'sin<sup>−1</sup>(','acos(':'cos<sup>−1</sup>(','atan(':'tan<sup>−1</sup>(','asinh(':'sinh<sup>−1</sup>(','acosh(':'cosh<sup>−1</sup>(','atanh(':'tanh<sup>−1</sup>(',
+ 'logb(':'log<sub>a</sub>(','cbrt(':'<sup>3</sup>√(','sqrt(':'√(','abs(':'abs(','root(':'<sup>x</sup>√(','sq':'<sup>2</sup>','cu':'<sup>3</sup>','inv':'<sup>−1</sup>','E':'<small>×10^</small>','-':'−','*':'×','/':'÷','pi':'π'};
+const Calc=(()=>{
+ class Err extends Error{constructor(m,at){super(m);this.at=at}}
+ const SYN='นิพจน์ยังไม่สมบูรณ์',ZERO='หารด้วยศูนย์ไม่ได้',DOM='ไม่มีคำตอบที่เป็นจำนวนจริง',BIG='ตัวเลขใหญ่เกินไป';
+ const near=x=>{const r=Math.round(x);return Math.abs(x-r)<=1e-13*Math.max(1,Math.abs(x))?r:x};
+ const r15=x=>Number.isFinite(x)&&!Number.isInteger(x)?Number(x.toPrecision(15)):x;
+ // Decimal-style add: drop binary noise below the 15th digit of the larger number.
+ const add=(a,b)=>{const r=a+b;if(Number.isInteger(a)&&Number.isInteger(b)||!Number.isFinite(r))return r;
+  const p=14-Math.floor(Math.log10(Math.max(Math.abs(a),Math.abs(b))));
+  return p>=0&&p<=100?Number(r.toFixed(p)):r};
+ const FN={
+  sqrt:x=>x<0?NaN:Math.sqrt(x),cbrt:Math.cbrt,abs:Math.abs,ln:x=>x>0?Math.log(x):NaN,log:x=>x>0?Math.log10(x):NaN,
+  sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,asinh:x=>x<0?-Math.asinh(-x):Math.asinh(x),acosh:Math.acosh,atanh:x=>Math.abs(x)<1?Math.atanh(x):NaN};
+ const NUM=/^[0-9.]$/;
+ function run(tk,o={}){
+  let p=0,bin=0;const wraps=[],deg=o.deg!==false,k=Math.PI/180;
+  const bad=(m=SYN)=>{throw new Err(m,p)};
+  const ok=v=>{if(Number.isNaN(v))bad(DOM);if(!Number.isFinite(v))bad(BIG);return v};
+  const trig=(f,x)=>{const a=deg?x%360*k:x,z=v=>Math.abs(v)<4e-16*Math.max(1,Math.abs(a))&&Math.abs(a)>=.5?0:v,s=z(Math.sin(a)),c=z(Math.cos(a));
+   if(f==='sin')return r15(s);if(f==='cos')return r15(c);if(c===0)bad(DOM);return r15(s===0?0:Math.tan(a))};
+  const starts=t=>t!==undefined&&(NUM.test(t)||t==='('||t==='pi'||t==='e'||t==='Ans'||t==='M'||(t.endsWith('(')&&t!=='root('));
+  const close=()=>{if(tk[p]===')')p++;else if(p<tk.length)bad()};
+  const inner=()=>{const b=bin,v=expr();bin=b;return v};
+  const pow=(a,b)=>{if(a===0&&b===0)bad(DOM);if(a===0&&b<0)bad(ZERO);return ok(Math.pow(a,b))};
+  const whole=(x)=>{x=near(x);if(!Number.isInteger(x)||x<0)bad(DOM);return x};
+  function expr(){let v=term().v;for(;;){const t=tk[p];if(t!=='+'&&t!=='-')return v;p++;const s=t==='+'?1:-1,r=term();v=ok(r.pct?v*(1+s*r.v):add(v,s*r.v))}}
+  function term(){const b=bin;let v=imp();for(;;){const t=tk[p];if(t!=='*'&&t!=='/')break;p++;bin++;const at=p,r=imp(t==='/');if(t==='/'&&r===0){p=at;bad(ZERO)}v=ok(t==='*'?v*r:v/r)}
+   return{v,pct:bin===b&&tk[p-1]==='%'}}
+  function imp(div){const at=p;let v=unary(),n=0;while(starts(tk[p])){bin++;n++;v=ok(v*perm())}if(div&&n)wraps.push([at,p]);return v}
+  function unary(){if(tk[p]==='-'){p++;return -unary()}if(tk[p]==='+'){p++;return unary()}return perm()}
+  function perm(){let n=pw();for(;;){const t=tk[p];if(t!=='P'&&t!=='C')return n;p++;bin++;let r=whole(pw());n=whole(n);if(r>n)bad(DOM);
+   let v=1;if(t==='P'){if(n===r&&n>170||r>1e5)bad(BIG);for(let i=0;i<r&&v<1/0;i++)v*=n-i}else{r=Math.min(r,n-r);for(let i=1;i<=r&&v<1/0;i++)v=v*(n-r+i)/i;v=v<9e15?Math.round(v):v}
+   n=ok(v)}}
+  function pw(){const a=post(),t=tk[p];if(t==='^'){p++;bin++;return pow(a,exp())}
+   if(t==='root('){p++;bin++;const x=inner();close();if(a===0)bad(ZERO);const n=near(a);if(x===0&&n<0)bad(ZERO);
+    if(x<0)return Number.isInteger(n)&&n%2?ok(-r15(Math.pow(-x,1/n))):bad(DOM);return ok(r15(Math.pow(x,1/a)))}
+   return a}
+  function exp(){if(tk[p]==='-'){p++;return -exp()}return pw()}
+  function post(){let v=prim();for(;;){const t=tk[p];
+   if(t==='sq')v=v*v;else if(t==='cu')v=v*v*v;else if(t==='%')v=v/100;
+   else if(t==='inv'){if(v===0)bad(ZERO);v=1/v}
+   else if(t==='!'){const n=whole(v);if(n>170)bad(BIG);v=1;for(let i=2;i<=n;i++)v*=i}
+   else return v;p++;ok(v)}}
+  function prim(){const t=tk[p];if(t===undefined)bad();
+   if(NUM.test(t)){let s='';while(tk[p]!==undefined&&NUM.test(tk[p]))s+=tk[p++];if(!/^(\d+\.?\d*|\.\d+)$/.test(s))bad();
+    if(tk[p]==='E'){p++;s+='e';if(tk[p]==='-'||tk[p]==='+')s+=tk[p++];let d='';while(/^\d$/.test(tk[p]))d+=tk[p++];if(!d)bad();s+=d}return ok(Number(s))}
+   if(t==='pi'){p++;return Math.PI}if(t==='e'){p++;return Math.E}if(t==='Ans'){p++;return o.ans||0}if(t==='M'){p++;return o.mem||0}
+   if(t==='('){p++;const v=inner();close();return v}
+   if(t.endsWith('(')&&t!=='root('){p++;const f=t.slice(0,-1),x=inner();
+    if(f==='logb'){if(tk[p]!==',')bad();p++;const y=inner();close();if(x<=0||x===1||y<=0)bad(DOM);return r15(Math.log(y)/Math.log(x))}
+    close();
+    if(f==='sin'||f==='cos'||f==='tan')return trig(f,x);
+    if(f==='asin'||f==='acos'||f==='atan'){const v=ok(Math[f](x));return r15(deg?v/k:v)}
+    return ok(r15(FN[f](x)))}
+   bad()}
+  const v=expr();if(p<tk.length)bad();
+  return{v:v===0?0:v,wraps}}
+ const depth=t=>t.reduce((n,x)=>n+(x.endsWith('(')?1:x===')'?-1:0),0);
+ // The entry with missing brackets closed and the brackets implied by ÷2π written out.
+ function tidy(tk,wraps){const t=tk.concat(Array(Math.max(0,depth(tk))).fill(')')),open={},shut={};
+  for(const[a,b]of wraps){open[a]=(open[a]||0)+1;shut[b]=(shut[b]||0)+1}
+  const out=[];for(let i=0;i<=t.length;i++){for(let n=shut[i]||0;n--;)out.push(')');for(let n=open[i]||0;n--;)out.push('(');if(i<t.length)out.push(t[i])}return out}
+ const sci=s=>{let[m,e]=s.split('e');if(m.includes('.'))m=m.replace(/\.?0+$/,'');return[m,e===undefined?null:Number(e)]};
+ // -> [mantissa text, power of ten or null]
+ function parts(v,mode){
+  if(v===0)return['0',null];
+  if(mode==='eng'){let e=Math.floor(Number(v.toExponential(11).split('e')[1])/3)*3;const m=v/10**e;return[sci(Math.abs(e)>300?(v*1e10/10**(e+10)).toPrecision(12):m.toPrecision(12))[0],e]}
+  if(Number.isSafeInteger(v))return[String(v),null];
+  const a=Math.abs(v);if(a>=1e12||a<1e-6)return sci(v.toExponential(11));
+  return sci(v.toPrecision(12))}
+ const group=s=>s.replace(/^(-?)(\d+)/,(_,m,d)=>(m?'−':'')+d.replace(/\B(?=(\d{3})+$)/g,','));
+ function frac(v){const a=Math.abs(v);if(Number.isInteger(v)||a>1e9||a<1e-9)return null;let h=1,h0=0,k=0,k0=1,x=a;
+  for(let i=0;i<30;i++){const n=Math.floor(x);[h,h0]=[n*h+h0,h];[k,k0]=[n*k+k0,k];if(k>99999)return null;if(Math.abs(a-h/k)<=3e-14*a)return[v<0?-h:h,k];x=1/(x-n)}return null}
+ return{run,tidy,parts,group,frac,Err}})();
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='siamCalc1';
+// [token or @action, label, second token, second label, spoken name, second spoken name]
+const F=[['@shift','2nd'],['@ang','DEG'],['@left','◀','@home','⏮','เลื่อนซ้าย','ไปต้นนิพจน์'],['@right','▶','@end','⏭','เลื่อนขวา','ไปท้ายนิพจน์'],['@m+','M+','@m-','M−','บวกเข้าหน่วยความจำ','ลบจากหน่วยความจำ'],['M','MR','@mc','MC','เรียกหน่วยความจำ','ล้างหน่วยความจำ'],
+['sin(','sin','asin(','sin<sup>−1</sup>','ไซน์','อาร์กไซน์'],['cos(','cos','acos(','cos<sup>−1</sup>','โคไซน์','อาร์กโคไซน์'],['tan(','tan','atan(','tan<sup>−1</sup>','แทนเจนต์','อาร์กแทนเจนต์'],['ln(','ln','e ^','e<sup>x</sup>','ลอการิทึมธรรมชาติ','e ยกกำลัง'],['log(','log','1 0 ^','10<sup>x</sup>','ลอการิทึมฐานสิบ','สิบยกกำลัง'],['pi','π','e','e','พาย','ค่า e'],
+['sinh(','sinh','asinh(','sinh<sup>−1</sup>'],['cosh(','cosh','acosh(','cosh<sup>−1</sup>'],['tanh(','tanh','atanh(','tanh<sup>−1</sup>'],['sq','x<sup>2</sup>','cu','x<sup>3</sup>','ยกกำลังสอง','ยกกำลังสาม'],['sqrt(','√','cbrt(','<sup>3</sup>√','รากที่สอง','รากที่สาม'],['^','x<sup>y</sup>','root(','<sup>x</sup>√','ยกกำลัง','รากที่ x'],
+['inv','x<sup>−1</sup>','abs(','|x|','ส่วนกลับ','ค่าสัมบูรณ์'],['!','n!','P','nPr','แฟกทอเรียล','การเรียงสับเปลี่ยน'],['%','%','C','nCr','เปอร์เซ็นต์','การจัดหมู่'],['(','(','logb(','log<sub>a</sub>','วงเล็บเปิด','ลอการิทึมฐาน a'],[')',')',',',',','วงเล็บปิด','จุลภาค'],['@frac','S⇔D','@eng','ENG','สลับเศษส่วนกับทศนิยม','เลขยกกำลังทีละสาม']];
+const N=[['7'],['8'],['9'],['@del','DEL',,,'ลบ','','del'],['@ac','AC',,,'ล้างทั้งหมด','','del'],['4'],['5'],['6'],['*','×',,,'คูณ','','op'],['/','÷',,,'หาร','','op'],['1'],['2'],['3'],['+','+',,,'บวก','','op'],['-','−',,,'ลบ','','op'],['0'],['.','.',,,'จุดทศนิยม'],['E','×10<sup>x</sup>',,,'คูณสิบยกกำลัง','','sm'],['Ans','Ans',,,'คำตอบล่าสุด','','sm'],['@eq','=',,,'เท่ากับ']];
+const btn=([a,l=a,b,m,n,n2,c])=>`<button type="button" data-a="${a}"${b?` data-b="${b}" data-n2="${n2||''}"`:''}${n?` aria-label="${n}" data-n="${n}"`:''}${c?` class="${c}"`:''}${a==='@shift'?' id="shift" aria-pressed="false"':a==='@eq'?' id="eq"':a==='@ang'?' id="angKey"':''}>${b?`<small>${m}</small>`:''}<span>${l}</span></button>`;
+$('fn').innerHTML=F.map(btn).join('');$('num').innerHTML=N.map(btn).join('');
+
+const KNOWN=new Set([...F,...N].flatMap(k=>[k[0],k[2]]).filter(t=>t&&t[0]!=='@').flatMap(t=>t.split(' ')));
+const okT=t=>Array.isArray(t)&&t.every(x=>KNOWN.has(x)),num=x=>Number.isFinite(x)?x:0;
+let S={t:[],c:0,deg:true,ans:0,mem:0,hist:[],done:false,v:0,mode:''},shift=false,note='',timer=0;
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&okT(o.t))S={t:o.t,c:Math.min(o.t.length,Math.max(0,o.c|0)),deg:o.deg!==false,ans:num(o.ans),mem:num(o.mem),v:num(o.v),done:!!o.done,mode:['frac','eng'].includes(o.mode)?o.mode:'',
+ hist:(Array.isArray(o.hist)?o.hist:[]).filter(h=>h&&okT(h.t)&&Number.isFinite(h.v)).slice(0,50)}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const look=t=>LOOK[t]||t,opts=()=>({deg:S.deg,ans:S.ans,mem:S.mem});
+const html=(v,mode)=>{if(mode==='frac'){const f=Calc.frac(v);if(f)return Calc.group(String(f[0]))+'/'+Calc.group(String(f[1]))}
+ const[m,e]=Calc.parts(v,mode);return Calc.group(m)+(e===null?'':`×10<sup>${String(e).replace('-','−')}</sup>`)};
+const attempt=()=>{try{return Calc.run(S.t,opts())}catch(e){if(!(e instanceof Calc.Err))throw e;return{err:e}}};
+
+function draw(){
+ $('expr').innerHTML=S.t.map((t,i)=>(i===S.c&&!S.done?'<b></b>':'')+`<i data-i="${i}">${look(t)}</i>`).join('')+(S.c===S.t.length&&!S.done?'<b></b>':'')||'&nbsp;';
+ const cur=$('expr').querySelector('b'),x=$('expr');
+ if(cur){const l=cur.offsetLeft-x.offsetLeft;if(l<x.scrollLeft+20)x.scrollLeft=l-60;else if(l>x.scrollLeft+x.clientWidth-20)x.scrollLeft=l-x.clientWidth+40}else x.scrollLeft=x.scrollWidth;
+ const r=$('res');let h='',live=false;
+ if(note)h=note;else if(S.done)h=html(S.v,S.mode);else if(!S.t.length)h='0';else{const a=attempt();if(!a.err&&S.t.some(t=>!/^[0-9.]$/.test(t))){h=html(a.v,S.mode);live=true}}
+ r.innerHTML=h;r.className=note?'msg':live?'live':'';r.style.fontSize='';
+ if(!note&&r.scrollWidth>r.clientWidth)r.style.fontSize=Math.max(16,Math.floor(40*r.clientWidth/r.scrollWidth)-1)+'px';
+ $('ang').textContent=S.deg?'DEG':'RAD';$('angKey').lastChild.textContent=S.deg?'DEG':'RAD';$('angKey').setAttribute('aria-label',S.deg?'หน่วยมุม องศา':'หน่วยมุม เรเดียน');
+ $('mem').innerHTML=S.mem?'M = '+html(S.mem):'';
+ document.body.classList.toggle('on',shift);$('shift').setAttribute('aria-pressed',shift);
+ for(const b of $('fn').querySelectorAll('[data-n]'))b.setAttribute('aria-label',shift&&b.dataset.n2||b.dataset.n);
+}
+function drawHist(){$('none').hidden=S.hist.length>0;$('wipe').hidden=!S.hist.length;
+ $('hist').innerHTML=S.hist.map((h,i)=>`<li><button type="button" class="e" data-h="${i}" title="นำนิพจน์กลับมาแก้">${h.t.map(look).join('')}</button><button type="button" class="r" data-r="${i}" title="ใส่ผลนี้ในนิพจน์">${html(h.v)}</button></li>`).join('')}
+const say=(m,ms)=>{note=m;clearTimeout(timer);if(ms)timer=setTimeout(()=>{note='';draw()},ms)};
+const edit=()=>{S.done=false;S.mode=''};
+function put(list){
+ if(S.done){const first=list[0];edit();S.t=/^([-+*\/^!%PC,E]|sq|cu|inv|root\()$/.test(first)?['Ans']:[];S.c=S.t.length}
+ if(S.t.length+list.length>200)return say('นิพจน์ยาวเกินไป',1500);
+ // A second operator replaces the one before it, except a minus sign after × ÷ ^
+ const prev=S.t[S.c-1];if(list.length===1&&/^[-+*\/]$/.test(list[0])&&/^[-+*\/]$/.test(prev)&&!(list[0]==='-'&&/[*\/]/.test(prev))){S.t.splice(S.c-1,1);S.c--;
+  if(/^[*\/]$/.test(S.t[S.c-1])){S.t.splice(S.c-1,1);S.c--}}
+ S.t.splice(S.c,0,...list);S.c+=list.length}
+function value(){if(S.done)return S.v;if(!S.t.length)return null;const a=attempt();if(a.err){say(a.err.message);S.c=Math.min(a.err.at,S.t.length);return null}return a.v}
+function insertValue(v){const m=String(v).toUpperCase().replace('E+','E'),t=[...m];return v<0?['(',...t,')']:t}
+const A={
+ shift(){shift=!shift},ang(){S.deg=!S.deg;edit();S.c=S.t.length},
+ left(){if(S.done){edit();S.c=S.t.length}else S.c=Math.max(0,S.c-1)},right(){if(S.done){edit();S.c=0}else S.c=Math.min(S.t.length,S.c+1)},
+ home(){edit();S.c=0},end(){edit();S.c=S.t.length},
+ del(){if(S.done){edit();S.c=S.t.length}if(S.c>0)S.t.splice(--S.c,1);else S.t.shift()},
+ ac(){edit();S.t=[];S.c=0},
+ eq(){if(S.done||!S.t.length)return;const a=attempt();if(a.err){say(a.err.message);S.c=Math.min(a.err.at,S.t.length);return}
+  S.t=Calc.tidy(S.t,a.wraps);S.c=S.t.length;S.v=a.v;S.done=true;
+  // Ans and M change later, so history keeps their values at the time.
+  const t=S.t.flatMap(x=>x==='Ans'?insertValue(S.ans):x==='M'?insertValue(S.mem):[x]);
+  S.ans=a.v;S.hist.unshift({t,v:a.v});S.hist.length=Math.min(50,S.hist.length);drawHist()},
+ 'm+'(){const v=value();if(v!==null){S.mem=num(S.mem+v);say('บวกเข้า M แล้ว',900)}},'m-'(){const v=value();if(v!==null){S.mem=num(S.mem-v);say('ลบจาก M แล้ว',900)}},mc(){S.mem=0},
+ frac(){if(!S.done)A.eq();if(!S.done)return;if(S.mode==='frac')S.mode='';else if(Calc.frac(S.v))S.mode='frac';else say(Number.isInteger(S.v)?'ผลเป็นจำนวนเต็มอยู่แล้ว':'แสดงเป็นเศษส่วนไม่ได้',1500)},
+ eng(){if(!S.done)A.eq();if(S.done)S.mode=S.mode==='eng'?'':'eng'}};
+function act(k){note='';clearTimeout(timer);if(k!=='@shift')shift=false;if(k[0]==='@')A[k.slice(1)]();else put(k.split(' '));draw();save()}
+for(const id of['fn','num'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)act(shift&&b.dataset.b||b.dataset.a)});
+$('expr').addEventListener('click',e=>{const i=e.target.closest('i');edit();note='';if(i){const r=i.getBoundingClientRect();S.c=+i.dataset.i+(e.clientX>r.left+r.width/2?1:0)}else S.c=S.t.length;draw();save()});
+$('res').addEventListener('click',async()=>{if(note)return;const a=S.done?S.v:S.t.length?attempt().v:0;if(a===undefined)return;
+ const[m,e]=Calc.parts(a),f=S.mode==='frac'&&Calc.frac(a);try{await navigator.clipboard.writeText(f?f.join('/'):m+(e===null?'':'e'+e));say('คัดลอกแล้ว',1000)}catch{say('คัดลอกไม่ได้ ลองแตะค้างที่ผลแทน',1800)}draw()});
+const open=v=>{$('side').classList.toggle('open',v);$('left').inert=v;(v?$('close'):$('more')).focus()};
+$('more').onclick=()=>open(true);$('close').onclick=()=>open(false);
+$('wipe').onclick=()=>{S.hist=[];drawHist();save()};
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;note='';
+ if(b.dataset.h){edit();S.t=[...S.hist[b.dataset.h].t];S.c=S.t.length}else put(insertValue(S.hist[b.dataset.r].v));
+ if($('side').classList.contains('open'))open(false);draw();save()});
+const K={Enter:'@eq','=':'@eq',Backspace:'@del',Escape:'@ac',ArrowLeft:'@left',ArrowRight:'@right',Home:'@home',End:'@end',x:'*','×':'*','÷':'/','−':'-',p:'pi',E:'E'};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if($('side').classList.contains('open')){if(e.key==='Escape')open(false);return}
+ if(e.key==='Enter'&&e.target.closest?.('a,#side,#more,#res'))return;
+ const k=K[e.key]||(/^[0-9.+\-*\/^!%(),e]$/.test(e.key)?e.key:'');if(k){e.preventDefault();act(k)}});
+addEventListener('paste',e=>{const s=(e.clipboardData?.getData('text')||'').replace(/[\s,]/g,'').replace(/[×x]/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'p').replace(/(\d)e(?=[-+]?\d)/gi,'$1E');
+ if(!s||s.length>200||!/^[0-9.+\-*\/^!%()pE]+$/.test(s))return;e.preventDefault();note='';put([...s].map(c=>c==='p'?'pi':c));draw();save()});
+addEventListener('resize',draw);document.fonts?.ready.then(draw);
+drawHist();draw();
+}
+</script>
+</body>
+</html>
