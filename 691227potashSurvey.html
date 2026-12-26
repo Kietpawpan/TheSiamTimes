@@ -19,9 +19,13 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 .ps-abstract { border-top: 1px solid #6c757d; border-bottom: 1px solid #6c757d; padding: 14px 0; margin-bottom: 28px; font-size: 17px; line-height: 1.7; }
 .ps-abstract p { margin: 0; }
 .ps-abstract p + p { margin-top: 8px; }
-.nyt-content { font-size: 17px; line-height: 1.75; column-count: 2; column-gap: 40px; column-rule: 1px solid #adb5bd; }
+.nyt-content { font-size: 17px; line-height: 1.75; }
+/* กำหนดเองว่าเนื้อหาใดอยู่ซ้ายหรือขวา อย่ากลับไปใช้ column-count กับ column-span เพราะ Safari ตัดข้อความขาด */
+.ps-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; position: relative; margin-bottom: 1.2em; }
+.ps-cols::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px solid #adb5bd; }
+.ps-col > :last-child, .ps-col li:last-child { margin-bottom: 0; }
 .nyt-content p { margin: 0 0 1em; text-indent: 2em; orphans: 2; widows: 2; }
-.nyt-content h2 { column-span: all; font-family: Pridi, serif; font-size: 22px; font-weight: 700; line-height: 1.4; margin: 1em 0 0.55em; text-wrap: balance; }
+.nyt-content h2 { font-family: Pridi, serif; font-size: 22px; font-weight: 700; line-height: 1.4; margin: 1em 0 0.55em; text-wrap: balance; }
 .nyt-content h2:first-child { margin-top: 0; }
 .nyt-content ol, .nyt-content ul { margin: 0 0 1em; padding-left: 1.5em; }
 .nyt-content li { margin-bottom: 0.45em; break-inside: avoid; }
@@ -32,7 +36,6 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 .ps-eq { font-family: Lora, serif; font-size: 18px; display: flex; justify-content: center; align-items: baseline; gap: 24px; margin: 0.2em 0 1em; break-inside: avoid; }
 .ps-eq span:last-child { font-family: Sarabun, sans-serif; font-size: 15px; color: #495057; }
 .nyt-image-container { margin: 6px 0 20px; break-inside: avoid; }
-.ps-right { break-before: column; }
 .nyt-image-caption { font-size: 14.5px; margin-top: 8px; color: #495057; line-height: 1.55; }
 .ps-fig svg { width: 100%; height: auto; display: block; }
 .ps-fig text { font-family: Sarabun, sans-serif; font-size: 14px; fill: #212529; }
@@ -40,7 +43,7 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 .ps-fig .s { font-size: 13px; fill: #495057; }
 .ps-fig .b { font-weight: 700; fill: #212529; }
 .ps-fig .w { fill: #ffffff; font-weight: 700; }
-.ps-table { column-span: all; margin: 14px 0 26px; }
+.ps-table { margin: 14px 0 26px; }
 .ps-table table { width: 100%; border-collapse: collapse; font-size: 15.5px; line-height: 1.55; border-top: 2px solid #212529; border-bottom: 2px solid #212529; }
 .ps-table caption { text-align: left; font-weight: 700; font-size: 16.5px; padding-bottom: 8px; }
 .ps-table th, .ps-table td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid #ced4da; font-weight: 400; }
@@ -74,8 +77,10 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
     .lang-en .nyt-subtitle { font-size: 20px; }
     .nyt-title { font-size: 29px; line-height: 1.4; }
     .nyt-subtitle { font-size: 18px; }
-    .nyt-content { column-count: 1; }
-    .ps-right { break-before: auto; }
+    .ps-cols { display: block; }
+    .ps-cols::before { display: none; }
+    .ps-col + .ps-col { margin-top: 1em; }
+    .ps-col + .ps-more { margin-top: 0.45em; }
     .ps-refs ol { columns: 1; }
     .ps-table table, .ps-table tbody, .ps-table tr, .ps-table th, .ps-table td, .ps-table caption { display: block; }
     .ps-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -101,18 +106,32 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 </div>
 <div class="nyt-content">
 <h2>1. ปัญหาที่ค่าความเค็มตอบไม่ได้</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>แร่โพแทชที่สำคัญคือซิลไวต์ (KCl) และคาร์นัลไลต์ (KCl·MgCl₂·6H₂O) แร่ทั้งสองตกผลึกในช่วงท้ายของการระเหยของน้ำเค็มโบราณ จึงมักวางตัวอยู่กับเกลือหิน (NaCl) ชั้นหนา การทำเหมืองนำเกลือเหล่านี้ขึ้นมาในรูปของแร่ หางแร่ และน้ำเค็ม ซึ่งรั่วซึมลงสู่ดินและน้ำได้ถ้ากักเก็บไม่ดี งานทบทวนวรรณกรรมจัดให้เหมืองเป็นแหล่งเกลือสำคัญแหล่งหนึ่งของแม่น้ำ<sup>[1]</sup></p>
+</div>
+<div class="ps-col">
 <p>อย่างไรก็ตาม น้ำใต้ดินในแอ่งเกลือก็ละลายเกลือหินและพาขึ้นสู่ผิวดินได้เองโดยไม่ต้องมีเหมือง ส่วนบ่อน้ำเปิดจะเค็มขึ้นในฤดูแล้งเพราะน้ำระเหย แม้ไม่มีเกลือใหม่เข้ามาเลย ค่าการนำไฟฟ้า (EC) และของแข็งละลายทั้งหมด (TDS) จึงบอกว่าน้ำเค็มเพียงใด แต่ไม่บอกว่าเกลือมาจากไหน</p>
+</div>
+</div>
 <h2>2. ตั้งสมมติฐานหลายข้อก่อนเก็บตัวอย่าง</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>การตั้งสมมติฐานหลายข้อพร้อมกันช่วยไม่ให้ผู้ศึกษาหาเฉพาะ<span class="nb">หลักฐาน</span>ที่เข้ากับคำตอบในใจ<sup>[2]</sup> สำหรับน้ำเค็มใกล้เหมืองโพแทช ควรตั้งอย่างน้อยห้าข้อ</p>
 <ol>
 <li><strong>การระเหย</strong> ไม่มีเกลือใหม่ น้ำเค็มขึ้นเพราะปริมาตรลดลง</li>
 <li><strong>น้ำเค็มจากเหมือง</strong> เกลือส่วนใหญ่มาจากบ่อกักเก็บ กองหางแร่ หรือน้ำที่สูบจากอุโมงค์</li>
 <li><strong>น้ำใต้ดินที่ละลายเกลือหิน</strong> น้ำเค็มดันขึ้นจากชั้นลึกเองตามธรรมชาติ</li>
+</ol>
+</div>
+<div class="ps-col ps-more">
+<ol start="4">
 <li><strong>น้ำใต้ดินที่ละลายชั้นโพแทช</strong> เกิดตามธรรมชาติเช่นกัน แต่มี<span class="nb">องค์ประกอบ</span>คล้ายน้ำจากเหมือง</li>
 <li><strong>หลายแหล่งผสมกัน</strong> โดยไม่มีแหล่งใดเป็นแหล่งหลัก</li>
 </ol>
 <p>แต่ละข้อทำนายผลตรวจไว้ต่างกัน (ตารางที่ 1) ข้อที่แยกยากที่สุดคือข้อ 2 กับข้อ 4 เพราะน้ำที่เหมืองกักเก็บมักมีน้ำใต้ดินเค็มที่สูบขึ้นมาปนอยู่ด้วย อัตราส่วนธาตุอย่างเดียวจึงแยกสองข้อนี้ไม่ได้ ต้องอาศัย<span class="nb">หลักฐาน</span>เรื่องเส้นทางน้ำ</p>
+</div>
+</div>
 <div class="ps-table"><table>
 <caption>ตารางที่ 1 ผลตรวจที่แต่ละสมมติฐานทำนายไว้</caption>
 <thead><tr><th scope="col" style="width:19%">สมมติฐาน</th><th scope="col" style="width:21%">K/Cl และ Br/Cl</th><th scope="col" style="width:21%">ระดับน้ำ</th><th scope="col" style="width:20%">ไอโซโทปของน้ำ</th><th scope="col">การเปลี่ยนแปลงตามเวลา</th></tr></thead>
@@ -124,10 +143,14 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 <tr><th scope="row">5. หลายแหล่งผสมกัน</th><td data-l="K/Cl และ Br/Cl">อยู่ระหว่างค่าของแหล่งต่าง ๆ</td><td data-l="ระดับน้ำ">พบทางน้ำมากกว่าหนึ่งทาง</td><td data-l="ไอโซโทปของน้ำ">บางจุดมีร่องรอยการระเหย บางจุดไม่มี</td><td data-l="ตามเวลา">เปลี่ยนเฉพาะบางจุดหรือบางฤดู</td></tr>
 </tbody></table></div>
 <h2>3. วางจุดเก็บตามเส้นทางของเกลือ</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>จุดเก็บควรครอบคลุมสี่กลุ่ม คือ แหล่งกำเนิด เส้นทาง จุดรับ และจุดอ้างอิง (ภาพที่ 1) ถ้ามีกิจการอื่นที่ใช้หรือผลิตเกลือในบริเวณเดียวกัน ต้องนับเป็นแหล่งกำเนิดและเก็บน้ำของกิจการนั้นด้วย แหล่งใดที่ไม่ได้เก็บตัวอย่าง ก็ทดสอบไม่ได้ว่ามีส่วนหรือไม่</p>
 <p>จุดอ้างอิงควรมีหลายจุด ทั้งน้ำจืดและน้ำเค็มตามธรรมชาติ เพราะจุดเดียวอาจผิดปกติด้วยเหตุเฉพาะของมันเอง<sup>[3]</sup> ส่วนบ่อสังเกตการณ์บนเส้นทางควรมีหลายระดับความลึก และต้องทราบช่วงท่อกรอง มิฉะนั้นจะไม่รู้ว่าน้ำที่ได้มาจากชั้นใด</p>
 <p>เมื่อเก็บซ้ำ ให้กลับไปที่จุดเดิมในฤดูเดียวกัน จุดที่เก็บไม่ได้ให้ถ่ายภาพและบันทึกเหตุผล ไม่ย้ายไปจุดใกล้เคียงโดยใช้รหัสเดิม</p>
-<div class="nyt-image-container ps-fig ps-right"><svg viewBox="0 0 400 372" role="img" aria-labelledby="f1t f1d" xmlns="http://www.w3.org/2000/svg"><title id="f1t">จุดเก็บตัวอย่างสี่กลุ่มตามเส้นทางของเกลือ</title><desc id="f1d">ภาพตัดขวาง ด้านซ้ายคือกองหางแร่ บ่อกักเก็บ และอุโมงค์ ตรงกลางคือบ่อสังเกตการณ์ตื้นและลึกกับจุดน้ำซึม ถัดไปคือสระน้ำและพื้นที่เกษตร ด้านขวาสุดคือบ่ออ้างอิงนอกอิทธิพลของเหมือง ลูกศร 1 ไหลจากบ่อกักเก็บผ่านชั้นน้ำตื้นไปยังสระ ลูกศร 2 ไหลขึ้นจากชั้นลึกไปยังสระ</desc>
+</div>
+<div class="ps-col">
+<div class="nyt-image-container ps-fig"><svg viewBox="0 0 400 372" role="img" aria-labelledby="f1t f1d" xmlns="http://www.w3.org/2000/svg"><title id="f1t">จุดเก็บตัวอย่างสี่กลุ่มตามเส้นทางของเกลือ</title><desc id="f1d">ภาพตัดขวาง ด้านซ้ายคือกองหางแร่ บ่อกักเก็บ และอุโมงค์ ตรงกลางคือบ่อสังเกตการณ์ตื้นและลึกกับจุดน้ำซึม ถัดไปคือสระน้ำและพื้นที่เกษตร ด้านขวาสุดคือบ่ออ้างอิงนอกอิทธิพลของเหมือง ลูกศร 1 ไหลจากบ่อกักเก็บผ่านชั้นน้ำตื้นไปยังสระ ลูกศร 2 ไหลขึ้นจากชั้นลึกไปยังสระ</desc>
 <defs><marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#991b1b"/></marker></defs>
 <text x="200" y="18" class="t" text-anchor="middle">จุดเก็บสี่กลุ่มตามเส้นทางของเกลือ</text><text x="200" y="36" class="s" text-anchor="middle">ภาพตัดขวางอย่างง่าย ไม่เป็นไปตามมาตราส่วน</text>
 <rect x="8" y="128" width="384" height="56" fill="#e9d8b4"/><rect x="8" y="184" width="384" height="46" fill="#cfc4b4"/><rect x="8" y="230" width="384" height="24" fill="#f4a582"/><rect x="8" y="254" width="384" height="36" fill="#d6d3d1"/>
@@ -149,7 +172,11 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 <text x="14" y="172" class="s">ชั้นน้ำตื้น</text><text x="290" y="172" class="s">ดินและหินผุ</text><text x="290" y="222" class="s">หินปิดทับ</text><text x="200" y="247" text-anchor="middle">ชั้นแร่โพแทช</text><text x="200" y="277" text-anchor="middle">เกลือหิน</text>
 <text x="8" y="312" class="s"><tspan class="b">ก</tspan>  กองหางแร่ บ่อกักเก็บ และน้ำในอุโมงค์</text><text x="8" y="330" class="s"><tspan class="b">ข</tspan>  บ่อสังเกตการณ์ตื้นและลึก กับจุดน้ำซึม</text><text x="8" y="348" class="s"><tspan class="b">ค</tspan>  สระ ลำน้ำ ดิน และพื้นที่เกษตร</text><text x="8" y="366" class="s"><tspan class="b">ง</tspan>  บ่อที่อยู่นอกอิทธิพลของเหมือง</text></svg>
 <div class="nyt-image-caption">ภาพที่ 1 ลูกศร 1 คือน้ำเค็มที่ซึมจากบ่อกักเก็บผ่านชั้นน้ำตื้น ลูกศร 2 คือน้ำใต้ดินเค็มที่ดันขึ้นจากชั้นลึก บ่อสังเกตการณ์คู่ตื้นและลึกช่วยบอกว่าน้ำมาทางใด ภาพ: The Siam Times</div></div>
+</div>
+</div>
 <h2>4. ลำดับงานภาคสนาม</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <ol>
 <li>วัดระดับน้ำทุกจุดภายในวันเดียวกันก่อนสูบล้างบ่อใด ๆ โดยอ้างอิงหมุดระดับเดียวกัน และบันทึกเครื่องสูบที่เดินอยู่ในบริเวณนั้น</li>
 <li>สูบล้างบ่อสังเกตการณ์ราวสามเท่าของปริมาตรน้ำในบ่อ หรือจน EC pH และอุณหภูมิคงที่ น้ำที่สูบออกอาจเค็มจัด จึงต้องรองใส่ถัง ไม่ปล่อยลงดินหรือลำน้ำ</li>
@@ -157,9 +184,13 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 <li>ในบ่อลึก ให้วัด EC ทั้งที่ผิวน้ำและใกล้ก้นบ่อ เพราะน้ำเค็มหนักกว่าและอาจแยกชั้น</li>
 <li>ถ้าค่าเกินพิสัยของเครื่องวัด ให้เจือจางด้วยน้ำกลั่นตามสัดส่วนที่ทราบ วัดซ้ำ แล้วบันทึกทั้งสองค่า</li>
 </ol>
+</div>
+<div class="ps-col">
 <p>ระดับน้ำที่วัดได้ยังเทียบกันตรง ๆ ไม่ได้ เพราะน้ำเค็มหนักกว่าน้ำจืด ต้องแปลงเป็นระดับเทียบเท่าน้ำจืดก่อน<sup>[4]</sup></p>
 <div class="ps-eq"><span><i>h</i><sub>f</sub> = <i>z</i> + (<i>ρ</i> / <i>ρ</i><sub>f</sub>)(<i>h</i> − <i>z</i>)</span><span>(1)</span></div>
 <p>โดย <i>h</i><sub>f</sub> คือระดับเทียบเท่าน้ำจืด <i>z</i> คือระดับของท่อกรอง <i>h</i> คือระดับน้ำที่วัดได้ และ <i>ρ</i> กับ <i>ρ</i><sub>f</sub> คือความหนาแน่นของน้ำในบ่อและของน้ำจืด ตัวอย่างเช่น น้ำเค็มที่หนักกว่าน้ำจืด 1.10 เท่าและสูงเหนือท่อกรอง 20 เมตร มีแรงดันเท่ากับน้ำจืดสูง 22 เมตร ส่วนต่าง 2 เมตรนี้มากพอจะทำให้อ่านทิศการไหลกลับด้านได้ สมการ (1) ใช้เทียบบ่อที่ท่อกรองอยู่ระดับเดียวกัน ถ้าจะเทียบชั้นตื้นกับชั้นลึก ต้องคิดแรงลอยตัวเพิ่ม</p>
+</div>
+</div>
 <div class="ps-table"><table>
 <caption>ตารางที่ 2 การแบ่งขวดและรักษาสภาพตัวอย่างน้ำ</caption>
 <thead><tr><th scope="col" style="width:17%">ขวด</th><th scope="col" style="width:33%">การรักษาสภาพ</th><th scope="col" style="width:28%">ใช้ตรวจ</th><th scope="col">อายุตัวอย่าง</th></tr></thead>
@@ -170,20 +201,32 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 <tr><th scope="row">สำรอง</th><td data-l="การรักษาสภาพ">แช่เย็นและปิดผนึก</td><td data-l="ใช้ตรวจ">ตรวจซ้ำเมื่อผลขัดกัน</td><td data-l="อายุตัวอย่าง">ตามรายการที่ตรวจซ้ำ</td></tr>
 </tbody></table></div>
 <h2>5. ตรวจคุณภาพข้อมูลก่อนตีความ</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>ข้อสรุปเรื่องแหล่งที่มาเชื่อได้ไม่เกินคุณภาพของข้อมูล แผนสำรวจจึงควรกำหนดเรื่องต่อไปนี้ไว้ตั้งแต่ต้น</p>
 <ul>
 <li>ส่งตัวอย่างซ้ำโดยไม่บอกห้องปฏิบัติการว่าซ้ำกับจุดใด</li>
 <li>ส่งน้ำกลั่นที่รินลงขวดในสนามและที่ผ่านเครื่องสูบหลังล้าง เพื่อตรวจการปนเปื้อน</li>
 <li>แบ่งตัวอย่างชุดเดียวกันให้ห้องปฏิบัติการแห่งที่สองตรวจเทียบ</li>
+</ul>
+</div>
+<div class="ps-col ps-more">
+<ul>
 <li>วิเคราะห์อย่างน้อยสามครั้งในจุดที่ใช้คำนวณสัดส่วนแหล่งที่มา</li>
 <li>บันทึกการส่งต่อตัวอย่างทุกมือ พร้อมเลขผนึกและอุณหภูมิในกล่อง</li>
 </ul>
 <p>ก่อนตีความ ให้ตรวจว่าผลแต่ละตัวอย่างสอดคล้องกันเอง คลอไรด์ต้องไม่สูงกว่า TDS และผลรวมประจุบวกกับประจุลบไม่ควรต่างกันเกินราวร้อยละ 5 ตัวอย่างที่ไม่ผ่านต้องตรวจใหม่ เมื่อเทียบกับผลปีก่อน ให้เทียบเฉพาะผลจากห้องปฏิบัติการและวิธีเดียวกัน ถ้าค่าต่างกันน้อยกว่าความต่างระหว่างห้องปฏิบัติการ ยังไม่ถือว่าน้ำเปลี่ยน</p>
+</div>
+</div>
 <h2>6. อัตราส่วนธาตุบอกชนิดของเกลือ</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>อัตราส่วนโดยมวลของโพแทสเซียมต่อคลอไรด์ (K/Cl) คำนวณได้จากสูตรเคมี คือ 1.10 สำหรับซิลไวต์ 0.37 สำหรับคาร์นัลไลต์ และเกือบศูนย์สำหรับเกลือหิน น้ำที่ละลายแร่โพแทชจึงมี K/Cl สูงกว่าน้ำที่ละลายเฉพาะเกลือหิน เมื่อน้ำระเหย ธาตุทั้งสองเข้มข้นขึ้นพร้อมกัน อัตราส่วนจึงคงเดิมจนกว่าเกลือจะเริ่มตกผลึก (ภาพที่ 2)</p>
 <p>จุดอ่อนของ K/Cl คือแร่ดินเหนียวดูดซับโพแทสเซียมไว้ระหว่างทาง ค่าที่สูงจึงมีน้ำหนัก แต่ค่าที่ต่ำอาจหมายความเพียงว่าดินจับโพแทสเซียมไว้แล้ว จึงควรอ่านคู่กับอัตราส่วนโบรไมด์ต่อคลอไรด์ (Br/Cl) เพราะไอออนทั้งสองมักเคลื่อนที่ไปกับน้ำโดยแทบไม่ทำปฏิกิริยากับดิน<sup>[5]</sup> เกลือหินมีโบรไมด์น้อย ส่วนเกลือที่ตกผลึกช่วงท้ายใกล้ชั้นโพแทชมีมากกว่า ถ้า K/Cl ต่ำแต่ Br/Cl ยังสูง ก็เข้ากับกรณีที่ดินดูดซับโพแทสเซียมไว้</p>
 <p>ปุ๋ยโพแทสเซียมคลอไรด์ก็เพิ่มทั้งสองธาตุได้ จึงต้องบันทึกการใช้ที่ดินรอบจุดเก็บ งานวิจัยในแหล่งแร่โพแทชเคยใช้ไอโซโทปของกำมะถันในซัลเฟตสืบที่มาของความเค็ม โดยเทียบน้ำจากเหมือง น้ำพุเค็ม และปุ๋ย<sup>[6]</sup></p>
-<div class="nyt-image-container ps-fig ps-right"><svg viewBox="0 0 400 316" role="img" aria-labelledby="f2t f2d" xmlns="http://www.w3.org/2000/svg"><title id="f2t">เค็มเท่ากัน แต่อัตราส่วนต่างกัน</title><desc id="f2d">แกนนอนคือคลอไรด์ แกนตั้งคือ K/Cl น้ำเริ่มที่คลอไรด์ 10 กรัมต่อลิตรและ K/Cl เท่ากับ 2 เมื่อระเหยจนคลอไรด์เป็น 20 ค่า K/Cl ยังเป็น 2 แต่เมื่อผสมน้ำที่ละลายแร่โพแทช ค่า K/Cl เพิ่มเป็น 6.4 เส้นประแสดงค่า K/Cl ที่ลดลงเพราะดินดูดซับโพแทสเซียม</desc>
+</div>
+<div class="ps-col">
+<div class="nyt-image-container ps-fig"><svg viewBox="0 0 400 316" role="img" aria-labelledby="f2t f2d" xmlns="http://www.w3.org/2000/svg"><title id="f2t">เค็มเท่ากัน แต่อัตราส่วนต่างกัน</title><desc id="f2d">แกนนอนคือคลอไรด์ แกนตั้งคือ K/Cl น้ำเริ่มที่คลอไรด์ 10 กรัมต่อลิตรและ K/Cl เท่ากับ 2 เมื่อระเหยจนคลอไรด์เป็น 20 ค่า K/Cl ยังเป็น 2 แต่เมื่อผสมน้ำที่ละลายแร่โพแทช ค่า K/Cl เพิ่มเป็น 6.4 เส้นประแสดงค่า K/Cl ที่ลดลงเพราะดินดูดซับโพแทสเซียม</desc>
 <defs><marker id="pr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#991b1b"/></marker><marker id="pb" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="pg" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57534e"/></marker></defs>
 <text x="200" y="18" class="t" text-anchor="middle">เค็มเท่ากัน แต่อัตราส่วนต่างกัน</text><text x="8" y="44" class="s">K/Cl (หน่วยสมมติ)</text>
 <line x1="58" x2="380" y1="218.8" y2="218.8" stroke="#dcd9d2"/><text x="50" y="223.2" class="s" text-anchor="end">2</text><line x1="58" x2="380" y1="167.5" y2="167.5" stroke="#dcd9d2"/><text x="50" y="172.0" class="s" text-anchor="end">4</text><line x1="58" x2="380" y1="116.2" y2="116.2" stroke="#dcd9d2"/><text x="50" y="120.8" class="s" text-anchor="end">6</text><line x1="58" x2="380" y1="65.0" y2="65.0" stroke="#dcd9d2"/><text x="50" y="69.5" class="s" text-anchor="end">8</text><line x1="58" x2="380" y1="270" y2="270" stroke="#6c757d"/><text x="50" y="274.5" class="s" text-anchor="end">0</text><text x="138.5" y="288" class="s" text-anchor="middle">10</text><text x="239.1" y="288" class="s" text-anchor="middle">15</text><text x="339.8" y="288" class="s" text-anchor="middle">20</text><text x="219" y="308" class="s" text-anchor="middle">คลอไรด์ (กรัมต่อลิตร)</text>
@@ -196,39 +239,80 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 <text x="223.0" y="115.0" text-anchor="end">ผสมน้ำที่ละลายแร่โพแทช</text>
 <text x="332.8" y="175.2" text-anchor="end" class="s">ดินดูดซับ K ระหว่างทาง</text></svg>
 <div class="nyt-image-caption">ภาพที่ 2 น้ำสองตัวอย่างมีคลอไรด์ 20 กรัมต่อลิตรเท่ากัน แต่ K/Cl เท่ากับ 2 และ 6.4 ตามที่มา คำนวณโดยสมมติให้น้ำที่ละลายแร่โพแทชมีคลอไรด์ 100 กรัมต่อลิตรและ K/Cl เท่ากับ 10 ภาพ: The Siam Times</div></div>
+</div>
+</div>
 <h2>7. คำนวณสัดส่วนพร้อม<span class="nb">ความไม่แน่นอน</span></h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>ถ้ามีเพียงสองแหล่งผสมกัน สัดส่วนคลอไรด์จากแหล่งที่หนึ่งคำนวณได้จาก</p>
 <div class="ps-eq"><span><i>f</i> = (<i>R</i><sub>s</sub> − <i>R</i><sub>2</sub>) / (<i>R</i><sub>1</sub> − <i>R</i><sub>2</sub>)</span><span>(2)</span></div>
 <p>โดย <i>R</i><sub>s</sub> คืออัตราส่วนธาตุต่อคลอไรด์ของตัวอย่าง ส่วน <i>R</i><sub>1</sub> และ <i>R</i><sub>2</sub> คืออัตราส่วนของแหล่งที่หนึ่งและที่สอง ตัวอย่างเช่น ถ้าแหล่งที่หนึ่งมีค่า 10 แหล่งที่สองมีค่า 2 และตัวอย่างมีค่า 6 สัดส่วนจะเท่ากับ <span class="nb">(6 − 2) / (10 − 2)</span> หรือร้อยละ 50</p>
 <p>ตัวเลขนี้ดูแม่นยำเกินจริง แม้สัดส่วนจริงจะเป็นร้อยละ 50 แต่ถ้าอัตราส่วนแต่ละค่าวัดคลาดเคลื่อนได้ร้อยละ 10 ผลคำนวณอาจออกมาตั้งแต่ร้อยละ 36 ถึง 67 และถ้าน้ำสองแหล่งมีอัตราส่วนใกล้กัน ช่วงจะกว้างจนแทบไม่บอกอะไร (ภาพที่ 3)</p>
+</div>
+<div class="ps-col">
 <div class="nyt-image-container ps-fig"><svg viewBox="0 0 400 246" role="img" aria-labelledby="f3t f3d" xmlns="http://www.w3.org/2000/svg"><title id="f3t">สัดส่วนจริง 50% อ่านได้กว้างเพียงใด</title><desc id="f3d">ช่วงที่คำนวณได้เมื่อสัดส่วนจริงเท่ากับร้อยละ 50 แถวแรก 36 ถึง 67 แถวที่สอง 43 ถึง 58 แถวที่สาม 23 ถึง 83</desc>
 <text x="200" y="18" class="t" text-anchor="middle">สัดส่วนจริง 50% อ่านได้กว้างเพียงใด</text><text x="200" y="36" class="s" text-anchor="middle">แถบสีคือช่วงที่เป็นไปได้ ขีดขาวคือค่าจริง</text>
 <text x="20" y="62">น้ำสองแหล่งต่างกัน 5 เท่า วัดคลาดเคลื่อน 10%</text><rect x="149.6" y="71" width="111.6" height="14" rx="4" fill="#1d4ed8"/><text x="143.6" y="83" class="b" text-anchor="end">36</text><text x="267.2" y="83" class="b">67%</text><text x="20" y="116">น้ำสองแหล่งต่างกัน 5 เท่า วัดคลาดเคลื่อน 5%</text><rect x="174.8" y="125" width="54.0" height="14" rx="4" fill="#1d4ed8"/><text x="168.8" y="137" class="b" text-anchor="end">43</text><text x="234.8" y="137" class="b">58%</text><text x="20" y="170">น้ำสองแหล่งต่างกัน 2 เท่า วัดคลาดเคลื่อน 10%</text><rect x="102.8" y="179" width="216.0" height="14" rx="4" fill="#1d4ed8"/><text x="96.8" y="191" class="b" text-anchor="end">23</text><text x="324.8" y="191" class="b">83%</text><line x1="200.0" x2="200.0" y1="66" y2="90" stroke="#212529" stroke-width="2"/><line x1="200.0" x2="200.0" y1="71" y2="85" stroke="#fdfbf7" stroke-width="2"/><line x1="200.0" x2="200.0" y1="120" y2="144" stroke="#212529" stroke-width="2"/><line x1="200.0" x2="200.0" y1="125" y2="139" stroke="#fdfbf7" stroke-width="2"/><line x1="200.0" x2="200.0" y1="174" y2="198" stroke="#212529" stroke-width="2"/><line x1="200.0" x2="200.0" y1="179" y2="193" stroke="#fdfbf7" stroke-width="2"/><line x1="20" x2="380" y1="206" y2="206" stroke="#6c757d"/><text x="20.0" y="222" class="s" text-anchor="start">0</text><text x="110.0" y="222" class="s" text-anchor="middle">25</text><text x="200.0" y="222" class="s" text-anchor="middle">50</text><text x="290.0" y="222" class="s" text-anchor="middle">75</text><text x="380.0" y="222" class="s" text-anchor="end">100%</text><text x="200" y="241" class="s" text-anchor="middle">สัดส่วนคลอไรด์จากแหล่งที่หนึ่ง</text></svg>
 <div class="nyt-image-caption">ภาพที่ 3 ช่วงกว้างสุดเมื่ออัตราส่วนทั้งสามค่าในสมการ (2) คลาดเคลื่อนพร้อมกัน ใช้อัตราส่วนสมมติ 10 กับ 2 และ 4 กับ 2 ภาพ: The Siam Times</div></div>
 <p>ความคลาดเคลื่อนของสัดส่วนลดลงเมื่อน้ำต้นแหล่งต่างกันมากขึ้น และลดลงตามรากที่สองของจำนวนตัวอย่าง<sup>[7]</sup> การเก็บตัวอย่างแต่ละแหล่งเพิ่มจาก 1 เป็น 4 ตัวอย่างจึงลดความคลาดเคลื่อนลงราวครึ่งหนึ่ง ถ้ามีสามแหล่ง ต้องใช้ตัวติดตามที่เป็นอิสระต่อกันอย่างน้อยสองตัว</p>
+</div>
+</div>
 <h2>8. ไอโซโทปบอกประวัติของน้ำ</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>ไอโซโทปเสถียรของไฮโดรเจนและออกซิเจน (δ²H และ δ¹⁸O) ติดตามตัวน้ำ ไม่ใช่เกลือ น้ำฝนทั่วโลกมีค่าเรียงใกล้เส้น <span class="nb">δ²H = 8δ¹⁸O + 10</span> ส่วนน้ำที่ระเหยจากบ่อเปิดจะเบนออกจากเส้นนี้ด้วยความชันที่ต่ำกว่า<sup>[8]</sup> น้ำซึมที่มีร่องรอยการระเหยจึงน่าจะเคยอยู่ในบ่อเปิด ส่วนน้ำซึมที่ไม่มีร่องรอยเข้ากับน้ำใต้ดินชั้นลึกมากกว่า</p>
+</div>
+<div class="ps-col">
 <p>ตัวอย่างหลักของวิธีนี้คือน้ำซึมและน้ำจากบ่อสังเกตการณ์ ไม่ใช่น้ำในสระที่เป็นจุดรับ เพราะสระเปิดมีการระเหยของตัวเองอยู่แล้ว และถ้าน้ำในบ่อกักเก็บกับน้ำใต้ดินมีไอโซโทปใกล้กัน วิธีนี้ก็แยกแหล่งไม่ได้</p>
+</div>
+</div>
 <h2>9. กำหนดเกณฑ์ตัดสินก่อนเห็นผล</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>การกำหนดเกณฑ์ไว้ล่วงหน้าป้องกันการเลือกอ่านผลตามคำตอบที่อยากได้ ข้อสรุปของแต่ละสมมติฐานควรแบ่งเป็นสี่ระดับ</p>
 <ul>
 <li><strong>ยืนยัน</strong> พบเส้นทางน้ำจริง น้ำของทุกแหล่งมี<span class="nb">องค์ประกอบ</span>ต่างกันเกินความคลาดเคลื่อน และมี<span class="nb">หลักฐาน</span>อิสระอีกอย่างน้อยสองด้านที่ตรงกัน</li>
 <li><strong>สนับสนุน</strong> <span class="nb">หลักฐาน</span>ส่วนใหญ่ไปทางเดียวกัน แต่ยังขาดเงื่อนไขของระดับยืนยันบางข้อ</li>
+</ul>
+</div>
+<div class="ps-col ps-more">
+<ul>
 <li><strong>คัดค้าน</strong> ผลตรวจขัดกับคำทำนายสำคัญในตารางที่ 1 เกินกว่าที่ความคลาดเคลื่อนจะอธิบายได้</li>
 <li><strong>ยังสรุปไม่ได้</strong> <span class="nb">หลักฐาน</span>ขัดกัน หรือช่วง<span class="nb">ความไม่แน่นอน</span>กว้างเกินไป</li>
 </ul>
 <p>ผลที่ก้ำกึ่งไม่ใช่<span class="nb">หลักฐาน</span>ว่าเกลือมาจากหลายแหล่ง และการไม่มีข้อมูลก็ไม่ใช่<span class="nb">หลักฐาน</span>ว่าเหมืองเป็นหรือไม่เป็นต้นเหตุ</p>
+</div>
+</div>
 <h2>10. จากความเค็มสู่<span class="nb">ผลกระทบ</span></h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>แหล่งที่มาและ<span class="nb">ผลกระทบ</span>เป็นคนละคำถาม เมื่อรู้ว่าเกลือมาจากไหน ยังต้องวัดต่อว่าผู้รับได้รับเกลือเท่าใด นานเพียงใด และตอบสนองอย่างไร</p>
 <p><strong>ดินและพืช</strong> ควรวัดค่าการนำไฟฟ้าของสารละลายดินอิ่มตัว (EC<sub>e</sub>) และสัดส่วนโซเดียมที่ดินดูดซับ เพราะโซเดียมทำให้โครงสร้างดินเสีย ตามเกณฑ์ที่ใช้กันแพร่หลาย ผลผลิตข้าวเริ่มลดเมื่อ EC<sub>e</sub> เกิน 3 เดซิซีเมนส์ต่อเมตร และลดราวร้อยละ 12 ต่อทุกหนึ่งหน่วยที่เพิ่มขึ้น<sup>[9]</sup> ดินที่วัดได้ 5 หน่วยจึงคาดว่าจะให้ผลผลิตราวร้อยละ 76 ของปกติ ค่านี้เป็นค่าเฉลี่ย ส่วนข้าวระยะกล้าทนเค็มได้น้อยกว่า</p>
+</div>
+<div class="ps-col">
 <p><strong>สิ่งมีชีวิตในน้ำ</strong> การทดลองปล่อยน้ำทิ้งจากเหมืองโพแทชลงในลำน้ำจำลองพบว่า การปล่อยเป็นช่วง 48 ชั่วโมงไม่ทำให้ชุมชนสาหร่ายและสัตว์ไม่มีกระดูกสันหลังเปลี่ยนอย่างมีนัยสำคัญ แต่ความเข้มข้นสูงสุดทำให้คุณภาพระบบนิเวศลดลงเมื่อใกล้สิ้นสุดการทดลอง<sup>[10]</sup> การประเมินจึงต้องรู้ทั้งความเข้มข้นและระยะเวลาสัมผัส เครื่องวัด EC แบบต่อเนื่องให้ข้อมูลส่วนนี้ได้ดีกว่าการเก็บน้ำเป็นครั้งคราว</p>
 <p><strong>น้ำใช้และสิ่งปลูกสร้าง</strong> คลอไรด์ทำให้น้ำมีรสเค็ม และเร่งการกัดกร่อนท่อโลหะกับเหล็กเสริมคอนกรีต จึงควรสำรวจบ่อน้ำใช้และสภาพโครงสร้างควบคู่กัน</p>
 <p><span class="nb">ผลกระทบ</span>ด้านอื่น เช่น แผ่นดินทรุดและฝุ่นเกลือ มีกลไกต่างออกไป จึงต้องมีแผนสำรวจของตัวเอง</p>
+</div>
+</div>
 <h2>11. ข้อจำกัดของกรอบนี้</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>การเก็บตัวอย่างครั้งเดียวเป็นภาพ ณ เวลาหนึ่ง ควรติดตามอย่างน้อยหนึ่งรอบปีให้ครอบคลุมทั้งฤดูแล้งและฤดูฝน ถ้าไม่มีข้อมูลก่อนเปิดเหมือง การใช้จุดอ้างอิงหลายจุดช่วยได้ แต่ความเชื่อมั่นจะต่ำกว่า</p>
+</div>
+<div class="ps-col">
 <p>เหมืองยังอาจเปลี่ยนการไหลของน้ำใต้ดินเค็มได้โดยไม่มีน้ำรั่วจากบ่อเลย เช่น จากการสูบน้ำออกจากอุโมงค์ กรณีนี้ต้องใช้ข้อมูลระดับน้ำระยะยาวและแบบจำลองการไหล นอกจากนี้ ธรณีเคมีบอกได้ว่าเกลือมาจากชั้นหินหรือแหล่งน้ำใด แต่ไม่ได้ตอบคำถามเรื่องความรับผิดชอบ</p>
+</div>
+</div>
 <h2>12. สรุป</h2>
-<p>การสำรวจ<span class="nb">ผลกระทบ</span>จากเหมืองโพแทชควรเริ่มจากคำถามว่าผลตรวจแบบใดจะแยกสมมติฐานออกจากกันได้ แล้วจึงเลือกจุดเก็บและตัวแปร อัตราส่วนธาตุบอกชนิดของเกลือ ไอโซโทปบอกประวัติของน้ำ ระดับน้ำบอกเส้นทาง และการติดตามตามเวลาบอกว่าความเค็มเปลี่ยนตามสิ่งใด <span class="nb">หลักฐาน</span>แต่ละด้านมีจุดอ่อนต่างกัน ข้อสรุปจึงควรรอจน<span class="nb">หลักฐาน</span>ที่เป็นอิสระต่อกันชี้ไปทางเดียวกัน และเมื่อ<span class="nb">หลักฐาน</span>ยังไม่พอ คำตอบที่ถูกต้องทางวิชาการคือ “ยังสรุปไม่ได้” พร้อมระบุว่าต้องเก็บข้อมูลใดเพิ่ม</p>
+<div class="ps-cols">
+<div class="ps-col">
+<p>การสำรวจ<span class="nb">ผลกระทบ</span>จากเหมืองโพแทชควรเริ่มจากคำถามว่าผลตรวจแบบใดจะแยกสมมติฐานออกจากกันได้ แล้วจึงเลือกจุดเก็บและตัวแปร อัตราส่วนธาตุบอกชนิดของเกลือ ไอโซโทปบอกประวัติของน้ำ ระดับน้ำบอกเส้นทาง และการติดตามตามเวลาบอกว่าความเค็มเปลี่ยนตามสิ่งใด</p>
+</div>
+<div class="ps-col">
+<p><span class="nb">หลักฐาน</span>แต่ละด้านมีจุดอ่อนต่างกัน ข้อสรุปจึงควรรอจน<span class="nb">หลักฐาน</span>ที่เป็นอิสระต่อกันชี้ไปทางเดียวกัน และเมื่อ<span class="nb">หลักฐาน</span>ยังไม่พอ คำตอบที่ถูกต้องทางวิชาการคือ “ยังสรุปไม่ได้” พร้อมระบุว่าต้องเก็บข้อมูลใดเพิ่ม</p>
+</div>
+</div>
 </div>
 <div class="ps-refs">
 <h2>เอกสารอ้างอิง</h2>
@@ -261,18 +345,32 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 </div>
 <div class="nyt-content">
 <h2>1. What a salinity reading cannot answer</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>The main potash minerals are sylvite (KCl) and carnallite (KCl·MgCl₂·6H₂O). Both crystallise late in the evaporation of ancient salt water, so they usually lie with thick beds of rock salt, or halite (NaCl). Mining brings these salts to the surface as ore, tailings and saline water, which can leak into soil and water if they are poorly contained. A review of the literature lists mining as a major source of salt in rivers.<sup>[1]</sup></p>
+</div>
+<div class="ps-col">
 <p>Groundwater in a salt basin, however, can also dissolve rock salt and carry it to the surface with no mine involved. An open pond grows saltier in the dry season because water evaporates, even when no new salt arrives. Electrical conductivity (EC) and total dissolved solids (TDS) therefore show how salty the water is, but not where the salt came from.</p>
+</div>
+</div>
 <h2>2. State several hypotheses before sampling</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>Holding several hypotheses at once keeps investigators from looking only for evidence that fits the answer they already have in mind.<sup>[2]</sup> For saline water near a potash mine, there should be at least five.</p>
 <ol>
 <li><strong>Evaporation.</strong> No new salt has arrived. The water is saltier because its volume has fallen.</li>
 <li><strong>Saline water from the mine.</strong> Most of the salt comes from storage ponds, tailings heaps or water pumped from the tunnels.</li>
 <li><strong>Groundwater that has dissolved rock salt.</strong> Saline water rises naturally from depth.</li>
+</ol>
+</div>
+<div class="ps-col ps-more">
+<ol start="4">
 <li><strong>Groundwater that has dissolved potash.</strong> This is also natural, but its composition resembles that of mine water.</li>
 <li><strong>Several sources mixed together,</strong> none of them dominant.</li>
 </ol>
 <p>Each hypothesis predicts different results (Table 1). The hardest pair to separate is 2 and 4, because the water a mine stores often includes saline groundwater pumped from below. Element ratios alone cannot tell the two apart. Evidence of the water’s path is needed.</p>
+</div>
+</div>
 <div class="ps-table"><table>
 <caption>Table 1. Results predicted by each hypothesis</caption>
 <thead><tr><th scope="col" style="width:20%">Hypothesis</th><th scope="col" style="width:19%">K/Cl and Br/Cl</th><th scope="col" style="width:20%">Water levels</th><th scope="col" style="width:21%">Isotopes of water</th><th scope="col">Change over time</th></tr></thead>
@@ -284,10 +382,14 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 <tr><th scope="row">5. Several sources mixed</th><td data-l="K/Cl and Br/Cl">Between the values of the sources</td><td data-l="Water levels">More than one path is found</td><td data-l="Isotopes">Signs of evaporation at some points only</td><td data-l="Over time">Changes only at some points or in some seasons</td></tr>
 </tbody></table></div>
 <h2>3. Place sampling points along the path of the salt</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>Sampling points should cover four groups: the source, the pathway, the receptor and the reference (Figure 1). If any other business nearby uses or produces salt, it counts as a source and its water must be sampled too. A source that is not sampled cannot be tested.</p>
 <p>There should be several reference points, covering both fresh water and naturally saline water, because any single one may be unusual for reasons of its own.<sup>[3]</sup> Monitoring wells on the pathway should reach several depths, and the depth of each well screen must be known. Otherwise no one can say which layer the water came from.</p>
 <p>Repeat sampling should return to the same points in the same season. If a point cannot be sampled, photograph it and record the reason. Do not move to a nearby spot and keep the old code.</p>
-<div class="nyt-image-container ps-fig ps-right"><svg viewBox="0 0 400 372" role="img" aria-labelledby="en-f1t en-f1d" xmlns="http://www.w3.org/2000/svg"><title id="en-f1t">Four groups of sampling points along the path of the salt</title><desc id="en-f1d">A cross-section. On the left are a tailings heap, a storage pond and a tunnel. In the middle are a shallow and a deep monitoring well and a seep. Next come a pond and farmland. On the far right is a reference well beyond the influence of the mine. Arrow 1 runs from the storage pond through the shallow aquifer to the pond. Arrow 2 rises from depth to the pond.</desc>
+</div>
+<div class="ps-col">
+<div class="nyt-image-container ps-fig"><svg viewBox="0 0 400 372" role="img" aria-labelledby="en-f1t en-f1d" xmlns="http://www.w3.org/2000/svg"><title id="en-f1t">Four groups of sampling points along the path of the salt</title><desc id="en-f1d">A cross-section. On the left are a tailings heap, a storage pond and a tunnel. In the middle are a shallow and a deep monitoring well and a seep. Next come a pond and farmland. On the far right is a reference well beyond the influence of the mine. Arrow 1 runs from the storage pond through the shallow aquifer to the pond. Arrow 2 rises from depth to the pond.</desc>
 <defs><marker id="en-pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#991b1b"/></marker></defs>
 <text x="200" y="18" class="t" text-anchor="middle">Four groups of sampling points</text><text x="200" y="36" class="s" text-anchor="middle">A simplified cross-section, not to scale</text>
 <rect x="8" y="128" width="384" height="56" fill="#e9d8b4"/><rect x="8" y="184" width="384" height="46" fill="#cfc4b4"/><rect x="8" y="230" width="384" height="24" fill="#f4a582"/><rect x="8" y="254" width="384" height="36" fill="#d6d3d1"/>
@@ -309,7 +411,11 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 <text x="12" y="160" class="s">Shallow<tspan x="12" dy="15">aquifer</tspan></text><text x="290" y="172" class="s">Soil layer</text><text x="290" y="222" class="s">Cap rock</text><text x="200" y="247" text-anchor="middle">Potash bed</text><text x="200" y="277" text-anchor="middle">Rock salt</text>
 <text x="8" y="312" class="s"><tspan class="b">A</tspan>  Tailings heap, storage pond and tunnel water</text><text x="8" y="330" class="s"><tspan class="b">B</tspan>  Shallow and deep monitoring wells, and seeps</text><text x="8" y="348" class="s"><tspan class="b">C</tspan>  Ponds, streams, soil and farmland</text><text x="8" y="366" class="s"><tspan class="b">D</tspan>  Wells beyond the influence of the mine</text></svg>
 <div class="nyt-image-caption">Figure 1. Arrow 1 is saline water seeping from the storage pond through the shallow aquifer. Arrow 2 is saline groundwater rising from depth. A shallow and a deep well side by side help show which way the water came. Image: The Siam Times</div></div>
+</div>
+</div>
 <h2>4. The order of fieldwork</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <ol>
 <li>Measure every water level on the same day, before any well is purged, against one common benchmark. Record which pumps in the area are running.</li>
 <li>Purge each monitoring well of about three well volumes, or until EC, pH and temperature are steady. The purged water may be very saline, so collect it in a tank and keep it off the soil and out of streams.</li>
@@ -317,9 +423,13 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 <li>In deep wells, measure EC both at the surface and near the bottom. Saline water is denser and may form layers.</li>
 <li>If a reading exceeds the meter’s range, dilute the sample with distilled water in a known proportion, measure again, and record both values.</li>
 </ol>
+</div>
+<div class="ps-col">
 <p>Measured water levels cannot be compared directly, because saline water is denser than fresh water. They must first be converted to an equivalent freshwater level.<sup>[4]</sup></p>
 <div class="ps-eq"><span><i>h</i><sub>f</sub> = <i>z</i> + (<i>ρ</i> / <i>ρ</i><sub>f</sub>)(<i>h</i> − <i>z</i>)</span><span>(1)</span></div>
 <p>Here <i>h</i><sub>f</sub> is the equivalent freshwater level, <i>z</i> the elevation of the well screen, <i>h</i> the measured water level, and <i>ρ</i> and <i>ρ</i><sub>f</sub> the densities of the well water and of fresh water. Saline water that is 1.10 times as dense as fresh water and stands 20 metres above the screen, for example, exerts the same pressure as 22 metres of fresh water. That 2-metre difference is enough to reverse the apparent direction of flow. Equation (1) applies to wells screened at the same elevation. Comparing shallow with deep layers also requires a correction for buoyancy.</p>
+</div>
+</div>
 <div class="ps-table"><table>
 <caption>Table 2. Bottles and preservation of water samples</caption>
 <thead><tr><th scope="col" style="width:17%">Bottle</th><th scope="col" style="width:35%">Preservation</th><th scope="col" style="width:26%">Used for</th><th scope="col">Holding time</th></tr></thead>
@@ -330,20 +440,32 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 <tr><th scope="row">Reserve</th><td data-l="Preservation">Chill and seal</td><td data-l="Used for">Repeat analysis when results conflict</td><td data-l="Holding time">As for the item being repeated</td></tr>
 </tbody></table></div>
 <h2>5. Check data quality before interpretation</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>A conclusion about the source can be no more reliable than the data behind it. The survey plan should therefore settle the following points from the start.</p>
 <ul>
 <li>Send duplicate samples without telling the laboratory which points they repeat.</li>
 <li>Send distilled water poured into bottles in the field, and distilled water run through the cleaned pump, to check for contamination.</li>
 <li>Split the same samples with a second laboratory.</li>
+</ul>
+</div>
+<div class="ps-col ps-more">
+<ul>
 <li>Analyse at least three times at the points used to calculate source shares.</li>
 <li>Record every handover of the samples, with seal numbers and the temperature inside the box.</li>
 </ul>
 <p>Before interpreting a result, check that it is consistent with itself. Chloride cannot exceed TDS, and the totals of positive and negative charge should not differ by more than about 5 percent. A sample that fails must be analysed again. When comparing with earlier years, use only results from the same laboratory and method. A difference smaller than the gap between laboratories does not count as a change.</p>
+</div>
+</div>
 <h2>6. Element ratios show the type of salt</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>The mass ratio of potassium to chloride (K/Cl) follows from the chemical formulas: 1.10 for sylvite, 0.37 for carnallite and close to zero for rock salt. Water that has dissolved potash therefore has a higher K/Cl than water that has dissolved only rock salt. As water evaporates, both elements become more concentrated together, so the ratio holds until salt begins to crystallise (Figure 2).</p>
 <p>The weakness of K/Cl is that clay minerals take up potassium along the way. A high value carries weight, but a low one may mean only that the soil has already caught the potassium. K/Cl should therefore be read alongside the ratio of bromide to chloride (Br/Cl), because both of these ions usually travel with the water and hardly react with soil.<sup>[5]</sup> Rock salt contains little bromide, while salt that crystallised late, near the potash, contains more. A low K/Cl with a Br/Cl that is still high fits the case where soil has taken up the potassium.</p>
 <p>Potassium chloride fertiliser adds both elements too, so land use around each point must be recorded. Research in a potash-mining area has used sulphur isotopes in sulphate to trace the source of salinity, comparing mine effluents, saline springs and fertilisers.<sup>[6]</sup></p>
-<div class="nyt-image-container ps-fig ps-right"><svg viewBox="0 0 400 316" role="img" aria-labelledby="en-f2t en-f2d" xmlns="http://www.w3.org/2000/svg"><title id="en-f2t">Equally salty, but the ratios differ</title><desc id="en-f2d">Chloride on the horizontal axis, K/Cl on the vertical. The water starts at 10 grams of chloride per litre and a K/Cl of 2. Evaporation to 20 grams leaves K/Cl at 2. Mixing with water that has dissolved potash raises it to 6.4. A dashed line shows K/Cl falling as soil takes up potassium.</desc>
+</div>
+<div class="ps-col">
+<div class="nyt-image-container ps-fig"><svg viewBox="0 0 400 316" role="img" aria-labelledby="en-f2t en-f2d" xmlns="http://www.w3.org/2000/svg"><title id="en-f2t">Equally salty, but the ratios differ</title><desc id="en-f2d">Chloride on the horizontal axis, K/Cl on the vertical. The water starts at 10 grams of chloride per litre and a K/Cl of 2. Evaporation to 20 grams leaves K/Cl at 2. Mixing with water that has dissolved potash raises it to 6.4. A dashed line shows K/Cl falling as soil takes up potassium.</desc>
 <defs><marker id="en-pr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#991b1b"/></marker><marker id="en-pb" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="en-pg" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57534e"/></marker></defs>
 <text x="200" y="18" class="t" text-anchor="middle">Equally salty, but the ratios differ</text><text x="8" y="44" class="s">K/Cl (invented units)</text>
 <line x1="58" x2="380" y1="218.8" y2="218.8" stroke="#dcd9d2"/><text x="50" y="223.2" class="s" text-anchor="end">2</text><line x1="58" x2="380" y1="167.5" y2="167.5" stroke="#dcd9d2"/><text x="50" y="172.0" class="s" text-anchor="end">4</text><line x1="58" x2="380" y1="116.2" y2="116.2" stroke="#dcd9d2"/><text x="50" y="120.8" class="s" text-anchor="end">6</text><line x1="58" x2="380" y1="65.0" y2="65.0" stroke="#dcd9d2"/><text x="50" y="69.5" class="s" text-anchor="end">8</text><line x1="58" x2="380" y1="270" y2="270" stroke="#6c757d"/><text x="50" y="274.5" class="s" text-anchor="end">0</text><text x="138.5" y="288" class="s" text-anchor="middle">10</text><text x="239.1" y="288" class="s" text-anchor="middle">15</text><text x="339.8" y="288" class="s" text-anchor="middle">20</text><text x="219" y="308" class="s" text-anchor="middle">Chloride (grams per litre)</text>
@@ -356,39 +478,80 @@ body { font-family: Sarabun, sans-serif; background: #e9ecef; margin: 0; padding
 <text x="223.0" y="115.0" text-anchor="end">Mixed with potash water</text>
 <text x="332.8" y="175.2" text-anchor="end" class="s">Soil takes up K</text></svg>
 <div class="nyt-image-caption">Figure 2. Two samples each hold 20 grams of chloride per litre, but their K/Cl is 2 or 6.4 depending on the source. The calculation assumes that water that has dissolved potash holds 100 grams of chloride per litre with a K/Cl of 10. Image: The Siam Times</div></div>
+</div>
+</div>
 <h2>7. Calculate the share of each source with its uncertainty</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>If only two sources are mixing, the share of chloride from the first is</p>
 <div class="ps-eq"><span><i>f</i> = (<i>R</i><sub>s</sub> − <i>R</i><sub>2</sub>) / (<i>R</i><sub>1</sub> − <i>R</i><sub>2</sub>)</span><span>(2)</span></div>
 <p>where <i>R</i><sub>s</sub> is the ratio of an element to chloride in the sample, and <i>R</i><sub>1</sub> and <i>R</i><sub>2</sub> are the ratios in the first and second sources. If the first source has a ratio of 10, the second 2 and the sample 6, the share is <span class="nb">(6 − 2) / (10 − 2)</span>, or 50 percent.</p>
 <p>That figure looks more precise than it is. Even when the true share is 50 percent, an error of 10 percent in each ratio can produce a calculated share anywhere from 36 to 67 percent. If the two sources have similar ratios, the range becomes so wide that it says almost nothing (Figure 3).</p>
+</div>
+<div class="ps-col">
 <div class="nyt-image-container ps-fig"><svg viewBox="0 0 400 246" role="img" aria-labelledby="en-f3t en-f3d" xmlns="http://www.w3.org/2000/svg"><title id="en-f3t">How widely a true share of 50% can be read</title><desc id="en-f3d">Calculated ranges when the true share is 50 percent. First row 36 to 67 second row 43 to 58 third row 23 to 83</desc>
 <text x="200" y="18" class="t" text-anchor="middle">How widely a true share of 50% can be read</text><text x="200" y="36" class="s" text-anchor="middle">Bars show the possible range, white ticks the true value</text>
 <text x="20" y="62">Sources differ 5-fold, 10% error</text><rect x="149.6" y="71" width="111.6" height="14" rx="4" fill="#1d4ed8"/><text x="143.6" y="83" class="b" text-anchor="end">36</text><text x="267.2" y="83" class="b">67%</text><text x="20" y="116">Sources differ 5-fold, 5% error</text><rect x="174.8" y="125" width="54.0" height="14" rx="4" fill="#1d4ed8"/><text x="168.8" y="137" class="b" text-anchor="end">43</text><text x="234.8" y="137" class="b">58%</text><text x="20" y="170">Sources differ 2-fold, 10% error</text><rect x="102.8" y="179" width="216.0" height="14" rx="4" fill="#1d4ed8"/><text x="96.8" y="191" class="b" text-anchor="end">23</text><text x="324.8" y="191" class="b">83%</text><line x1="200.0" x2="200.0" y1="66" y2="90" stroke="#212529" stroke-width="2"/><line x1="200.0" x2="200.0" y1="71" y2="85" stroke="#fdfbf7" stroke-width="2"/><line x1="200.0" x2="200.0" y1="120" y2="144" stroke="#212529" stroke-width="2"/><line x1="200.0" x2="200.0" y1="125" y2="139" stroke="#fdfbf7" stroke-width="2"/><line x1="200.0" x2="200.0" y1="174" y2="198" stroke="#212529" stroke-width="2"/><line x1="200.0" x2="200.0" y1="179" y2="193" stroke="#fdfbf7" stroke-width="2"/><line x1="20" x2="380" y1="206" y2="206" stroke="#6c757d"/><text x="20.0" y="222" class="s" text-anchor="start">0</text><text x="110.0" y="222" class="s" text-anchor="middle">25</text><text x="200.0" y="222" class="s" text-anchor="middle">50</text><text x="290.0" y="222" class="s" text-anchor="middle">75</text><text x="380.0" y="222" class="s" text-anchor="end">100%</text><text x="200" y="241" class="s" text-anchor="middle">Share of chloride from the first source</text></svg>
 <div class="nyt-image-caption">Figure 3. The widest range when all three ratios in equation (2) are in error at once, using invented ratios of 10 and 2, and of 4 and 2. Image: The Siam Times</div></div>
 <p>The error in the share shrinks as the sources become more distinct, and with the square root of the number of samples.<sup>[7]</sup> Taking four samples of each source instead of one therefore cuts the error by about half. With three sources, at least two independent tracers are needed.</p>
+</div>
+</div>
 <h2>8. Isotopes show the history of the water</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>The stable isotopes of hydrogen and oxygen (δ²H and δ¹⁸O) trace the water, not the salt. Rainfall around the world plots close to the line <span class="nb">δ²H = 8δ¹⁸O + 10</span>. Water that has evaporated from an open pond departs from it along a gentler slope.<sup>[8]</sup> Seepage with signs of evaporation has therefore probably spent time in an open pond, while seepage without them is more consistent with deep groundwater.</p>
+</div>
+<div class="ps-col">
 <p>The key samples for this method are seepage and water from monitoring wells, not water from the receiving pond, because an open pond evaporates in its own right. If the storage ponds and the groundwater have similar isotopes, the method cannot separate them.</p>
+</div>
+</div>
 <h2>9. Fix the decision criteria before seeing the results</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>Setting the criteria in advance prevents a selective reading of the results. The conclusion on each hypothesis should fall at one of four levels.</p>
 <ul>
 <li><strong>Confirmed.</strong> A water path has been found, the compositions of all the sources differ by more than the error, and at least two further independent lines of evidence agree.</li>
 <li><strong>Supported.</strong> Most of the evidence points the same way, but some condition for confirmation is missing.</li>
+</ul>
+</div>
+<div class="ps-col ps-more">
+<ul>
 <li><strong>Contradicted.</strong> The results conflict with a key prediction in Table 1 by more than error can explain.</li>
 <li><strong>Undetermined.</strong> The evidence conflicts, or the range of uncertainty is too wide.</li>
 </ul>
 <p>A borderline result is not evidence of several sources. Nor is missing data evidence that the mine is, or is not, the cause.</p>
+</div>
+</div>
 <h2>10. From salinity to effects</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>Source and effect are separate questions. Once the source of the salt is known, it still remains to measure how much salt the receptor received, for how long, and how it responded.</p>
 <p><strong>Soil and crops.</strong> Measure the electrical conductivity of the saturated soil extract (EC<sub>e</sub>) and the sodium adsorption ratio, because sodium damages soil structure. By a widely used guideline, rice yield starts to fall when EC<sub>e</sub> exceeds 3 decisiemens per metre, and drops by about 12 percent for each further unit.<sup>[9]</sup> Soil measured at 5 units would be expected to yield about 76 percent of normal. This is an average, and rice seedlings tolerate less.</p>
+</div>
+<div class="ps-col">
 <p><strong>Aquatic life.</strong> In an experiment that released potash-mine effluent into artificial streams, 48-hour pulses caused no significant change in the algal and invertebrate communities, but the highest concentration lowered ecological quality towards the end of the study.<sup>[10]</sup> An assessment must therefore know both the concentration and the length of exposure. A continuous EC logger supplies this better than occasional water samples.</p>
 <p><strong>Water supply and structures.</strong> Chloride makes water taste salty and speeds the corrosion of metal pipes and of steel in reinforced concrete. Household wells and the condition of structures should be surveyed together.</p>
 <p>Other effects, such as land subsidence and salt dust, work through different mechanisms and need survey plans of their own.</p>
+</div>
+</div>
 <h2>11. Limits of this framework</h2>
+<div class="ps-cols">
+<div class="ps-col">
 <p>A single round of sampling is a picture of one moment. Monitoring should run for at least a full year, to cover both the dry and wet seasons. Where no data exist from before the mine opened, several reference points can help, but confidence will be lower.</p>
+</div>
+<div class="ps-col">
 <p>A mine may also change the flow of saline groundwater without any leak from its ponds, for example by pumping water out of the tunnels. That case calls for long-term water-level records and a flow model. Finally, geochemistry can say which rock layer or body of water the salt came from, but it does not settle the question of responsibility.</p>
+</div>
+</div>
 <h2>12. Conclusion</h2>
-<p>A survey of the effects of potash mining should begin by asking which results would separate the hypotheses, and only then choose sampling points and variables. Element ratios show the type of salt, isotopes the history of the water, water levels its path, and monitoring over time what the salinity responds to. Each line of evidence has its own weakness, so a conclusion should wait until independent lines point the same way. When the evidence is not yet enough, the correct scientific answer is “undetermined”, together with a statement of what data must still be collected.</p>
+<div class="ps-cols">
+<div class="ps-col">
+<p>A survey of the effects of potash mining should begin by asking which results would separate the hypotheses, and only then choose sampling points and variables. Element ratios show the type of salt, isotopes the history of the water, water levels its path, and monitoring over time what the salinity responds to.</p>
+</div>
+<div class="ps-col">
+<p>Each line of evidence has its own weakness, so a conclusion should wait until independent lines point the same way. When the evidence is not yet enough, the correct scientific answer is “undetermined”, together with a statement of what data must still be collected.</p>
+</div>
+</div>
 </div>
 <div class="ps-refs">
 <h2>References</h2>
