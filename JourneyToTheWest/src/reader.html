@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Journey to the West</title>
+<meta name="claude:search" content="Journey to the West: a 24-page illustrated comic in six chapters, retelling Wu Cheng'en's novel. Monkey King Sun Wukong, the monk Sanzang, Pig, Sand and the dragon horse, from the stone egg and the havoc in Heaven to Lady White Bone, the Mountain of Flames and the Thunder Monastery.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:"Shantell Sans";src:url(data:font/woff2;base64,{{UI}}) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Londrina Solid";src:url(data:font/woff2;base64,{{TTL}}) format("woff2");font-weight:900;font-display:swap}
+:root{--stage:#8fcab6;--edge:#1b1423;--bar:#fffaf0;--ink:#1b1423;--soft:#5d5364;--line:#1b1423;--hit:#ffd23c;--hit-ink:#1b1423;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--stage:#0b3440;--edge:#06181e;--bar:#12262d;--ink:#fff3c9;--soft:#a9c4c0;--line:#3d6068;color-scheme:dark}}
+:root[data-theme=dark]{--stage:#0b3440;--edge:#06181e;--bar:#12262d;--ink:#fff3c9;--soft:#a9c4c0;--line:#3d6068;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh;background:var(--stage);color:var(--ink);font:600 16px/1.3 "Shantell Sans",ui-rounded,system-ui,sans-serif;overflow:hidden}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#book{container-type:size;display:flex;min-width:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;outline-offset:-4px}
+#book::-webkit-scrollbar{display:none}
+/* one page per screen; two facing pages when there is room */
+.spread{display:contents}
+.page{position:relative}
+.page,.spread{--w:min(100cqw - 16px,(100cqh - 16px)/1.414);--z:1}
+.page{flex:0 0 100cqw;height:100cqh;min-width:0;display:flex;overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always}
+.page img{display:block;flex:none;margin:auto;width:calc(var(--w)*var(--z));height:auto;aspect-ratio:1000/1414;border-radius:3px;box-shadow:0 0 0 2px var(--edge),6px 8px 0 rgb(6 24 30/.35);cursor:zoom-in}
+.big{--z:2.1!important;overflow:auto!important;overscroll-behavior:contain;scrollbar-width:thin}
+.big img{cursor:zoom-out}
+@media (min-width:900px) and (min-aspect-ratio:11/10){
+  .spread{--w:min((100cqw - 32px)/2,(100cqh - 32px)/1.414);display:flex;flex:0 0 100cqw;height:100cqh;min-width:0;overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always}
+  .page{--w:inherit;--z:inherit;display:block;flex:none;height:auto;margin:auto;overflow:visible;scroll-snap-align:none}
+  .spread .page img{margin:0}
+  .page:not(:only-child):first-child{margin-right:0}.page:not(:only-child):last-child{margin-left:0}
+  .big{--z:1.7!important}
+}
+nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bar);border-top:3px solid var(--line)}
+.turn{display:flex;align-items:center;gap:6px}
+#at{min-width:6.4em;text-align:center;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;min-height:44px;border:2px solid var(--line);border-radius:10px;background:transparent;cursor:pointer}
+button{padding:0 14px}
+.turn button{min-width:48px;background:var(--hit);color:var(--hit-ink);font-family:"Londrina Solid","Shantell Sans",sans-serif;font-weight:900;font-size:21px}
+button:disabled{opacity:.35;cursor:default}
+select{max-width:100%;width:15.5em;padding:0 8px;justify-self:start;text-overflow:ellipsis}
+select option{color:#1b1423;background:#fffaf0}
+#zoom{justify-self:end;white-space:nowrap}
+:focus-visible{outline:3px solid #d8322b;outline-offset:2px}
+@media (max-width:620px){nav{grid-template-columns:minmax(0,1fr) auto}select{width:100%}.turn{grid-column:1/-1;order:3}.turn button{flex:1}#at{min-width:6.6em}}
+@media (hover:hover){button:not(:disabled):hover,select:hover{filter:brightness(1.06);border-color:#d8322b}}
+</style>
+</head>
+<body>
+<main id="book" tabindex="0" aria-label="Journey to the West, comic pages">
+<h1 class="sr">Journey to the West</h1>
+{{BOOK}}
+</main>
+<nav aria-label="Reader">
+  <select id="go" aria-label="Chapter">
+    <option value="1">Cover</option>
+    <option value="2">The travellers</option>
+    <option value="3">1. The Stone Monkey</option>
+    <option value="7">2. Havoc in Heaven</option>
+    <option value="12">3. The Monk from the East</option>
+    <option value="17">4. Lady White Bone</option>
+    <option value="20">5. The Mountain of Flames</option>
+    <option value="22">6. The Thunder Monastery</option>
+  </select>
+  <div class="turn">
+    <button id="prev" type="button" aria-label="Previous page">Back</button>
+    <output id="at" aria-live="polite"></output>
+    <button id="next" type="button" aria-label="Next page">Next</button>
+  </div>
+  <button id="zoom" type="button" aria-pressed="false">Zoom in</button>
+</nav>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), book = $('#book'), go = $('#go'), at = $('#at'), prev = $('#prev'), next = $('#next'), zoom = $('#zoom');
+  const pages = [...document.querySelectorAll('.page')], spreads = [...document.querySelectorAll('.spread')], N = pages.length;
+  const wide = () => getComputedStyle(spreads[0]).display !== 'contents', items = () => wide() ? spreads : pages;
+  const nums = el => el.classList.contains('page') ? [+el.dataset.n] : [...el.children].map(p => +p.dataset.n);
+  const holder = n => items().find(el => nums(el).includes(n)) || items()[0], calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let cur = 1, big = null, target = null, timer, was = book.clientWidth;
+  function unzoom() { if (!big) return; big.classList.remove('big'); big.scrollTo(0, 0); big = null; zoom.textContent = 'Zoom in'; zoom.setAttribute('aria-pressed', 'false'); }
+  function zoomIn(fx = .5, fy = 0) { const el = holder(cur); unzoom(); big = el; el.classList.add('big'); el.scrollTo(fx * el.scrollWidth - el.clientWidth / 2, fy * el.scrollHeight - el.clientHeight / 2); zoom.textContent = 'Zoom out'; zoom.setAttribute('aria-pressed', 'true'); }
+  function label() {
+    const a = nums(holder(cur)), last = a[a.length - 1]; at.innerHTML = `<span>Page${a.length > 1 ? 's' : ''} </span>${a.join('–')} of ${N}`; prev.disabled = a[0] === 1; next.disabled = last === N;
+    let c = go.options[0]; for (const o of go.options) if (+o.value <= last) c = o; go.value = c.value;
+  }
+  function show(n, smooth = true) {
+    n = Math.max(1, Math.min(N, n)); unzoom(); const el = holder(n); smooth = smooth && Math.abs(n - cur) < 4; cur = nums(el)[0]; target = el;
+    book.scrollTo({ left: el.offsetLeft - book.offsetLeft, behavior: smooth && !calm.matches ? 'smooth' : 'instant' }); label(); settle();
+    try { history.replaceState(null, '', '#p' + cur); } catch (e) {}
+  }
+  const step = d => { const L = items(), i = L.indexOf(holder(cur)) + d; if (L[i]) show(nums(L[i])[0]); };
+  function sync() {
+    if (book.clientWidth !== was) return;                       // mid-resize: the observer below puts the page back
+    const L = items(), el = L[Math.max(0, Math.min(L.length - 1, Math.round(book.scrollLeft / book.clientWidth)))];
+    if (!nums(el).includes(cur)) { unzoom(); cur = nums(el)[0]; label(); }
+  }
+  function settle() { clearTimeout(timer); timer = setTimeout(() => { target = null; sync(); }, 250); }      // a button press owns the scroll until it stops
+  book.addEventListener('scroll', () => target ? settle() : sync(), { passive: true });
+  prev.onclick = () => step(-1); next.onclick = () => step(1); go.onchange = () => show(+go.value); zoom.onclick = () => big ? unzoom() : zoomIn();
+  book.addEventListener('click', e => {
+    if (e.target.tagName !== 'IMG') return; if (big) return unzoom();
+    const el = holder(cur), a = el.classList.contains('page') ? [e.target] : [...el.querySelectorAll('img')], l = a[0].getBoundingClientRect(), r = a[a.length - 1].getBoundingClientRect();
+    zoomIn((e.clientX - l.left) / (r.right - l.left), (e.clientY - l.top) / l.height);
+  });
+  addEventListener('keydown', e => {
+    if (e.target === go || e.altKey || e.ctrlKey || e.metaKey) return; const k = e.key;
+    if (k === 'Escape') return unzoom();
+    if (big && k.startsWith('Arrow')) { e.preventDefault(); const d = 90; return big.scrollBy({ left: k === 'ArrowLeft' ? -d : k === 'ArrowRight' ? d : 0, top: k === 'ArrowUp' ? -d : k === 'ArrowDown' ? d : 0 }); }
+    const f = { ArrowRight: () => step(1), PageDown: () => step(1), ArrowLeft: () => step(-1), PageUp: () => step(-1), Home: () => show(1), End: () => show(N) }[k];
+    if (f) { e.preventDefault(); f(); }
+  });
+  new ResizeObserver(() => { if (book.clientWidth !== was) { was = book.clientWidth; show(cur, false); } }).observe(book);
+  const from = () => { const m = /^#p(\d+)$/.exec(location.hash); return m ? +m[1] : 0; };
+  addEventListener('hashchange', () => from() && show(from(), false)); show(from() || 1, false);
+})();
+</script>
+</body>
+</html>
