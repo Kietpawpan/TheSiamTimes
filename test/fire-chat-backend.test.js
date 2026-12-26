@@ -779,3 +779,38 @@ test("the alert script reports a wrong chat secret without marking hotspots as s
   assert.equal(r.ok, false);
   assert.match(r.errors[0], /BOT_SECRET ไม่ถูกต้อง/);
 });
+
+test("map11k gives the key only to main admins and listed emails", () => {
+  const { t, admin, user } = withMembers();
+  assert.equal(t.call("map11k").code, "auth");
+  assert.equal(t.call("map11k", { session: user + "x" }).code, "auth");
+  assert.equal(t.call("map11k", { session: admin }).code, "setup");
+
+  const key = crypto.randomBytes(32).toString("base64url");
+  t.props.MAP11K_KEY = key;
+  assert.deepEqual(t.ok("map11k", { session: admin }), { email: ADMIN, key, ok: true });
+
+  // สมาชิกห้องแชทที่ไม่ได้อยู่ในรายชื่อเปิดไม่ได้ แม้เป็นผู้ดูแลที่ตั้งในแอป และคำตอบต้องไม่มีกุญแจ
+  t.ok("admin", { session: admin, email: USER.email, op: "makeAdmin" });
+  const no = t.call("map11k", { session: user });
+  assert.equal(no.code, "forbidden");
+  assert.match(no.error, /somchai@example\.com/);
+  assert.equal(JSON.stringify(no).includes(key), false);
+  assert.equal(JSON.stringify(t.ok("config")).includes(key), false);
+
+  // เพิ่มรายชื่อแล้วมีผลทันที รวมถึงคนที่ไม่ได้ลงทะเบียนห้องแชท
+  t.props.MAP11K_EMAILS = "Staff@Example.com, " + USER.email;
+  assert.equal(t.ok("map11k", { session: user }).key, key);
+  assert.equal(t.ok("map11k", { session: t.login("staff@example.com") }).key, key);
+  assert.equal(t.call("map11k", { session: t.login("other@example.com") }).code, "forbidden");
+
+  // ถูกระงับแล้วเปิดไม่ได้ แม้ยังอยู่ในรายชื่อ
+  t.ok("admin", { session: admin, email: USER.email, op: "block" });
+  assert.equal(t.call("map11k", { session: user }).code, "blocked");
+
+  t.ctx.checkSetup();
+  assert.match(t.logs.at(-1)[1], /OK {3}แผนที่ MAPS 11-K: เปิดได้: ผู้ดูแล, staff@example\.com/);
+  t.props.MAP11K_KEY = key.slice(1);
+  t.ctx.checkSetup();
+  assert.match(t.logs.at(-1)[1], /ผิดพลาด แผนที่ MAPS 11-K/);
+});

@@ -58,6 +58,13 @@
  *  12. ส่งลิงก์ https://thesiamtimes.com/fireChat.html ให้ อปท. ลงทะเบียน แล้วอนุมัติในแอป (ปุ่มรูปคน)
  *      iPhone ต้อง "เพิ่มไปยังหน้าจอโฮม" ก่อนจึงจะเด้งแจ้งเตือนได้ (iOS 16.4 ขึ้นไป)
  *
+ * ง. สิทธิ์เปิดแผนที่ MAPS 11-K (Maps11-K.html) ใช้บัญชี Google ชุดเดียวกับห้องแชท ไม่ใช้แผนที่นี้ข้ามได้
+ *  13. Script properties:
+ *        MAP11K_KEY     กุญแจถอดรหัสเนื้อหาแผนที่ (เป็นรหัสลับ ห้ามเผยแพร่) เนื้อหาในไฟล์ Maps11-K.html เข้ารหัสไว้ทั้งหมด
+ *        MAP11K_EMAILS  อีเมล Google ที่ให้เปิดแผนที่ได้ คั่นด้วยจุลภาค (ผู้ดูแลใน ADMIN_EMAILS เปิดได้โดยไม่ต้องใส่)
+ *      สมาชิกห้องแชทคนอื่นเปิดแผนที่ไม่ได้ แก้ MAP11K_EMAILS แล้วมีผลทันที ไม่ต้อง Deploy ใหม่
+ *      เครื่องที่เคยเปิดแล้วเปิดต่อแบบไม่มีสัญญาณได้ไม่เกิน 7 วัน จากนั้นต้องต่อเน็ตเพื่อตรวจสิทธิ์อีกครั้ง
+ *
  * แก้โค้ดภายหลัง: วางโค้ดใหม่ > Save > Deploy > Manage deployments > แก้ (รูปดินสอ) > Version: New version
  *   (URL คงเดิม ถ้าไม่ทำขั้นนี้ เว็บยังใช้โค้ดเก่า)
  *
@@ -123,7 +130,7 @@ var PUBLIC_ACTIONS = {
   config: apiConfig_, login: apiLogin_, pairStart: apiPairStart_, pairCheck: apiPairCheck_,
   bot: apiBot_, botPing: apiBotPing_
 };
-var SESSION_ACTIONS = { me: apiMe_, register: apiRegister_, device: apiDevice_, pairApprove: apiPairApprove_ };
+var SESSION_ACTIONS = { me: apiMe_, register: apiRegister_, device: apiDevice_, pairApprove: apiPairApprove_, map11k: apiMap11k_ };
 var MEMBER_ACTIONS = {
   sync: apiSync_, history: apiHistory_, send: apiSend_, remove: apiRemove_, members: apiMembers_,
   admin: apiAdmin_, prefs: apiPrefs_, testPush: apiTestPush_, leave: apiLeave_, deleteMember: apiDeleteMember_
@@ -361,6 +368,19 @@ function apiPairCheck_(req) {
   if (!p.e) return { waiting: true };
   cache_().remove('pair:' + code);
   return { session: makeSession_(p.e), email: p.e, me: meOut_(getMember_(p.e)) };
+}
+
+// ---------- สิทธิ์เปิดแผนที่ MAPS 11-K ----------
+// ให้กุญแจถอดรหัสเฉพาะผู้ดูแลใน ADMIN_EMAILS และอีเมลใน MAP11K_EMAILS (ไม่ต้องเป็นสมาชิกห้องแชท)
+function apiMap11k_(req, email) {
+  var m = getMember_(email);
+  if (m && (m.status === 'blocked' || m.status === 'rejected')) throw fail_('blocked', 'บัญชีนี้ถูกระงับการใช้งาน ติดต่อ สคพ.11');
+  if (adminEmails_().concat(emailList_(prop_('MAP11K_EMAILS'))).indexOf(email) < 0) {
+    throw fail_('forbidden', 'บัญชี ' + email + ' ยังไม่ได้รับสิทธิ์เปิดแผนที่นี้ ติดต่อผู้ดูแล สคพ.11');
+  }
+  var key = prop_('MAP11K_KEY');
+  if (!key) throw fail_('setup', 'ผู้ดูแลยังไม่ได้ใส่ MAP11K_KEY');
+  return { email: email, key: key };
 }
 
 // ============================================================
@@ -620,7 +640,11 @@ function requireMainAdmin_(me) {
 }
 
 function adminEmails_() {
-  return prop_('ADMIN_EMAILS').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+  return emailList_(prop_('ADMIN_EMAILS'));
+}
+
+function emailList_(text) {
+  return text.toLowerCase().split(/[\s,;]+/).filter(Boolean);
 }
 
 function adminList_() {
@@ -1513,6 +1537,12 @@ function checkSetup() {
     }
   } else {
     bad('ส่งการแจ้งเตือน', 'ยังไม่ได้ใส่ FIREBASE_SERVICE_ACCOUNT (ข้อ 7) ห้องแชทใช้ได้แต่ไม่เด้งแจ้งเตือน');
+  }
+  if (prop_('MAP11K_KEY')) {
+    var mapKeyOk = /^[A-Za-z0-9_-]{43}$/.test(prop_('MAP11K_KEY'));
+    (mapKeyOk ? ok : bad)('แผนที่ MAPS 11-K', mapKeyOk
+      ? 'เปิดได้: ผู้ดูแล' + emailList_(prop_('MAP11K_EMAILS')).map(function (e) { return ', ' + e; }).join('')
+      : 'MAP11K_KEY ไม่ครบ ต้องยาว 43 ตัวอักษร คัดลอกใหม่ทั้งบรรทัด');
   }
   var url = '';
   try { url = ScriptApp.getService().getUrl(); } catch (err) { /* ยังไม่ deploy */ }
