@@ -586,11 +586,12 @@ function acceptSession(r) {
   store.set('email', r.email);
   if (r.profile) { S.profile = r.profile; store.set('profile', r.profile); }
   setMe(r.me);
-  // assetDeclaration.html (เฉพาะผู้ดูแลหลัก) ส่งมาเข้าสู่ระบบที่นี่ เสร็จแล้วกลับไปหน้านั้น
+  // หน้าเฉพาะผู้ดูแลหลักส่งมาเข้าสู่ระบบที่นี่ เสร็จแล้วกลับไปหน้านั้น (เฉพาะหน้าในรายการนี้)
   try {
-    if (isMainAdmin() && sessionStorage.getItem('fc_next') === 'assetDeclaration.html') {
+    const next = sessionStorage.getItem('fc_next');
+    if (isMainAdmin() && ['assetDeclaration.html', 'newYearCard.html?epo11'].includes(next)) {
       sessionStorage.removeItem('fc_next');
-      return location.replace('assetDeclaration.html');
+      return location.replace(next);
     }
   } catch (e) { /* sessionStorage ถูกปิด: อยู่ใน fireChat ต่อ */ }
   route();
