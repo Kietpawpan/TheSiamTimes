@@ -14,7 +14,9 @@
   New Year card maker (December 2026). Everything is drawn on one canvas, so the preview and the saved
   file are the same picture. Photos are never uploaded. What the person types is remembered in this
   browser only (localStorage); their own photo is not.
-  Backgrounds: img/new-year-card/ (drawn for this page) and Hildebrandt's Bangkok, about 1862 to 1864.
+  Backgrounds: img/new-year-card/ (drawn for this page), Hildebrandt's Bangkok, about 1862 to 1864, and yamo*.webp,
+  adapted from Supanut Arunoprayote's 2019 photo "Thao Suranari Monument (I)", Wikimedia Commons, CC BY 4.0: the credit
+  must stay on the card and on the page.
 -->
 <style>
 :root{color-scheme:light dark;--stage:#0b2029;
@@ -56,6 +58,7 @@ h2{font-size:19px;line-height:1.5;margin:0 0 10px}
 .plain{min-height:44px;border:0;background:none;padding:0 2px;font-size:15px;text-decoration:underline;text-underline-offset:4px}
 .plain:disabled{visibility:hidden}
 .note{color:var(--mute);font-size:14px;line-height:1.5;margin:0}
+.note a{color:inherit;text-underline-offset:3px}
 #bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px 10px;margin-bottom:14px}
 #bgs button{border:0;background:none;padding:0;border-radius:6px;font-size:13px;line-height:1.35;display:flex;flex-direction:column;gap:5px;align-items:stretch;text-align:center}
 #bgs i{display:grid;place-items:center;width:100%;aspect-ratio:4/3;border-radius:5px;background:var(--line) 50% 80%/cover;outline:1px solid #0002;outline-offset:-1px;font-style:normal}
@@ -120,13 +123,14 @@ dialog button{width:100%;min-height:48px;border:1px solid var(--ink);border-radi
     <label class="lab" for="name">ชื่อ</label>
     <input class="txt" id="name" maxlength="90" autocomplete="name">
     <label class="lab" for="post">ตำแหน่ง</label>
-    <textarea class="txt" id="post" rows="2" maxlength="240"></textarea>
+    <textarea class="txt" id="post" rows="3" maxlength="240"></textarea>
     <p class="note">กด Enter เพื่อขึ้นบรรทัดใหม่ เช่น ใส่ชื่อหน่วยงานในบรรทัดที่สอง</p>
   </section>
   <section>
     <h2>ภาพพื้นหลัง</h2>
     <div id="bgs" role="group" aria-label="ภาพพื้นหลัง"></div>
     <input type="file" id="file" accept="image/*" hidden>
+    <p class="note" id="credit" hidden>ภาพย่าโมดัดแปลงจาก<a href="https://commons.wikimedia.org/wiki/File:Thao_Suranari_Monument_(I).jpg" target="_blank" rel="noopener">ภาพถ่ายของ Supanut Arunoprayote</a> ปี 2562 โดยเปลี่ยนท้องฟ้าและจัดตำแหน่งใหม่ ใช้ตาม<a href="https://creativecommons.org/licenses/by/4.0/deed.th" target="_blank" rel="noopener">สัญญาอนุญาต CC BY 4.0</a> จึงมีเครดิตตัวเล็กที่ขอบล่างของการ์ด</p>
     <div class="sl"><label for="veil">ม่านสีบนภาพ</label><input type="range" id="veil" min="0" max="100"></div>
     <div class="sl"><label for="zoom">ขยายภาพ</label><input type="range" id="zoom" min="100" max="300" value="100"></div>
     <p class="note">ลากบนการ์ดเพื่อเลื่อนภาพ เพิ่มม่านสีเมื่อต้องการให้ตัวหนังสืออ่านง่ายขึ้น ภาพของคุณไม่ถูกส่งออกจากเครื่องนี้</p>
@@ -182,6 +186,9 @@ const DIR = 'img/new-year-card/';
 const BG = [
   { id: 'mist', name: 'ทะเลหมอก', ink: 'white', veil: 32, dark: '#0b2029', pale: '#f3e6d3', y: .72 },
   { id: 'pond', name: 'บึงใบบัว', ink: 'white', veil: 34, dark: '#0a2a29', pale: '#eef3e4', y: .68 },
+  // Text keeps to the left part of the card (clear = where it must end), so it never crosses the statue
+  { id: 'yamo', name: 'ย่าโม', ink: 'dark', veil: 0, dark: '#1d2a33', pale: '#fdf6e8', y: 1, wide: true, clear: { tall: .6, square: .6, wide: .72 }, thumb: '50% 72%',
+    credit: { th: 'ภาพต้นฉบับ: Supanut Arunoprayote, CC BY 4.0 (ดัดแปลง)', en: 'Original photo: Supanut Arunoprayote, CC BY 4.0 (edited)' } },
   { id: 'lotus', name: 'บัวเส้นทอง', ink: 'white', veil: 8, dark: '#1d0e28', pale: '#f3e4ec', y: .85 },
   { id: 'emerald', name: 'ไหมมรกต', ink: 'white', veil: 34, dark: '#04201a', pale: '#e6f3ec', y: .5 },
   { id: 'night', name: 'ดาวเหนือน้ำ', ink: 'white', veil: 10, dark: '#0a0f2a', pale: '#e6e7f6', y: .8 },
@@ -204,12 +211,20 @@ const INK = {
   dark: ['เข้ม', { text: '#22211e', soft: '#3a3832', gold: ['#8a6222', '#b08439', '#7d5719', '#a87b30'] }]
 };
 
-const S = { lang: 'th', model: { th: 0, en: 0 }, text: {}, head: {}, year: {}, name: { th: '', en: '' }, post: { th: '', en: '' },
+const S = { v: 2, lang: 'th', model: { th: 0, en: 0 }, text: {}, head: {}, year: {}, name: {}, post: {},
   size: 100, bg: 'mist', veil: 32, zoom: 100, px: .5, py: .72, ratio: 'tall', align: 'center', type: 'classic', ink: 'white', edge: true };
+// The signature a card starts with, until the person types their own
+const SIGN = {
+  name: { th: 'ดร.มนตรี  เกียรติเผ่าพันธ์', en: 'Dr. Montri Kiatphaophan' },
+  post: { th: 'ผู้อำนวยการสำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11\nกรมควบคุมมลพิษ', en: 'Director of Environmental and Pollution Control Office 11\nPollution Control Department' }
+};
+const signed = k => S[k][S.lang] ?? SIGN[k][S.lang];
 const KEY = 'newYearCard.2570';
 try {
   const was = JSON.parse(localStorage.getItem(KEY));
   for (const k in S) if (was && typeof was[k] === typeof S[k] && was[k] !== null) S[k] = was[k];
+  // Version 1 had no starting signature, so an empty one there was never a choice
+  if (was && was.v !== 2) { S.v = 2; for (const k of ['name', 'post']) for (const l in S[k]) if (!S[k][l]) delete S[k][l]; }
   if (!RATIO[S.ratio]) S.ratio = 'tall'; if (!ALIGN[S.align]) S.align = 'center'; if (!TYPE[S.type]) S.type = 'classic'; if (!INK[S.ink]) S.ink = 'white'; if (!TEXT[S.lang]) S.lang = 'th';
 } catch {}
 let photo = null, version = 0;
@@ -230,29 +245,29 @@ function useBg(b) { S.bg = b.id; S.ink = b.ink; S.veil = b.veil; S.zoom = 100; S
 const pics = {};
 function pic(b) {
   if (b === OWN) return photo;
-  const p = pics[b.id] ||= {};
+  const v = b.wide && S.ratio === 'wide' ? '-wide' : '', p = pics[b.id + v] ||= {};
   if (!p.full) {
     const get = (key, src) => { const i = p[key] = new Image(); i.onload = () => paint(); i.onerror = () => { p[key] = null; }; i.src = src; return i; };
-    get('small', DIR + b.id + '-s.webp'); get('full', b.src || DIR + b.id + '.webp');
+    get('small', DIR + b.id + '-s.webp'); get('full', b.src || DIR + b.id + v + '.webp');
   }
   const ok = i => i && i.complete && i.naturalWidth;
   return ok(p.full) ? p.full : ok(p.small) ? p.small : null;
 }
-const loaded = async b => { if (b === OWN) return; pic(b); const f = pics[b.id].full; if (f) await f.decode(); };
+const loaded = async b => { if (b === OWN) return; pic(b); const f = pics[b.id + (b.wide && S.ratio === 'wide' ? '-wide' : '')].full; if (f) await f.decode(); };
 const grain = document.createElement('canvas'); grain.width = grain.height = 256;
 { const g = grain.getContext('2d'), d = g.createImageData(256, 256); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 6; } g.putImageData(d, 0, 0); }
 
 // Line breaking. Thai has no spaces between words, so words come from Intl.Segmenter; lines are then chosen
 // together, to come out even and to break at a space where possible, never before ๆ or a closing mark.
 // Phrases that must stay whole, and prefixes that cannot end a line, are joined first.
-const WHOLE = /(คุณ)?พระศรีรัตนตรัย|สิ่งศักดิ์สิทธิ์(ทั้งหลาย)?|พุทธศักราช|วาระดิถี|สุขภาพ(แข็งแรง|พลานามัย)|แข็งแรง|อายุมั่นขวัญยืน|แรงกายแรงใจ|กำลังใจ|เต็มเปี่ยม|สัมฤทธิผล|พึงปรารถนา|ดลบันดาล|ประทานพร|คุ้มครอง|ขอกราบ|ขอบพระคุณ|ขอให้|ปีใหม่|ที่ผ่านมา|เสมอมา|ตลอด(มา|ไป|ปี)|ต่อไป|ด้วยกัน|ทุก(ประการ|เมื่อ|คืนวัน|คน|สิ่ง)|เจริญก้าวหน้า|ความร่วมมือ|พักใจ|ชุ่มเย็น|สงบเย็น|ผืนป่า|หน่วยงาน|ผู้อำนวยการ|สิ่งแวดล้อม/g;
+const WHOLE = /(คุณ)?พระศรีรัตนตรัย|สิ่งศักดิ์สิทธิ์(ทั้งหลาย)?|พุทธศักราช|วาระดิถี|สุขภาพ(แข็งแรง|พลานามัย)|แข็งแรง|อายุมั่นขวัญยืน|แรงกายแรงใจ|กำลังใจ|เต็มเปี่ยม|สัมฤทธิผล|พึงปรารถนา|ดลบันดาล|ประทานพร|คุ้มครอง|ขอกราบ|ขอบพระคุณ|ขอให้|ปีใหม่|ที่ผ่านมา|เสมอมา|ตลอด(มา|ไป|ปี)|ต่อไป|ด้วยกัน|ทุก(ประการ|เมื่อ|คืนวัน|คน|สิ่ง)|เจริญก้าวหน้า|ความร่วมมือ|ให้หายใจ|ให้ชุ่มเย็น|ให้พักใจ|พักใจ|ชุ่มเย็น|สงบเย็น|ผืนป่า(เขียว)?|หน่วยงาน|ผู้อำนวยการ|สิ่งแวดล้อม/g;
 const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
 const split = s => (seg ? [...seg.segment(s)].map(x => x.segment) : s.match(/\s+|[^\s]+/g) || []);
 function words(s) {
   const a = []; let at = 0;
   for (const m of s.matchAll(WHOLE)) { a.push(...split(s.slice(at, m.index)), m[0]); at = m.index + m[0].length; }
   a.push(...split(s.slice(at)));
-  for (let i = a.length - 2; i >= 0; i--) if (/^(ความ|การ|ผู้|นาย|นาง|นางสาว)$/.test(a[i]) && a[i + 1] !== ' ') a.splice(i, 2, a[i] + a[i + 1]);
+  for (let i = a.length - 2; i >= 0; i--) if (/^(ความ|การ|ผู้|นาย|นาง|นางสาว)$/.test(a[i]) && a[i + 1].trim()) a.splice(i, 2, a[i] + a[i + 1]);
   return a;
 }
 const joins = /^(ที่|ซึ่ง|อัน|และ|หรือ|ของ|ให้|ใน|แห่ง|ด้วย|เป็น|มี|จะ|ได้|ไม่|ทุก|ความ|การ|a|an|the|to|of|and|with|your|I)$/;  // words that belong with the one after
@@ -267,9 +282,9 @@ function wrap(font, text, size, max) {
   const out = [];
   for (const para of text.replace(/\r/g, '').split('\n')) {
     const bits = [];  // {s, w, gap}: gap = width of the space after it, glue = no break after it
-    for (const s of words(para.trim().replace(/\s+/g, ' '))) {
+    for (const s of words(para.trim())) {
       const last = bits[bits.length - 1];
-      if (s === ' ') { if (last) last.gap = wide(font, ' ') * size; continue; }
+      if (!s.trim()) { if (last) { last.sp = (last.sp || '') + s; last.gap = wide(font, last.sp) * size; } continue; }
       if (last && !last.gap && (/^[ๆฯ)\]}”’"'.,!?:;%…–-]/.test(s) || /[(\[{“‘–-]$/.test(last.s))) last.s += s;
       else { if (last && last.gap && /^[\dๆ๐-๙]/.test(s)) last.glue = true; bits.push({ s, gap: 0 }); }
     }
@@ -287,7 +302,7 @@ function wrap(font, text, size, max) {
       }
     }
     const lines = [];
-    for (let j = n; j > 0; j = from[j]) lines.unshift(bits.slice(from[j], j).map((b, i, a) => b.s + (b.gap && i < a.length - 1 ? ' ' : '')).join(''));
+    for (let j = n; j > 0; j = from[j]) lines.unshift(bits.slice(from[j], j).map((b, i, a) => b.s + (b.gap && i < a.length - 1 ? b.sp : '')).join(''));
     out.push(...lines);
   }
   while (out.length && !out[out.length - 1]) out.pop();
@@ -298,14 +313,14 @@ function wrap(font, text, size, max) {
 // Layout: positions in card units (U = 1% of the square root of the area), the same for preview and file
 function layout(W, H, ghost) {
   const U = Math.sqrt(W * H) / 100, F = TYPE[S.type][1], L = S.align === 'left', split = L && W > H * 1.3, thai = S.lang === 'th';
-  const mx = Math.max(U * 9, W * .105), my = U * 8.6, colW = W - mx * 2;
-  const headT = heading().trim(), yearT = yearOf().trim(), nameT = S.name[S.lang].trim(), postT = S.post[S.lang].trim();
+  const clear = bgNow().clear, mx = Math.max(U * (clear ? 7.6 : 9), W * (clear ? .08 : .105)), my = U * 8.6, colW = (clear ? clear[S.ratio] * W : W - mx) - mx;
+  const headT = heading().trim(), yearT = yearOf().trim(), nameT = signed('name').trim(), postT = signed('post').trim();
   const none = !nameT && !postT && ghost, nm = nameT || (none ? T().name : ''), po = postT || (none ? T().post : '');
   const lead = /[฀-๿]/.test(message()) ? 1.78 : 1.56;
   const fit = (font, s, size, max) => { const w = wide(font, s) * size; return w > max ? size * max / w : size; };
   for (let k = 1; ; k -= .03) {
-    const items = [], h2 = split ? 1 : Math.max(k, .45), leftW = split ? colW * .44 : colW, rightX = split ? mx + colW * .53 : mx, rightW = split ? colW * .47 : L ? colW * .92 : Math.min(colW, U * 76);
-    const X = L ? mx : W / 2, al = L ? 'left' : 'center';
+    const items = [], h2 = split ? 1 : Math.max(k, .45), leftW = split ? colW * .44 : colW, rightX = split ? mx + colW * .53 : mx, rightW = split ? colW * .47 : L && !clear ? colW * .92 : Math.min(colW, U * 76);
+    const X = L ? mx : mx + colW / 2, al = L ? 'left' : 'center';
     // heading and year
     let y = 0; const top = [];
     if (headT) { const z = fit(F.head, headT, (S.type === 'brush' ? 10.4 : 8.4) * U * h2, leftW); top.push({ s: headT, font: F.head, z, x: X, y: y + z * 1.02, al, tone: 'text', id: 'head' }); y += z * (S.type === 'brush' ? 1.5 : thai ? 1.36 : 1.56); }
@@ -317,7 +332,8 @@ function layout(W, H, ghost) {
     // signature
     const sig = []; let sy = 0; const sk = Math.max(k, .8), sx = split ? rightX : X;
     if (nm) for (const s of wrap(F.name, nm, 3.2 * U * sk, rightW)) { const z = 3.2 * U * sk; sig.push({ s, font: F.name, z, x: sx, y: sy + z, al, tone: 'text', id: 'name', dim: !nameT }); sy += z * 1.6; }
-    if (po) for (const s of wrap(F.post, po, 2.5 * U * sk, rightW)) { const z = 2.5 * U * sk; sig.push({ s, font: F.post, z, x: sx, y: sy + z, al, tone: 'soft', id: 'post', dim: !postT }); sy += z * 1.55; }
+    const pz = Math.max(.78, Math.min(1, rightW * .98 / Math.max(...po.split('\n').map(s => wide(F.post, s.trim()) * 2.5 * U * sk), 1))) * 2.5 * U * sk;
+    if (po) for (const s of wrap(F.post, po, pz, rightW)) { const z = pz; sig.push({ s, font: F.post, z, x: sx, y: sy + z, al, tone: 'soft', id: 'post', dim: !postT }); sy += z * 1.55; }
     const gap = U * 3.6 * h2, rule = topH && msgH && !split ? U * 2.2 * h2 : 0, sigGap = sy ? U * 6 * h2 : 0, room = H - my * 2;
     const add = (a, dy) => a.forEach(t => items.push({ ...t, y: t.y + dy }));
     if (split) {
@@ -373,6 +389,7 @@ function draw(c, W, H, ghost) {
     c.fillText(t.s, t.x, t.y); if (t.tone !== 'gold') c.fillText(t.s, t.x, t.y);  // twice: a firmer halo behind small text
   }
   c.globalAlpha = 1; c.shadowColor = 'transparent'; c.shadowBlur = 0;
+  if (b.credit) { const z = U * 1.15; c.font = TYPE[S.type][1].post.replace('#', z); c.textAlign = 'left'; c.fillStyle = ink.soft; c.globalAlpha = .8; c.fillText(b.credit[S.lang], U * 5.6, H - U * 1.15); c.globalAlpha = 1; }
   c.fillStyle = c.createPattern(grain, 'repeat'); c.fillRect(0, 0, W, H);  // fine paper grain, also hides banding
   return L;
 }
@@ -389,7 +406,7 @@ function now() {
   shown = draw(ctx, card.width, card.height, true);
 }
 async function fonts() {
-  const s = [heading(), yearOf(), message(), S.name[S.lang], S.post[S.lang], T().name, T().post].join(' ');
+  const s = [heading(), yearOf(), message(), signed('name'), signed('post'), T().name, T().post].join(' ');
   await Promise.all([...new Set(Object.values(TYPE[S.type][1]))].map(f => document.fonts.load(f.replace('#', 40), s))).catch(() => {});
 }
 let known = '';
@@ -398,16 +415,17 @@ async function refresh() { paint(); keep(); await fonts(); const k = S.type + [.
 // Controls
 const radios = (id, set) => { $(id).innerHTML = Object.entries(set).map(([k, a]) => `<label><input type="radio" name="${id}" id="${id}-${k}" value="${k}"><span>${a[0]}</span></label>`).join(''); };
 radios('ratio', RATIO); radios('align', ALIGN); radios('type', TYPE); radios('ink', INK);
-$('bgs').innerHTML = `<button type="button" id="own"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></i>ภาพของฉัน</button>` + BG.map(b => `<button type="button" data-bg="${b.id}"><i style="background-image:url(${DIR}${b.id}-s.webp)"></i>${b.name}</button>`).join('');
+$('bgs').innerHTML = `<button type="button" id="own"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></i>ภาพของฉัน</button>` + BG.map(b => `<button type="button" data-bg="${b.id}"><i style="background-image:url(${DIR}${b.id}-s.webp)${b.thumb ? ';background-position:' + b.thumb : ''}"></i>${b.name}</button>`).join('');
 function sync(typing) {
   const t = T();
   $('models').innerHTML = t.list.map((m, i) => `<button type="button" id="model-${i}" lang="${S.lang}" aria-pressed="${i === S.model[S.lang]}">${m[0]}</button>`).join('');
   for (const k of ['lang', 'ratio', 'align', 'type', 'ink']) $(k + '-' + S[k]).checked = true;
   for (const k of ['size', 'veil', 'zoom']) $(k).value = S[k];
-  if (!typing) { $('head').value = heading(); $('year').value = yearOf(); $('msg').value = message(); $('name').value = S.name[S.lang]; $('post').value = S.post[S.lang]; }
+  if (!typing) { $('head').value = heading(); $('year').value = yearOf(); $('msg').value = message(); $('name').value = signed('name'); $('post').value = signed('post'); }
   $('name').placeholder = S.lang === 'th' ? 'เช่น นายสมชาย ใจดี' : 'e.g. Somchai Jaidee'; $('post').placeholder = S.lang === 'th' ? 'เช่น ผู้อำนวยการ' : 'e.g. Director';
   $('edge').checked = S.edge; $('undo').disabled = S.text[slot()] === undefined;
   document.querySelectorAll('#bgs button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.bg || 'own') === S.bg));
+  $('credit').hidden = !bgNow().credit;
   document.documentElement.style.setProperty('--stage', bgNow().dark);
 }
 const change = () => { sync(); refresh(); };
