@@ -105,10 +105,18 @@ dialog button{width:100%;min-height:48px;border:1px solid var(--ink);border-radi
  #bar{margin-inline:-24px;padding-inline:24px}
 }
 @media(prefers-reduced-motion:reduce){header,#stage{transition:none}}
+#gate{max-width:460px;margin:0 auto;padding:12vh 20px 40px;text-align:center}
+#gate h2{font-size:22px}
+#gate p{margin:0 0 18px;overflow-wrap:anywhere}
+#gateBtn{display:block;width:100%;min-height:52px;border:0;border-radius:6px;background:#8f6420;color:#fff;font-weight:700;font-size:17px;margin-bottom:8px}
+#gate a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:4px}
+.locked #stage,.locked #panel{display:none}
+@media(min-width:860px){#gate{grid-column:1/-1}}
 </style>
 </head>
 <body>
 <header><h1>การ์ดอวยพรปีใหม่ 2570</h1><a href="https://thesiamtimes.com/">The Siam Times</a></header>
+<div id="gate" role="status" hidden><h2>ลิงก์นี้สำหรับผู้ดูแลหลักของ fireChat</h2><p id="gateText"></p><button type="button" id="gateBtn" hidden></button><a href="newYearCard.html">สร้างการ์ดแบบใส่ชื่อเอง</a></div>
 <div id="stage"><div id="frame"><canvas id="card" tabindex="0" role="img" aria-label="ตัวอย่างการ์ด แตะข้อความเพื่อแก้ไข ลากเพื่อเลื่อนภาพพื้นหลัง หรือใช้ปุ่มลูกศร"></canvas></div></div>
 <main id="panel">
   <section>
@@ -170,8 +178,36 @@ dialog button{width:100%;min-height:48px;border:1px solid var(--ink);border-radi
 <div id="drop" hidden>วางภาพที่นี่</div>
 <dialog id="done" aria-labelledby="doneT"><p id="doneT">แตะค้างที่ภาพ แล้วเลือกบันทึกภาพ</p><img id="doneI" alt="การ์ดที่สร้างเสร็จแล้ว"><button id="doneX" type="button">ปิด</button></dialog>
 <script>
-{
 const $ = id => document.getElementById(id);
+
+// newYearCard.html starts with no name. newYearCard.html?epo11 starts signed by the director and opens only for a
+// main administrator of fireChat (ADMIN_EMAILS in apps-script/fire-chat-backend.gs), checked the same way as
+// assetDeclaration.html. This lock is on the page only: the repository is public, so nothing secret belongs here.
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbxRUrMXkkItW7qthjyVvWFx8-bPk50b__ah6PFLUed5Kr9sYLa94sHOjUBkKC7HyrM2EA/exec';  // must match fireChat.html
+const OWN_LINK = 'newYearCard.html?epo11';  // must match the list in acceptSession() in fireChat.html
+async function gate() {
+  document.body.classList.add('locked'); $('gate').hidden = false;
+  const say = (text, label, fn) => { $('gateText').textContent = text; const b = $('gateBtn'); b.hidden = !label; b.textContent = label || ''; b.onclick = fn; };
+  const again = () => location.reload();
+  const toChat = () => { try { sessionStorage.setItem('fc_next', OWN_LINK); } catch {} location.href = 'fireChat.html'; };
+  let open = false;
+  // Signing in elsewhere is noticed while locked; signing out, or in as somebody else, locks the page again
+  addEventListener('storage', e => { if (e.key === null || e.key === 'fc_email' || e.key === 'fc_session' && (!open || !e.newValue)) again(); });
+  let session = null; try { session = JSON.parse(localStorage.getItem('fc_session')); } catch {}
+  const login = () => say('เข้าสู่ระบบแล้วจะกลับมาหน้านี้ให้เอง' + (/\bLine\//i.test(navigator.userAgent) ? ' ถ้าเปิดจาก LINE ให้เปิดหน้านี้ใน Chrome หรือ Safari ก่อน' : ''), 'เข้าสู่ระบบด้วย fireChat', toChat);
+  if (!session) return login();
+  say('กำลังตรวจสิทธิ์กับ fireChat');
+  let r;
+  try { r = await (await fetch(BACKEND_URL, { method: 'POST', body: JSON.stringify({ action: 'me', session }), signal: AbortSignal.timeout(30000) })).json(); }
+  catch { return say('ตรวจสิทธิ์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 'ลองใหม่', again); }
+  if (r.code === 'auth') return login();
+  if (!r.ok) return say(r.error || 'ตรวจสิทธิ์ไม่สำเร็จ', 'ลองใหม่', again);
+  if (!r.me || r.me.mainAdmin !== true) return say(`บัญชี ${r.email} ไม่ใช่ผู้ดูแลหลัก จึงเปิดลิงก์นี้ไม่ได้ หากมีบัญชีผู้ดูแลหลัก ให้ออกจากระบบใน fireChat แล้วเข้าใหม่ด้วยบัญชีนั้น`, 'ไปที่ fireChat', toChat);
+  open = true; $('gate').remove(); document.body.classList.remove('locked');
+  app(r.me.uid || 'main');
+}
+
+function app(mine) {  // mine: the administrator's fireChat id on the signed link, otherwise empty
 
 // Greetings: [name of the model, text]
 const TEXT = {
@@ -250,15 +286,12 @@ const LOOKS = {
 
 const S = { lang: 'th', model: { th: 0, en: 0 }, text: {}, head: {}, year: {}, name: {}, post: {},
   size: 100, bg: 'mist', veil: 32, zoom: 100, px: .5, py: .72, ratio: 'tall', align: 'center', type: 'classic', ink: 'white', edge: true, side: 'full', fit: 'part', fx: {} };
-// newYearCard.html?epo11 is the director's own link: the card starts out signed, and what is typed there is
-// remembered apart from the ordinary page, which starts with no name.
-const mine = new URLSearchParams(location.search).has('epo11');
 const SIGN = {
   name: { th: 'ดร.มนตรี  เกียรติเผ่าพันธ์', en: 'Dr. Montri Kiatphaophan' },
   post: { th: 'ผู้อำนวยการสำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11\nกรมควบคุมมลพิษ', en: 'Director of Environmental and Pollution Control Office 11\nPollution Control Department' }
 };
 const signed = k => S[k][S.lang] ?? (mine ? SIGN[k][S.lang] : '');
-const KEY = 'newYearCard.2570' + (mine ? '.epo11' : '');
+const KEY = 'newYearCard.2570' + (mine ? '.epo11.' + mine : '');  // each account's own
 try {
   const was = JSON.parse(localStorage.getItem(KEY));
   for (const k in S) if (was && typeof was[k] === typeof S[k] && was[k] !== null) S[k] = was[k];
@@ -763,6 +796,7 @@ const sized = new ResizeObserver(() => { cancelAnimationFrame(queued); queued = 
 sized.observe($('frame'));
 sync(); refresh();
 }
+new URLSearchParams(location.search).has('epo11') ? gate() : app('');
 </script>
 </body>
 </html>
