@@ -586,6 +586,13 @@ function acceptSession(r) {
   store.set('email', r.email);
   if (r.profile) { S.profile = r.profile; store.set('profile', r.profile); }
   setMe(r.me);
+  // assetDeclaration.html (เฉพาะผู้ดูแลหลัก) ส่งมาเข้าสู่ระบบที่นี่ เสร็จแล้วกลับไปหน้านั้น
+  try {
+    if (isMainAdmin() && sessionStorage.getItem('fc_next') === 'assetDeclaration.html') {
+      sessionStorage.removeItem('fc_next');
+      return location.replace('assetDeclaration.html');
+    }
+  } catch (e) { /* sessionStorage ถูกปิด: อยู่ใน fireChat ต่อ */ }
   route();
 }
 
