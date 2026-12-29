@@ -248,20 +248,20 @@ const LOOKS = {
   mono: ['ขาวดำ', { shadow: 8, contrast: 22, color: -100, rim: 20 }]
 };
 
-const S = { v: 2, lang: 'th', model: { th: 0, en: 0 }, text: {}, head: {}, year: {}, name: {}, post: {},
+const S = { lang: 'th', model: { th: 0, en: 0 }, text: {}, head: {}, year: {}, name: {}, post: {},
   size: 100, bg: 'mist', veil: 32, zoom: 100, px: .5, py: .72, ratio: 'tall', align: 'center', type: 'classic', ink: 'white', edge: true, side: 'full', fit: 'part', fx: {} };
-// The signature a card starts with, until the person types their own
+// newYearCard.html?epo11 is the director's own link: the card starts out signed, and what is typed there is
+// remembered apart from the ordinary page, which starts with no name.
+const mine = new URLSearchParams(location.search).has('epo11');
 const SIGN = {
   name: { th: 'ดร.มนตรี  เกียรติเผ่าพันธ์', en: 'Dr. Montri Kiatphaophan' },
   post: { th: 'ผู้อำนวยการสำนักงานสิ่งแวดล้อมและควบคุมมลพิษที่ 11\nกรมควบคุมมลพิษ', en: 'Director of Environmental and Pollution Control Office 11\nPollution Control Department' }
 };
-const signed = k => S[k][S.lang] ?? SIGN[k][S.lang];
-const KEY = 'newYearCard.2570';
+const signed = k => S[k][S.lang] ?? (mine ? SIGN[k][S.lang] : '');
+const KEY = 'newYearCard.2570' + (mine ? '.epo11' : '');
 try {
   const was = JSON.parse(localStorage.getItem(KEY));
   for (const k in S) if (was && typeof was[k] === typeof S[k] && was[k] !== null) S[k] = was[k];
-  // Version 1 had no starting signature, so an empty one there was never a choice
-  if (was && was.v !== 2) { S.v = 2; for (const k of ['name', 'post']) for (const l in S[k]) if (!S[k][l]) delete S[k][l]; }
   if (!RATIO[S.ratio]) S.ratio = 'tall'; if (!ALIGN[S.align]) S.align = 'center'; if (!SIDE[S.side]) S.side = 'full'; if (!FIT[S.fit]) S.fit = 'part'; if (!TYPE[S.type]) S.type = 'classic'; if (!INK[S.ink]) S.ink = 'white'; if (!TEXT[S.lang]) S.lang = 'th';
 } catch {}
 let photo = null, photoNo = 0, back = null, hand = {}, version = 0;  // back: how the photo was placed before another background was tried; hand: what was set by hand for the photo, and so is left alone
