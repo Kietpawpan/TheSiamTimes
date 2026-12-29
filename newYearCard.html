@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>การ์ดอวยพรปีใหม่ 2570</title>
+<meta name="claude:search" content="แอพสร้างการ์ดอวยพรปีใหม่ 2570 เลือกคำอวยพรภาษาไทยหรืออังกฤษแล้วแก้ไขได้ ลงชื่อและตำแหน่ง เปลี่ยนภาพพื้นหลังหรือใช้ภาพของตนเอง แล้วบันทึกเป็นภาพ หน้าจอเป็นการ์ดใบใหญ่ข้างแผงปรับแต่ง New Year 2027 greeting card maker, e-card generator in Thai and English.">
+<meta name="description" content="สร้างการ์ดอวยพรปีใหม่ 2570 เลือกคำอวยพรภาษาไทยหรืออังกฤษ แก้ไขข้อความ ลงชื่อและตำแหน่ง เปลี่ยนภาพพื้นหลัง แล้วบันทึกเป็นภาพ ประมวลผลในเครื่องของคุณ">
+<link rel="icon" type="image/png" href="/Fav48.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@200;300;400;500&family=Charm:wght@400&family=Sarabun:wght@400;600;700&family=Trirong:wght@200;300;400;500&display=swap" rel="stylesheet">
+<!--
+  New Year card maker (December 2026). Everything is drawn on one canvas, so the preview and the saved
+  file are the same picture. Photos are never uploaded. What the person types is remembered in this
+  browser only (localStorage); their own photo is not.
+  Backgrounds: img/new-year-card/ (drawn for this page) and Hildebrandt's Bangkok, about 1862 to 1864.
+-->
+<style>
+:root{color-scheme:light dark;--stage:#0b2029;
+--bg:light-dark(#fff,#1b1c1d);--ink:light-dark(#1b1d1e,#f1f0ec);--mute:light-dark(#5b6063,#b3b7b9);
+--line:light-dark(#cdd1d3,#4a4e50);--gold:#b98a3e;--pick:light-dark(#1b1d1e,#f1e3c2);--onpick:light-dark(#fff,#1b1c1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Sarabun,"Noto Sans Thai",Thonburi,"Leelawadee UI",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
+header,#stage{background:var(--stage);color:#fff;transition:background .4s}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px}
+h1{font-size:22px;line-height:1.5;margin:0}
+header a{color:#fffc;min-height:44px;display:flex;align-items:center;font-size:15px;text-underline-offset:4px;flex:none}
+#stage{position:sticky;top:0;z-index:2;padding:2px 16px 16px;overflow:clip}
+#frame{height:48vh;height:48svh;display:grid;place-items:center}
+#card{display:block;box-shadow:0 1px 2px #0006,0 14px 40px #0007;touch-action:none;cursor:grab}
+#card:active{cursor:grabbing}
+#panel{padding:18px 16px 0}
+section{margin-bottom:26px}
+h2{font-size:19px;line-height:1.5;margin:0 0 10px}
+.lab{display:block;font-weight:600;margin-bottom:4px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:12px}
+.seg label{flex:1 1 0;position:relative;text-align:center}
+.seg label+label{border-left:1px solid var(--line)}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:44px;padding:2px 6px;font-size:15px;line-height:1.35}
+.seg input:checked+span{background:var(--pick);color:var(--onpick);font-weight:600}
+.seg input:focus-visible+span{outline:3px solid #d9a441;outline-offset:-3px}
+#models{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-bottom:14px}
+#models button{min-height:44px;border:1px solid var(--line);border-radius:6px;background:none;padding:6px 10px;font-size:15px;line-height:1.35;text-align:left}
+#models button[aria-pressed=true]{background:var(--pick);border-color:var(--pick);color:var(--onpick);font-weight:600}
+.txt{width:100%;min-height:46px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:9px 12px;display:block;margin-bottom:12px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:10px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.plain{min-height:44px;border:0;background:none;padding:0 2px;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.plain:disabled{visibility:hidden}
+.note{color:var(--mute);font-size:14px;line-height:1.5;margin:0}
+#bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px 10px;margin-bottom:14px}
+#bgs button{border:0;background:none;padding:0;border-radius:6px;font-size:13px;line-height:1.35;display:flex;flex-direction:column;gap:5px;align-items:stretch;text-align:center}
+#bgs i{display:grid;place-items:center;width:100%;aspect-ratio:4/3;border-radius:5px;background:var(--line) 50% 80%/cover;outline:1px solid #0002;outline-offset:-1px;font-style:normal}
+#bgs [aria-pressed=true] i{outline:3px solid var(--gold);outline-offset:2px}
+#bgs [aria-pressed=true]{font-weight:600}
+#own i{background-color:transparent;outline:1.5px dashed var(--mute)}
+#own svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round}
+.sl{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:12px}
+.sl label{font-weight:600}
+.sl input{width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+.sl input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+.sl input::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border:0;border-radius:50%;background:var(--gold)}
+.sl input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--gold)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.chk input{width:22px;height:22px;margin:0;accent-color:var(--gold)}
+#bar{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);margin-inline:-16px;padding:10px 16px max(10px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px}
+#bar button{flex:1 1 0;min-height:50px;border-radius:6px;border:1px solid var(--ink);background:none;font-weight:700;font-size:17px}
+#bar #save{flex-grow:1.6;background:#8f6420;border-color:#8f6420;color:#fff}
+#bar button:disabled{opacity:.6;cursor:default}
+#say{flex:1 0 100%;margin:0;font-size:15px}
+#say:empty{display:none}
+#drop{position:fixed;inset:0;z-index:9;background:#111d;color:#fff;display:grid;place-items:center;font-size:28px;font-weight:700;pointer-events:none}
+dialog{border:0;border-radius:8px;padding:16px;max-width:min(520px,calc(100vw - 24px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000b}
+dialog p{margin:0 0 12px;font-weight:600}
+dialog img{display:block;max-width:100%;max-height:66vh;margin:0 auto 12px;-webkit-touch-callout:default}
+dialog button{width:100%;min-height:48px;border:1px solid var(--ink);border-radius:6px;background:none;font-weight:700}
+@media(min-width:860px){
+ body{height:100vh;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 420px}
+ header{grid-column:1/-1;padding-inline:24px}
+ #stage{position:static;padding:8px 32px 32px}
+ #frame{height:100%}
+ #panel{grid-column:2;grid-row:2;overflow-y:auto;padding:20px 24px 0}
+ #bar{margin-inline:-24px;padding-inline:24px}
+}
+@media(prefers-reduced-motion:reduce){header,#stage{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>การ์ดอวยพรปีใหม่ 2570</h1><a href="https://thesiamtimes.com/">The Siam Times</a></header>
+<div id="stage"><div id="frame"><canvas id="card" tabindex="0" role="img" aria-label="ตัวอย่างการ์ด แตะข้อความเพื่อแก้ไข ลากเพื่อเลื่อนภาพพื้นหลัง หรือใช้ปุ่มลูกศร"></canvas></div></div>
+<main id="panel">
+  <section>
+    <h2>คำอวยพร</h2>
+    <div class="seg" id="lang" role="group" aria-label="ภาษา">
+      <label><input type="radio" name="lang" id="lang-th" value="th"><span>ภาษาไทย</span></label>
+      <label><input type="radio" name="lang" id="lang-en" value="en"><span>English</span></label>
+    </div>
+    <div id="models" role="group" aria-label="แบบคำอวยพร"></div>
+    <div class="two">
+      <div><label class="lab" for="head">หัวเรื่อง</label><input class="txt" id="head" maxlength="60" autocomplete="off"></div>
+      <div><label class="lab" for="year">ปี</label><input class="txt" id="year" maxlength="9" autocomplete="off"></div>
+    </div>
+    <div class="row"><label class="lab" for="msg">ข้อความ</label><button class="plain" id="undo" type="button">คืนข้อความเดิม</button></div>
+    <textarea class="txt" id="msg" rows="5" maxlength="700"></textarea>
+    <div class="sl"><label for="size">ขนาดข้อความ</label><input type="range" id="size" min="75" max="140" value="100"></div>
+  </section>
+  <section>
+    <h2>ลงชื่อ</h2>
+    <label class="lab" for="name">ชื่อ</label>
+    <input class="txt" id="name" maxlength="90" autocomplete="name">
+    <label class="lab" for="post">ตำแหน่ง</label>
+    <textarea class="txt" id="post" rows="2" maxlength="240"></textarea>
+    <p class="note">กด Enter เพื่อขึ้นบรรทัดใหม่ เช่น ใส่ชื่อหน่วยงานในบรรทัดที่สอง</p>
+  </section>
+  <section>
+    <h2>ภาพพื้นหลัง</h2>
+    <div id="bgs" role="group" aria-label="ภาพพื้นหลัง"></div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="sl"><label for="veil">ม่านสีบนภาพ</label><input type="range" id="veil" min="0" max="100"></div>
+    <div class="sl"><label for="zoom">ขยายภาพ</label><input type="range" id="zoom" min="100" max="300" value="100"></div>
+    <p class="note">ลากบนการ์ดเพื่อเลื่อนภาพ เพิ่มม่านสีเมื่อต้องการให้ตัวหนังสืออ่านง่ายขึ้น ภาพของคุณไม่ถูกส่งออกจากเครื่องนี้</p>
+  </section>
+  <section>
+    <h2>รูปแบบการ์ด</h2>
+    <span class="lab" id="l-ratio">สัดส่วน</span><div class="seg" id="ratio" role="group" aria-labelledby="l-ratio"></div>
+    <span class="lab" id="l-align">การจัดวาง</span><div class="seg" id="align" role="group" aria-labelledby="l-align"></div>
+    <span class="lab" id="l-type">ตัวอักษร</span><div class="seg" id="type" role="group" aria-labelledby="l-type"></div>
+    <span class="lab" id="l-ink">สีตัวอักษร</span><div class="seg" id="ink" role="group" aria-labelledby="l-ink"></div>
+    <label class="chk"><input type="checkbox" id="edge">กรอบเส้นทอง</label>
+  </section>
+  <div id="bar"><button id="save" type="button">บันทึกภาพ</button><button id="share" type="button" hidden>แชร์</button><p id="say" role="status"></p></div>
+</main>
+<div id="drop" hidden>วางภาพที่นี่</div>
+<dialog id="done" aria-labelledby="doneT"><p id="doneT">แตะค้างที่ภาพ แล้วเลือกบันทึกภาพ</p><img id="doneI" alt="การ์ดที่สร้างเสร็จแล้ว"><button id="doneX" type="button">ปิด</button></dialog>
+<script>
+{
+const $ = id => document.getElementById(id);
+
+// Greetings: [name of the model, text]
+const TEXT = {
+  th: {
+    head: 'สวัสดีปีใหม่', year: '2570', name: 'ชื่อ–สกุลของคุณ', post: 'ตำแหน่ง',
+    list: [
+      ['ทางการ', 'ในวาระดิถีขึ้นปีใหม่ พุทธศักราช 2570 ขออาราธนาคุณพระศรีรัตนตรัยและสิ่งศักดิ์สิทธิ์ทั้งหลาย โปรดดลบันดาลประทานพรให้ท่านและครอบครัว ประสบแต่ความสุข ความเจริญ มีสุขภาพแข็งแรง และสัมฤทธิผลในสิ่งอันพึงปรารถนาทุกประการ'],
+      ['สั้น เรียบง่าย', 'ขอให้ปีใหม่นี้เป็นปีที่ดี มีความสุข สุขภาพแข็งแรง และสมหวังในทุกสิ่งที่ตั้งใจ'],
+      ['ถึงผู้ใหญ่ที่เคารพ', 'เนื่องในโอกาสขึ้นปีใหม่ พุทธศักราช 2570 ขอกราบขอบพระคุณในความเมตตาที่มีให้เสมอมา ขออำนาจคุณพระศรีรัตนตรัย โปรดคุ้มครองให้ท่านมีสุขภาพแข็งแรง อายุมั่นขวัญยืน และมีความสุขทุกเมื่อ'],
+      ['ถึงทีมงาน', 'ขอบคุณทุกแรงกายแรงใจ ที่ร่วมกันทำงานตลอดปีที่ผ่านมา ขอให้ปีใหม่นี้เป็นปีแห่งความสุข ความสำเร็จ และกำลังใจที่เต็มเปี่ยม ของทุกคนและครอบครัว'],
+      ['ถึงหน่วยงานภาคี', 'ขอขอบคุณที่ให้ความร่วมมือและสนับสนุนการทำงานด้วยดีตลอดมา ขอให้ปี 2570 เป็นปีแห่งความเจริญก้าวหน้า และได้ร่วมสร้างประโยชน์เพื่อประชาชนด้วยกันต่อไป'],
+      ['สิ่งแวดล้อม', 'ขอให้ปีใหม่นี้ มีอากาศสะอาดให้หายใจ มีสายน้ำใสให้ชุ่มเย็น มีผืนป่าเขียวให้พักใจ และมีความสุขที่ยั่งยืน อยู่คู่ท่านและครอบครัวตลอดไป'],
+      ['ข้อคิดทางธรรม', 'ขอให้ปีใหม่นี้ เริ่มต้นด้วยสติ ดำเนินไปด้วยปัญญา และงอกงามด้วยเมตตา ให้ใจสงบเย็นเป็นสุขทุกคืนวัน'],
+      ['กลอนแปด', 'ปีใหม่นี้ขอให้มีสุขสันต์\nทุกคืนวันแจ่มใสใจหรรษา\nไร้ทุกข์โศกโรคภัยเข้าบีฑา\nชื่นอุราก้าวหน้าตลอดปี']
+    ]
+  },
+  en: {
+    head: 'Happy New Year', year: '2027', name: 'Your name', post: 'Your position',
+    list: [
+      ['Formal', 'On the occasion of the New Year, I wish you and your family good health, happiness and every success in the year ahead.'],
+      ['Short and simple', 'Wishing you a bright, healthy and happy New Year.'],
+      ['To a senior', 'With sincere respect and gratitude for your kindness and guidance, I wish you lasting health, peace and happiness in the New Year.'],
+      ['To the team', 'Thank you for your dedication and hard work throughout the past year. May the New Year bring you and your family joy, good health and renewed energy.'],
+      ['To partners', 'Thank you for your trust and cooperation over the past year. I look forward to working with you for another year of shared progress.'],
+      ['Environment', 'May the New Year bring clean air, clear water, green forests and lasting happiness to you and your family.'],
+      ['Mindful', 'May the year ahead begin with mindfulness, grow with wisdom and be filled with kindness. Wishing you peace of mind every day.'],
+      ['Verse', 'A new year dawns, the sky is clear,\nWith hope to hold and friends held dear.\nMay health and joy be ever near,\nAnd walk beside you through the year.']
+    ]
+  }
+};
+
+// Backgrounds: ink is the lettering that suits it, veil the starting tint, dark/pale the two tints, y the part kept in a wide crop
+const DIR = 'img/new-year-card/';
+const BG = [
+  { id: 'mist', name: 'ทะเลหมอก', ink: 'white', veil: 32, dark: '#0b2029', pale: '#f3e6d3', y: .72 },
+  { id: 'lotus', name: 'บัวเส้นทอง', ink: 'white', veil: 8, dark: '#1d0e28', pale: '#f3e4ec', y: .85 },
+  { id: 'emerald', name: 'ไหมมรกต', ink: 'white', veil: 34, dark: '#04201a', pale: '#e6f3ec', y: .5 },
+  { id: 'night', name: 'ดาวเหนือน้ำ', ink: 'white', veil: 10, dark: '#0a0f2a', pale: '#e6e7f6', y: .8 },
+  { id: 'thai', name: 'ลายราชวัตร', ink: 'white', veil: 12, dark: '#2c070e', pale: '#f8e6df', y: .5 },
+  { id: 'marble', name: 'หินอ่อนทอง', ink: 'dark', veil: 20, dark: '#1f2322', pale: '#fcfcfa', y: .5 },
+  { id: 'pearl', name: 'ไหมมุก', ink: 'dark', veil: 45, dark: '#2b241d', pale: '#fbf6ef', y: .5 },
+  { id: 'bangkok', name: 'บางกอกครั้งเก่า', ink: 'dark', veil: 54, dark: '#1c2126', pale: '#faf4e4', x: 0, y: .6, src: 'img/hildebrandt-bangkok-1862-retouched.jpg' }
+];
+const OWN = { id: 'own', name: 'ภาพของฉัน', ink: 'white', veil: 45, dark: '#10161a', pale: '#fbfaf6', y: .5 };
+const RATIO = { tall: ['แนวตั้ง', 2160, 2700], square: ['จัตุรัส', 2160, 2160], wide: ['แนวนอน', 2560, 1440] };
+const ALIGN = { center: ['กึ่งกลาง'], left: ['ชิดซ้าย'] };
+const TYPE = {
+  classic: ['ประณีต', { head: '300 #px Trirong', year: '200 #px Trirong', msg: '400 #px Trirong', name: '500 #px Trirong', post: '400 #px Trirong' }],
+  modern: ['ร่วมสมัย', { head: '300 #px Anuphan', year: '200 #px Anuphan', msg: '400 #px Anuphan', name: '500 #px Anuphan', post: '400 #px Anuphan' }],
+  brush: ['ลายมือ', { head: '400 #px Charm', year: '200 #px Trirong', msg: '400 #px Trirong', name: '500 #px Trirong', post: '400 #px Trirong' }]
+};
+const INK = {
+  white: ['ขาว', { text: '#fff', soft: '#ffffffd9', gold: ['#f8e7bd', '#d8ae66', '#fbeecb', '#cf9f55'] }],
+  gold: ['ทอง', { text: '#f6e3b6', soft: '#f0d9a4', gold: ['#f8e7bd', '#d8ae66', '#fbeecb', '#cf9f55'] }],
+  dark: ['เข้ม', { text: '#22211e', soft: '#3a3832', gold: ['#8a6222', '#b08439', '#7d5719', '#a87b30'] }]
+};
+
+const S = { lang: 'th', model: { th: 0, en: 0 }, text: {}, head: {}, year: {}, name: { th: '', en: '' }, post: { th: '', en: '' },
+  size: 100, bg: 'mist', veil: 32, zoom: 100, px: .5, py: .72, ratio: 'tall', align: 'center', type: 'classic', ink: 'white', edge: true };
+const KEY = 'newYearCard.2570';
+try {
+  const was = JSON.parse(localStorage.getItem(KEY));
+  for (const k in S) if (was && typeof was[k] === typeof S[k] && was[k] !== null) S[k] = was[k];
+  if (!RATIO[S.ratio]) S.ratio = 'tall'; if (!ALIGN[S.align]) S.align = 'center'; if (!TYPE[S.type]) S.type = 'classic'; if (!INK[S.ink]) S.ink = 'white'; if (!TEXT[S.lang]) S.lang = 'th';
+} catch {}
+let photo = null, version = 0;
+if (S.bg !== 'own' && !BG.some(b => b.id === S.bg)) S.bg = 'mist';
+if (S.bg === 'own') useBg(BG[0]);  // a photo is not kept between visits
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+const T = () => TEXT[S.lang];
+const slot = () => S.lang + S.model[S.lang];
+const original = () => (T().list[S.model[S.lang]] || T().list[0])[1];
+const message = () => S.text[slot()] ?? original();
+const heading = () => S.head[S.lang] ?? T().head;
+const yearOf = () => S.year[S.lang] ?? T().year;
+const bgNow = () => S.bg === 'own' ? OWN : BG.find(b => b.id === S.bg);
+function useBg(b) { S.bg = b.id; S.ink = b.ink; S.veil = b.veil; S.zoom = 100; S.px = b.x ?? .5; S.py = b.y; }
+
+// Pictures
+const pics = {};
+function pic(b) {
+  if (b === OWN) return photo;
+  const p = pics[b.id] ||= {};
+  if (!p.full) {
+    const get = (key, src) => { const i = p[key] = new Image(); i.onload = () => paint(); i.onerror = () => { p[key] = null; }; i.src = src; return i; };
+    get('small', DIR + b.id + '-s.webp'); get('full', b.src || DIR + b.id + '.webp');
+  }
+  const ok = i => i && i.complete && i.naturalWidth;
+  return ok(p.full) ? p.full : ok(p.small) ? p.small : null;
+}
+const loaded = async b => { if (b === OWN) return; pic(b); const f = pics[b.id].full; if (f) await f.decode(); };
+const grain = document.createElement('canvas'); grain.width = grain.height = 256;
+{ const g = grain.getContext('2d'), d = g.createImageData(256, 256); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 6; } g.putImageData(d, 0, 0); }
+
+// Line breaking. Thai has no spaces between words, so words come from Intl.Segmenter; lines are then chosen
+// together, to come out even and to break at a space where possible, never before ๆ or a closing mark.
+// Phrases that must stay whole, and prefixes that cannot end a line, are joined first.
+const WHOLE = /(คุณ)?พระศรีรัตนตรัย|สิ่งศักดิ์สิทธิ์(ทั้งหลาย)?|พุทธศักราช|วาระดิถี|สุขภาพ(แข็งแรง|พลานามัย)|แข็งแรง|อายุมั่นขวัญยืน|แรงกายแรงใจ|กำลังใจ|เต็มเปี่ยม|สัมฤทธิผล|พึงปรารถนา|ดลบันดาล|ประทานพร|คุ้มครอง|ขอกราบ|ขอบพระคุณ|ขอให้|ปีใหม่|ที่ผ่านมา|เสมอมา|ตลอด(มา|ไป|ปี)|ต่อไป|ด้วยกัน|ทุก(ประการ|เมื่อ|คืนวัน|คน|สิ่ง)|เจริญก้าวหน้า|ความร่วมมือ|พักใจ|ชุ่มเย็น|สงบเย็น|ผืนป่า|หน่วยงาน|ผู้อำนวยการ|สิ่งแวดล้อม/g;
+const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
+const split = s => (seg ? [...seg.segment(s)].map(x => x.segment) : s.match(/\s+|[^\s]+/g) || []);
+function words(s) {
+  const a = []; let at = 0;
+  for (const m of s.matchAll(WHOLE)) { a.push(...split(s.slice(at, m.index)), m[0]); at = m.index + m[0].length; }
+  a.push(...split(s.slice(at)));
+  for (let i = a.length - 2; i >= 0; i--) if (/^(ความ|การ|ผู้|นาย|นาง|นางสาว)$/.test(a[i]) && a[i + 1] !== ' ') a.splice(i, 2, a[i] + a[i + 1]);
+  return a;
+}
+const joins = /^(ที่|ซึ่ง|อัน|และ|หรือ|ของ|ให้|ใน|แห่ง|ด้วย|เป็น|มี|จะ|ได้|ไม่|ทุก|ความ|การ|a|an|the|to|of|and|with|your|I)$/;  // words that belong with the one after
+const ruler = document.createElement('canvas').getContext('2d');
+const widths = new Map();
+function wide(font, s) {
+  const k = font + '|' + s; let w = widths.get(k);
+  if (w === undefined) { ruler.font = font.replace('#', 100); w = ruler.measureText(s).width / 100; widths.set(k, w); }
+  return w;
+}
+function wrap(font, text, size, max) {
+  const out = [];
+  for (const para of text.replace(/\r/g, '').split('\n')) {
+    const bits = [];  // {s, w, gap}: gap = width of the space after it, glue = no break after it
+    for (const s of words(para.trim().replace(/\s+/g, ' '))) {
+      const last = bits[bits.length - 1];
+      if (s === ' ') { if (last) last.gap = wide(font, ' ') * size; continue; }
+      if (last && !last.gap && (/^[ๆฯ)\]}”’"'.,!?:;%…–-]/.test(s) || /[(\[{“‘–-]$/.test(last.s))) last.s += s;
+      else { if (last && last.gap && /^[\dๆ๐-๙]/.test(s)) last.glue = true; bits.push({ s, gap: 0 }); }
+    }
+    if (!bits.length) { out.push(''); continue; }
+    for (const b of bits) b.w = wide(font, b.s) * size;
+    const n = bits.length, best = Array(n + 1).fill(Infinity), from = Array(n + 1).fill(0); best[0] = 0;
+    for (let j = 1; j <= n; j++) {
+      let w = 0;
+      for (let i = j - 1; i >= 0; i--) {
+        w += bits[i].w + (i < j - 1 ? bits[i].gap : 0);
+        if (w > max * .99 && i < j - 1) break;
+        const slack = Math.max(0, 1 - w / max), e = bits[j - 1];
+        const c = best[i] + slack * slack + (w > max ? 9 : 0) + .02 + (j === n ? 0 : e.glue ? 1 : (e.gap ? 0 : .16) + (joins.test(e.s) ? .15 : 0));
+        if (c < best[j]) { best[j] = c; from[j] = i; }
+      }
+    }
+    const lines = [];
+    for (let j = n; j > 0; j = from[j]) lines.unshift(bits.slice(from[j], j).map((b, i, a) => b.s + (b.gap && i < a.length - 1 ? ' ' : '')).join(''));
+    out.push(...lines);
+  }
+  while (out.length && !out[out.length - 1]) out.pop();
+  while (out.length && !out[0]) out.shift();
+  return out;
+}
+
+// Layout: positions in card units (U = 1% of the square root of the area), the same for preview and file
+function layout(W, H, ghost) {
+  const U = Math.sqrt(W * H) / 100, F = TYPE[S.type][1], L = S.align === 'left', split = L && W > H * 1.3, thai = S.lang === 'th';
+  const mx = Math.max(U * 9, W * .105), my = U * 8.6, colW = W - mx * 2;
+  const headT = heading().trim(), yearT = yearOf().trim(), nameT = S.name[S.lang].trim(), postT = S.post[S.lang].trim();
+  const none = !nameT && !postT && ghost, nm = nameT || (none ? T().name : ''), po = postT || (none ? T().post : '');
+  const lead = /[฀-๿]/.test(message()) ? 1.78 : 1.56;
+  const fit = (font, s, size, max) => { const w = wide(font, s) * size; return w > max ? size * max / w : size; };
+  for (let k = 1; ; k -= .03) {
+    const items = [], h2 = split ? 1 : Math.max(k, .45), leftW = split ? colW * .44 : colW, rightX = split ? mx + colW * .53 : mx, rightW = split ? colW * .47 : L ? colW * .92 : Math.min(colW, U * 76);
+    const X = L ? mx : W / 2, al = L ? 'left' : 'center';
+    // heading and year
+    let y = 0; const top = [];
+    if (headT) { const z = fit(F.head, headT, (S.type === 'brush' ? 10.4 : 8.4) * U * h2, leftW); top.push({ s: headT, font: F.head, z, x: X, y: y + z * 1.02, al, tone: 'text', id: 'head' }); y += z * (S.type === 'brush' ? 1.5 : thai ? 1.36 : 1.56); }
+    if (yearT) { const z = fit(F.year, yearT, (split ? 21 : W > H ? 18 : 25) * U * h2, leftW); top.push({ s: yearT, font: F.year, z, x: X - (L ? z * .03 : 0), y: y + z * .74, al, tone: 'gold', id: 'year' }); y += z * .8; }
+    const topH = y;
+    // message
+    const mz = 3.35 * U * S.size / 100 * k, lines = wrap(F.msg, message(), mz, rightW), msg = lines.map((s, i) => ({ s, font: F.msg, z: mz, x: split ? rightX : X, y: mz * lead * (i + .5) + mz * .32, al, tone: 'soft', id: 'msg' }));
+    const msgH = lines.length * mz * lead;
+    // signature
+    const sig = []; let sy = 0; const sk = Math.max(k, .8), sx = split ? rightX : X;
+    if (nm) for (const s of wrap(F.name, nm, 3.2 * U * sk, rightW)) { const z = 3.2 * U * sk; sig.push({ s, font: F.name, z, x: sx, y: sy + z, al, tone: 'text', id: 'name', dim: !nameT }); sy += z * 1.6; }
+    if (po) for (const s of wrap(F.post, po, 2.5 * U * sk, rightW)) { const z = 2.5 * U * sk; sig.push({ s, font: F.post, z, x: sx, y: sy + z, al, tone: 'soft', id: 'post', dim: !postT }); sy += z * 1.55; }
+    const gap = U * 3.6 * h2, rule = topH && msgH && !split ? U * 2.2 * h2 : 0, sigGap = sy ? U * 6 * h2 : 0, room = H - my * 2;
+    const add = (a, dy) => a.forEach(t => items.push({ ...t, y: t.y + dy }));
+    if (split) {
+      const rh = msgH + (sy && msgH ? U * 4.4 * Math.max(k, .5) : 0) + sy;
+      if (rh > room && k > .4) continue;
+      add(top, (H - topH) / 2); add(msg, (H - rh) / 2); add(sig, (H + rh) / 2 - sy);
+      return { U, items, rule: topH && rh ? { v: 1, x: mx + colW * .485, y: H / 2, r: Math.min(room / 2, Math.max(rh, topH) / 2 + U * 2) } : null };
+    }
+    const all = topH + (rule ? gap * 2 + rule : topH && msgH ? gap : 0) + msgH, need = all + sigGap + sy;
+    if (need > room && k > .4) continue;
+    const free = room - sy - sigGap - all, y0 = my + Math.max(0, free * (L ? .42 : .46)), my0 = y0 + all - msgH;
+    add(top, y0); add(msg, my0); add(sig, H - my - sy + U * .6);
+    return { U, items, rule: rule ? { x: X, y: y0 + topH + gap + rule / 2, r: U * 13, L } : null };
+  }
+}
+
+function draw(c, W, H, ghost) {
+  const b = bgNow(), im = pic(b), ink = INK[S.ink][1], lite = S.ink !== 'dark', tint = lite ? b.dark : b.pale;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingQuality = 'high';
+  c.fillStyle = tint; c.fillRect(0, 0, W, H);
+  if (im) {
+    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.max(W / iw, H / ih) * S.zoom / 100, w = W / k, h = H / k;
+    c.drawImage(im, (iw - w) * S.px, (ih - h) * S.py, w, h, 0, 0, W, H);
+  }
+  // The veil: an even tint, a little stronger where the text sits
+  const v = S.veil / 100, a = n => tint + Math.round(Math.min(1, n) * 255).toString(16).padStart(2, '0');
+  if (v) {
+    c.fillStyle = a(v * .62); c.fillRect(0, 0, W, H);
+    const g = c.createLinearGradient(0, 0, 0, H); [[0, .5], [.3, .38], [.62, .42], [1, .75]].forEach(([p, n]) => g.addColorStop(p, a(v * n))); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
+  const L = layout(W, H, ghost), U = L.U;
+  const metal = (x0, y0, x1, y1) => { const g = c.createLinearGradient(x0, y0, x1, y1); ink.gold.forEach((s, i, l) => g.addColorStop(i / (l.length - 1), s)); return g; };
+  if (S.edge) {
+    // Double gold line with inward-curved corners
+    const line = (m, r, w) => { c.beginPath(); c.moveTo(m + r, m); c.lineTo(W - m - r, m); c.arc(W - m, m, r, Math.PI, Math.PI / 2, true); c.lineTo(W - m, H - m - r); c.arc(W - m, H - m, r, -Math.PI / 2, Math.PI, true); c.lineTo(m + r, H - m); c.arc(m, H - m, r, 0, -Math.PI / 2, true); c.lineTo(m, m + r); c.arc(m, m, r, Math.PI / 2, 0, true); c.closePath(); c.lineWidth = w; c.stroke(); };
+    c.strokeStyle = metal(0, 0, W, H); c.globalAlpha = .95; line(U * 3.1, U * 2.4, U * .16); c.globalAlpha = .6; line(U * 4, U * 2.4, U * .07); c.globalAlpha = 1;
+  }
+  if (L.rule) {
+    const { x, y, r, v: up, L: left } = L.rule; c.save(); c.translate(x, y); if (up) c.rotate(Math.PI / 2);
+    const s = U * .95, n = left ? s : 0, mid = ink.gold[1];
+    const arm = (p, q) => { const g = c.createLinearGradient(p, 0, q, 0); g.addColorStop(0, mid); g.addColorStop(1, mid + '00'); c.fillStyle = g; c.fillRect(Math.min(p, q), -U * .05, Math.abs(q - p), U * .1); };
+    if (!left) arm(-s * 1.9, -r); arm(n + s * 1.9, left ? r * 1.7 : r);
+    c.translate(n, 0); c.fillStyle = mid;  // four-petal flower (ประจำยาม)
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(0, -s * .12); c.bezierCurveTo(-s * .5, -s * .45, -s * .3, -s * .75, 0, -s * 1.15); c.bezierCurveTo(s * .3, -s * .75, s * .5, -s * .45, 0, -s * .12); c.fill(); c.rotate(Math.PI / 2); }
+    c.restore();
+  }
+  c.textBaseline = 'alphabetic';
+  for (const t of L.items) {
+    c.font = t.font.replace('#', t.z); c.textAlign = t.al; c.globalAlpha = t.dim ? .5 : 1;
+    const w = wide(t.font, t.s) * t.z, x0 = t.al === 'center' ? t.x - w / 2 : t.x;
+    c.shadowColor = lite ? a(.55) : a(.8); c.shadowBlur = U * (lite ? 1.6 : 1.2);
+    c.fillStyle = t.tone === 'gold' ? metal(x0, t.y - t.z * .7, x0 + w, t.y) : ink[t.tone];
+    c.fillText(t.s, t.x, t.y); if (t.tone !== 'gold') c.fillText(t.s, t.x, t.y);  // twice: a firmer halo behind small text
+  }
+  c.globalAlpha = 1; c.shadowColor = 'transparent'; c.shadowBlur = 0;
+  c.fillStyle = c.createPattern(grain, 'repeat'); c.fillRect(0, 0, W, H);  // fine paper grain, also hides banding
+  return L;
+}
+
+// Preview
+const card = $('card'), ctx = card.getContext('2d');
+let queued = 0, shown = null, boxW = 1;
+function paint() { version++; made = null; cancelAnimationFrame(queued); queued = requestAnimationFrame(now); }
+let made = null;
+function now() {
+  const [, W, H] = RATIO[S.ratio], f = $('frame'), k = Math.min(f.clientWidth / W, f.clientHeight / H), d = Math.min(devicePixelRatio || 1, 2.5);
+  boxW = Math.max(1, Math.round(W * k));
+  card.width = Math.round(W * k * d); card.height = Math.round(H * k * d); card.style.width = boxW + 'px'; card.style.height = Math.round(H * k) + 'px';
+  shown = draw(ctx, card.width, card.height, true);
+}
+async function fonts() {
+  const s = [heading(), yearOf(), message(), S.name[S.lang], S.post[S.lang], T().name, T().post].join(' ');
+  await Promise.all([...new Set(Object.values(TYPE[S.type][1]))].map(f => document.fonts.load(f.replace('#', 40), s))).catch(() => {});
+}
+let known = '';
+async function refresh() { paint(); keep(); await fonts(); const k = S.type + [...document.fonts].filter(f => f.status === 'loaded').length; if (k !== known) { known = k; widths.clear(); paint(); } }
+
+// Controls
+const radios = (id, set) => { $(id).innerHTML = Object.entries(set).map(([k, a]) => `<label><input type="radio" name="${id}" id="${id}-${k}" value="${k}"><span>${a[0]}</span></label>`).join(''); };
+radios('ratio', RATIO); radios('align', ALIGN); radios('type', TYPE); radios('ink', INK);
+$('bgs').innerHTML = `<button type="button" id="own"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></i>ภาพของฉัน</button>` + BG.map(b => `<button type="button" data-bg="${b.id}"><i style="background-image:url(${DIR}${b.id}-s.webp)"></i>${b.name}</button>`).join('');
+function sync(typing) {
+  const t = T();
+  $('models').innerHTML = t.list.map((m, i) => `<button type="button" id="model-${i}" lang="${S.lang}" aria-pressed="${i === S.model[S.lang]}">${m[0]}</button>`).join('');
+  for (const k of ['lang', 'ratio', 'align', 'type', 'ink']) $(k + '-' + S[k]).checked = true;
+  for (const k of ['size', 'veil', 'zoom']) $(k).value = S[k];
+  if (!typing) { $('head').value = heading(); $('year').value = yearOf(); $('msg').value = message(); $('name').value = S.name[S.lang]; $('post').value = S.post[S.lang]; }
+  $('name').placeholder = S.lang === 'th' ? 'เช่น นายสมชาย ใจดี' : 'e.g. Somchai Jaidee'; $('post').placeholder = S.lang === 'th' ? 'เช่น ผู้อำนวยการ' : 'e.g. Director';
+  $('edge').checked = S.edge; $('undo').disabled = S.text[slot()] === undefined;
+  document.querySelectorAll('#bgs button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.bg || 'own') === S.bg));
+  document.documentElement.style.setProperty('--stage', bgNow().dark);
+}
+const change = () => { sync(); refresh(); };
+$('models').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.model[S.lang] = +b.id.slice(6); change(); $(b.id).focus({ preventScroll: true }); });
+for (const k of ['lang', 'ratio', 'align', 'type']) $(k).addEventListener('change', e => { S[k] = e.target.value; change(); });
+$('ink').addEventListener('change', e => {
+  // Lettering that fights the picture gets a veil strong enough to be read
+  const b = bgNow(), odd = v => (v === 'dark') !== (b.ink === 'dark'); const was = odd(S.ink); S.ink = e.target.value;
+  if (odd(S.ink) !== was) S.veil = odd(S.ink) ? 72 : b.veil;
+  change();
+});
+for (const k of ['size', 'veil', 'zoom']) $(k).addEventListener('input', e => { S[k] = +e.target.value; refresh(); });
+$('edge').addEventListener('change', e => { S.edge = e.target.checked; refresh(); });
+const typed = (id, put) => $(id).addEventListener('input', e => { put(e.target.value); $('undo').disabled = S.text[slot()] === undefined; refresh(); });
+typed('head', v => S.head[S.lang] = v); typed('year', v => S.year[S.lang] = v);
+typed('name', v => S.name[S.lang] = v); typed('post', v => S.post[S.lang] = v);
+typed('msg', v => { if (v === original()) delete S.text[slot()]; else S.text[slot()] = v; });
+$('undo').onclick = () => { delete S.text[slot()]; change(); $('msg').focus(); };
+$('bgs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'own') { if (photo && S.bg !== 'own') { useBg(OWN); change(); } else $('file').click(); return; }
+  if (b.dataset.bg !== S.bg) { useBg(BG.find(x => x.id === b.dataset.bg)); change(); }
+});
+
+// The person's own picture: file, drop or paste
+async function take(f) {
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  try {
+    const i = new Image(); i.src = url; await i.decode();
+    const k = Math.min(1, 3000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height);
+    photo = c; useBg(OWN); $('own').querySelector('i').style.backgroundImage = `url(${thumb(c)})`; $('own').querySelector('svg').style.display = 'none';
+    $('say').textContent = ''; change();
+  } catch { $('say').textContent = 'เปิดไฟล์นี้ไม่ได้ ลองใช้ภาพ JPEG หรือ PNG'; }
+  finally { URL.revokeObjectURL(url); }
+}
+function thumb(c) { const t = document.createElement('canvas'), k = 240 / Math.min(c.width, c.height); t.width = c.width * k; t.height = c.height * k; t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', .8); }
+$('file').onchange = e => { take(e.target.files[0]); e.target.value = ''; };
+let over = 0;
+const files = e => [...e.dataTransfer.types].includes('Files');
+addEventListener('dragenter', e => { if (files(e)) { over++; $('drop').hidden = false; } });
+addEventListener('dragleave', () => { if (over && !--over) $('drop').hidden = true; });
+addEventListener('dragover', e => { if (files(e)) e.preventDefault(); });
+addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); over = 0; $('drop').hidden = true; take(e.dataTransfer.files[0]); });
+addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) { e.preventDefault(); take(f); } });
+
+// On the card: drag to move the picture, tap a line of text to edit it
+function slide(dx, dy) {  // in card widths
+  const im = pic(bgNow()); if (!im) return;
+  const [, W, H] = RATIO[S.ratio], iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.max(W / iw, H / ih) * S.zoom / 100, sx = iw * k - W, sy = ih * k - H, in01 = n => Math.min(1, Math.max(0, n));
+  if (sx > 1) S.px = in01(S.px - dx * W / sx); if (sy > 1) S.py = in01(S.py - dy * W / sy);
+  paint(); keep();
+}
+let drag = null;
+card.addEventListener('pointerdown', e => { if (e.button) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false }; card.setPointerCapture(e.pointerId); });
+card.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.far && Math.hypot(dx, dy) < 6) return;
+  drag.far = true; drag.x = e.clientX; drag.y = e.clientY; slide(dx / boxW, dy / boxW);
+});
+card.addEventListener('pointerup', e => {
+  const d = drag; drag = null; if (!d || d.far || !shown) return;
+  const r = card.getBoundingClientRect(), k = card.width / r.width, y = (e.clientY - r.top) * k, x = (e.clientX - r.left) * k;
+  const hit = shown.items.find(t => { const w = wide(t.font, t.s) * t.z, x0 = t.al === 'center' ? t.x - w / 2 : t.x; return y > t.y - t.z * 1.1 && y < t.y + t.z * .5 && x > x0 - t.z && x < x0 + w + t.z; });
+  if (hit) { $(hit.id).focus({ preventScroll: true }); $(hit.id).scrollIntoView({ block: 'center' }); }
+});
+card.addEventListener('pointercancel', () => { drag = null; });
+card.addEventListener('keydown', e => { const d = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[e.key]; if (d) { e.preventDefault(); slide(...d); } });
+
+// Saving. The Claude viewer hands files over through its own dialog; apps such as LINE open pages in a
+// browser that cannot save, so there the finished picture is shown for a long press instead.
+const saver = window.claude && claude.use ? claude.use('downloads').catch(() => null) : null;
+const inApp = /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+const probe = new File([new Uint8Array(1)], 'a.jpg', { type: 'image/jpeg' });
+const canShare = !inApp && !!(navigator.canShare && navigator.canShare({ files: [probe] }));
+$('share').hidden = !canShare || !!saver;
+async function make() {
+  if (made) return made;
+  await loaded(bgNow()); await fonts(); widths.clear();
+  const was = version, [, W, H] = RATIO[S.ratio], c = document.createElement('canvas'); c.width = W; c.height = H;
+  draw(c.getContext('2d'), W, H, false);
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .93)); c.width = 0;
+  if (!blob) throw new Error('encode');
+  const file = new File([blob], `new-year-card-${S.lang === 'th' ? 2570 : 2027}.jpg`, { type: 'image/jpeg' });
+  if (was === version) made = file;
+  return file;
+}
+async function display(file) {
+  $('doneI').src = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+  $('done').showModal();
+}
+async function run(how, id) {
+  const all = [$('save'), $('share')], label = $(id).textContent; if ($(id).disabled) return;
+  all.forEach(b => b.disabled = true); $(id).textContent = 'กำลังสร้างภาพ'; $('say').textContent = '';
+  let text = '';
+  try {
+    await new Promise(r => setTimeout(r, 30));
+    text = await how(await make());
+  } catch (e) {
+    // A phone may refuse the share sheet if making the file took too long; the file is kept for a second tap.
+    text = e.name === 'AbortError' ? '' : e.name === 'NotAllowedError' && made ? 'ภาพพร้อมแล้ว แตะอีกครั้ง' : 'สร้างภาพไม่สำเร็จ ลองอีกครั้ง';
+  }
+  $(id).textContent = label; all.forEach(b => b.disabled = false); $('say').textContent = text;
+}
+$('save').onclick = () => run(async file => {
+  const d = saver && await saver;
+  if (d) { await d.save({ filename: file.name, data: file }); return 'บันทึกภาพแล้ว'; }
+  if (inApp || saver) { await display(file); return ''; }
+  const a = document.createElement('a'), u = URL.createObjectURL(file);
+  a.href = u; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  return 'บันทึกเป็นไฟล์ ' + file.name + ' แล้ว';
+}, 'save');
+$('share').onclick = () => run(async file => { await navigator.share({ files: [file] }); return ''; }, 'share');
+$('doneX').onclick = () => $('done').close();
+
+const sized = new ResizeObserver(() => { cancelAnimationFrame(queued); queued = requestAnimationFrame(now); });
+sized.observe($('frame'));
+sync(); refresh();
+}
+</script>
+</body>
+</html>
