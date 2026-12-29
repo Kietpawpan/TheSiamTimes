@@ -142,6 +142,8 @@ details.help ul{margin:2px 0 0;padding-left:20px}
 .nextprev{display:flex;justify-content:space-between;gap:12px;margin-top:8px}
 .nextprev .btn{white-space:normal;text-align:left;line-height:1.35}
 .nextprev .btn.pri{text-align:right}
+.foot{margin-top:28px;font-size:13px;color:var(--ink2)}
+.foot a{color:var(--navy);text-underline-offset:3px;white-space:nowrap}
 
 dialog{border:0;border-radius:10px;padding:0;width:min(780px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px #0f1a3355;color:inherit}
 dialog::backdrop{background:#101a3066}
@@ -571,7 +573,7 @@ const tot3 = (id, label = 'รวมทั้งสิ้น') => `<div class="t
 
 const VIEW = {
     filing: () => head('ข้อมูลการยื่น', 'หน้าปก')
-        + (isEmpty() ? `<div class="note">กรอกข้อมูลแล้วระบบเก็บไว้ในเบราว์เซอร์ของเครื่องนี้ให้เอง กด “บันทึก JSON” เพื่อเก็บเป็นไฟล์ไว้เปิดใช้ครั้งต่อไป หากมีไฟล์อยู่แล้ว กด “เปิดไฟล์” ด้านบน</div>` : '')
+        + (isEmpty() ? `<div class="note">กรอกข้อมูลแล้วระบบเก็บไว้ในเบราว์เซอร์ของเครื่องนี้ให้เอง กด “บันทึก JSON” เพื่อเก็บเป็นไฟล์ไว้เปิดใช้ครั้งต่อไป หากมีไฟล์อยู่แล้ว กด “เปิดไฟล์” ด้านบน หากใช้เครื่องร่วมกับผู้อื่น ให้บันทึก JSON แล้วกด “ล้างข้อมูลออกจากเครื่องนี้” ในหน้าตรวจทานและส่งออกทุกครั้งหลังใช้</div>` : '')
         + card('', grid(radios('filing.case', CASES, 'กรณีที่ยื่น'), field('filing.date', 'วันที่มีหน้าที่ยื่นบัญชี', 'date', 6, { sub: 'เมื่อวันที่บนหน้าปก ใช้คำนวณอายุด้วย' })))
         + card('ตำแหน่ง ณ วันที่มีหน้าที่ยื่นบัญชี', grid(field('filing.position', 'ตำแหน่งปัจจุบัน (ทุกตำแหน่ง)', 'area', 12), field('filing.agency', 'สังกัด/หน่วยงาน', 'text', 12)))
         + card('ตำแหน่งเมื่อครั้งยื่นบัญชีเข้ารับตำแหน่ง', grid(field('filing.firstPosition', 'ตำแหน่ง', 'text', 12), field('filing.startDate', 'วันที่เข้ารับตำแหน่ง', 'date', 6), field('filing.orderDate', 'วันที่มีพระบรมราชโองการแต่งตั้งหรือคำสั่งแต่งตั้ง', 'date', 6))),
@@ -726,7 +728,8 @@ function drawRail() {
 function derive() { $$('[data-calc]').forEach(el => { el.textContent = calc(el.dataset.calc); }); drawRail(); showState(); }
 function draw(focus) {
     const i = ORDER.indexOf(cur), pv = ORDER[i - 1], nx = ORDER[i + 1];
-    $('main').innerHTML = VIEW[cur]() + `<div class="nextprev">${pv ? `<button class="btn" type="button" data-go="${pv}">ก่อนหน้า: ${nameOf[pv]}</button>` : '<span></span>'}${nx ? `<button class="btn pri" type="button" data-go="${nx}">ถัดไป: ${nameOf[nx]}</button>` : ''}</div>`;
+    $('main').innerHTML = VIEW[cur]() + `<div class="nextprev">${pv ? `<button class="btn" type="button" data-go="${pv}">ก่อนหน้า: ${nameOf[pv]}</button>` : '<span></span>'}${nx ? `<button class="btn pri" type="button" data-go="${nx}">ถัดไป: ${nameOf[nx]}</button>` : ''}</div>
+        <p class="foot">เครื่องมือบันทึกส่วนตัว ไม่ใช่ระบบของสำนักงาน ป.ป.ช. และไม่ส่งข้อมูลให้หน่วยงานใด การยื่นบัญชีต้องทำตามช่องทางของ ป.ป.ช. <a href="https://thesiamtimes.com/">The Siam Times</a></p>`;
     derive();
     if (focus) { scrollTo(0, 0); $('main h2').focus({ preventScroll: true }); }
 }
