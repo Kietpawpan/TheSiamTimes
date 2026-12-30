@@ -73,7 +73,7 @@ BOOKS = [
          facts=[("Language", "English beside Chinese"), ("Original", "道德經, Wang Bi text"), ("Length", "81 chapters, 102 pages, A5"), ("Published by", "The Siam Times"),
                 ("Translation", "Made with the help of AI; not yet reviewed by a specialist in classical Chinese")],
          credit='The translation and notes were made from the Chinese with the help of AI. James Legge’s version and the English of <a href="https://dao-de-jing.com/">dao-de-jing.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) were consulted, and some lines agree with them. The book has not been reviewed by a specialist in classical Chinese.'),
-    dict(id="go9x9-en", lang="en", kind="go", other="dao-en", edition=None, words=GO, height=1080, price="$19.90",
+    dict(id="go9x9-en", lang="en", kind="go", other="dao-en", edition=None, words=GO, height=1080, price="$19.90", buy="https://siamtimes.gumroad.com/l/jmcots",
          title="Principles of 9×9 Go", subtitle="How to Beat Dan Players", author="Monteo da Westi", unit="Chapter", size="15 chapters", pages=83,
          blurb="Give in order to gain. Fifteen short chapters on the mindset that beats dan players on the small board.",
          about=["This is a book about how to think on the 9×9 board. Fifteen short chapters cover balance, cutting, sacrifice, invasion, ko and initiative, drawn from the author’s games against 1–6 dan players at GoQuest.",
@@ -267,7 +267,7 @@ def feature(b):
 <p class="sub" lang="en">{b['subtitle']}</p>
 <p>หนังสือหมากล้อมกระดาน 9×9 ภาษาอังกฤษ ว่าด้วยวิธีคิดที่ใช้เอาชนะผู้เล่นระดับดั้ง โดย <span lang="en">{b['author']}</span></p>
 <p class="free">อ่านฟรี ปก สารบัญ คำนำ บทที่ 1 และ 2 และปกหลัง</p>
-<p class="act"><a class="btn" href="{b['id']}-read.html">อ่านตัวอย่างฟรี</a><a href="{b['id']}.html">ดูรายละเอียด</a></p>
+<p class="act"><a class="btn" href="{b['id']}-read.html">อ่านตัวอย่างฟรี</a><a href="{b['buy']}">ซื้อเล่มเต็ม {b['price']}</a><a href="{b['id']}.html">ดูรายละเอียด</a></p>
 </div>
 </section>
 """
@@ -337,8 +337,7 @@ def product(b):
 {chr(10).join(f'<li><a href="{read}#{k}">{v}</a></li>' for k, v in parts)}
 </ul>
 <a class="btn" href="{read}">{u['sample']}</a>
-{f'<p class="price">Full book {b["price"]}</p>' if 'price' in b else ''}
-<p class="sale">{u['not_sold']}</p>
+{buy_box(b)}
 </aside>
 </div>
 <section class="zone also" aria-labelledby="also-h">
@@ -354,6 +353,13 @@ def product(b):
 </html>
 """
     return head(b["lang"], b["id"] + ".html", f"{b['title']} | {SHOP}, The Siam Times", b["blurb"], "books.css", share(b), alternates(b), body=body) + body
+
+
+def buy_box(b):
+    if "buy" not in b:
+        return f'<p class="sale">{UI[b["lang"]]["not_sold"]}</p>'
+    return f"""<p class="price">Full book, PDF: {b['price']}</p>
+<a class="btn buy" href="{b['buy']}">Buy on Gumroad</a>"""
 
 
 def contents(b):
@@ -408,6 +414,10 @@ def reader(b):
 </div>
 </section>""" if go else ""
     end = (f"ฉบับเต็มมี {b['size']} และยังไม่เปิดจำหน่าย" if b["lang"] == "th" else f"The full book has {b['size']} and is not on sale yet.")
+    act = f'<a class="btn" href="{b["id"]}.html">{u["to_book"]}</a>'
+    if "buy" in b:
+        end = f"The full book has {b['size']} and costs {b['price']} as a PDF."
+        act = f'<a class="btn" href="{b["buy"]}">Buy on Gumroad</a><a href="{b["id"]}.html">{u["to_book"]}</a>'
     body = f"""<body class="{b['kind']}">
 <header class="tools">
 <div class="row"><a class="back" href="{b['id']}.html" aria-label="{u['to_book']}"><span aria-hidden="true">‹</span> {b['title']}</a>
@@ -429,7 +439,7 @@ def reader(b):
 <section class="end" aria-labelledby="end-h">
 <h2 id="end-h">{u['end']}</h2>
 <p>{end}</p>
-<p class="act"><a class="btn" href="{b['id']}.html">{u['to_book']}</a><a href="{o['id']}-read.html">{u['also']} {o['title']}</a></p>
+<p class="act">{act}<a href="{o['id']}-read.html">{u['also']} {o['title']}</a></p>
 </section>
 <footer><p>{b['credit']}</p><p>{u['by_paper'] if b['lang'] == 'en' else 'จัดทำโดย ' + u['by_paper']}</p></footer>
 </main>
