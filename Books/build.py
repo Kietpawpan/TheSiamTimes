@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
 SITE = "https://thesiamtimes.com/Books/"
-SHOP = "e-Book (PDF)"  # ชื่อร้านที่แสดงบนหน้าเว็บ
+SHOP = "Books"  # ชื่อร้านที่แสดงบนหน้าเว็บ
 TOC = json.loads((HERE / "src/contents.json").read_text(encoding="utf-8"))
 E = html.escape
 
