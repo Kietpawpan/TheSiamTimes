@@ -65,7 +65,7 @@ BOOKS = [
          facts=[("Language", "English"), ("Original", "三國志演義, Chinese"), ("Length", "120 chapters, 1,601 pages, A5"), ("Published by", "The Siam Times"),
                 ("Translation", "Translated with artificial intelligence (AI); not yet reviewed by a specialist"), ("Pictures", "Cover and illustrations made with AI")],
          credit='This translation was made with AI and has not been reviewed by a specialist. The Chinese characters in the illustration are set in <span lang="zh">教育部隸書</span>, a typeface of Taiwan’s Ministry of Education (<a href="https://creativecommons.org/licenses/by-nd/3.0/tw/">CC BY-ND 3.0 TW</a>).'),
-    dict(id="dao-en", lang="en", kind="dao", other="samkok-en", edition="dao", words=DAO,
+    dict(id="dao-en", lang="en", kind="dao", other="samkok-en", edition="dao", words=DAO, price="$3.99", buy="https://thesiamtimes.gumroad.com/l/cpwnls",
          title="Dao De Jing", author="Laozi (老子)", unit="Chapter", size="81 chapters", pages=102,
          blurb="All 81 chapters of the Dao, with the Chinese and the English side by side, line by line.",
          about=["A new translation from the Wang Bi text. Chinese and English stand next to each other on every line, so you can see where each word comes from.",
