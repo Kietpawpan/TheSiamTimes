@@ -1,0 +1,380 @@
+"""สร้างหน้าเว็บร้าน Books ทั้งหมด: หน้าร้าน + หน้าหนังสือ 4 เล่ม + หน้าอ่านตัวอย่าง 4 เล่ม
+
+ใช้: python3 build.py     (อย่าแก้ไฟล์ .html ในโฟลเดอร์นี้โดยตรง จะถูกเขียนทับ)
+
+ข้อมูลอยู่ที่ BOOKS ด้านล่างและในโฟลเดอร์ src/  ตอนที่ 1 ของสามก๊กดึงจาก ../samkok/001*.html
+"""
+import html
+import json
+import re
+from pathlib import Path
+from urllib.parse import quote
+
+HERE = Path(__file__).resolve().parent
+SITE = "https://thesiamtimes.com/Books/"
+TOC = json.loads((HERE / "src/contents.json").read_text(encoding="utf-8"))
+E = html.escape
+
+UI = {
+    "th": dict(
+        locale="th_TH", zone="หนังสือไทย", zone_id="thai", home="กลับหน้าแรก", search="ค้นหาชื่อหนังสือ ผู้แต่ง หรือตัวละคร", go="ค้นหา",
+        all="ทั้งหมด", sample="อ่านตัวอย่างฟรี", details="ดูรายละเอียด", inside="ในตัวอย่างมี", cover="ปก", contents="สารบัญ",
+        not_sold="ฉบับเต็มยังไม่เปิดจำหน่าย", about="ข้อมูลหนังสือ", editions="เลือกภาษา", other="อีกเล่มบนชั้นนี้", back="หน้าหนังสือ",
+        smaller="ลดขนาดตัวอักษร", larger="เพิ่มขนาดตัวอักษร", theme="สลับพื้นสว่างและพื้นมืด", a="ก", sections="ส่วนต่าง ๆ ของตัวอย่าง",
+        readable="อ่านได้ในตัวอย่างนี้", next="ถัดไป", end="จบตัวอย่าง", to_book="กลับไปหน้าหนังสือ", also="อ่านตัวอย่าง", page="หน้า",
+        by_paper="เดอะ สยาม ไทมส์", notes="หมายเหตุ", free="ฟรี", crumbs="ตำแหน่งหน้า", skip="ข้ามไปเนื้อหา", start="เริ่มอ่าน"),
+    "en": dict(
+        locale="en_US", zone="International", zone_id="international", home="Front page", search="Search by title, author or character", go="Search",
+        all="All", sample="Read a free sample", details="See details", inside="In the sample", cover="Cover", contents="Contents",
+        not_sold="The full book is not on sale yet", about="Book details", editions="Choose a language", other="Also on this shelf", back="Book page",
+        smaller="Smaller text", larger="Larger text", theme="Switch between light and dark", a="A", sections="Parts of the sample",
+        readable="In this sample", next="Next", end="End of the sample", to_book="Back to the book page", also="Read a sample of", page="page",
+        by_paper="The Siam Times", notes="Notes", free="Free", crumbs="Breadcrumb", skip="Skip to content", start="Start reading"),
+}
+
+NAMES = "三國演義 三國志演義 三国演义 羅貫中 หลอกว้านจง Luo Guanzhong สามก๊ก Three Kingdoms Sanguo samkok เล่าปี่ กวนอู เตียวหุย ขงเบ้ง โจโฉ ซุนกวน ลิโป้ ตั๋งโต๊ะ จูล่ง สุมาอี้ จิวยี่ Liu Bei Guan Yu Zhang Fei Zhuge Liang Kongming Cao Cao Sun Quan Lu Bu Lü Bu Dong Zhuo Zhao Yun Sima Yi Zhou Yu"
+DAO = "道德經 道德经 老子 เต๋า เต๋าเต๋อจิง เต๋าเต็กเก็ง เหลาจื่อ เล่าจื๊อ เล่าจื่อ Dao De Jing Tao Te Ching Daodejing Laozi Lao Tzu Taoism Daoism หวังปี้ Wang Bi"
+
+BOOKS = [
+    dict(id="samkok", lang="th", kind="samkok", other="dao", edition="samkok-en", words=NAMES,
+         title="สามก๊ก", author="หลอกว้านจง (羅貫中)", unit="ตอนที่", size="120 ตอน", pages=1358,
+         blurb="แผ่นดินฮั่นแตกออกเป็นสามก๊ก เล่าปี่ กวนอู เตียวหุย สาบานเป็นพี่น้องในสวนท้อ แล้วก้าวเข้าสู่ศึกชิงแผ่นดิน",
+         about=["วรรณกรรมจีนที่คนไทยรู้จักกันมาตั้งแต่สมัยรัชกาลที่ 1 เล่มนี้กลับไปแปลใหม่จากต้นฉบับภาษาจีน เดินตามลำดับความเดิมครบทั้ง 120 ตอน และแปลบทกวีที่แทรกอยู่ตลอดเรื่องไว้ด้วย",
+                "ชื่อตัวละครสำคัญยังเป็นชื่อที่คุ้นเคย เล่าปี่ กวนอู เตียวหุย โจโฉ ขงเบ้ง จึงอ่านคู่กับฉบับเจ้าพระยาพระคลัง (หน) ได้"],
+         facts=[("ภาษา", "ไทย"), ("ต้นฉบับ", "三國志演義 ภาษาจีน"), ("ความยาว", "120 ตอน 1,358 หน้า ขนาด A5"), ("จัดทำโดย", "เดอะ สยาม ไทมส์"),
+                ("การแปล", "แปลด้วยปัญญาประดิษฐ์ (AI) ยังไม่มีผู้เชี่ยวชาญตรวจทาน"), ("ภาพ", "ภาพปกและภาพประกอบสร้างด้วย AI")],
+         credit='คำแปลนี้ทำด้วย AI และยังไม่มีผู้เชี่ยวชาญตรวจทาน ชื่อบุคคลบางชื่อถอดเสียงโดยประมาณ อักษรจีนในภาพประกอบใช้แบบอักษร <span lang="zh">教育部隸書</span> ของกระทรวงศึกษาธิการไต้หวัน (<a href="https://creativecommons.org/licenses/by-nd/3.0/tw/">CC BY-ND 3.0 TW</a>)'),
+    dict(id="dao", lang="th", kind="dao", other="samkok", edition="dao-en", words=DAO,
+         title="เต๋าเต๋อจิง", author="เหลาจื่อ (老子)", unit="บทที่", size="81 บท", pages=100,
+         blurb="คัมภีร์เต๋าครบ 81 บท ตัวบทจีนอยู่คู่กับคำแปลไทยทีละบรรทัด อ่านเพลินก็ได้ อ่านเทียบต้นฉบับก็ได้",
+         about=["คัมภีร์เต๋าแปลใหม่จากตัวบทจีนฉบับหวังปี้ วางภาษาจีนกับภาษาไทยเคียงกันทุกบรรทัด ผู้อ่านจึงเห็นได้เองว่าคำไทยแต่ละคำมาจากไหน",
+                "ท้ายบทมีหมายเหตุสั้น ๆ บอกจุดที่ตีความได้หลายทาง และจุดที่ฉบับโบราณเขียนต่างกัน"],
+         facts=[("ภาษา", "ไทย เทียบจีน"), ("ต้นฉบับ", "道德經 ฉบับหวังปี้"), ("ความยาว", "81 บท 100 หน้า ขนาด A5"), ("จัดทำโดย", "เดอะ สยาม ไทมส์"),
+                ("การแปล", "แปลโดยใช้ AI ช่วย ยังไม่มีผู้เชี่ยวชาญภาษาจีนโบราณตรวจทาน")],
+         credit="คำแปลและหมายเหตุจัดทำจากภาษาจีนโดยใช้ AI ช่วย และยังไม่มีผู้เชี่ยวชาญภาษาจีนโบราณตรวจทาน"),
+    dict(id="samkok-en", lang="en", kind="samkok", other="dao-en", edition="samkok", words=NAMES,
+         title="Romance of the Three Kingdoms", author="Luo Guanzhong (羅貫中)", unit="Chapter", size="120 chapters", pages=1601,
+         blurb="The Han empire breaks in three. Liu Bei, Guan Yu and Zhang Fei swear brotherhood in a peach garden and ride out to war.",
+         about=["China’s great novel of war and loyalty, set as the Han dynasty falls and Wei, Shu and Wu fight over what is left. This edition gives all 120 chapters in English, translated from the Chinese and keeping its order, its poems and its letters.",
+                "Names are in Pinyin, and the narration keeps to one name for each of the leading figures, so a large cast stays easy to follow."],
+         facts=[("Language", "English"), ("Original", "三國志演義, Chinese"), ("Length", "120 chapters, 1,601 pages, A5"), ("Published by", "The Siam Times"),
+                ("Translation", "Translated with artificial intelligence (AI); not yet reviewed by a specialist"), ("Pictures", "Cover and illustrations made with AI")],
+         credit='This translation was made with AI and has not been reviewed by a specialist. The Chinese characters in the illustration are set in <span lang="zh">教育部隸書</span>, a typeface of Taiwan’s Ministry of Education (<a href="https://creativecommons.org/licenses/by-nd/3.0/tw/">CC BY-ND 3.0 TW</a>).'),
+    dict(id="dao-en", lang="en", kind="dao", other="samkok-en", edition="dao", words=DAO,
+         title="Dao De Jing", author="Laozi (老子)", unit="Chapter", size="81 chapters", pages=102,
+         blurb="All 81 chapters of the Dao, with the Chinese and the English side by side, line by line.",
+         about=["A new translation from the Wang Bi text. Chinese and English stand next to each other on every line, so you can see where each word comes from.",
+                "Short notes after each chapter point out lines that can be read more than one way, and places where the oldest manuscripts differ."],
+         facts=[("Language", "English beside Chinese"), ("Original", "道德經, Wang Bi text"), ("Length", "81 chapters, 102 pages, A5"), ("Published by", "The Siam Times"),
+                ("Translation", "Made with the help of AI; not yet reviewed by a specialist in classical Chinese")],
+         credit='The translation and notes were made from the Chinese with the help of AI. James Legge’s version and the English of <a href="https://dao-de-jing.com/">dao-de-jing.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) were consulted, and some lines agree with them. The book has not been reviewed by a specialist in classical Chinese.'),
+]
+BY_ID = {b["id"]: b for b in BOOKS}
+
+
+def zh(s):
+    """escape, and mark runs of Chinese so they get a Chinese font"""
+    return re.sub(r"[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]*[\u3400-\u9fff][\u3000-\u303f\u3400-\u9fff\uff00-\uffef]*",
+                  lambda m: f'<span lang="zh">{m[0]}</span>', E(s, quote=False))
+
+
+def curl(s):
+    """straight quotes to curly, the same rule the English book was set with"""
+    s = re.sub(r"'(?=t(?:was|is|were|will)\b)", "’", s, flags=re.I)
+    s = re.sub(r'(^|[\s(\[“‘—])"', r"\1“", s)
+    s = re.sub(r"(^|[\s(\[“])'", r"\1‘", s)
+    s = re.sub(r'‘"', "‘“", s)
+    s = re.sub(r'(^|[\s(\[“‘—])"', r"\1“", s)
+    return s.replace('"', "”").replace("'", "’")
+
+
+# ---------- chapters ----------
+
+def title(b, n):
+    t = TOC[f"{b['kind']}-{b['lang']}"][n - 1][1]
+    return curl(t) if b["lang"] == "en" else t
+
+
+def heading(b, n):
+    """Thai chapter titles are clauses separated by spaces: keep each clause in one piece when the title wraps"""
+    t = E(title(b, n), quote=False)
+    return " ".join(f"<span>{x}</span>" for x in t.split(" ")) if b["lang"] == "th" else t
+
+
+def samkok_chapter(b, n):
+    if n == 1:
+        s = (HERE / f"../samkok/001{'en' if b['lang'] == 'en' else ''}.html").read_text(encoding="utf-8")
+        return s[s.index("<article>") + 9:s.index("</article>")].strip()
+    out, verse = [], []
+
+    def flush():
+        if verse:
+            out.append("<blockquote>" + "<br>".join(verse) + "</blockquote>")
+            verse.clear()
+    lines = (HERE / f"src/samkok-{b['lang']}-{n}.txt").read_text(encoding="utf-8").strip().split("\n")
+    for x in lines[1:]:
+        x = E(curl(x) if b["lang"] == "en" else x, quote=False).strip()
+        if x.startswith("&gt;"):
+            verse.append(x[4:].strip())
+        elif x:
+            flush()
+            out.append(f"<p>{x}</p>")
+    flush()
+    return "\n".join(out)
+
+
+def dao_chapter(b, n):
+    u, out, notes, stanza = UI[b["lang"]], [], [], []
+
+    def flush():
+        if stanza:
+            out.append('<div class="stanza">\n' + "\n".join(stanza) + "\n</div>")
+            stanza.clear()
+    s = (HERE / f"src/dao-{b['lang']}-1-2.txt").read_text(encoding="utf-8")
+    body = re.search(rf"^# {n} \| .*?\n(.*?)(?=^# |\Z)", s, re.S | re.M)[1]
+    for x in body.split("\n"):
+        x = x.strip()
+        if x.startswith("* "):
+            notes.append(f"<li>{zh(x[2:])}</li>")
+        elif not x:
+            flush()
+        else:
+            c, t = x.split(" | ")
+            stanza.append(f'<p class="line"><span lang="zh">{c}</span><span>{E(t, quote=False)}</span></p>')
+    flush()
+    return "\n".join(out) + f'\n<h3>{u["notes"]}</h3>\n<ul class="notes">\n' + "\n".join(notes) + "\n</ul>"
+
+
+# ---------- pages ----------
+
+FONTS = {
+    "th": "family=Sarabun:wght@400;600;700&family=Noto+Serif+Thai:wght@600",
+    "en": "family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400",
+}
+
+
+def head(lang, name, page_title, desc, css, image, alt="", fonts=None, body=""):
+    han = "".join(sorted(set(re.findall(r"[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]", body))))
+    links = [f"https://fonts.googleapis.com/css2?{'&amp;'.join(fonts or [FONTS[lang]])}&amp;display=swap"]
+    if han:  # only the characters this page uses
+        links.append(f"https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&amp;text={quote(han)}&amp;display=swap")
+    url = SITE + ("" if name == "index.html" else name)
+    return f"""<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{E(page_title)}</title>
+<meta name="description" content="{E(desc)}">
+<link rel="canonical" href="{url}">
+{alt}<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Siam Times">
+<meta property="og:locale" content="{UI[lang]['locale']}">
+<meta property="og:url" content="{url}">
+<meta property="og:title" content="{E(page_title)}">
+<meta property="og:description" content="{E(desc)}">
+<meta property="og:image" content="{SITE}{image}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+""" + "\n".join(f'<link rel="stylesheet" href="{x}">' for x in links) + f'\n<link rel="stylesheet" href="{css}">\n</head>\n'
+
+
+def alternates(b, suffix=""):
+    e = BY_ID[b["edition"]]
+    return "".join(f'<link rel="alternate" hreflang="{x["lang"]}" href="{SITE}{x["id"]}{suffix}.html">\n'
+                   for x in sorted((b, e), key=lambda x: x["lang"], reverse=True))
+
+
+def bar(lang, here=""):
+    u, at = UI[lang], "" if here == "index" else "index.html"
+    return f"""<a class="skip" href="#main">{u['skip']}</a>
+<header class="bar">
+<div class="top">
+<div class="brand"><a class="paper" href="../index.html" lang="en">The Siam Times</a><a class="shop" href="index.html" lang="en">Books</a></div>
+<form class="search" role="search" action="index.html">
+<input type="search" name="q" aria-label="{u['search']}" placeholder="{u['search']}" autocomplete="off" enterkeyhint="search">
+<button type="submit" aria-label="{u['go']}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+</form>
+</div>
+<nav class="zones" aria-label="{'โซนหนังสือ' if lang == 'th' else 'Zones'}"><a href="{at}#all" data-zone="all">{u['all']}</a><a href="{at}#thai" data-zone="thai" lang="th">หนังสือไทย</a><a href="{at}#international" data-zone="international" lang="en">International</a><a class="home" href="../index.html">{u['home']}</a></nav>
+</header>
+"""
+
+
+def foot(lang):
+    t = "ร้านหนังสือของ" if lang == "th" else "The bookshop of"
+    return f'<footer class="foot"><p>{t} <a href="../index.html" lang="en">The Siam Times</a></p></footer>\n'
+
+
+def cover(b, size, eager=False):
+    alt = f"ปกหนังสือ {b['title']}" if b["lang"] == "th" else f"Cover of {b['title']}"
+    return f'<img src="img/{b["id"]}.webp" width="720" height="1020" sizes="{size}" alt="{E(alt)}"' + ("" if eager else ' loading="lazy"') + ">"
+
+
+def meta(b):
+    p = f"{b['pages']:,}"
+    return f"{b['size']} · {p} หน้า" if b["lang"] == "th" else f"{b['size']} · {p} pages"
+
+
+def store():
+    zones = []
+    for lang in ("th", "en"):
+        u, items = UI[lang], []
+        for b in (x for x in BOOKS if x["lang"] == lang):
+            items.append(f"""<li class="book" data-words="{E(b['title'] + ' ' + b['author'] + ' ' + b['words'])}">
+<a class="cover" href="{b['id']}.html" tabindex="-1" aria-hidden="true">{cover(b, '200px', True)}</a>
+<div class="info">
+<h3><a href="{b['id']}.html">{b['title']}</a></h3>
+<p class="by">{zh(b['author'])}</p>
+<p class="blurb">{b['blurb']}</p>
+<p class="meta">{meta(b)}</p>
+<p class="act"><a class="btn" href="{b['id']}-read.html">{u['sample']}</a><a href="{b['id']}.html">{u['details']}</a></p>
+</div>
+</li>""")
+        zones.append(f"""<section class="zone" id="{u['zone_id']}" lang="{lang}" aria-labelledby="{u['zone_id']}-h">
+<h2 id="{u['zone_id']}-h">{u['zone']}</h2>
+<ul class="shelf">
+""" + "\n".join(items) + "\n</ul>\n</section>")
+    body = f"""<body class="store">
+{bar('th', 'index')}<main id="main">
+<h1 class="sr">ร้านหนังสือ Books ของ The Siam Times</h1>
+<p class="found" role="status" aria-live="polite" hidden></p>
+""" + "\n".join(zones) + f"""
+</main>
+{foot('th')}<script src="books.js"></script>
+</body>
+</html>
+"""
+    return head("th", "index.html", "Books ร้านหนังสือ | The Siam Times",
+                "สามก๊ก และ เต๋าเต๋อจิง แปลใหม่จากต้นฉบับจีน มีทั้งฉบับไทยและอังกฤษ อ่านปก สารบัญ และสองบทแรกได้ฟรี", "books.css", "img/share.jpg",
+                fonts=[FONTS["th"], FONTS["en"]], body=body) + body
+
+
+def product(b):
+    u, o, e = UI[b["lang"]], BY_ID[b["other"]], BY_ID[b["edition"]]
+    read = b["id"] + "-read.html"
+    parts = [("cover", u["cover"]), ("contents", f"{u['contents']} ({b['size']})")] + [(f"ch{n}", f"{b['unit']} {n}") for n in (1, 2)]
+    here, there = ("ไทย", "English") if b["lang"] == "th" else ("English", "ไทย")
+    eds = [f'<span class="ed on" aria-current="true" lang="{b["lang"]}">{here}</span>', f'<a class="ed" href="{e["id"]}.html" lang="{e["lang"]}">{there}</a>']
+    if b["lang"] == "en":
+        eds.reverse()
+    body = f"""<body>
+{bar(b['lang'])}<main id="main">
+<nav class="crumbs" aria-label="{u['crumbs']}"><a href="index.html" lang="en">Books</a> <span aria-hidden="true">›</span> <a href="index.html#{u['zone_id']}">{u['zone']}</a> <span aria-hidden="true">›</span> <span aria-current="page">{b['title']}</span></nav>
+<div class="product">
+<a class="cover" href="{read}" tabindex="-1" aria-hidden="true">{cover(b, '340px', True)}</a>
+<div class="desc">
+<h1>{b['title']}</h1>
+<p class="by">{zh(b['author'])}</p>
+{chr(10).join(f'<p>{zh(x)}</p>' for x in b['about'])}
+<h2>{u['editions']}</h2>
+<p class="eds">{''.join(eds)}</p>
+<h2>{u['about']}</h2>
+<dl>{''.join(f'<div><dt>{k}</dt><dd>{zh(v)}</dd></div>' for k, v in b['facts'])}</dl>
+</div>
+<aside class="box" aria-labelledby="box-h">
+<h2 id="box-h">{u['inside']}</h2>
+<ul>
+{chr(10).join(f'<li><a href="{read}#{k}">{v}</a></li>' for k, v in parts)}
+</ul>
+<a class="btn" href="{read}">{u['sample']}</a>
+<p class="sale">{u['not_sold']}</p>
+</aside>
+</div>
+<section class="zone also" aria-labelledby="also-h">
+<h2 id="also-h">{u['other']}</h2>
+<ul class="shelf">
+<li class="book"><a class="cover" href="{o['id']}.html" tabindex="-1" aria-hidden="true">{cover(o, '200px')}</a>
+<div class="info"><h3><a href="{o['id']}.html">{o['title']}</a></h3><p class="by">{zh(o['author'])}</p><p class="blurb">{o['blurb']}</p><p class="meta">{meta(o)}</p><p class="act"><a class="btn" href="{o['id']}-read.html">{u['sample']}</a><a href="{o['id']}.html">{u['details']}</a></p></div></li>
+</ul>
+</section>
+</main>
+{foot(b['lang'])}<script src="books.js"></script>
+</body>
+</html>
+"""
+    return head(b["lang"], b["id"] + ".html", f"{b['title']} | Books, The Siam Times", b["blurb"], "books.css", "img/share.jpg", alternates(b), body=body) + body
+
+
+def contents(b):
+    u, rows = UI[b["lang"]], TOC[f"{b['kind']}-{b['lang']}"]
+    if b["kind"] == "samkok":
+        groups = [((f"ตอนที่ {i + 1}–{i + 30}" if b["lang"] == "th" else f"Chapters {i + 1}–{i + 30}"), rows[i:i + 30], i == 0) for i in range(0, 120, 30)]
+    else:
+        names = ("ภาคเต๋า บทที่ 1–37", "ภาคเต๋อ บทที่ 38–81") if b["lang"] == "th" else ("Part One: Dao, 1–37", "Part Two: De, 38–81")
+        groups = [(names[0], rows[:37], True), (names[1], rows[37:], True)]
+    out = []
+    for name, rs, is_open in groups:
+        li = []
+        for n, _, p in rs:
+            t = E(title(b, n), quote=False)
+            t = f'<a href="#ch{n}">{t}<small>{u["readable"]}</small></a>' if n < 3 else f"<span>{t}</span>"
+            li.append(f'<li value="{n}"><b>{n}</b>{t}<i aria-label="{u["page"]} {p}">{p:,}</i></li>')
+        out.append(f'<details{" open" if is_open else ""}>\n<summary>{name}</summary>\n<ol>\n' + "\n".join(li) + "\n</ol>\n</details>")
+    return "\n".join(out)
+
+
+def reader(b):
+    u, o = UI[b["lang"]], BY_ID[b["other"]]
+    tabs = [("cover", u["cover"]), ("contents", u["contents"]), ("ch1", f"{b['unit']} 1"), ("ch2", f"{b['unit']} 2")]
+    chapter = samkok_chapter if b["kind"] == "samkok" else dao_chapter
+
+    def nxt(i):
+        return f'<p class="next"><a href="#{tabs[i][0]}">{u["next"]}: {tabs[i][1]}</a></p>'
+    chs = "\n".join(f"""<section id="ch{n}" aria-labelledby="ch{n}-h">
+<h2 id="ch{n}-h"><small>{b['unit']} {n}</small>{heading(b, n)}</h2>
+<div class="text">
+{chapter(b, n)}
+</div>
+{nxt(3) if n == 1 else ''}
+</section>""" for n in (1, 2))
+    end = (f"ฉบับเต็มมี {b['size']} และยังไม่เปิดจำหน่าย" if b["lang"] == "th" else f"The full book has {b['size']} and is not on sale yet.")
+    body = f"""<body class="{b['kind']}">
+<header class="tools">
+<div class="row"><a class="back" href="{b['id']}.html" aria-label="{u['to_book']}"><span aria-hidden="true">‹</span> {b['title']}</a>
+<button id="smaller" type="button" aria-label="{u['smaller']}">{u['a']}−</button><button id="larger" type="button" aria-label="{u['larger']}">{u['a']}+</button><button id="theme" type="button" aria-label="{u['theme']}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg></button></div>
+<nav aria-label="{u['sections']}">{''.join(f'<a href="#{k}">{v}</a>' for k, v in tabs)}</nav>
+</header>
+<main>
+<section id="cover" class="front">
+<h1 class="sr">{b['title']}: {u['sample']}</h1>
+{cover(b, '460px', True)}
+<p class="next"><a href="#contents">{u['next']}: {u['contents']}</a></p>
+</section>
+<section id="contents" aria-labelledby="contents-h">
+<h2 id="contents-h">{u['contents']}</h2>
+{contents(b)}
+{nxt(2)}
+</section>
+{chs}
+<section class="end" aria-labelledby="end-h">
+<h2 id="end-h">{u['end']}</h2>
+<p>{end}</p>
+<p class="act"><a class="btn" href="{b['id']}.html">{u['to_book']}</a><a href="{o['id']}-read.html">{u['also']} {o['title']}</a></p>
+</section>
+<footer><p>{b['credit']}</p><p>{u['by_paper'] if b['lang'] == 'en' else 'จัดทำโดย ' + u['by_paper']}</p></footer>
+</main>
+<script src="read.js"></script>
+</body>
+</html>
+"""
+    t = f"อ่านตัวอย่าง {b['title']}" if b["lang"] == "th" else f"{b['title']}: free sample"
+    d = (f"อ่านฟรี ปก สารบัญ และสอง{'ตอน' if b['kind'] == 'samkok' else 'บท'}แรกของ {b['title']}" if b["lang"] == "th"
+         else f"Read the cover, contents and first two chapters of {b['title']} free.")
+    return head(b["lang"], b["id"] + "-read.html", f"{t} | The Siam Times", d, "read.css", "img/share.jpg", alternates(b, "-read"), body=body) + body
+
+
+def main():
+    pages = {"index.html": store()}
+    for b in BOOKS:
+        pages[b["id"] + ".html"] = product(b)
+        pages[b["id"] + "-read.html"] = reader(b)
+    for name, s in pages.items():
+        (HERE / name).write_text(re.sub(r"\n{2,}", "\n", s), encoding="utf-8")
+        print(f"{name:24}{len(s.encode()) / 1024:7.0f} KB")
+
+
+if __name__ == "__main__":
+    main()
