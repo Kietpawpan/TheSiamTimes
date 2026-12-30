@@ -78,9 +78,9 @@ BOOKS = [
          blurb="Give in order to gain. Fifteen short chapters on the mindset that beats dan players on the small board.",
          about=["This is a book about how to think on the 9×9 board. Fifteen short chapters cover balance, cutting, sacrifice, invasion, ko and initiative, drawn from the author’s games against 1–6 dan players at GoQuest.",
                 "After the chapters come proverbs, a commented win over a dan player, and two games reviewed with KataGo. The book says so where the engine prefers another move."],
-         facts=[("Language", "English"), ("Edition", "Ninth edition, revised December 2026"), ("Earlier title", "The Art of 9x9 Go"), ("Length", "15 chapters, 83 pages, 6 × 9 in"),
+         facts=[("Language", "English"), ("Edition", "Ninth edition, revised January 2027"), ("Earlier title", "The Art of 9x9 Go"), ("Length", "15 chapters, 83 pages, 6 × 9 in"),
                 ("Price", "$19.90"), ("Published by", "The Siam Times"), ("Editing", "Edited with the help of Claude, an AI model made by Anthropic"), ("Cover", "Picture made with AI")],
-         credit="© 2016–2020 Monteo da Westi. All rights reserved. This edition was edited with the help of Claude, an AI model made by Anthropic, and the cover picture was made with AI."),
+         credit="© 2016–2020, 2027 Monteo da Westi. All rights reserved. This edition was edited with the help of Claude, an AI model made by Anthropic, and the cover picture was made with AI."),
 ]
 BY_ID = {b["id"]: b for b in BOOKS}
 
