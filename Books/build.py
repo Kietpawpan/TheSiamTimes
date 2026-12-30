@@ -1,8 +1,9 @@
-"""สร้างหน้าเว็บร้าน Books ทั้งหมด: หน้าร้าน + หน้าหนังสือ 4 เล่ม + หน้าอ่านตัวอย่าง 4 เล่ม
+"""สร้างหน้าเว็บร้าน Books ทั้งหมด: หน้าร้าน + หน้าหนังสือ + หน้าอ่านตัวอย่างของทุกเล่ม
 
 ใช้: python3 build.py     (อย่าแก้ไฟล์ .html ในโฟลเดอร์นี้โดยตรง จะถูกเขียนทับ)
 
 ข้อมูลอยู่ที่ BOOKS ด้านล่างและในโฟลเดอร์ src/  ตอนที่ 1 ของสามก๊กดึงจาก ../samkok/001*.html
+เล่ม 9×9 Go: repo นี้เปิดสาธารณะ src/go9x9-en-sample.html จึงมีเฉพาะส่วนที่ให้อ่านฟรี ห้ามใส่เล่มเต็ม
 """
 import html
 import json
@@ -30,11 +31,14 @@ UI = {
         not_sold="The full book is not on sale yet", about="Book details", editions="Choose a language", other="Also on this shelf", back="Book page",
         smaller="Smaller text", larger="Larger text", theme="Switch between light and dark", a="A", sections="Parts of the sample",
         readable="In this sample", next="Next", end="End of the sample", to_book="Back to the book page", also="Read a sample of", page="page",
-        by_paper="The Siam Times", notes="Notes", free="Free", crumbs="Breadcrumb", skip="Skip to content", start="Start reading"),
+        by_paper="The Siam Times", notes="Notes", free="Free", crumbs="Breadcrumb", skip="Skip to content", start="Start reading",
+        back_cover="Back cover"),
 }
 
 NAMES = "三國演義 三國志演義 三国演义 羅貫中 หลอกว้านจง Luo Guanzhong สามก๊ก Three Kingdoms Sanguo samkok เล่าปี่ กวนอู เตียวหุย ขงเบ้ง โจโฉ ซุนกวน ลิโป้ ตั๋งโต๊ะ จูล่ง สุมาอี้ จิวยี่ Liu Bei Guan Yu Zhang Fei Zhuge Liang Kongming Cao Cao Sun Quan Lu Bu Lü Bu Dong Zhuo Zhao Yun Sima Yi Zhou Yu"
 DAO = "道德經 道德经 老子 เต๋า เต๋าเต๋อจิง เต๋าเต็กเก็ง เหลาจื่อ เล่าจื๊อ เล่าจื่อ Dao De Jing Tao Te Ching Daodejing Laozi Lao Tzu Taoism Daoism หวังปี้ Wang Bi"
+
+GO = "Principles of 9x9 Go 9×9 9x9go The Art of 9x9 Go หมากล้อม โกะ หนังสือโกะ 圍棋 围棋 囲碁 碁 바둑 weiqi baduk igo GoQuest KataGo Shodan dan kyu Go Seigen Miyamoto Naoki WGA"
 
 BOOKS = [
     dict(id="samkok", lang="th", kind="samkok", other="dao", edition="samkok-en", words=NAMES,
@@ -69,6 +73,14 @@ BOOKS = [
          facts=[("Language", "English beside Chinese"), ("Original", "道德經, Wang Bi text"), ("Length", "81 chapters, 102 pages, A5"), ("Published by", "The Siam Times"),
                 ("Translation", "Made with the help of AI; not yet reviewed by a specialist in classical Chinese")],
          credit='The translation and notes were made from the Chinese with the help of AI. James Legge’s version and the English of <a href="https://dao-de-jing.com/">dao-de-jing.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) were consulted, and some lines agree with them. The book has not been reviewed by a specialist in classical Chinese.'),
+    dict(id="go9x9-en", lang="en", kind="go", other="dao-en", edition=None, words=GO, height=1080, price="$19.90",
+         title="Principles of 9×9 Go", subtitle="How to Beat Dan Players", author="Monteo da Westi", unit="Chapter", size="15 chapters", pages=83,
+         blurb="Give in order to gain. Fifteen short chapters on the mindset that beats dan players on the small board.",
+         about=["This is a book about how to think on the 9×9 board. Fifteen short chapters cover balance, cutting, sacrifice, invasion, ko and initiative, drawn from the author’s games against 1–6 dan players at GoQuest.",
+                "After the chapters come proverbs, a commented win over a dan player, and two games reviewed with KataGo. The book says so where the engine prefers another move."],
+         facts=[("Language", "English"), ("Edition", "Ninth edition, revised December 2026"), ("Earlier title", "The Art of 9x9 Go"), ("Length", "15 chapters, 83 pages, 6 × 9 in"),
+                ("Price", "$19.90"), ("Published by", "The Siam Times"), ("Editing", "Edited with the help of Claude, an AI model made by Anthropic"), ("Cover", "Picture made with AI")],
+         credit="© 2016–2020 Monteo da Westi. All rights reserved. This edition was edited with the help of Claude, an AI model made by Anthropic, and the cover picture was made with AI."),
 ]
 BY_ID = {b["id"]: b for b in BOOKS}
 
@@ -92,7 +104,7 @@ def curl(s):
 # ---------- chapters ----------
 
 def title(b, n):
-    t = TOC[f"{b['kind']}-{b['lang']}"][n - 1][1]
+    t = next(x[1] for x in TOC[f"{b['kind']}-{b['lang']}"] if x[0] == n)
     return curl(t) if b["lang"] == "en" else t
 
 
@@ -146,6 +158,26 @@ def dao_chapter(b, n):
     return "\n".join(out) + f'\n<h3>{u["notes"]}</h3>\n<ul class="notes">\n' + "\n".join(notes) + "\n</ul>"
 
 
+def go_part(key):
+    """(epigraph or subtitle, html) of one part of the 9×9 Go sample"""
+    s = (HERE / "src/go9x9-en-sample.html").read_text(encoding="utf-8")
+    m = re.search(rf"^<!-- {key} \| (.*?) ?-->\n(.*?)(?=^<!-- |\Z)", s, re.S | re.M)
+    return m[1], m[2].strip()
+
+
+def go_chapter(b, n):
+    epigraph, text = go_part(f"ch{n}")
+    return f'<p class="epi">{epigraph}</p>\n{text}'
+
+
+def go_prefaces():
+    out = []
+    for key, name in (("pre", ""), ("pre9", "Preface to the Ninth Edition"), ("prer", "Preface to the Revised Edition")):
+        sub, text = go_part(key)
+        out.append((f'<h3 class="part" id="{key}">{name}</h3>\n' if name else "") + f'<p class="epi">{sub}</p>\n{text}')
+    return '<section id="pre" aria-labelledby="pre-h">\n<h2 id="pre-h">Preface</h2>\n<div class="text">\n' + "\n".join(out) + "\n</div>\n"
+
+
 # ---------- pages ----------
 
 FONTS = {
@@ -183,6 +215,8 @@ def head(lang, name, page_title, desc, css, image, alt="", fonts=None, body=""):
 
 
 def alternates(b, suffix=""):
+    if not b["edition"]:
+        return ""
     e = BY_ID[b["edition"]]
     return "".join(f'<link rel="alternate" hreflang="{x["lang"]}" href="{SITE}{x["id"]}{suffix}.html">\n'
                    for x in sorted((b, e), key=lambda x: x["lang"], reverse=True))
@@ -211,12 +245,32 @@ def foot(lang):
 
 def cover(b, size, eager=False):
     alt = f"ปกหนังสือ {b['title']}" if b["lang"] == "th" else f"Cover of {b['title']}"
-    return f'<img src="img/{b["id"]}.webp" width="720" height="1020" sizes="{size}" alt="{E(alt)}"' + ("" if eager else ' loading="lazy"') + ">"
+    return f'<img src="img/{b["id"]}.webp" width="720" height="{b.get("height", 1020)}" sizes="{size}" alt="{E(alt)}"' + ("" if eager else ' loading="lazy"') + ">"
+
+
+def share(b):
+    return "img/share-go.jpg" if b["kind"] == "go" else "img/share.jpg"
 
 
 def meta(b):
     p = f"{b['pages']:,}"
     return f"{b['size']} · {p} หน้า" if b["lang"] == "th" else f"{b['size']} · {p} pages"
+
+
+def feature(b):
+    """โฆษณาหนังสือใหม่ บนสุดของหน้าร้าน"""
+    return f"""<section class="feature" aria-labelledby="feature-h">
+<a class="cover" href="{b['id']}.html" tabindex="-1" aria-hidden="true">{cover(b, '230px', True)}</a>
+<div class="pitch">
+<p class="new">หนังสือใหม่</p>
+<h2 id="feature-h" lang="en"><a href="{b['id']}.html">{b['title']}</a></h2>
+<p class="sub" lang="en">{b['subtitle']}</p>
+<p>หนังสือหมากล้อมกระดาน 9×9 ภาษาอังกฤษ ว่าด้วยวิธีคิดที่ใช้เอาชนะผู้เล่นระดับดั้ง โดย <span lang="en">{b['author']}</span></p>
+<p class="free">อ่านฟรี ปก สารบัญ คำนำ บทที่ 1 และ 2 และปกหลัง</p>
+<p class="act"><a class="btn" href="{b['id']}-read.html">อ่านตัวอย่างฟรี</a><a href="{b['id']}.html">ดูรายละเอียด</a></p>
+</div>
+</section>
+"""
 
 
 def store():
@@ -242,23 +296,25 @@ def store():
 {bar('th', 'index')}<main id="main">
 <h1 class="sr">ร้านหนังสือ {SHOP} ของ The Siam Times</h1>
 <p class="found" role="status" aria-live="polite" hidden></p>
-""" + "\n".join(zones) + f"""
+{feature(BY_ID['go9x9-en'])}""" + "\n".join(zones) + f"""
 </main>
 {foot('th')}<script src="books.js"></script>
 </body>
 </html>
 """
     return head("th", "index.html", f"{SHOP} ร้านหนังสือ | The Siam Times",
-                "สามก๊ก และ เต๋าเต๋อจิง แปลใหม่จากต้นฉบับจีน มีทั้งฉบับไทยและอังกฤษ อ่านปก สารบัญ และสองบทแรกได้ฟรี", "books.css", "img/share.jpg",
+                "สามก๊ก เต๋าเต๋อจิง และ Principles of 9×9 Go หนังสือหมากล้อมกระดานเล็ก อ่านปก สารบัญ และสองบทแรกได้ฟรี", "books.css", "img/share.jpg",
                 fonts=[FONTS["th"], FONTS["en"]], body=body) + body
 
 
 def product(b):
-    u, o, e = UI[b["lang"]], BY_ID[b["other"]], BY_ID[b["edition"]]
+    u, o, e = UI[b["lang"]], BY_ID[b["other"]], BY_ID.get(b["edition"])
     read = b["id"] + "-read.html"
     parts = [("cover", u["cover"]), ("contents", f"{u['contents']} ({b['size']})")] + [(f"ch{n}", f"{b['unit']} {n}") for n in (1, 2)]
+    if b["kind"] == "go":
+        parts = parts[:2] + [("pre", "Prefaces")] + parts[2:] + [("back", u["back_cover"])]
     here, there = ("ไทย", "English") if b["lang"] == "th" else ("English", "ไทย")
-    eds = [f'<span class="ed on" aria-current="true" lang="{b["lang"]}">{here}</span>', f'<a class="ed" href="{e["id"]}.html" lang="{e["lang"]}">{there}</a>']
+    eds = [] if not e else [f'<span class="ed on" aria-current="true" lang="{b["lang"]}">{here}</span>', f'<a class="ed" href="{e["id"]}.html" lang="{e["lang"]}">{there}</a>']
     if b["lang"] == "en":
         eds.reverse()
     body = f"""<body>
@@ -268,10 +324,10 @@ def product(b):
 <a class="cover" href="{read}" tabindex="-1" aria-hidden="true">{cover(b, '340px', True)}</a>
 <div class="desc">
 <h1>{b['title']}</h1>
+{f'<p class="sub">{b["subtitle"]}</p>' if 'subtitle' in b else ''}
 <p class="by">{zh(b['author'])}</p>
 {chr(10).join(f'<p>{zh(x)}</p>' for x in b['about'])}
-<h2>{u['editions']}</h2>
-<p class="eds">{''.join(eds)}</p>
+{f'<h2>{u["editions"]}</h2>{chr(10)}<p class="eds">{"".join(eds)}</p>' if eds else ''}
 <h2>{u['about']}</h2>
 <dl>{''.join(f'<div><dt>{k}</dt><dd>{zh(v)}</dd></div>' for k, v in b['facts'])}</dl>
 </div>
@@ -281,6 +337,7 @@ def product(b):
 {chr(10).join(f'<li><a href="{read}#{k}">{v}</a></li>' for k, v in parts)}
 </ul>
 <a class="btn" href="{read}">{u['sample']}</a>
+{f'<p class="price">Full book {b["price"]}</p>' if 'price' in b else ''}
 <p class="sale">{u['not_sold']}</p>
 </aside>
 </div>
@@ -296,11 +353,19 @@ def product(b):
 </body>
 </html>
 """
-    return head(b["lang"], b["id"] + ".html", f"{b['title']} | {SHOP}, The Siam Times", b["blurb"], "books.css", "img/share.jpg", alternates(b), body=body) + body
+    return head(b["lang"], b["id"] + ".html", f"{b['title']} | {SHOP}, The Siam Times", b["blurb"], "books.css", share(b), alternates(b), body=body) + body
 
 
 def contents(b):
     u, rows = UI[b["lang"]], TOC[f"{b['kind']}-{b['lang']}"]
+    if b["kind"] == "go":  # prefaces and appendices have no number
+        free = {"Preface": "pre", "Preface to the Ninth Edition": "pre9", "Preface to the Revised Edition": "prer", 1: "ch1", 2: "ch2"}
+        li = []
+        for n, t, p in rows:
+            k = free.get(n or t)
+            t = f'<a href="#{k}">{t}<small>{u["readable"]}</small></a>' if k else f"<span>{t}</span>"
+            li.append(f'<li class="row-toc"><b>{n or ""}</b>{t}<i aria-label="{u["page"]} {p}">{p}</i></li>')
+        return "<ol>\n" + "\n".join(li) + "\n</ol>"
     if b["kind"] == "samkok":
         groups = [((f"ตอนที่ {i + 1}–{i + 30}" if b["lang"] == "th" else f"Chapters {i + 1}–{i + 30}"), rows[i:i + 30], i == 0) for i in range(0, 120, 30)]
     else:
@@ -320,7 +385,10 @@ def contents(b):
 def reader(b):
     u, o = UI[b["lang"]], BY_ID[b["other"]]
     tabs = [("cover", u["cover"]), ("contents", u["contents"]), ("ch1", f"{b['unit']} 1"), ("ch2", f"{b['unit']} 2")]
-    chapter = samkok_chapter if b["kind"] == "samkok" else dao_chapter
+    chapter = {"samkok": samkok_chapter, "dao": dao_chapter, "go": go_chapter}[b["kind"]]
+    go = b["kind"] == "go"
+    if go:  # six tabs, so the labels are short
+        tabs = [("cover", u["cover"]), ("contents", u["contents"]), ("pre", "Preface"), ("ch1", "Ch. 1"), ("ch2", "Ch. 2"), ("back", u["back_cover"])]
 
     def nxt(i):
         return f'<p class="next"><a href="#{tabs[i][0]}">{u["next"]}: {tabs[i][1]}</a></p>'
@@ -329,8 +397,16 @@ def reader(b):
 <div class="text">
 {chapter(b, n)}
 </div>
-{nxt(3) if n == 1 else ''}
+{nxt(4 if go else 3) if n == 1 else nxt(5) if go else ''}
 </section>""" for n in (1, 2))
+    before = go_prefaces() + nxt(3) + "\n</section>\n" if go else ""
+    after = f"""
+<section id="back" aria-label="{u['back_cover']}">
+<div class="backcover">
+{go_part('back')[1]}
+<p class="price"><b>WGA Library</b><span>GAME · {b['price']}</span></p>
+</div>
+</section>""" if go else ""
     end = (f"ฉบับเต็มมี {b['size']} และยังไม่เปิดจำหน่าย" if b["lang"] == "th" else f"The full book has {b['size']} and is not on sale yet.")
     body = f"""<body class="{b['kind']}">
 <header class="tools">
@@ -349,7 +425,7 @@ def reader(b):
 {contents(b)}
 {nxt(2)}
 </section>
-{chs}
+{before}{chs}{after}
 <section class="end" aria-labelledby="end-h">
 <h2 id="end-h">{u['end']}</h2>
 <p>{end}</p>
@@ -363,8 +439,8 @@ def reader(b):
 """
     t = f"อ่านตัวอย่าง {b['title']}" if b["lang"] == "th" else f"{b['title']}: free sample"
     d = (f"อ่านฟรี ปก สารบัญ และสอง{'ตอน' if b['kind'] == 'samkok' else 'บท'}แรกของ {b['title']}" if b["lang"] == "th"
-         else f"Read the cover, contents and first two chapters of {b['title']} free.")
-    return head(b["lang"], b["id"] + "-read.html", f"{t} | The Siam Times", d, "read.css", "img/share.jpg", alternates(b, "-read"), body=body) + body
+         else f"Read the {'cover, contents, prefaces' if go else 'cover, contents'} and first two chapters of {b['title']} free.")
+    return head(b["lang"], b["id"] + "-read.html", f"{t} | The Siam Times", d, "read.css", share(b), alternates(b, "-read"), body=body) + body
 
 
 def main():

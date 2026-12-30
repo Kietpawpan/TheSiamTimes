@@ -3,7 +3,7 @@
   const input = document.querySelector('.search input');
   if (!document.body.classList.contains('store')) return;
   const zones = [...document.querySelectorAll('.zone')], tabs = [...document.querySelectorAll('.zones [data-zone]')];
-  const found = document.querySelector('.found');
+  const found = document.querySelector('.found'), feature = document.querySelector('.feature');
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const books = [...document.querySelectorAll('.book')].map(el => ({ el, words: plain(el.dataset.words + ' ' + el.textContent) }));
 
@@ -17,6 +17,7 @@
     }
     for (const z of zones) z.hidden = q ? !z.querySelector('.book:not([hidden])') : zone !== 'all' && z.id !== zone;
     for (const t of tabs) (t.dataset.zone === (q ? 'all' : zone)) ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current');
+    feature.hidden = !!q || zone !== 'all';
     found.hidden = !q;
     if (!q) return;
     found.textContent = n ? `พบ ${n} เล่มที่ตรงกับ “${input.value.trim()}” ` : `ไม่พบหนังสือที่ตรงกับ “${input.value.trim()}” `;
