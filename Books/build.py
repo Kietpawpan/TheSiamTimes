@@ -73,7 +73,7 @@ BOOKS = [
          facts=[("Language", "English beside Chinese"), ("Original", "道德經, Wang Bi text"), ("Length", "81 chapters, 102 pages, A5"), ("Published by", "The Siam Times"),
                 ("Translation", "Made with the help of AI; not yet reviewed by a specialist in classical Chinese")],
          credit='The translation and notes were made from the Chinese with the help of AI. James Legge’s version and the English of <a href="https://dao-de-jing.com/">dao-de-jing.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) were consulted, and some lines agree with them. The book has not been reviewed by a specialist in classical Chinese.'),
-    dict(id="go9x9-en", lang="en", kind="go", other="dao-en", edition=None, words=GO, height=1080, price="$19.90", buy="https://siamtimes.gumroad.com/l/jmcots",
+    dict(id="go9x9-en", lang="en", kind="go", other="dao-en", edition=None, words=GO, height=1080, price="$19.90", buy="https://thesiamtimes.gumroad.com/l/jmcots",
          title="Principles of 9×9 Go", subtitle="How to Beat Dan Players", author="Monteo da Westi", unit="Chapter", size="15 chapters", pages=83,
          blurb="Give in order to gain. Fifteen short chapters on the mindset that beats dan players on the small board.",
          about=["This is a book about how to think on the 9×9 board. Fifteen short chapters cover balance, cutting, sacrifice, invasion, ko and initiative, drawn from the author’s games against 1–6 dan players at GoQuest.",
