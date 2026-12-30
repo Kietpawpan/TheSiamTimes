@@ -1,4 +1,4 @@
-"""สร้างหน้าเว็บร้าน Books ทั้งหมด: หน้าร้าน + หน้าหนังสือ + หน้าอ่านตัวอย่างของทุกเล่ม
+"""สร้างหน้าเว็บร้าน Books ทั้งหมด: หน้าร้านอังกฤษ index.html (ตั้งต้น) และไทย th.html + หน้าหนังสือ + หน้าอ่านตัวอย่างของทุกเล่ม
 
 ใช้: python3 build.py     (อย่าแก้ไฟล์ .html ในโฟลเดอร์นี้โดยตรง จะถูกเขียนทับ)
 
@@ -19,14 +19,14 @@ E = html.escape
 
 UI = {
     "th": dict(
-        locale="th_TH", zone="หนังสือไทย", zone_id="thai", home="กลับหน้าแรก", search="ค้นหาชื่อหนังสือ ผู้แต่ง หรือตัวละคร", go="ค้นหา",
+        locale="th_TH", zone="หนังสือไทย", zone_id="thai", shop="th.html", home="กลับหน้าแรก", search="ค้นหาชื่อหนังสือ ผู้แต่ง หรือตัวละคร", go="ค้นหา",
         all="ทั้งหมด", sample="อ่านตัวอย่างฟรี", details="ดูรายละเอียด", inside="ในตัวอย่างมี", cover="ปก", contents="สารบัญ",
         not_sold="ฉบับเต็มยังไม่เปิดจำหน่าย", full="ฉบับเต็ม PDF ราคา", buy="ซื้อที่ Gumroad", about="ข้อมูลหนังสือ", editions="เลือกภาษา", other="อีกเล่มบนชั้นนี้", back="หน้าหนังสือ",
         smaller="ลดขนาดตัวอักษร", larger="เพิ่มขนาดตัวอักษร", theme="สลับพื้นสว่างและพื้นมืด", a="ก", sections="ส่วนต่าง ๆ ของตัวอย่าง",
         readable="อ่านได้ในตัวอย่างนี้", next="ถัดไป", end="จบตัวอย่าง", to_book="กลับไปหน้าหนังสือ", also="อ่านตัวอย่าง", page="หน้า",
         by_paper="เดอะ สยาม ไทมส์", notes="หมายเหตุ", free="ฟรี", crumbs="ตำแหน่งหน้า", skip="ข้ามไปเนื้อหา", start="เริ่มอ่าน"),
     "en": dict(
-        locale="en_US", zone="International", zone_id="international", home="Front page", search="Search by title, author or character", go="Search",
+        locale="en_US", zone="International", zone_id="international", shop="index.html", home="Front page", search="Search by title, author or character", go="Search",
         all="All", sample="Read a free sample", details="See details", inside="In the sample", cover="Cover", contents="Contents",
         not_sold="The full book is not on sale yet", full="Full book, PDF:", buy="Buy on Gumroad", about="Book details", editions="Choose a language", other="Also on this shelf", back="Book page",
         smaller="Smaller text", larger="Larger text", theme="Switch between light and dark", a="A", sections="Parts of the sample",
@@ -222,18 +222,31 @@ def alternates(b, suffix=""):
                    for x in sorted((b, e), key=lambda x: x["lang"], reverse=True))
 
 
+def zone_name(zone, lang):
+    """shelf name in the language of the page"""
+    return "Thai books" if (zone, lang) == ("th", "en") else UI[zone]["zone"]
+
+
 def bar(lang, here=""):
-    u, at = UI[lang], "" if here == "index" else "index.html"
+    u = UI[lang]
+    at = "" if here == "store" else u["shop"]
+    zones = [f'<a href="{at}#thai" data-zone="thai">{zone_name("th", lang)}</a>', f'<a href="{at}#international" data-zone="international" lang="en">International</a>']
+    if lang == "en":
+        zones.reverse()
+    switch = ""
+    if here == "store":
+        switch = '<a class="lang" href="th.html" lang="th" hreflang="th">ภาษาไทย</a>' if lang == "en" else '<a class="lang" href="index.html" lang="en" hreflang="en">English</a>'
     return f"""<a class="skip" href="#main">{u['skip']}</a>
 <header class="bar">
 <div class="top">
-<div class="brand"><a class="paper" href="../index.html" lang="en">The Siam Times</a><a class="shop" href="index.html" lang="en">{SHOP}</a></div>
-<form class="search" role="search" action="index.html">
+<div class="brand"><a class="paper" href="../index.html" lang="en">The Siam Times</a><a class="shop" href="{u['shop']}" lang="en">{SHOP}</a></div>
+<form class="search" role="search" action="{u['shop']}">
 <input type="search" name="q" aria-label="{u['search']}" placeholder="{u['search']}" autocomplete="off" enterkeyhint="search">
 <button type="submit" aria-label="{u['go']}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 </form>
+{switch}
 </div>
-<nav class="zones" aria-label="{'โซนหนังสือ' if lang == 'th' else 'Zones'}"><a href="{at}#all" data-zone="all">{u['all']}</a><a href="{at}#thai" data-zone="thai" lang="th">หนังสือไทย</a><a href="{at}#international" data-zone="international" lang="en">International</a><a class="home" href="../index.html">{u['home']}</a></nav>
+<nav class="zones" aria-label="{'โซนหนังสือ' if lang == 'th' else 'Zones'}"><a href="{at}#all" data-zone="all">{u['all']}</a>{''.join(zones)}<a class="home" href="../index.html">{u['home']}</a></nav>
 </header>
 """
 
@@ -257,25 +270,35 @@ def meta(b):
     return f"{b['size']} · {p} หน้า" if b["lang"] == "th" else f"{b['size']} · {p} pages"
 
 
-def feature(b):
+def feature(b, lang):
     """โฆษณาหนังสือใหม่ บนสุดของหน้าร้าน"""
+    u = UI[lang]
+    if lang == "th":
+        new, buy = "หนังสือใหม่", "ซื้อเล่มเต็ม"
+        text = f'หนังสือหมากล้อมกระดาน 9×9 ภาษาอังกฤษ ว่าด้วยวิธีคิดที่ใช้เอาชนะผู้เล่นระดับดั้ง โดย <span lang="en">{b["author"]}</span>'
+        free = "อ่านฟรี ปก สารบัญ คำนำ บทที่ 1 และ 2 และปกหลัง"
+    else:
+        new, buy = "New book", "Buy the full book,"
+        text = f"{b['blurb']} By {b['author']}."
+        free = "Read free: the cover, contents, prefaces, chapters 1 and 2, and back cover."
     return f"""<section class="feature" aria-labelledby="feature-h">
 <a class="cover" href="{b['id']}.html" tabindex="-1" aria-hidden="true">{cover(b, '230px', True)}</a>
 <div class="pitch">
-<p class="new">หนังสือใหม่</p>
+<p class="new">{new}</p>
 <h2 id="feature-h" lang="en"><a href="{b['id']}.html">{b['title']}</a></h2>
 <p class="sub" lang="en">{b['subtitle']}</p>
-<p>หนังสือหมากล้อมกระดาน 9×9 ภาษาอังกฤษ ว่าด้วยวิธีคิดที่ใช้เอาชนะผู้เล่นระดับดั้ง โดย <span lang="en">{b['author']}</span></p>
-<p class="free">อ่านฟรี ปก สารบัญ คำนำ บทที่ 1 และ 2 และปกหลัง</p>
-<p class="act"><a class="btn" href="{b['id']}-read.html">อ่านตัวอย่างฟรี</a><a href="{b['buy']}">ซื้อเล่มเต็ม {b['price']}</a><a href="{b['id']}.html">ดูรายละเอียด</a></p>
+<p>{text}</p>
+<p class="free">{free}</p>
+<p class="act"><a class="btn" href="{b['id']}-read.html">{u['sample']}</a><a href="{b['buy']}">{buy} {b['price']}</a><a href="{b['id']}.html">{u['details']}</a></p>
 </div>
 </section>
 """
 
 
-def store():
+def store(page):
+    """หน้าร้านภาษา page: ชั้นหนังสือของภาษานั้นขึ้นก่อน"""
     zones = []
-    for lang in ("th", "en"):
+    for lang in (("en", "th") if page == "en" else ("th", "en")):
         u, items = UI[lang], []
         for b in (x for x in BOOKS if x["lang"] == lang):
             items.append(f"""<li class="book" data-words="{E(b['title'] + ' ' + b['author'] + ' ' + b['words'])}">
@@ -289,21 +312,27 @@ def store():
 </div>
 </li>""")
         zones.append(f"""<section class="zone" id="{u['zone_id']}" lang="{lang}" aria-labelledby="{u['zone_id']}-h">
-<h2 id="{u['zone_id']}-h">{u['zone']}</h2>
+<h2 id="{u['zone_id']}-h" lang="{'en' if lang == 'en' else page}">{zone_name(lang, page)}</h2>
 <ul class="shelf">
 """ + "\n".join(items) + "\n</ul>\n</section>")
+    if page == "th":
+        h1, name = f"ร้านหนังสือ {SHOP} ของ The Siam Times", f"{SHOP} ร้านหนังสือ"
+        desc = "สามก๊ก เต๋าเต๋อจิง และ Principles of 9×9 Go หนังสือหมากล้อมกระดานเล็ก อ่านปก สารบัญ และสองบทแรกได้ฟรี"
+    else:
+        h1, name = f"{SHOP}, the bookshop of The Siam Times", f"{SHOP}: e-books with free samples"
+        desc = "Principles of 9×9 Go, Romance of the Three Kingdoms and the Dao De Jing. Read the cover, contents and first two chapters of each book free."
+    alt = f'<link rel="alternate" hreflang="en" href="{SITE}">\n<link rel="alternate" hreflang="th" href="{SITE}th.html">\n'
     body = f"""<body class="store">
-{bar('th', 'index')}<main id="main">
-<h1 class="sr">ร้านหนังสือ {SHOP} ของ The Siam Times</h1>
+{bar(page, 'store')}<main id="main">
+<h1 class="sr">{h1}</h1>
 <p class="found" role="status" aria-live="polite" hidden></p>
-{feature(BY_ID['go9x9-en'])}""" + "\n".join(zones) + f"""
+{feature(BY_ID['go9x9-en'], page)}""" + "\n".join(zones) + f"""
 </main>
-{foot('th')}<script src="books.js"></script>
+{foot(page)}<script src="books.js"></script>
 </body>
 </html>
 """
-    return head("th", "index.html", f"{SHOP} ร้านหนังสือ | The Siam Times",
-                "สามก๊ก เต๋าเต๋อจิง และ Principles of 9×9 Go หนังสือหมากล้อมกระดานเล็ก อ่านปก สารบัญ และสองบทแรกได้ฟรี", "books.css", "img/share.jpg",
+    return head(page, UI[page]["shop"], f"{name} | The Siam Times", desc, "books.css", "img/share.jpg", alt,
                 fonts=[FONTS["th"], FONTS["en"]], body=body) + body
 
 
@@ -319,7 +348,7 @@ def product(b):
         eds.reverse()
     body = f"""<body>
 {bar(b['lang'])}<main id="main">
-<nav class="crumbs" aria-label="{u['crumbs']}"><a href="index.html" lang="en">{SHOP}</a> <span aria-hidden="true">›</span> <a href="index.html#{u['zone_id']}">{u['zone']}</a> <span aria-hidden="true">›</span> <span aria-current="page">{b['title']}</span></nav>
+<nav class="crumbs" aria-label="{u['crumbs']}"><a href="{u['shop']}" lang="en">{SHOP}</a> <span aria-hidden="true">›</span> <a href="{u['shop']}#{u['zone_id']}">{u['zone']}</a> <span aria-hidden="true">›</span> <span aria-current="page">{b['title']}</span></nav>
 <div class="product">
 <a class="cover" href="{read}" tabindex="-1" aria-hidden="true">{cover(b, '340px', True)}</a>
 <div class="desc">
@@ -455,7 +484,7 @@ def reader(b):
 
 
 def main():
-    pages = {"index.html": store()}
+    pages = {"index.html": store("en"), "th.html": store("th")}
     for b in BOOKS:
         pages[b["id"] + ".html"] = product(b)
         pages[b["id"] + "-read.html"] = reader(b)

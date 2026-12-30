@@ -4,6 +4,10 @@
   if (!document.body.classList.contains('store')) return;
   const zones = [...document.querySelectorAll('.zone')], tabs = [...document.querySelectorAll('.zones [data-zone]')];
   const found = document.querySelector('.found'), feature = document.querySelector('.feature');
+  const other = document.querySelector('.lang'), page = other.getAttribute('href');
+  const say = document.documentElement.lang === 'th'
+    ? { all: 'ดูหนังสือทั้งหมด', found: (n, q) => n ? `พบ ${n} เล่มที่ตรงกับ “${q}” ` : `ไม่พบหนังสือที่ตรงกับ “${q}” ` }
+    : { all: 'See all books', found: (n, q) => n ? `${n} ${n === 1 ? 'book matches' : 'books match'} “${q}”. ` : `No books match “${q}”. ` };
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const books = [...document.querySelectorAll('.book')].map(el => ({ el, words: plain(el.dataset.words + ' ' + el.textContent) }));
 
@@ -19,9 +23,10 @@
     for (const t of tabs) (t.dataset.zone === (q ? 'all' : zone)) ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current');
     feature.hidden = !!q || zone !== 'all';
     found.hidden = !q;
+    other.href = page + (q ? '?q=' + encodeURIComponent(input.value.trim()) : zone === 'all' ? '' : '#' + zone); // สลับภาษาแล้วยังอยู่ที่เดิม
     if (!q) return;
-    found.textContent = n ? `พบ ${n} เล่มที่ตรงกับ “${input.value.trim()}” ` : `ไม่พบหนังสือที่ตรงกับ “${input.value.trim()}” `;
-    const all = Object.assign(document.createElement('a'), { href: '#all', textContent: 'ดูหนังสือทั้งหมด' });
+    found.textContent = say.found(n, input.value.trim());
+    const all = Object.assign(document.createElement('a'), { href: '#all', textContent: say.all });
     found.append(all);
   };
   const clear = () => { input.value = ''; history.replaceState(null, '', location.pathname + location.hash); show(); };
