@@ -57,7 +57,7 @@ BOOKS = [
          facts=[("ภาษา", "ไทย เทียบจีน"), ("ต้นฉบับ", "道德經 ฉบับหวังปี้"), ("ความยาว", "81 บท 100 หน้า ขนาด A5"), ("จัดทำโดย", "เดอะ สยาม ไทมส์"),
                 ("การแปล", "แปลโดยใช้ AI ช่วย ยังไม่มีผู้เชี่ยวชาญภาษาจีนโบราณตรวจทาน")],
          credit="คำแปลและหมายเหตุจัดทำจากภาษาจีนโดยใช้ AI ช่วย และยังไม่มีผู้เชี่ยวชาญภาษาจีนโบราณตรวจทาน"),
-    dict(id="samkok-en", lang="en", kind="samkok", other="dao-en", edition="samkok", words=NAMES,
+    dict(id="samkok-en", lang="en", kind="samkok", other="dao-en", edition="samkok", words=NAMES, price="$4.99", buy="https://thesiamtimes.gumroad.com/l/cscyvw",
          title="Romance of the Three Kingdoms", author="Luo Guanzhong (羅貫中)", unit="Chapter", size="120 chapters", pages=1601,
          blurb="The Han empire breaks in three. Liu Bei, Guan Yu and Zhang Fei swear brotherhood in a peach garden and ride out to war.",
          about=["China’s great novel of war and loyalty, set as the Han dynasty falls and Wei, Shu and Wu fight over what is left. This edition gives all 120 chapters in English, translated from the Chinese and keeping its order, its poems and its letters.",
