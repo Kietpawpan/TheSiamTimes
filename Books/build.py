@@ -12,6 +12,7 @@ from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
 SITE = "https://thesiamtimes.com/Books/"
+SHOP = "e-Book (PDF)"  # ชื่อร้านที่แสดงบนหน้าเว็บ
 TOC = json.loads((HERE / "src/contents.json").read_text(encoding="utf-8"))
 E = html.escape
 
@@ -192,7 +193,7 @@ def bar(lang, here=""):
     return f"""<a class="skip" href="#main">{u['skip']}</a>
 <header class="bar">
 <div class="top">
-<div class="brand"><a class="paper" href="../index.html" lang="en">The Siam Times</a><a class="shop" href="index.html" lang="en">Books</a></div>
+<div class="brand"><a class="paper" href="../index.html" lang="en">The Siam Times</a><a class="shop" href="index.html" lang="en">{SHOP}</a></div>
 <form class="search" role="search" action="index.html">
 <input type="search" name="q" aria-label="{u['search']}" placeholder="{u['search']}" autocomplete="off" enterkeyhint="search">
 <button type="submit" aria-label="{u['go']}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
@@ -239,7 +240,7 @@ def store():
 """ + "\n".join(items) + "\n</ul>\n</section>")
     body = f"""<body class="store">
 {bar('th', 'index')}<main id="main">
-<h1 class="sr">ร้านหนังสือ Books ของ The Siam Times</h1>
+<h1 class="sr">ร้านหนังสือ {SHOP} ของ The Siam Times</h1>
 <p class="found" role="status" aria-live="polite" hidden></p>
 """ + "\n".join(zones) + f"""
 </main>
@@ -247,7 +248,7 @@ def store():
 </body>
 </html>
 """
-    return head("th", "index.html", "Books ร้านหนังสือ | The Siam Times",
+    return head("th", "index.html", f"{SHOP} ร้านหนังสือ | The Siam Times",
                 "สามก๊ก และ เต๋าเต๋อจิง แปลใหม่จากต้นฉบับจีน มีทั้งฉบับไทยและอังกฤษ อ่านปก สารบัญ และสองบทแรกได้ฟรี", "books.css", "img/share.jpg",
                 fonts=[FONTS["th"], FONTS["en"]], body=body) + body
 
@@ -262,7 +263,7 @@ def product(b):
         eds.reverse()
     body = f"""<body>
 {bar(b['lang'])}<main id="main">
-<nav class="crumbs" aria-label="{u['crumbs']}"><a href="index.html" lang="en">Books</a> <span aria-hidden="true">›</span> <a href="index.html#{u['zone_id']}">{u['zone']}</a> <span aria-hidden="true">›</span> <span aria-current="page">{b['title']}</span></nav>
+<nav class="crumbs" aria-label="{u['crumbs']}"><a href="index.html" lang="en">{SHOP}</a> <span aria-hidden="true">›</span> <a href="index.html#{u['zone_id']}">{u['zone']}</a> <span aria-hidden="true">›</span> <span aria-current="page">{b['title']}</span></nav>
 <div class="product">
 <a class="cover" href="{read}" tabindex="-1" aria-hidden="true">{cover(b, '340px', True)}</a>
 <div class="desc">
@@ -295,7 +296,7 @@ def product(b):
 </body>
 </html>
 """
-    return head(b["lang"], b["id"] + ".html", f"{b['title']} | Books, The Siam Times", b["blurb"], "books.css", "img/share.jpg", alternates(b), body=body) + body
+    return head(b["lang"], b["id"] + ".html", f"{b['title']} | {SHOP}, The Siam Times", b["blurb"], "books.css", "img/share.jpg", alternates(b), body=body) + body
 
 
 def contents(b):
