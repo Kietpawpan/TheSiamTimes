@@ -21,14 +21,14 @@ UI = {
     "th": dict(
         locale="th_TH", zone="หนังสือไทย", zone_id="thai", home="กลับหน้าแรก", search="ค้นหาชื่อหนังสือ ผู้แต่ง หรือตัวละคร", go="ค้นหา",
         all="ทั้งหมด", sample="อ่านตัวอย่างฟรี", details="ดูรายละเอียด", inside="ในตัวอย่างมี", cover="ปก", contents="สารบัญ",
-        not_sold="ฉบับเต็มยังไม่เปิดจำหน่าย", about="ข้อมูลหนังสือ", editions="เลือกภาษา", other="อีกเล่มบนชั้นนี้", back="หน้าหนังสือ",
+        not_sold="ฉบับเต็มยังไม่เปิดจำหน่าย", full="ฉบับเต็ม PDF ราคา", buy="ซื้อที่ Gumroad", about="ข้อมูลหนังสือ", editions="เลือกภาษา", other="อีกเล่มบนชั้นนี้", back="หน้าหนังสือ",
         smaller="ลดขนาดตัวอักษร", larger="เพิ่มขนาดตัวอักษร", theme="สลับพื้นสว่างและพื้นมืด", a="ก", sections="ส่วนต่าง ๆ ของตัวอย่าง",
         readable="อ่านได้ในตัวอย่างนี้", next="ถัดไป", end="จบตัวอย่าง", to_book="กลับไปหน้าหนังสือ", also="อ่านตัวอย่าง", page="หน้า",
         by_paper="เดอะ สยาม ไทมส์", notes="หมายเหตุ", free="ฟรี", crumbs="ตำแหน่งหน้า", skip="ข้ามไปเนื้อหา", start="เริ่มอ่าน"),
     "en": dict(
         locale="en_US", zone="International", zone_id="international", home="Front page", search="Search by title, author or character", go="Search",
         all="All", sample="Read a free sample", details="See details", inside="In the sample", cover="Cover", contents="Contents",
-        not_sold="The full book is not on sale yet", about="Book details", editions="Choose a language", other="Also on this shelf", back="Book page",
+        not_sold="The full book is not on sale yet", full="Full book, PDF:", buy="Buy on Gumroad", about="Book details", editions="Choose a language", other="Also on this shelf", back="Book page",
         smaller="Smaller text", larger="Larger text", theme="Switch between light and dark", a="A", sections="Parts of the sample",
         readable="In this sample", next="Next", end="End of the sample", to_book="Back to the book page", also="Read a sample of", page="page",
         by_paper="The Siam Times", notes="Notes", free="Free", crumbs="Breadcrumb", skip="Skip to content", start="Start reading",
@@ -41,7 +41,7 @@ DAO = "道德經 道德经 老子 เต๋า เต๋าเต๋อจิง
 GO = "Principles of 9x9 Go 9×9 9x9go The Art of 9x9 Go หมากล้อม โกะ หนังสือโกะ 圍棋 围棋 囲碁 碁 바둑 weiqi baduk igo GoQuest KataGo Shodan dan kyu Go Seigen Miyamoto Naoki WGA"
 
 BOOKS = [
-    dict(id="samkok", lang="th", kind="samkok", other="dao", edition="samkok-en", words=NAMES,
+    dict(id="samkok", lang="th", kind="samkok", other="dao", edition="samkok-en", words=NAMES, price="149 บาท", buy="https://thesiamtimes.gumroad.com/l/hntogx",
          title="สามก๊ก", author="หลอกว้านจง (羅貫中)", unit="ตอนที่", size="120 ตอน", pages=1358,
          blurb="แผ่นดินฮั่นแตกออกเป็นสามก๊ก เล่าปี่ กวนอู เตียวหุย สาบานเป็นพี่น้องในสวนท้อ แล้วก้าวเข้าสู่ศึกชิงแผ่นดิน",
          about=["วรรณกรรมจีนที่คนไทยรู้จักกันมาตั้งแต่สมัยรัชกาลที่ 1 เล่มนี้กลับไปแปลใหม่จากต้นฉบับภาษาจีน เดินตามลำดับความเดิมครบทั้ง 120 ตอน และแปลบทกวีที่แทรกอยู่ตลอดเรื่องไว้ด้วย",
@@ -356,10 +356,11 @@ def product(b):
 
 
 def buy_box(b):
+    u = UI[b["lang"]]
     if "buy" not in b:
-        return f'<p class="sale">{UI[b["lang"]]["not_sold"]}</p>'
-    return f"""<p class="price">Full book, PDF: {b['price']}</p>
-<a class="btn buy" href="{b['buy']}">Buy on Gumroad</a>"""
+        return f'<p class="sale">{u["not_sold"]}</p>'
+    return f"""<p class="price">{u['full']} {b['price']}</p>
+<a class="btn buy" href="{b['buy']}">{u['buy']}</a>"""
 
 
 def contents(b):
@@ -416,8 +417,8 @@ def reader(b):
     end = (f"ฉบับเต็มมี {b['size']} และยังไม่เปิดจำหน่าย" if b["lang"] == "th" else f"The full book has {b['size']} and is not on sale yet.")
     act = f'<a class="btn" href="{b["id"]}.html">{u["to_book"]}</a>'
     if "buy" in b:
-        end = f"The full book has {b['size']} and costs {b['price']} as a PDF."
-        act = f'<a class="btn" href="{b["buy"]}">Buy on Gumroad</a><a href="{b["id"]}.html">{u["to_book"]}</a>'
+        end = (f"ฉบับเต็มมี {b['size']} เป็นไฟล์ PDF ราคา {b['price']}" if b["lang"] == "th" else f"The full book has {b['size']} and costs {b['price']} as a PDF.")
+        act = f'<a class="btn" href="{b["buy"]}">{u["buy"]}</a><a href="{b["id"]}.html">{u["to_book"]}</a>'
     body = f"""<body class="{b['kind']}">
 <header class="tools">
 <div class="row"><a class="back" href="{b['id']}.html" aria-label="{u['to_book']}"><span aria-hidden="true">‹</span> {b['title']}</a>
