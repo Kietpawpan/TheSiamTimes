@@ -4,6 +4,7 @@
 
 ข้อมูลอยู่ที่ BOOKS ด้านล่างและในโฟลเดอร์ src/  ตอนที่ 1 ของสามก๊กดึงจาก ../samkok/001*.html
 เล่ม 9×9 Go ทั้งสองเล่ม: repo นี้เปิดสาธารณะ src/go9x9-*-sample.html จึงมีเฉพาะส่วนที่ให้อ่านฟรี ห้ามใส่เล่มเต็ม
+เล่มทฤษฎีการวางแผน: src/planning-sample.html มีเฉพาะบทที่ 1 และ 2 ห้ามใส่เล่มเต็มเช่นกัน
 เล่มที่ยังไม่มีลิงก์ซื้อ: ไม่ต้องใส่ buy หน้าเว็บจะบอกเองว่ายังไม่เปิดจำหน่าย เมื่อได้ลิงก์แล้วเพิ่ม buy="..." แล้วรันใหม่
 """
 import html
@@ -41,6 +42,8 @@ DAO = "道德經 道德经 老子 เต๋า เต๋าเต๋อจิง
 
 GO = "Principles of 9x9 Go 9×9 9x9go The Art of 9x9 Go หมากล้อม โกะ หนังสือโกะ 圍棋 围棋 囲碁 碁 바둑 weiqi baduk igo GoQuest KataGo Shodan dan kyu Go Seigen Miyamoto Naoki WGA"
 
+PLAN = "การวางแผน วางแผน แผนยุทธศาสตร์ ยุทธศาสตร์ แผนปฏิบัติการ แผนงาน โครงการ พลวัตระบบ การคิดเชิงระบบ แบบจำลอง ตัวชี้วัด การติดตามประเมินผล ความเสี่ยง Theory of Planning strategic plan strategy operation plan operational SWOT TOWS System Dynamics systems thinking Logic Model PDCA KPI"
+
 BOOKS = [
     dict(id="samkok", lang="th", kind="samkok", other="dao", edition="samkok-en", words=NAMES, price="149 บาท", buy="https://thesiamtimes.gumroad.com/l/hntogx",
          title="สามก๊ก", author="หลอกว้านจง (羅貫中)", unit="ตอนที่", size="120 ตอน", pages=1358,
@@ -58,6 +61,14 @@ BOOKS = [
          facts=[("ภาษา", "ไทย เทียบจีน"), ("ต้นฉบับ", "道德經 ฉบับหวังปี้"), ("ความยาว", "81 บท 100 หน้า ขนาด A5"), ("จัดทำโดย", "เดอะ สยาม ไทมส์"),
                 ("การแปล", "แปลโดยใช้ AI ช่วย ยังไม่มีผู้เชี่ยวชาญภาษาจีนโบราณตรวจทาน")],
          credit="คำแปลและหมายเหตุจัดทำจากภาษาจีนโดยใช้ AI ช่วย และยังไม่มีผู้เชี่ยวชาญภาษาจีนโบราณตรวจทาน"),
+    dict(id="planning", lang="th", kind="plan", other="dao", edition=None, words=PLAN, price="199 บาท", buy="https://thesiamtimes.gumroad.com/l/aoshov", share="img/share-planning.jpg",
+         title="ทฤษฎีการวางแผน", subtitle="จากจุดตั้งต้น สู่ยุทธศาสตร์ แบบจำลอง และการปฏิบัติ", author="เดอะ สยาม ไทมส์", unit="บทที่", size="17 บท", pages=200,
+         blurb="แผนเริ่มได้จากสองจุด คือปัญหาที่ต้องแก้ หรือเป้าหมายที่อยากไปให้ถึง เล่มนี้พาเดินจากจุดตั้งต้นไปจนถึงการลงมือทำ",
+         about=["หนังสือเชิงทฤษฎีที่ร้อย SWOT, TOWS, พลวัตระบบ (System Dynamics), Logic Model และ PDCA เข้าเป็นกระบวนการเดียวกัน บอกว่าเครื่องมือแต่ละชิ้นตอบคำถามอะไร ใช้เมื่อใด และส่งต่อให้ชิ้นถัดไปอย่างไร",
+                "ท้ายเล่มมีแบบฟอร์ม แบบจำลองลุ่มน้ำสมมติพร้อมสมการ รายการตรวจแผน กรณีฝึกปฏิบัติ และอภิธานศัพท์ ตัวอย่างทุกเรื่องเป็นเรื่องสมมติ จึงนำไปปรับใช้กับงานของตนเองได้"],
+         facts=[("ภาษา", "ไทย"), ("ความยาว", "17 บท 200 หน้า ขนาด A5"), ("ปีที่พิมพ์", "พ.ศ. 2570"), ("จัดทำโดย", "เดอะ สยาม ไทมส์"),
+                ("การเรียบเรียง", "เรียบเรียงโดยใช้ AI ช่วย")],
+         credit="สงวนลิขสิทธิ์ พ.ศ. 2570 เดอะ สยาม ไทมส์ หนังสือเล่มนี้เรียบเรียงโดยใช้ AI ช่วย ตัวอย่างและตัวเลขในเล่มเป็นเรื่องสมมติ"),
     dict(id="samkok-en", lang="en", kind="samkok", other="dao-en", edition="samkok", words=NAMES, price="$4.99", buy="https://thesiamtimes.gumroad.com/l/cscyvw",
          title="Romance of the Three Kingdoms", author="Luo Guanzhong (羅貫中)", unit="Chapter", size="120 chapters", pages=1601,
          blurb="The Han empire breaks in three. Liu Bei, Guan Yu and Zhang Fei swear brotherhood in a peach garden and ride out to war.",
@@ -185,6 +196,11 @@ def go_prefaces():
         sub, text = go_part(key)
         out.append((f'<h3 class="part" id="{key}">{name}</h3>\n' if name else "") + f'<p class="epi">{sub}</p>\n{text}')
     return '<section id="pre" aria-labelledby="pre-h">\n<h2 id="pre-h">Preface</h2>\n<div class="text">\n' + "\n".join(out) + "\n</div>\n"
+
+
+def plan_chapter(b, n):
+    lead, text = go_part(f"ch{n}", b["id"])
+    return f'<p class="epi">{lead}</p>\n{text}'
 
 
 # ---------- pages ----------
@@ -326,10 +342,10 @@ def store(page):
 """ + "\n".join(items) + "\n</ul>\n</section>")
     if page == "th":
         h1, name = f"ร้านหนังสือ {SHOP} ของ The Siam Times", f"{SHOP} ร้านหนังสือ"
-        desc = "สามก๊ก เต๋าเต๋อจิง และหนังสือหมากล้อมกระดาน 9×9 สองเล่ม อ่านตัวอย่างฟรีได้ทุกเล่ม"
+        desc = "สามก๊ก เต๋าเต๋อจิง ทฤษฎีการวางแผน และหนังสือหมากล้อมกระดาน 9×9 สองเล่ม อ่านตัวอย่างฟรีได้ทุกเล่ม"
     else:
         h1, name = f"{SHOP}, the bookshop of The Siam Times", f"{SHOP}: e-books with free samples"
-        desc = "Two books on 9×9 go, Romance of the Three Kingdoms and the Dao De Jing. Read a sample of each book free."
+        desc = "Two books on 9×9 go, Romance of the Three Kingdoms, the Dao De Jing and a Thai book on planning. Read a sample of each book free."
     alt = f'<link rel="alternate" hreflang="en" href="{SITE}">\n<link rel="alternate" hreflang="th" href="{SITE}th.html">\n'
     body = f"""<body class="store">
 {bar(page, 'store')}<main id="main">
@@ -405,7 +421,7 @@ def buy_box(b):
 
 def contents(b):
     u, rows = UI[b["lang"]], TOC[f"{b['kind']}-{b['lang']}"]
-    if b["kind"] == "go":  # prefaces and appendices have no number
+    if b["kind"] in ("go", "plan"):  # prefaces and appendices have no number
         free = {"Preface": "pre", "Preface to the Ninth Edition": "pre9", "Preface to the Revised Edition": "prer", 1: "ch1", 2: "ch2"}
         li = []
         for n, t, p in rows:
@@ -457,7 +473,7 @@ def reader(b):
     records = b["kind"] == "records"
     if records:
         tabs = [("cover", u["cover"]), ("copyright", "Copyright"), ("contents", u["contents"]), ("pre", "Preface"), ("g1", "Game 1"), ("back", u["back_cover"])]
-    chapter = {"samkok": samkok_chapter, "dao": dao_chapter, "go": go_chapter}.get(b["kind"])
+    chapter = {"samkok": samkok_chapter, "dao": dao_chapter, "go": go_chapter, "plan": plan_chapter}.get(b["kind"])
     go = b["kind"] == "go"
     if go:  # six tabs, so the labels are short
         tabs = [("cover", u["cover"]), ("contents", u["contents"]), ("pre", "Preface"), ("ch1", "Ch. 1"), ("ch2", "Ch. 2"), ("back", u["back_cover"])]
