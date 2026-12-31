@@ -4,7 +4,7 @@
 
 ข้อมูลอยู่ที่ BOOKS ด้านล่างและในโฟลเดอร์ src/  ตอนที่ 1 ของสามก๊กดึงจาก ../samkok/001*.html
 เล่ม 9×9 Go ทั้งสองเล่ม: repo นี้เปิดสาธารณะ src/go9x9-*-sample.html จึงมีเฉพาะส่วนที่ให้อ่านฟรี ห้ามใส่เล่มเต็ม
-เล่ม The Theory of Planning: src/planning-en-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
+เล่มทฤษฎีการวางแผน (ไทยและอังกฤษ): src/planning*-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
 เล่มที่ยังไม่มีลิงก์ซื้อ: ไม่ต้องใส่ buy หน้าเว็บจะบอกเองว่ายังไม่เปิดจำหน่าย เมื่อได้ลิงก์แล้วเพิ่ม buy="..." แล้วรันใหม่
 """
 import html
@@ -25,7 +25,7 @@ UI = {
         all="ทั้งหมด", sample="อ่านตัวอย่างฟรี", details="ดูรายละเอียด", inside="ในตัวอย่างมี", cover="ปก", contents="สารบัญ",
         not_sold="ฉบับเต็มยังไม่เปิดจำหน่าย", full="ฉบับเต็ม PDF ราคา", buy="ซื้อที่ Gumroad", about="ข้อมูลหนังสือ", editions="เลือกภาษา", other="อีกเล่มบนชั้นนี้", back="หน้าหนังสือ",
         smaller="ลดขนาดตัวอักษร", larger="เพิ่มขนาดตัวอักษร", theme="สลับพื้นสว่างและพื้นมืด", a="ก", sections="ส่วนต่าง ๆ ของตัวอย่าง",
-        readable="อ่านได้ในตัวอย่างนี้", next="ถัดไป", end="จบตัวอย่าง", to_book="กลับไปหน้าหนังสือ", also="อ่านตัวอย่าง", page="หน้า",
+        readable="อ่านได้ในตัวอย่างนี้", next="ถัดไป", end="จบตัวอย่าง", to_book="กลับไปหน้าหนังสือ", also="อ่านตัวอย่าง", page="หน้า", back_cover="ปกหลัง",
         by_paper="เดอะ สยาม ไทมส์", notes="หมายเหตุ", free="ฟรี", crumbs="ตำแหน่งหน้า", skip="ข้ามไปเนื้อหา", start="เริ่มอ่าน"),
     "en": dict(
         locale="en_US", zone="International", zone_id="international", shop="index.html", home="Front page", search="Search by title, author or character", go="Search",
@@ -60,6 +60,14 @@ BOOKS = [
          facts=[("ภาษา", "ไทย เทียบจีน"), ("ต้นฉบับ", "道德經 ฉบับหวังปี้"), ("ความยาว", "81 บท 100 หน้า ขนาด A5"), ("จัดทำโดย", "เดอะ สยาม ไทมส์"),
                 ("การแปล", "แปลโดยใช้ AI ช่วย ยังไม่มีผู้เชี่ยวชาญภาษาจีนโบราณตรวจทาน")],
          credit="คำแปลและหมายเหตุจัดทำจากภาษาจีนโดยใช้ AI ช่วย และยังไม่มีผู้เชี่ยวชาญภาษาจีนโบราณตรวจทาน"),
+    dict(id="planning", lang="th", kind="planning", other="dao", edition="planning-en", words=PLAN, price="199 บาท", buy="https://thesiamtimes.gumroad.com/l/aoshov",
+         title="ทฤษฎีการวางแผน", subtitle="จากจุดตั้งต้น สู่ยุทธศาสตร์ แบบจำลอง และการปฏิบัติ", author="เดอะ สยาม ไทมส์", unit="บทที่", size="17 บท", pages=200, share="img/share-planning-th.jpg",
+         blurb="เมื่อใดควรทำแผนยุทธศาสตร์ เมื่อใดควรทำแผนปฏิบัติการ และแต่ละแผนควรใช้เครื่องมือใด",
+         about=["การวางแผนมีสองมิติที่มักปนกัน คือจุดเริ่มต้น ซึ่งเป็นได้ทั้งปัญหาและเป้าหมาย กับระดับของการตัดสินใจ ซึ่งเป็นได้ทั้งยุทธศาสตร์และปฏิบัติการ หนังสือเล่มนี้แยกสองเรื่องนี้ออกจากกัน แล้วชี้ว่า SWOT, TOWS, พลวัตระบบ, Logic Model และ PDCA อยู่ตรงไหน",
+                "กรณีลุ่มน้ำสมมติเดินเรื่องตั้งแต่บทที่ 6 ถึงบทที่ 16 จึงเห็นว่าผลของเครื่องมือหนึ่งกลายเป็นข้อมูลของอีกเครื่องมือหนึ่งอย่างไร ท้ายเล่มมีแบบฟอร์มสำหรับใช้งาน สมการของแบบจำลอง รายการตรวจแผน และกรณีฝึกปฏิบัติห้ากรณี"],
+         facts=[("ภาษา", "ไทย"), ("ความยาว", "17 บท ใน 5 ภาค 200 หน้า ขนาด A5"), ("ราคา", "199 บาท"), ("จัดทำโดย", "เดอะ สยาม ไทมส์"),
+                ("ตัวอย่างในเล่ม", "กรณีตัวอย่าง ตัวเลข และแบบจำลองทั้งหมดเป็นเรื่องสมมติ")],
+         credit="สงวนลิขสิทธิ์ พ.ศ. 2570 เดอะ สยาม ไทมส์ (The Siam Times) หนังสือเล่มนี้เป็นงานเรียบเรียงเชิงทฤษฎี กรณีตัวอย่าง ตัวเลข และแบบจำลองทั้งหมดเป็นเรื่องสมมติ เนื้อหามิได้อ้างถึงบุคคล หน่วยงาน หรือสถานที่ใดเป็นการเฉพาะ"),
     dict(id="samkok-en", lang="en", kind="samkok", other="dao-en", edition="samkok", words=NAMES, price="$4.99", buy="https://thesiamtimes.gumroad.com/l/cscyvw",
          title="Romance of the Three Kingdoms", author="Luo Guanzhong (羅貫中)", unit="Chapter", size="120 chapters", pages=1601,
          blurb="The Han empire breaks in three. Liu Bei, Guan Yu and Zhang Fei swear brotherhood in a peach garden and ride out to war.",
@@ -92,7 +100,7 @@ BOOKS = [
          facts=[("Language", "English"), ("Edition", "Machine Learning Edition, 2019; revised January 2027"), ("Length", "39 games, 1,850 boards, 222 pages, 6 × 9 in"),
                 ("Price", "$9.99"), ("Published by", "The Siam Times"), ("Editing", "Prepared with the help of Claude, an AI model made by Anthropic"), ("Cover", "Picture made with AI")],
          credit="© 2019, 2027 WGA Library. All rights reserved. This edition was prepared with the help of Claude, an AI model made by Anthropic, and the cover picture was made with AI."),
-    dict(id="planning-en", lang="en", kind="planning", other="dao-en", edition=None, words=PLAN, price="$9.99", buy="https://thesiamtimes.gumroad.com/l/kdrppg",
+    dict(id="planning-en", lang="en", kind="planning", other="dao-en", edition="planning", words=PLAN, price="$9.99", buy="https://thesiamtimes.gumroad.com/l/kdrppg",
          title="The Theory of Planning", subtitle="From Starting Point to Strategy, Models, and Action", author="The Siam Times", unit="Chapter", size="17 chapters", pages=200, share="img/share-planning.jpg",
          blurb="When does a situation call for a strategic plan, when for an operational plan, and which tools belong to each?",
          about=["Planning has two dimensions that are easy to confuse: the starting point, which may be a problem or a goal, and the level of the decision, which may be strategic or operational. This book keeps them apart, and shows where SWOT, TOWS, system dynamics, the logic model and PDCA fit.",
@@ -336,7 +344,7 @@ def store(page):
 """ + "\n".join(items) + "\n</ul>\n</section>")
     if page == "th":
         h1, name = f"ร้านหนังสือ {SHOP} ของ The Siam Times", f"{SHOP} ร้านหนังสือ"
-        desc = "สามก๊ก เต๋าเต๋อจิง หนังสือหมากล้อมกระดาน 9×9 สองเล่ม และ The Theory of Planning อ่านตัวอย่างฟรีได้ทุกเล่ม"
+        desc = "ทฤษฎีการวางแผน สามก๊ก เต๋าเต๋อจิง และหนังสือหมากล้อมกระดาน 9×9 สองเล่ม อ่านตัวอย่างฟรีได้ทุกเล่ม"
     else:
         h1, name = f"{SHOP}, the bookshop of The Siam Times", f"{SHOP}: e-books with free samples"
         desc = "Two books on 9×9 go, The Theory of Planning, Romance of the Three Kingdoms and the Dao De Jing. Read a sample of each book free."
@@ -364,7 +372,7 @@ def product(b):
     if b["kind"] == "records":
         parts = parts[:1] + [("copyright", "Copyright page")] + parts[1:2] + [("pre", "Prefaces"), ("g1", "Game 1"), ("back", u["back_cover"])]
     if b["kind"] == "planning":
-        parts = [parts[0], ("pre", "Preface"), parts[1], ("ch1", "Chapter 1"), ("back", u["back_cover"])]
+        parts = [parts[0], ("pre", "คำนำ" if b["lang"] == "th" else "Preface"), parts[1], ("ch1", f"{b['unit']} 1"), ("back", u["back_cover"])]
     here, there = ("ไทย", "English") if b["lang"] == "th" else ("English", "ไทย")
     eds = [] if not e else [f'<span class="ed on" aria-current="true" lang="{b["lang"]}">{here}</span>', f'<a class="ed" href="{e["id"]}.html" lang="{e["lang"]}">{there}</a>']
     if b["lang"] == "en":
@@ -466,14 +474,15 @@ def records_sections(b, u, tabs):
 def planning_sections(b, u, tabs):
     """ส่วนต่าง ๆ ของตัวอย่าง The Theory of Planning ต่อจากปกหน้า"""
     part = {k: go_part(k, b["id"]) for k in ("pre", "contents", "ch1", "back")}
-    h2 = {"pre": "Preface", "contents": u["contents"], "ch1": "<small>Chapter 1</small>The Nature of Planning"}
+    th = b["lang"] == "th"
+    h2 = {"pre": tabs[1][1], "contents": u["contents"], "ch1": f"<small>{b['unit']} 1</small>{'ธรรมชาติของการวางแผน' if th else 'The Nature of Planning'}"}
     out = []
     for (key, _), (k, name) in zip(tabs[1:], tabs[2:]):
         epi, text = part[key]
         if key != "contents":
             text = '<div class="text">\n' + (f'<p class="epi">{epi}</p>\n' if epi else "") + text + "\n</div>"
         out.append(f'<section id="{key}" aria-labelledby="{key}-h">\n<h2 id="{key}-h">{h2[key]}</h2>\n{text}\n<p class="next"><a href="#{k}">{u["next"]}: {name}</a></p>\n</section>')
-    out.append(f'<section id="back" aria-label="{u["back_cover"]}">\n<div class="backcover">\n{part["back"][1]}\n<p class="price"><span class="mast">The Siam Times</span><b>Price {b["price"]}</b></p>\n</div>\n</section>')
+    out.append(f'<section id="back" aria-label="{u["back_cover"]}">\n<div class="backcover">\n{part["back"][1]}\n<p class="price"><span class="mast">The Siam Times</span><b>{"ราคา" if th else "Price"} {b["price"]}</b></p>\n</div>\n</section>')
     return "\n".join(out)
 
 
@@ -485,7 +494,7 @@ def reader(b):
         tabs = [("cover", u["cover"]), ("copyright", "Copyright"), ("contents", u["contents"]), ("pre", "Preface"), ("g1", "Game 1"), ("back", u["back_cover"])]
     planning = b["kind"] == "planning"
     if planning:
-        tabs = [("cover", u["cover"]), ("pre", "Preface"), ("contents", u["contents"]), ("ch1", "Chapter 1"), ("back", u["back_cover"])]
+        tabs = [("cover", u["cover"]), ("pre", "คำนำ" if b["lang"] == "th" else "Preface"), ("contents", u["contents"]), ("ch1", f"{b['unit']} 1"), ("back", u["back_cover"])]
     chapter = {"samkok": samkok_chapter, "dao": dao_chapter, "go": go_chapter}.get(b["kind"])
     go = b["kind"] == "go"
     if go:  # six tabs, so the labels are short
@@ -549,7 +558,8 @@ def reader(b):
     if records:
         t, d = f"{b['title']}, {b['subtitle']}: free sample", f"Read the cover, copyright page, contents, prefaces, first game and back cover of {b['title']}, {b['subtitle']}, free."
     if planning:
-        d = f"Read the cover, preface, contents, first chapter and back cover of {b['title']} free."
+        d = (f"อ่านฟรี ปก คำนำ สารบัญ บทที่ 1 และปกหลังของ {b['title']}" if b["lang"] == "th"
+             else f"Read the cover, preface, contents, first chapter and back cover of {b['title']} free.")
     return head(b["lang"], b["id"] + "-read.html", f"{t} | The Siam Times", d, "read.css", share(b), alternates(b, "-read"), body=body) + body
 
 
