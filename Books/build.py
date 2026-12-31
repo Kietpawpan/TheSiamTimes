@@ -82,7 +82,7 @@ BOOKS = [
          facts=[("Language", "English"), ("Edition", "Ninth edition, revised January 2027"), ("Earlier title", "The Art of 9x9 Go"), ("Length", "15 chapters, 83 pages, 6 × 9 in"),
                 ("Price", "$19.90"), ("Published by", "The Siam Times"), ("Editing", "Edited with the help of Claude, an AI model made by Anthropic"), ("Cover", "Picture made with AI")],
          credit="© 2016–2020, 2027 Monteo da Westi. All rights reserved. This edition was edited with the help of Claude, an AI model made by Anthropic, and the cover picture was made with AI."),
-    dict(id="go9x9-mle-en", lang="en", kind="records", other="go9x9-en", edition=None, words=GO + " KataTest machine learning game records kifu บันทึกหมาก", height=1080, price="$9.99",
+    dict(id="go9x9-mle-en", lang="en", kind="records", other="go9x9-en", edition=None, words=GO + " KataTest machine learning game records kifu บันทึกหมาก", height=1080, price="$9.99", buy="https://thesiamtimes.gumroad.com/l/proadf",
          title="The Art of 9×9 Go", subtitle="Machine Learning Edition", author="Compiled by Monteo da Westi", unit="Game", size="39 games", pages=222, share="img/share-go-mle.jpg",
          blurb="39 games by KataTest, GoQuest’s No. 1 in 2019, with a board for every move.",
          about=["In September 2019 a program called KataTest joined GoQuest and rose to No. 1. It played 93 games of 9×9 go, won 92 and drew one. This book holds the 39 games that were saved.",
