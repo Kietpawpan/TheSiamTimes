@@ -117,8 +117,8 @@ BOOKS = [
                 "Examples stand side by side, so you can see what is weak in a sentence and how to mend it. After the rules come 75 entries on words often misused, a chapter on the errors that speakers of other languages most often make, and 16 sets of exercises with a full answer key."],
          facts=[("Language", "English"), ("Original", "The 1920 text by William Strunk Jr., in the public domain in the United States"), ("Edition", "Revised and expanded by The Siam Times, 2027"),
                 ("Length", "30 rules in 9 chapters, 82 pages, A5"), ("Price", "$5.00"), ("Published by", "The Siam Times"),
-                ("Editing", "New material drafted with AI and edited by The Siam Times"), ("Cover", "Designed with AI")],
-         credit="Revisions and new material © 2027 The Siam Times. This is an independent revision of the 1920 text, which is in the public domain in the United States, and it is not affiliated with the publisher of any other edition. The new material was drafted with AI and edited by The Siam Times."),
+                ("Editing", "New material drafted with AI; not yet reviewed by an editor"), ("Cover", "Designed with AI")],
+         credit="Revisions and new material © 2027 The Siam Times. This is an independent revision of the 1920 text, which is in the public domain in the United States, and it is not affiliated with the publisher of any other edition. The new material was drafted with AI and has not yet been reviewed by an editor."),
 ]
 BY_ID = {b["id"]: b for b in BOOKS}
 
