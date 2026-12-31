@@ -3,7 +3,8 @@
 ใช้: python3 build.py     (อย่าแก้ไฟล์ .html ในโฟลเดอร์นี้โดยตรง จะถูกเขียนทับ)
 
 ข้อมูลอยู่ที่ BOOKS ด้านล่างและในโฟลเดอร์ src/  ตอนที่ 1 ของสามก๊กดึงจาก ../samkok/001*.html
-เล่ม 9×9 Go: repo นี้เปิดสาธารณะ src/go9x9-en-sample.html จึงมีเฉพาะส่วนที่ให้อ่านฟรี ห้ามใส่เล่มเต็ม
+เล่ม 9×9 Go ทั้งสองเล่ม: repo นี้เปิดสาธารณะ src/go9x9-*-sample.html จึงมีเฉพาะส่วนที่ให้อ่านฟรี ห้ามใส่เล่มเต็ม
+เล่มที่ยังไม่มีลิงก์ซื้อ: ไม่ต้องใส่ buy หน้าเว็บจะบอกเองว่ายังไม่เปิดจำหน่าย เมื่อได้ลิงก์แล้วเพิ่ม buy="..." แล้วรันใหม่
 """
 import html
 import json
@@ -73,7 +74,7 @@ BOOKS = [
          facts=[("Language", "English beside Chinese"), ("Original", "道德經, Wang Bi text"), ("Length", "81 chapters, 102 pages, A5"), ("Published by", "The Siam Times"),
                 ("Translation", "Made with the help of AI; not yet reviewed by a specialist in classical Chinese")],
          credit='The translation and notes were made from the Chinese with the help of AI. James Legge’s version and the English of <a href="https://dao-de-jing.com/">dao-de-jing.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) were consulted, and some lines agree with them. The book has not been reviewed by a specialist in classical Chinese.'),
-    dict(id="go9x9-en", lang="en", kind="go", other="dao-en", edition=None, words=GO, height=1080, price="$19.90", buy="https://thesiamtimes.gumroad.com/l/jmcots",
+    dict(id="go9x9-en", lang="en", kind="go", other="go9x9-mle-en", edition=None, words=GO, height=1080, price="$19.90", buy="https://thesiamtimes.gumroad.com/l/jmcots",
          title="Principles of 9×9 Go", subtitle="How to Beat Dan Players", author="Monteo da Westi", unit="Chapter", size="15 chapters", pages=83,
          blurb="Give in order to gain. Fifteen short chapters on the mindset that beats dan players on the small board.",
          about=["This is a book about how to think on the 9×9 board. Fifteen short chapters cover balance, cutting, sacrifice, invasion, ko and initiative, drawn from the author’s games against 1–6 dan players at GoQuest.",
@@ -81,6 +82,14 @@ BOOKS = [
          facts=[("Language", "English"), ("Edition", "Ninth edition, revised January 2027"), ("Earlier title", "The Art of 9x9 Go"), ("Length", "15 chapters, 83 pages, 6 × 9 in"),
                 ("Price", "$19.90"), ("Published by", "The Siam Times"), ("Editing", "Edited with the help of Claude, an AI model made by Anthropic"), ("Cover", "Picture made with AI")],
          credit="© 2016–2020, 2027 Monteo da Westi. All rights reserved. This edition was edited with the help of Claude, an AI model made by Anthropic, and the cover picture was made with AI."),
+    dict(id="go9x9-mle-en", lang="en", kind="records", other="go9x9-en", edition=None, words=GO + " KataTest machine learning game records kifu บันทึกหมาก", height=1080, price="$9.99", buy="https://thesiamtimes.gumroad.com/l/proadf",
+         title="The Art of 9×9 Go", subtitle="Machine Learning Edition", author="Compiled by Monteo da Westi", unit="Game", size="39 games", pages=222, share="img/share-go-mle.jpg",
+         blurb="39 games by KataTest, GoQuest’s No. 1 in 2019, with a board for every move.",
+         about=["In September 2019 a program called KataTest joined GoQuest and rose to No. 1. It played 93 games of 9×9 go, won 92 and drew one. This book holds the 39 games that were saved.",
+                "Each game opens with numbered diagrams and a move list, then gives every move its own board. There is no commentary: cover the next board, choose a move, and see what a much stronger player did."],
+         facts=[("Language", "English"), ("Edition", "Machine Learning Edition, 2019; revised January 2027"), ("Length", "39 games, 1,850 boards, 222 pages, 6 × 9 in"),
+                ("Price", "$9.99"), ("Published by", "The Siam Times"), ("Editing", "Prepared with the help of Claude, an AI model made by Anthropic"), ("Cover", "Picture made with AI")],
+         credit="© 2019, 2027 WGA Library. All rights reserved. This edition was prepared with the help of Claude, an AI model made by Anthropic, and the cover picture was made with AI."),
 ]
 BY_ID = {b["id"]: b for b in BOOKS}
 
@@ -158,9 +167,9 @@ def dao_chapter(b, n):
     return "\n".join(out) + f'\n<h3>{u["notes"]}</h3>\n<ul class="notes">\n' + "\n".join(notes) + "\n</ul>"
 
 
-def go_part(key):
-    """(epigraph or subtitle, html) of one part of the 9×9 Go sample"""
-    s = (HERE / "src/go9x9-en-sample.html").read_text(encoding="utf-8")
+def go_part(key, book="go9x9-en"):
+    """(epigraph or subtitle, html) of one part of a 9×9 Go sample"""
+    s = (HERE / f"src/{book}-sample.html").read_text(encoding="utf-8")
     m = re.search(rf"^<!-- {key} \| (.*?) ?-->\n(.*?)(?=^<!-- |\Z)", s, re.S | re.M)
     return m[1], m[2].strip()
 
@@ -262,7 +271,7 @@ def cover(b, size, eager=False):
 
 
 def share(b):
-    return "img/share-go.jpg" if b["kind"] == "go" else "img/share.jpg"
+    return b.get("share") or ("img/share-go.jpg" if b["kind"] == "go" else "img/share.jpg")
 
 
 def meta(b):
@@ -317,10 +326,10 @@ def store(page):
 """ + "\n".join(items) + "\n</ul>\n</section>")
     if page == "th":
         h1, name = f"ร้านหนังสือ {SHOP} ของ The Siam Times", f"{SHOP} ร้านหนังสือ"
-        desc = "สามก๊ก เต๋าเต๋อจิง และ Principles of 9×9 Go หนังสือหมากล้อมกระดานเล็ก อ่านปก สารบัญ และสองบทแรกได้ฟรี"
+        desc = "สามก๊ก เต๋าเต๋อจิง และหนังสือหมากล้อมกระดาน 9×9 สองเล่ม อ่านตัวอย่างฟรีได้ทุกเล่ม"
     else:
         h1, name = f"{SHOP}, the bookshop of The Siam Times", f"{SHOP}: e-books with free samples"
-        desc = "Principles of 9×9 Go, Romance of the Three Kingdoms and the Dao De Jing. Read the cover, contents and first two chapters of each book free."
+        desc = "Two books on 9×9 go, Romance of the Three Kingdoms and the Dao De Jing. Read a sample of each book free."
     alt = f'<link rel="alternate" hreflang="en" href="{SITE}">\n<link rel="alternate" hreflang="th" href="{SITE}th.html">\n'
     body = f"""<body class="store">
 {bar(page, 'store')}<main id="main">
@@ -342,6 +351,8 @@ def product(b):
     parts = [("cover", u["cover"]), ("contents", f"{u['contents']} ({b['size']})")] + [(f"ch{n}", f"{b['unit']} {n}") for n in (1, 2)]
     if b["kind"] == "go":
         parts = parts[:2] + [("pre", "Prefaces")] + parts[2:] + [("back", u["back_cover"])]
+    if b["kind"] == "records":
+        parts = parts[:1] + [("copyright", "Copyright page")] + parts[1:2] + [("pre", "Prefaces"), ("g1", "Game 1"), ("back", u["back_cover"])]
     here, there = ("ไทย", "English") if b["lang"] == "th" else ("English", "ไทย")
     eds = [] if not e else [f'<span class="ed on" aria-current="true" lang="{b["lang"]}">{here}</span>', f'<a class="ed" href="{e["id"]}.html" lang="{e["lang"]}">{there}</a>']
     if b["lang"] == "en":
@@ -418,17 +429,42 @@ def contents(b):
     return "\n".join(out)
 
 
+def records_sections(b, u, tabs):
+    """ส่วนต่าง ๆ ของตัวอย่างเล่มบันทึกเกม ต่อจากปกหน้า"""
+    part = {k: go_part(k, b["id"]) for k in ("copyright", "contents", "pre", "pre19", "g1", "back")}
+    after = {tabs[i][0]: tabs[i + 1] for i in range(len(tabs) - 1)}
+
+    def section(key, h2, inner):
+        k, name = after[key]
+        return f"""<section id="{key}" aria-labelledby="{key}-h">
+<h2 id="{key}-h">{h2}</h2>
+{inner}
+<p class="next"><a href="#{k}">{u["next"]}: {name}</a></p>
+</section>"""
+    pre = "\n".join(f'<h3 class="part" id="{i}">{name}</h3>\n<p class="epi">{part[k][0]}</p>\n{part[k][1]}'
+                    for i, k, name in (("prer", "pre", "Preface to the Revised Edition"), ("pre19", "pre19", "Preface to the 2019 Edition")))
+    return "\n".join([
+        section("copyright", "Copyright", f'<div class="text">\n{part["copyright"][1]}\n</div>'),
+        section("contents", u["contents"], part["contents"][1]),
+        section("pre", "Prefaces", f'<div class="text">\n{pre}\n</div>'),
+        section("g1", f"<small>Game 1</small>{part['g1'][0]}", part["g1"][1]),
+        f'<section id="back" aria-label="{u["back_cover"]}">\n<div class="backcover">\n{part["back"][1]}\n<p class="price"><b>WGA Library</b><span>GAME · {b["price"]}</span></p>\n</div>\n</section>'])
+
+
 def reader(b):
     u, o = UI[b["lang"]], BY_ID[b["other"]]
     tabs = [("cover", u["cover"]), ("contents", u["contents"]), ("ch1", f"{b['unit']} 1"), ("ch2", f"{b['unit']} 2")]
-    chapter = {"samkok": samkok_chapter, "dao": dao_chapter, "go": go_chapter}[b["kind"]]
+    records = b["kind"] == "records"
+    if records:
+        tabs = [("cover", u["cover"]), ("copyright", "Copyright"), ("contents", u["contents"]), ("pre", "Preface"), ("g1", "Game 1"), ("back", u["back_cover"])]
+    chapter = {"samkok": samkok_chapter, "dao": dao_chapter, "go": go_chapter}.get(b["kind"])
     go = b["kind"] == "go"
     if go:  # six tabs, so the labels are short
         tabs = [("cover", u["cover"]), ("contents", u["contents"]), ("pre", "Preface"), ("ch1", "Ch. 1"), ("ch2", "Ch. 2"), ("back", u["back_cover"])]
 
     def nxt(i):
         return f'<p class="next"><a href="#{tabs[i][0]}">{u["next"]}: {tabs[i][1]}</a></p>'
-    chs = "\n".join(f"""<section id="ch{n}" aria-labelledby="ch{n}-h">
+    chs = "" if records else "\n".join(f"""<section id="ch{n}" aria-labelledby="ch{n}-h">
 <h2 id="ch{n}-h"><small>{b['unit']} {n}</small>{heading(b, n)}</h2>
 <div class="text">
 {chapter(b, n)}
@@ -443,12 +479,18 @@ def reader(b):
 <p class="price"><b>WGA Library</b><span>GAME · {b['price']}</span></p>
 </div>
 </section>""" if go else ""
+    middle = records_sections(b, u, tabs) if records else f"""<section id="contents" aria-labelledby="contents-h">
+<h2 id="contents-h">{u['contents']}</h2>
+{contents(b)}
+{nxt(2)}
+</section>
+{before}{chs}{after}"""
     end = (f"ฉบับเต็มมี {b['size']} และยังไม่เปิดจำหน่าย" if b["lang"] == "th" else f"The full book has {b['size']} and is not on sale yet.")
     act = f'<a class="btn" href="{b["id"]}.html">{u["to_book"]}</a>'
     if "buy" in b:
         end = (f"ฉบับเต็มมี {b['size']} เป็นไฟล์ PDF ราคา {b['price']}" if b["lang"] == "th" else f"The full book has {b['size']} and costs {b['price']} as a PDF.")
         act = f'<a class="btn" href="{b["buy"]}">{u["buy"]}</a><a href="{b["id"]}.html">{u["to_book"]}</a>'
-    body = f"""<body class="{b['kind']}">
+    body = f"""<body class="{'go records' if records else b['kind']}">
 <header class="tools">
 <div class="row"><a class="back" href="{b['id']}.html" aria-label="{u['to_book']}"><span aria-hidden="true">‹</span> {b['title']}</a>
 <button id="smaller" type="button" aria-label="{u['smaller']}">{u['a']}−</button><button id="larger" type="button" aria-label="{u['larger']}">{u['a']}+</button><button id="theme" type="button" aria-label="{u['theme']}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg></button></div>
@@ -458,14 +500,9 @@ def reader(b):
 <section id="cover" class="front">
 <h1 class="sr">{b['title']}: {u['sample']}</h1>
 {cover(b, '460px', True)}
-<p class="next"><a href="#contents">{u['next']}: {u['contents']}</a></p>
+{nxt(1)}
 </section>
-<section id="contents" aria-labelledby="contents-h">
-<h2 id="contents-h">{u['contents']}</h2>
-{contents(b)}
-{nxt(2)}
-</section>
-{before}{chs}{after}
+{middle}
 <section class="end" aria-labelledby="end-h">
 <h2 id="end-h">{u['end']}</h2>
 <p>{end}</p>
@@ -480,6 +517,8 @@ def reader(b):
     t = f"อ่านตัวอย่าง {b['title']}" if b["lang"] == "th" else f"{b['title']}: free sample"
     d = (f"อ่านฟรี ปก สารบัญ และสอง{'ตอน' if b['kind'] == 'samkok' else 'บท'}แรกของ {b['title']}" if b["lang"] == "th"
          else f"Read the {'cover, contents, prefaces' if go else 'cover, contents'} and first two chapters of {b['title']} free.")
+    if records:
+        t, d = f"{b['title']}, {b['subtitle']}: free sample", f"Read the cover, copyright page, contents, prefaces, first game and back cover of {b['title']}, {b['subtitle']}, free."
     return head(b["lang"], b["id"] + "-read.html", f"{t} | The Siam Times", d, "read.css", share(b), alternates(b, "-read"), body=body) + body
 
 
