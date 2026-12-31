@@ -4,6 +4,7 @@
 
 ข้อมูลอยู่ที่ BOOKS ด้านล่างและในโฟลเดอร์ src/  ตอนที่ 1 ของสามก๊กดึงจาก ../samkok/001*.html
 เล่ม 9×9 Go ทั้งสองเล่ม: repo นี้เปิดสาธารณะ src/go9x9-*-sample.html จึงมีเฉพาะส่วนที่ให้อ่านฟรี ห้ามใส่เล่มเต็ม
+เล่ม The Theory of Planning: src/planning-en-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
 เล่มที่ยังไม่มีลิงก์ซื้อ: ไม่ต้องใส่ buy หน้าเว็บจะบอกเองว่ายังไม่เปิดจำหน่าย เมื่อได้ลิงก์แล้วเพิ่ม buy="..." แล้วรันใหม่
 """
 import html
@@ -40,6 +41,7 @@ NAMES = "三國演義 三國志演義 三国演义 羅貫中 หลอกว้�
 DAO = "道德經 道德经 老子 เต๋า เต๋าเต๋อจิง เต๋าเต็กเก็ง เหลาจื่อ เล่าจื๊อ เล่าจื่อ Dao De Jing Tao Te Ching Daodejing Laozi Lao Tzu Taoism Daoism หวังปี้ Wang Bi"
 
 GO = "Principles of 9x9 Go 9×9 9x9go The Art of 9x9 Go หมากล้อม โกะ หนังสือโกะ 圍棋 围棋 囲碁 碁 바둑 weiqi baduk igo GoQuest KataGo Shodan dan kyu Go Seigen Miyamoto Naoki WGA"
+PLAN = "planning plan strategy strategic operational SWOT TOWS system dynamics systems thinking logic model PDCA management การวางแผน ทฤษฎีการวางแผน แผนกลยุทธ์ แผนยุทธศาสตร์ แผนปฏิบัติการ พลวัตระบบ การจัดการ"
 
 BOOKS = [
     dict(id="samkok", lang="th", kind="samkok", other="dao", edition="samkok-en", words=NAMES, price="149 บาท", buy="https://thesiamtimes.gumroad.com/l/hntogx",
@@ -90,6 +92,14 @@ BOOKS = [
          facts=[("Language", "English"), ("Edition", "Machine Learning Edition, 2019; revised January 2027"), ("Length", "39 games, 1,850 boards, 222 pages, 6 × 9 in"),
                 ("Price", "$9.99"), ("Published by", "The Siam Times"), ("Editing", "Prepared with the help of Claude, an AI model made by Anthropic"), ("Cover", "Picture made with AI")],
          credit="© 2019, 2027 WGA Library. All rights reserved. This edition was prepared with the help of Claude, an AI model made by Anthropic, and the cover picture was made with AI."),
+    dict(id="planning-en", lang="en", kind="planning", other="dao-en", edition=None, words=PLAN, price="$9.99", buy="https://thesiamtimes.gumroad.com/l/kdrppg",
+         title="The Theory of Planning", subtitle="From Starting Point to Strategy, Models, and Action", author="The Siam Times", unit="Chapter", size="17 chapters", pages=200, share="img/share-planning.jpg",
+         blurb="When does a situation call for a strategic plan, when for an operational plan, and which tools belong to each?",
+         about=["Planning has two dimensions that are easy to confuse: the starting point, which may be a problem or a goal, and the level of the decision, which may be strategic or operational. This book keeps them apart, and shows where SWOT, TOWS, system dynamics, the logic model and PDCA fit.",
+                "One hypothetical case runs from Chapter 6 to Chapter 16, so you can see how the output of one tool becomes the input of the next. The appendices hold working forms, the equations of the sample model, a plan review checklist and five practice cases."],
+         facts=[("Language", "English, translated from the Thai edition"), ("Length", "17 chapters in 5 parts, 200 pages, A5"), ("Price", "$9.99"), ("Published by", "The Siam Times"),
+                ("Examples", "All examples, figures and models are hypothetical")],
+         credit="Copyright © 2027 The Siam Times. All rights reserved. This book is a theoretical compilation. All examples, figures, and models are hypothetical, and the content does not refer to any particular person, organization, or place. Translated from the Thai edition."),
 ]
 BY_ID = {b["id"]: b for b in BOOKS}
 
@@ -168,7 +178,7 @@ def dao_chapter(b, n):
 
 
 def go_part(key, book="go9x9-en"):
-    """(epigraph or subtitle, html) of one part of a 9×9 Go sample"""
+    """(epigraph or subtitle, html) of one part of a book's src/*-sample.html"""
     s = (HERE / f"src/{book}-sample.html").read_text(encoding="utf-8")
     m = re.search(rf"^<!-- {key} \| (.*?) ?-->\n(.*?)(?=^<!-- |\Z)", s, re.S | re.M)
     return m[1], m[2].strip()
@@ -326,10 +336,10 @@ def store(page):
 """ + "\n".join(items) + "\n</ul>\n</section>")
     if page == "th":
         h1, name = f"ร้านหนังสือ {SHOP} ของ The Siam Times", f"{SHOP} ร้านหนังสือ"
-        desc = "สามก๊ก เต๋าเต๋อจิง และหนังสือหมากล้อมกระดาน 9×9 สองเล่ม อ่านตัวอย่างฟรีได้ทุกเล่ม"
+        desc = "สามก๊ก เต๋าเต๋อจิง หนังสือหมากล้อมกระดาน 9×9 สองเล่ม และ The Theory of Planning อ่านตัวอย่างฟรีได้ทุกเล่ม"
     else:
         h1, name = f"{SHOP}, the bookshop of The Siam Times", f"{SHOP}: e-books with free samples"
-        desc = "Two books on 9×9 go, Romance of the Three Kingdoms and the Dao De Jing. Read a sample of each book free."
+        desc = "Two books on 9×9 go, The Theory of Planning, Romance of the Three Kingdoms and the Dao De Jing. Read a sample of each book free."
     alt = f'<link rel="alternate" hreflang="en" href="{SITE}">\n<link rel="alternate" hreflang="th" href="{SITE}th.html">\n'
     body = f"""<body class="store">
 {bar(page, 'store')}<main id="main">
@@ -353,6 +363,8 @@ def product(b):
         parts = parts[:2] + [("pre", "Prefaces")] + parts[2:] + [("back", u["back_cover"])]
     if b["kind"] == "records":
         parts = parts[:1] + [("copyright", "Copyright page")] + parts[1:2] + [("pre", "Prefaces"), ("g1", "Game 1"), ("back", u["back_cover"])]
+    if b["kind"] == "planning":
+        parts = [parts[0], ("pre", "Preface"), parts[1], ("ch1", "Chapter 1"), ("back", u["back_cover"])]
     here, there = ("ไทย", "English") if b["lang"] == "th" else ("English", "ไทย")
     eds = [] if not e else [f'<span class="ed on" aria-current="true" lang="{b["lang"]}">{here}</span>', f'<a class="ed" href="{e["id"]}.html" lang="{e["lang"]}">{there}</a>']
     if b["lang"] == "en":
@@ -451,12 +463,29 @@ def records_sections(b, u, tabs):
         f'<section id="back" aria-label="{u["back_cover"]}">\n<div class="backcover">\n{part["back"][1]}\n<p class="price"><b>WGA Library</b><span>GAME · {b["price"]}</span></p>\n</div>\n</section>'])
 
 
+def planning_sections(b, u, tabs):
+    """ส่วนต่าง ๆ ของตัวอย่าง The Theory of Planning ต่อจากปกหน้า"""
+    part = {k: go_part(k, b["id"]) for k in ("pre", "contents", "ch1", "back")}
+    h2 = {"pre": "Preface", "contents": u["contents"], "ch1": "<small>Chapter 1</small>The Nature of Planning"}
+    out = []
+    for (key, _), (k, name) in zip(tabs[1:], tabs[2:]):
+        epi, text = part[key]
+        if key != "contents":
+            text = '<div class="text">\n' + (f'<p class="epi">{epi}</p>\n' if epi else "") + text + "\n</div>"
+        out.append(f'<section id="{key}" aria-labelledby="{key}-h">\n<h2 id="{key}-h">{h2[key]}</h2>\n{text}\n<p class="next"><a href="#{k}">{u["next"]}: {name}</a></p>\n</section>')
+    out.append(f'<section id="back" aria-label="{u["back_cover"]}">\n<div class="backcover">\n{part["back"][1]}\n<p class="price"><span class="mast">The Siam Times</span><b>Price {b["price"]}</b></p>\n</div>\n</section>')
+    return "\n".join(out)
+
+
 def reader(b):
     u, o = UI[b["lang"]], BY_ID[b["other"]]
     tabs = [("cover", u["cover"]), ("contents", u["contents"]), ("ch1", f"{b['unit']} 1"), ("ch2", f"{b['unit']} 2")]
     records = b["kind"] == "records"
     if records:
         tabs = [("cover", u["cover"]), ("copyright", "Copyright"), ("contents", u["contents"]), ("pre", "Preface"), ("g1", "Game 1"), ("back", u["back_cover"])]
+    planning = b["kind"] == "planning"
+    if planning:
+        tabs = [("cover", u["cover"]), ("pre", "Preface"), ("contents", u["contents"]), ("ch1", "Chapter 1"), ("back", u["back_cover"])]
     chapter = {"samkok": samkok_chapter, "dao": dao_chapter, "go": go_chapter}.get(b["kind"])
     go = b["kind"] == "go"
     if go:  # six tabs, so the labels are short
@@ -464,7 +493,7 @@ def reader(b):
 
     def nxt(i):
         return f'<p class="next"><a href="#{tabs[i][0]}">{u["next"]}: {tabs[i][1]}</a></p>'
-    chs = "" if records else "\n".join(f"""<section id="ch{n}" aria-labelledby="ch{n}-h">
+    chs = "" if records or planning else "\n".join(f"""<section id="ch{n}" aria-labelledby="ch{n}-h">
 <h2 id="ch{n}-h"><small>{b['unit']} {n}</small>{heading(b, n)}</h2>
 <div class="text">
 {chapter(b, n)}
@@ -479,7 +508,7 @@ def reader(b):
 <p class="price"><b>WGA Library</b><span>GAME · {b['price']}</span></p>
 </div>
 </section>""" if go else ""
-    middle = records_sections(b, u, tabs) if records else f"""<section id="contents" aria-labelledby="contents-h">
+    middle = records_sections(b, u, tabs) if records else planning_sections(b, u, tabs) if planning else f"""<section id="contents" aria-labelledby="contents-h">
 <h2 id="contents-h">{u['contents']}</h2>
 {contents(b)}
 {nxt(2)}
@@ -490,7 +519,7 @@ def reader(b):
     if "buy" in b:
         end = (f"ฉบับเต็มมี {b['size']} เป็นไฟล์ PDF ราคา {b['price']}" if b["lang"] == "th" else f"The full book has {b['size']} and costs {b['price']} as a PDF.")
         act = f'<a class="btn" href="{b["buy"]}">{u["buy"]}</a><a href="{b["id"]}.html">{u["to_book"]}</a>'
-    body = f"""<body class="{'go records' if records else b['kind']}">
+    body = f"""<body class="{'go ' + b['kind'] if records or planning else b['kind']}">
 <header class="tools">
 <div class="row"><a class="back" href="{b['id']}.html" aria-label="{u['to_book']}"><span aria-hidden="true">‹</span> {b['title']}</a>
 <button id="smaller" type="button" aria-label="{u['smaller']}">{u['a']}−</button><button id="larger" type="button" aria-label="{u['larger']}">{u['a']}+</button><button id="theme" type="button" aria-label="{u['theme']}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg></button></div>
@@ -519,6 +548,8 @@ def reader(b):
          else f"Read the {'cover, contents, prefaces' if go else 'cover, contents'} and first two chapters of {b['title']} free.")
     if records:
         t, d = f"{b['title']}, {b['subtitle']}: free sample", f"Read the cover, copyright page, contents, prefaces, first game and back cover of {b['title']}, {b['subtitle']}, free."
+    if planning:
+        d = f"Read the cover, preface, contents, first chapter and back cover of {b['title']} free."
     return head(b["lang"], b["id"] + "-read.html", f"{t} | The Siam Times", d, "read.css", share(b), alternates(b, "-read"), body=body) + body
 
 
