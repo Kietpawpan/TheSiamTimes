@@ -3,7 +3,7 @@
 ใช้: python3 build.py     (อย่าแก้ไฟล์ .html ในโฟลเดอร์นี้โดยตรง จะถูกเขียนทับ)
 
 เพิ่มเกม: เพิ่มรายการใน GAMES แล้ววางไอคอนที่ img/<id>.webp
-ภาพหน้าจอ: วางที่ img/<id>-iphone-1.webp, -2 ... และ img/<id>-ipad-1.webp ... หน้าเว็บจะแสดงเองตามที่มี
+ภาพหน้าจอ: วางที่ img/<id>-iphone-1.webp, -2 ... และ img/<id>-ipad-1.webp ... พร้อมคำบรรยายภาพใน shots ให้ครบทุกภาพ
 ข้อมูลของเกมตรงกับหน้า App Store เมื่อเกมออกรุ่นใหม่ให้แก้ตาม
 """
 import html
@@ -18,13 +18,13 @@ UI = {
                h1="Games, the game shop of The Siam Times", title="Games: the game shop", on_shelf="On the shelf", foot="The game shop of",
                desc="Games for iPhone and iPad from The Siam Times. Pick one off the shelf, see the screenshots and details, and get it on the App Store.",
                get="Get it on the App Store", details="See details", icon="App icon of", crumbs="Breadcrumb",
-               iphone="iPhone screenshots", ipad="iPad screenshots", shot="screenshot", about="About this game", ratings="Ratings and reviews", new="What’s new",
+               iphone="iPhone screenshots", ipad="iPad screenshots", about="About this game", ratings="Ratings and reviews", new="What’s new",
                privacy="App privacy", access="Accessibility", info="Information", iap="In-app purchases", policy="Read the privacy policy"),
     "th": dict(locale="th_TH", shop="th.html", other="index.html", other_lang="en", switch="English", skip="ข้ามไปเนื้อหา", home="กลับหน้าแรก",
                h1="ร้านเกม Games ของ The Siam Times", title="Games ร้านเกม", on_shelf="เกมบนชั้น", foot="ร้านเกมของ",
                desc="เกมสำหรับ iPhone และ iPad จาก The Siam Times เลือกเกมจากชั้น ดูภาพหน้าจอและรายละเอียด แล้วโหลดจาก App Store",
                get="โหลดจาก App Store", details="ดูรายละเอียด", icon="ไอคอนเกม", crumbs="ตำแหน่งหน้า",
-               iphone="ภาพหน้าจอ iPhone", ipad="ภาพหน้าจอ iPad", shot="ภาพหน้าจอ", about="เกี่ยวกับเกมนี้", ratings="คะแนนและรีวิว", new="มีอะไรใหม่",
+               iphone="ภาพหน้าจอ iPhone", ipad="ภาพหน้าจอ iPad", about="เกี่ยวกับเกมนี้", ratings="คะแนนและรีวิว", new="มีอะไรใหม่",
                privacy="ความเป็นส่วนตัวของแอพ", access="การช่วยการเข้าถึง", info="ข้อมูล", iap="การซื้อภายในแอพ", policy="อ่านนโยบายความเป็นส่วนตัว"),
 }
 
@@ -37,13 +37,22 @@ GAMES = [
             blurb="Rent one small room, hire a few odd characters and grow a busy little office. No ads, no timers, no energy bars.",
             ribbon=[("Age", "4+"), ("Category", "Simulation"), ("Price", "Free"), ("Language", "English"), ("Size", "12.5 MB")],
             about=[
-                "A small, relaxed game that starts with a kettle. You have a rented room, a kettle and some ambition. Open a software studio, a little shop, a creative agency, or a kitchen and café. Hire people, take on jobs from the neighbourhood, and watch your team work, chat and stop for tea as the office grows around them.",
-                ("A team with personality", "There are twelve people to hire, each with their own habits. The early bird is in before everyone else. The night owl does their best work after lunch. The chatterbox turns every tea break into a catch-up, and the mentor makes the people around them better. Keep them happy and the business keeps running."),
-                ("A living office", "Desks, plants and people are all 3D models in a bright isometric office. Pinch to zoom in, and tap anyone to see how they are doing. Biscuit, the office cat, wanders about between naps."),
-                ("Grow at your own pace", "Jobs come from bakeries, bookshops, film crews and more. Pay wages every Friday to build your reputation. Make the place comfortable with sofas, plants, a record player and a proper kettle. Move from the rented room to a corner office, then a studio, and beyond. Back the shops on your street and they grow too. Now and then, a story moment asks what kind of boss you are."),
-                ("No pressure", "No ads, no timers and no energy bars. It works offline, and one tap pauses it."),
-                ("What is free and what is not", "The first business and the first three offices are free. Full Company is a one-time purchase that adds the two largest offices, more businesses and the whole street. Two office styles are optional. Tips are optional too: they support the developer, and all they add is a small mug on the kettle counter."),
+                "Put the kettle on and start something small.",
+                "You’ve rented a little room with a kettle and big plans. Start a software studio, a little shop, a creative agency or a kitchen &amp; café. Hire people you’ll grow fond of, take on cosy jobs for the neighbourhood, and watch your team work, chat and wander off for a cuppa in a bright, living office that grows with you.",
+                ("A team with personality", "Twelve people, each with their own habits: the early bird who’s in before everyone, the night owl who hits their stride after lunch, the chatterbox who turns every tea break into a catch-up, the mentor who makes everyone around them better. Keep them happy and they’ll keep you in business."),
+                ("A living office", "Every desk, plant and person is a little 3D model in a bright isometric office. Pinch to look closer, tap anyone to see how they’re doing, and watch Biscuit the office cat wander about between naps."),
+                ("Grow at your own pace", [
+                    "Take on jobs for bakeries, bookshops, film crews and more",
+                    "Pay wages on Fridays and keep your reputation climbing",
+                    "Make the place comfy: sofas, plants, a record player, a proper kettle",
+                    "Move from a rented room to a corner office, a studio and beyond",
+                    "Back the shops on your street and watch them grow",
+                    "Little story moments that ask what kind of boss you are"]),
+                ("No pressure", "No ads. No timers to wait on. No energy bars. It plays offline, and pausing is one tap away."),
+                "The first business and the first three offices are free. A one-time Full Company unlock adds the two biggest offices, more businesses and the whole street. Two optional office styles and optional tips support the maker; tips change nothing but a little mug on the kettle counter.",
             ],
+            shots=dict(iphone=["jobs on the go and the office", "Maya Brooks, the chatterbox", "the team, with the office close up", "making the studio cosy", "shops on the street to back", "office styles and Full Company"],
+                       ipad=["jobs on the go and the office", "the team", "making the studio cosy", "shops on the street to back"]),
             ratings="The App Store does not have enough ratings yet to show a score.",
             new=("Version 1.0 · 24 December 2026", "First release."),
             privacy_h="Data not collected", privacy_p="The developer does not collect any data from this app.",
@@ -61,13 +70,22 @@ GAMES = [
             blurb="เช่าห้องเล็ก ๆ หนึ่งห้อง จ้างคนแปลก ๆ สักสองสามคน แล้วสร้างออฟฟิศที่คึกคัก ไม่มีโฆษณา ไม่มีตัวจับเวลา ไม่มีแถบพลังงาน",
             ribbon=[("อายุ", "4+"), ("หมวดหมู่", "จำลองสถานการณ์"), ("ราคา", "ฟรี"), ("ภาษา", "อังกฤษ"), ("ขนาด", "12.5 MB")],
             about=[
-                "เกมเล็ก ๆ เล่นสบาย ๆ ที่เริ่มจากกาต้มน้ำใบเดียว คุณมีห้องเช่า กาต้มน้ำ และความฝัน เลือกเปิดสตูดิโอซอฟต์แวร์ ร้านค้าเล็ก ๆ เอเจนซีครีเอทีฟ หรือครัวและคาเฟ่ จ้างคน รับงานจากร้านในละแวกบ้าน แล้วดูทีมทำงาน คุยกัน และพักดื่มชา ขณะที่ออฟฟิศค่อย ๆ โตขึ้น",
-                ("ทีมงานที่มีนิสัยเป็นของตัวเอง", "มีคนให้จ้างสิบสองคน แต่ละคนนิสัยไม่เหมือนกัน คนตื่นเช้ามาถึงก่อนใคร คนนอนดึกทำงานได้ดีที่สุดหลังมื้อเที่ยง คนช่างคุยเปลี่ยนเวลาพักดื่มชาเป็นวงสนทนา ส่วนพี่เลี้ยงทำให้คนรอบตัวเก่งขึ้น ดูแลให้ทุกคนมีความสุข แล้วธุรกิจจะเดินต่อไปได้"),
-                ("ออฟฟิศที่มีชีวิต", "โต๊ะ ต้นไม้ และผู้คนเป็นโมเดล 3 มิติในออฟฟิศสีสดใสมุมมองไอโซเมตริก ใช้สองนิ้วซูมเข้าไปดูใกล้ ๆ แล้วแตะใครก็ได้เพื่อดูว่าเขาเป็นอย่างไร มีบิสกิต แมวประจำออฟฟิศ เดินเล่นไปมาระหว่างงีบ"),
-                ("โตตามจังหวะของคุณ", "งานมาจากร้านเบเกอรี ร้านหนังสือ กองถ่ายหนัง และอีกหลายแห่ง จ่ายค่าจ้างทุกวันศุกร์เพื่อสร้างชื่อเสียง แต่งออฟฟิศให้น่าอยู่ด้วยโซฟา ต้นไม้ เครื่องเล่นแผ่นเสียง และกาต้มน้ำดี ๆ สักใบ ย้ายจากห้องเช่าไปห้องหัวมุม ไปสตูดิโอ และไกลกว่านั้น ช่วยสนับสนุนร้านบนถนนของคุณให้โตไปด้วยกัน และบางครั้งเรื่องราวในเกมจะถามว่าคุณเป็นหัวหน้าแบบไหน"),
-                ("ไม่กดดัน", "ไม่มีโฆษณา ไม่มีตัวจับเวลา ไม่มีแถบพลังงาน เล่นได้โดยไม่ต้องต่อเน็ต และแตะครั้งเดียวก็หยุดพักได้"),
-                ("อะไรฟรี อะไรต้องซื้อ", "ธุรกิจแรกและออฟฟิศสามแห่งแรกเล่นฟรี ส่วน Full Company ซื้อครั้งเดียว ได้ออฟฟิศใหญ่ที่สุดสองแห่ง ธุรกิจเพิ่ม และถนนทั้งสาย มีสไตล์ออฟฟิศให้เลือกซื้ออีกสองแบบ และให้ทิปสนับสนุนผู้พัฒนาได้ตามใจ สิ่งที่ได้คือแก้วใบเล็กบนเคาน์เตอร์กาต้มน้ำ"),
+                "ตั้งกาต้มน้ำ แล้วเริ่มอะไรเล็ก ๆ กัน",
+                "คุณเช่าห้องเล็ก ๆ ที่มีกาต้มน้ำหนึ่งใบกับแผนการใหญ่โต เปิดสตูดิโอซอฟต์แวร์ ร้านค้าเล็ก ๆ เอเจนซีครีเอทีฟ หรือครัวและคาเฟ่ จ้างคนที่คุณจะค่อย ๆ ผูกพัน รับงานน่ารัก ๆ จากเพื่อนบ้าน แล้วดูทีมทำงาน คุยกัน และเดินไปชงชา ในออฟฟิศสดใสมีชีวิตชีวาที่โตไปพร้อมกับคุณ",
+                ("ทีมงานที่มีนิสัยเป็นของตัวเอง", "สิบสองคน แต่ละคนนิสัยไม่เหมือนกัน คนตื่นเช้าที่มาถึงก่อนใคร คนนอนดึกที่เครื่องติดหลังมื้อเที่ยง คนช่างคุยที่เปลี่ยนทุกช่วงพักดื่มชาเป็นวงสนทนา และพี่เลี้ยงที่ทำให้ทุกคนรอบตัวเก่งขึ้น ดูแลให้พวกเขามีความสุข แล้วพวกเขาจะช่วยให้ธุรกิจของคุณอยู่ได้"),
+                ("ออฟฟิศที่มีชีวิต", "โต๊ะ ต้นไม้ และคนทุกคนเป็นโมเดล 3 มิติชิ้นเล็ก ๆ ในออฟฟิศสดใสมุมมองไอโซเมตริก ใช้สองนิ้วซูมดูใกล้ ๆ แตะใครก็ได้เพื่อดูว่าเขาเป็นอย่างไร และดูบิสกิต แมวประจำออฟฟิศ เดินเล่นไปมาระหว่างงีบ"),
+                ("โตตามจังหวะของคุณ", [
+                    "รับงานจากร้านเบเกอรี ร้านหนังสือ กองถ่ายหนัง และอื่น ๆ",
+                    "จ่ายค่าจ้างทุกวันศุกร์ และทำให้ชื่อเสียงดีขึ้นเรื่อย ๆ",
+                    "แต่งออฟฟิศให้น่าอยู่ด้วยโซฟา ต้นไม้ เครื่องเล่นแผ่นเสียง และกาต้มน้ำดี ๆ สักใบ",
+                    "ย้ายจากห้องเช่าไปออฟฟิศหัวมุม สตูดิโอ และไกลกว่านั้น",
+                    "สนับสนุนร้านค้าบนถนนของคุณ แล้วดูร้านเติบโต",
+                    "เรื่องราวสั้น ๆ ที่ถามว่าคุณเป็นหัวหน้าแบบไหน"]),
+                ("ไม่กดดัน", "ไม่มีโฆษณา ไม่ต้องรอตัวจับเวลา ไม่มีแถบพลังงาน เล่นได้โดยไม่ต้องต่อเน็ต และแตะครั้งเดียวก็หยุดพักได้"),
+                "ธุรกิจแรกและออฟฟิศสามแห่งแรกเล่นฟรี ปลดล็อก Full Company ครั้งเดียว ได้ออฟฟิศใหญ่ที่สุดสองแห่ง ธุรกิจเพิ่ม และถนนทั้งสาย มีสไตล์ออฟฟิศสองแบบและทิปให้เลือกซื้อเพื่อสนับสนุนผู้สร้าง ทิปไม่เปลี่ยนอะไรในเกม นอกจากเพิ่มแก้วใบเล็กบนเคาน์เตอร์กาต้มน้ำ",
             ],
+            shots=dict(iphone=["งานที่กำลังทำและออฟฟิศ", "Maya Brooks คนช่างคุย", "ทีมงานและออฟฟิศระยะใกล้", "แต่งสตูดิโอให้น่าอยู่", "ร้านบนถนนที่สนับสนุนได้", "สไตล์ออฟฟิศและ Full Company"],
+                       ipad=["งานที่กำลังทำและออฟฟิศ", "ทีมงาน", "แต่งสตูดิโอให้น่าอยู่", "ร้านบนถนนที่สนับสนุนได้"]),
             ratings="App Store ยังมีคะแนนไม่มากพอที่จะแสดงผล",
             new=("เวอร์ชัน 1.0 · 24 ธันวาคม 2569", "เปิดตัวครั้งแรก"),
             privacy_h="ไม่มีการเก็บข้อมูล", privacy_p="ผู้พัฒนาไม่เก็บข้อมูลใด ๆ จากแอพนี้",
@@ -168,9 +186,9 @@ def shots(g, lang, device):
         return ""
     from PIL import Image
     li = []
-    for i, f in enumerate(files, 1):
+    for f, what in zip(files, g[lang]["shots"][device], strict=True):
         w, h = Image.open(f).size
-        li.append(f'<li><img src="img/{f.name}" width="{w}" height="{h}" loading="lazy" alt="{E(g["title"])} {u["shot"]} {i}"></li>')
+        li.append(f'<li><img src="img/{f.name}" width="{w}" height="{h}" loading="lazy" alt="{E(g["title"])}: {E(what)}"></li>')
     return f'<h2 id="{device}-h">{u[device]}</h2>\n<ul class="shots" tabindex="0" aria-labelledby="{device}-h">\n' + "\n".join(li) + "\n</ul>\n"
 
 
@@ -179,9 +197,17 @@ def rows(pairs, cls="", lang=""):
     return f'<dl{cls}>' + "".join(f"<div><dt{lang}>{E(k)}</dt><dd>{E(v)}</dd></div>" for k, v in pairs) + "</dl>"
 
 
+def text(x):
+    """ย่อหน้า, (หัวข้อ, ย่อหน้า) หรือ (หัวข้อ, [รายการ])"""
+    if isinstance(x, str):
+        return f"<p>{x}</p>"
+    h, t = x
+    return f"<h3>{h}</h3>\n" + (f"<p>{t}</p>" if isinstance(t, str) else "<ul>\n" + "\n".join(f"<li>{i}</li>" for i in t) + "\n</ul>")
+
+
 def product(g, lang):
     u, t = UI[lang], g[lang]
-    about = "\n".join(f"<p>{x}</p>" if isinstance(x, str) else f"<h3>{x[0]}</h3>\n<p>{x[1]}</p>" for x in t["about"])
+    about = "\n".join(text(x) for x in t["about"])
     body = f"""<nav class="crumbs" aria-label="{u['crumbs']}"><a href="{u['shop']}" lang="en">Games</a> <span aria-hidden="true">›</span> <span aria-current="page" lang="en">{E(g['title'])}</span></nav>
 <article class="game">
 <div class="lead">
