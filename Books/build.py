@@ -5,6 +5,7 @@
 ข้อมูลอยู่ที่ BOOKS ด้านล่างและในโฟลเดอร์ src/  ตอนที่ 1 ของสามก๊กดึงจาก ../samkok/001*.html
 เล่ม 9×9 Go ทั้งสองเล่ม: repo นี้เปิดสาธารณะ src/go9x9-*-sample.html จึงมีเฉพาะส่วนที่ให้อ่านฟรี ห้ามใส่เล่มเต็ม
 เล่มทฤษฎีการวางแผน (ไทยและอังกฤษ): src/planning*-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
+เล่มงานควบคุมมลพิษภาครัฐ: src/pollution-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน ใช้หน้าตาเดียวกับเล่มทฤษฎีการวางแผน (kind="planning")
 เล่ม The Elements of Style: src/elements-en-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
 เล่มที่ยังไม่มีลิงก์ซื้อ: ไม่ต้องใส่ buy หน้าเว็บจะบอกเองว่ายังไม่เปิดจำหน่าย เมื่อได้ลิงก์แล้วเพิ่ม buy="..." แล้วรันใหม่
 """
@@ -44,6 +45,7 @@ DAO = "道德經 道德经 老子 เต๋า เต๋าเต๋อจิง
 GO = "Principles of 9x9 Go 9×9 9x9go The Art of 9x9 Go หมากล้อม โกะ หนังสือโกะ 圍棋 围棋 囲碁 碁 바둑 weiqi baduk igo GoQuest KataGo Shodan dan kyu Go Seigen Miyamoto Naoki WGA"
 PLAN = "planning plan strategy strategic operational SWOT TOWS system dynamics systems thinking logic model PDCA management การวางแผน ทฤษฎีการวางแผน แผนกลยุทธ์ แผนยุทธศาสตร์ แผนปฏิบัติการ พลวัตระบบ การจัดการ"
 STYLE = "The Elements of Style William Strunk Jr. style guide writing grammar usage composition punctuation spelling comma apostrophe plain English ESL EFL exercises คู่มือการเขียน การเขียนภาษาอังกฤษ ไวยากรณ์ ไวยากรณ์อังกฤษ ภาษาอังกฤษ แกรมมาร์ เครื่องหมายวรรคตอน แบบฝึกหัด"
+POLLUTION = "pollution control environment environmental law enforcement water quality air quality PM2.5 งานควบคุมมลพิษ มลพิษ สิ่งแวดล้อม กฎหมายสิ่งแวดล้อม คุณภาพน้ำ น้ำเสีย ฝุ่น เสียง กลิ่น ของเสียอันตราย เรื่องร้องเรียน คำสั่งทางปกครอง เจ้าพนักงานควบคุมมลพิษ เก็บตัวอย่าง มนตรี เกียรติเผ่าพันธ์"
 
 BOOKS = [
     dict(id="samkok", lang="th", kind="samkok", other="dao", edition="samkok-en", words=NAMES, price="149 บาท", buy="https://thesiamtimes.gumroad.com/l/hntogx",
@@ -70,6 +72,14 @@ BOOKS = [
          facts=[("ภาษา", "ไทย"), ("ความยาว", "17 บท ใน 5 ภาค 200 หน้า ขนาด A5"), ("ราคา", "199 บาท"), ("จัดทำโดย", "เดอะ สยาม ไทมส์"),
                 ("ตัวอย่างในเล่ม", "กรณีตัวอย่าง ตัวเลข และแบบจำลองทั้งหมดเป็นเรื่องสมมติ")],
          credit="สงวนลิขสิทธิ์ พ.ศ. 2570 เดอะ สยาม ไทมส์ (The Siam Times) หนังสือเล่มนี้เป็นงานเรียบเรียงเชิงทฤษฎี กรณีตัวอย่าง ตัวเลข และแบบจำลองทั้งหมดเป็นเรื่องสมมติ เนื้อหามิได้อ้างถึงบุคคล หน่วยงาน หรือสถานที่ใดเป็นการเฉพาะ"),
+    dict(id="pollution", lang="th", kind="planning", other="planning", edition=None, words=POLLUTION, price="199 บาท", buy="https://thesiamtimes.gumroad.com/l/hwpji",
+         title="งานควบคุมมลพิษภาครัฐ", subtitle="จากอำนาจหน้าที่และข้อเท็จจริง สู่การตัดสินใจที่ทำให้มลพิษลดลง", author="ดร.มนตรี เกียรติเผ่าพันธ์", unit="บทที่", size="25 บท", pages=202, share="img/share-pollution.jpg", ch1="มลพิษกับหน้าที่ของรัฐ",
+         blurb="คู่มือทำงานจริงสำหรับคนทำงานสิ่งแวดล้อม ตั้งแต่รับเรื่องร้องเรียน เก็บตัวอย่าง ออกคำสั่ง จนถึงวัดว่ามลพิษลดลงหรือไม่",
+         about=["เช้าวันจันทร์ โทรศัพท์ดังขึ้น ปลาตายเต็มคลอง ชาวบ้านชี้ไปที่โรงงาน คุณมีอำนาจทำอะไรได้บ้าง ต้องเก็บหลักฐานอย่างไร และจะรู้ได้อย่างไรว่าใครเป็นต้นเหตุจริง หนังสือเล่มนี้พาเดินตามคำถามเหล่านี้ด้วยวงจรห้าขั้น คือ รู้อำนาจ รู้ข้อเท็จจริง ตัดสินใจและบังคับใช้ สื่อสารและร่วมมือ และประเมินผลและเรียนรู้",
+                "กรณี “คลองสมมติ” เดินเรื่องต่อเนื่องทั้งเล่ม จึงเห็นว่าตัวเลขจากห้องปฏิบัติการกลายเป็นคำสั่ง และคำสั่งกลายเป็นน้ำที่ดีขึ้นได้อย่างไร ท้ายเล่มมีแบบฟอร์ม 9 แบบ ตารางค่ามาตรฐานและบทกำหนดโทษ รายการตรวจงาน กรณีฝึกปฏิบัติ 6 กรณี และแผนฝึกตนเอง 12 สัปดาห์"],
+         facts=[("ภาษา", "ไทย"), ("ความยาว", "25 บท ใน 6 ภาค 202 หน้า ขนาด A5"), ("พิมพ์ครั้งที่", "1 พ.ศ. 2570"), ("ราคา", "199 บาท"), ("จัดพิมพ์โดย", "เดอะ สยาม ไทมส์"),
+                ("กฎหมาย", "ตรวจสอบเมื่อวันที่ 31 ธันวาคม 2569 ควรตรวจตัวบทปัจจุบันก่อนนำไปใช้"), ("การจัดทำ", "ใช้ AI (Claude) ช่วยร่างเนื้อหาและทำภาพประกอบ ผู้เขียนตรวจแก้และรับผิดชอบเนื้อหาทั้งเล่ม")],
+         credit="สงวนลิขสิทธิ์ พ.ศ. 2570 เดอะ สยาม ไทมส์ (The Siam Times) หนังสือเล่มนี้จัดทำในนามส่วนตัว ความเห็นในเล่มเป็นของผู้เขียน ไม่ใช่ความเห็นหรือแนวปฏิบัติทางการของหน่วยงานต้นสังกัด และไม่ใช่คำปรึกษาทางกฎหมาย กรณีตัวอย่าง บุคคล สถานที่ และตัวเลขในกรณีตัวอย่างทั้งหมดเป็นเรื่องสมมติ"),
     dict(id="samkok-en", lang="en", kind="samkok", other="dao-en", edition="samkok", words=NAMES, price="$4.99", buy="https://thesiamtimes.gumroad.com/l/cscyvw",
          title="Romance of the Three Kingdoms", author="Luo Guanzhong (羅貫中)", unit="Chapter", size="120 chapters", pages=1601,
          blurb="The Han empire breaks in three. Liu Bei, Guan Yu and Zhang Fei swear brotherhood in a peach garden and ride out to war.",
@@ -355,7 +365,7 @@ def store(page):
 """ + "\n".join(items) + "\n</ul>\n</section>")
     if page == "th":
         h1, name = f"ร้านหนังสือ {SHOP} ของ The Siam Times", f"{SHOP} ร้านหนังสือ"
-        desc = "ทฤษฎีการวางแผน สามก๊ก เต๋าเต๋อจิง The Elements of Style และหนังสือหมากล้อมกระดาน 9×9 สองเล่ม อ่านตัวอย่างฟรีได้ทุกเล่ม"
+        desc = "งานควบคุมมลพิษภาครัฐ ทฤษฎีการวางแผน สามก๊ก เต๋าเต๋อจิง The Elements of Style และหนังสือหมากล้อมกระดาน 9×9 สองเล่ม อ่านตัวอย่างฟรีได้ทุกเล่ม"
     else:
         h1, name = f"{SHOP}, the bookshop of The Siam Times", f"{SHOP}: e-books with free samples"
         desc = "Two books on 9×9 go, The Theory of Planning, The Elements of Style, Romance of the Three Kingdoms and the Dao De Jing. Read a sample of each book free."
@@ -485,10 +495,10 @@ def records_sections(b, u, tabs):
 
 
 def planning_sections(b, u, tabs):
-    """ส่วนต่าง ๆ ของตัวอย่าง The Theory of Planning ต่อจากปกหน้า"""
+    """ส่วนต่าง ๆ ของตัวอย่างทฤษฎีการวางแผน (ไทยและอังกฤษ) และงานควบคุมมลพิษภาครัฐ ต่อจากปกหน้า"""
     part = {k: go_part(k, b["id"]) for k in ("pre", "contents", "ch1", "back")}
     th = b["lang"] == "th"
-    h2 = {"pre": tabs[1][1], "contents": u["contents"], "ch1": f"<small>{b['unit']} 1</small>{'ธรรมชาติของการวางแผน' if th else 'The Nature of Planning'}"}
+    h2 = {"pre": tabs[1][1], "contents": u["contents"], "ch1": f"<small>{b['unit']} 1</small>{b.get('ch1') or ('ธรรมชาติของการวางแผน' if th else 'The Nature of Planning')}"}
     out = []
     for (key, _), (k, name) in zip(tabs[1:], tabs[2:]):
         epi, text = part[key]
