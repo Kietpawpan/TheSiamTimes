@@ -318,7 +318,7 @@
         .pm25-scale { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; font-size: 12px; }
         .pm25-chip { padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(15,23,42,0.2); font-weight: bold; }
         .pm25-summary { font-size: 14px; margin: 6px 0 8px; }
-        .pm25-table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; }
+        .pm25-table-wrap { container-type: inline-size; overflow-x: auto; max-height: 460px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; }
         .pm25-table { width: 100%; border-collapse: collapse; font-size: 14px; }
         .pm25-table th {
             position: sticky; top: 0; z-index: 1;
@@ -328,6 +328,19 @@
         .pm25-table tbody tr { cursor: pointer; }
         .pm25-table tbody tr:hover { background: #f3e8ff; }
         .pm25-table .num { text-align: right; white-space: nowrap; }
+        /* จำนวนจุดความร้อนรายอำเภอ: กางใต้แถวจังหวัดที่กด */
+        .pm25-prov-btn { border: none; background: none; padding: 0; margin: 0; font: inherit; font-weight: bold; color: #4a148c; text-align: left; cursor: pointer; }
+        .pm25-prov-btn::after { content: ' ▾'; color: #7c3aed; }
+        .pm25-prov-btn[aria-expanded="true"]::after { content: ' ▴'; }
+        .pm25-table tbody tr.pm25-amphoe-row, .pm25-table tbody tr.pm25-amphoe-row:hover { cursor: default; background: #faf5ff; }
+        .pm25-table tr.pm25-amphoe-row > td { padding: 10px 12px; }
+        .pm25-amphoe-box { position: sticky; left: 12px; max-width: min(640px, calc(100vw - 130px)); max-width: min(640px, calc(100cqw - 24px)); font-size: 14px; }
+        .pm25-amphoe-box ol { margin: 6px 0; padding: 0; list-style: none; }
+        .pm25-amphoe-box li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid #e9d5ff; }
+        .pm25-amphoe-box li b { white-space: nowrap; }
+        .pm25-amphoe-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+        .pm25-amphoe-actions button { border: 1px solid #c084fc; border-radius: 6px; background: #fff; color: #4a148c; padding: 8px 12px; font-size: 14px; font-weight: bold; cursor: pointer; }
+        .pm25-amphoe-actions button.copy { background: #15803d; border-color: #15803d; color: #fff; }
         .pm25-badge { display: inline-block; min-width: 46px; text-align: center; padding: 2px 8px; border-radius: 6px; font-weight: 800; border: 1px solid rgba(15,23,42,0.2); }
         .pm25-sub { display: block; font-size: 11px; color: #64748b; }
         .pm25-note { font-size: 12px; color: #64748b; margin-top: 8px; line-height: 1.5; }
@@ -3507,7 +3520,7 @@ if (primarySource && primarySource.features) {
                         : refStation.time + ' น.')}</span>` : '';
                 return `<tr data-prov="${escHtml(r.prov)}">
                     <td class="rank"><b>${i + 1}</b></td>
-                    <td><b>${escHtml(r.prov)}</b><span class="pm25-sub">${sub}</span></td>
+                    <td><button type="button" class="pm25-prov-btn" aria-expanded="false" title="ดูจำนวนจุดความร้อนรายอำเภอ">${escHtml(r.prov)}</button><span class="pm25-sub">${sub}</span></td>
                     <td class="num"><span class="pm25-badge" style="background:${lv.color}; color:${lv.text};">${fmtPm(r.value)}</span>${mode === 'max' && r.validCount > 1 ? `<span class="pm25-sub">เฉลี่ย ${fmtPm(r.mean)}</span>` : ''}${staleSub}</td>
                     <td>${lv.label}</td>
                     <td class="num">${r.validCount}${r.stations.length > r.validCount ? `<span class="pm25-sub">จาก ${r.stations.length}</span>` : ''}</td>
@@ -3516,8 +3529,11 @@ if (primarySource && primarySource.features) {
             }).join('') || '<tr><td colspan="6" style="text-align:center; color:#64748b; padding:15px;">ไม่มีข้อมูล PM2.5 ในพื้นที่นี้</td></tr>';
 
             tbody.querySelectorAll('tr[data-prov]').forEach(tr => {
-                tr.addEventListener('click', () => focusPm25Province(tr.getAttribute('data-prov'), ranked));
+                tr.addEventListener('click', () => toggleAmphoeDetail(tr.getAttribute('data-prov')));
             });
+            pm25Ranked = ranked;
+            pm25NationalRank = nationalRank;
+            renderAmphoeDetail();
 
             // จังหวัดที่มีแต่ข้อมูลเก่า: บอกเวลาข้อมูลล่าสุดของสถานี
             const lastOldReading = prov => {
@@ -3537,7 +3553,223 @@ if (primarySource && primarySource.features) {
             updateDynamicLegend();
         }
 
-        // คลิกแถวในตาราง: ซูมไปที่จังหวัด และเปิดป้ายข้อมูลของสถานีที่ค่าสูงสุด
+        // ----------------------------------------------------------------------------
+        // คลิกแถวในตาราง: กางจำนวนจุดความร้อนรายอำเภอใต้แถวนั้น (ช่วงเวลา/ดาวเทียมตามที่เลือกอยู่) และคัดลอกส่ง LINE ได้
+        // หาอำเภอโดยขอขอบเขตตำบลที่มีจุดความร้อนอยู่จาก GISTDA ครั้งละหลายจุด แล้วเทียบพิกัดในหน้านี้ ไม่ถามทีละจุด
+        // ----------------------------------------------------------------------------
+        const AMPHOE_BATCH = 100;            // จุดต่อคำขอ (ได้ตำบลกลับมาไม่เกินจำนวนจุด จึงไม่เกินเพดานของเซิร์ฟเวอร์)
+        const AMPHOE_SINGLE_MAX = 30;        // ถ้าขอแบบหลายจุดไม่ได้ ถามทีละจุด (มี Longdo สำรอง) เมื่อมีไม่เกินจำนวนนี้
+        let pm25Ranked = [];                 // แถวที่แสดงในตาราง
+        let pm25NationalRank = new Map();
+        let amphoeOpenProv = null;           // จังหวัดที่กางอยู่
+        const amphoeByPoint = new Map();     // "lat,lon" → { district, province } (ชื่อว่าง = ไม่อยู่ในตำบลใด)
+        const amphoePending = new Set();     // จังหวัดที่กำลังค้น
+        const amphoeFailed = new Set();      // จังหวัดที่ค้นไม่สำเร็จ (รอให้กดลองใหม่)
+
+        function provinceHotspots(prov) {
+            return currentFilteredHotspots.filter(f => f.properties.prov_name === prov)
+                .map(f => ({ lat: f.properties.latitude, lon: f.properties.longitude }));
+        }
+
+        // จุดอยู่ในรูปของ Esri หรือไม่ (นับเส้นตัดแบบคี่–คู่ทุกวง จึงรองรับรูและหลายชิ้น)
+        function pointInRings(lon, lat, rings) {
+            let inside = false;
+            rings.forEach(ring => {
+                for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+                    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+                    if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+                }
+            });
+            return inside;
+        }
+
+        // ขอบเขตตำบลทั้งหมดที่มีจุดใดจุดหนึ่งอยู่ข้างใน (POST เพราะพิกัดหลายจุดยาวเกิน URL)
+        async function gistdaTambonShapes(points) {
+            const d = await fetchJsonWithTimeout(GISTDA_TAMBON_URL, 20000, {
+                method: 'POST',
+                body: new URLSearchParams({
+                    geometry: JSON.stringify({ points: points.map(p => [p.lon, p.lat]), spatialReference: { wkid: 4326 } }),
+                    geometryType: 'esriGeometryMultipoint', inSR: '4326', outSR: '4326',
+                    spatialRel: 'esriSpatialRelIntersects', outFields: 'A_Name_T,P_Name_T',
+                    returnGeometry: 'true', geometryPrecision: '5', maxAllowableOffset: '0.0002', f: 'json'
+                })
+            });
+            if (!d || !Array.isArray(d.features)) throw new Error((d && d.error && d.error.message) || 'GISTDA ตอบผิดรูปแบบ');
+            return d.features.filter(f => f.geometry && Array.isArray(f.geometry.rings)).map(f => ({
+                rings: f.geometry.rings,
+                district: String((f.attributes || {}).A_Name_T || '').trim(),
+                province: String((f.attributes || {}).P_Name_T || '').trim()
+            }));
+        }
+
+        async function findAmphoes(points) {
+            const save = (p, d) => amphoeByPoint.set(hsAddrKey(p.lat, p.lon), {
+                district: String((d && d.district) || '').trim().replace(/^อำเภอ\s*/, 'อ.'),
+                province: String((d && d.province) || '').trim().replace(/^(จังหวัด|จ\.)\s*/, '')
+            });
+            // ถามทีละจุด ครั้งละ 6 จุดพร้อมกัน
+            const oneByOne = async (list, ask) => {
+                for (let i = 0; i < list.length; i += 6) {
+                    await Promise.all(list.slice(i, i + 6).map(p => ask(p).then(d => save(p, d))));
+                }
+            };
+            for (let i = 0; i < points.length; i += AMPHOE_BATCH) {
+                const part = points.slice(i, i + AMPHOE_BATCH);
+                let shapes;
+                try {
+                    shapes = await gistdaTambonShapes(part);
+                } catch (e) {
+                    if (points.length > AMPHOE_SINGLE_MAX) throw e;
+                    await oneByOne(part, p => fetchAdminArea(p.lat, p.lon));
+                    continue;
+                }
+                const missed = [];
+                part.forEach(p => {
+                    const hit = shapes.find(s => pointInRings(p.lon, p.lat, s.rings));
+                    if (hit) save(p, hit); else missed.push(p);
+                });
+                // จุดชิดเส้นเขตอาจหลุดจากรูปที่ลดความละเอียดแล้ว: ให้ GISTDA ตอบเองทีละจุด
+                await oneByOne(missed, p => gistdaTambons(p.lat, p.lon).then(list => list[0]));
+            }
+        }
+
+        // สรุปรายอำเภอจากผลที่ค้นแล้ว: { total, rows: [{ name, count }], unknown, missing: จุดที่ยังไม่ได้ค้น }
+        function amphoeSummary(prov) {
+            const points = provinceHotspots(prov);
+            const counts = new Map(), missing = new Map();
+            let unknown = 0;
+            points.forEach(p => {
+                const key = hsAddrKey(p.lat, p.lon);
+                const a = amphoeByPoint.get(key);
+                if (!a) { missing.set(key, p); return; }
+                if (!a.district) { unknown++; return; }
+                // จุดชิดเขตจังหวัด: ตารางนับตามจังหวัดจากระบบส่วนกลาง แต่ GISTDA อาจบอกว่าอยู่จังหวัดข้างเคียง จึงระบุชื่อจังหวัดไว้
+                const name = a.district + (a.province && a.province !== prov ? ` (${a.province === 'กรุงเทพมหานคร' ? '' : 'จ.'}${a.province})` : '');
+                counts.set(name, (counts.get(name) || 0) + 1);
+            });
+            const rows = [...counts].map(([name, count]) => ({ name, count }))
+                .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'th'));
+            return { total: points.length, rows, unknown, missing: [...missing.values()] };
+        }
+
+        function provinceTitle(prov) { return prov === 'กรุงเทพมหานคร' ? prov : 'จ.' + prov; }
+
+        function amphoeLineText(prov, sum) {
+            const lines = [
+                `🔥 จุดความร้อนรายอำเภอ ${provinceTitle(prov)}`,
+                `🕒 ${pdfTimeWindowText()}${!shownRound && pdfTimeRangeText() ? ` (${pdfTimeRangeText()})` : ''}`,
+                `🛰️ ดาวเทียม: ${satelliteFilterText()}`,
+                ''
+            ];
+            if (!sum.total) lines.push('ไม่พบจุดความร้อน');
+            else {
+                lines.push(`รวม ${fmtInt(sum.total)} จุด`);
+                sum.rows.forEach((r, i) => lines.push(`${i + 1}. ${r.name} ${fmtInt(r.count)} จุด`));
+                if (sum.unknown) lines.push(`- ไม่ทราบอำเภอ ${fmtInt(sum.unknown)} จุด`);
+            }
+            const r = pm25Ranked.find(x => x.prov === prov);
+            if (r) {
+                const mean = document.getElementById('pm25AggSelect').value === 'mean';
+                lines.push('', `🌫️ PM2.5 เฉลี่ย 24 ชม.: ${fmtPm(r.value)} มคก./ลบ.ม. (${mean ? 'ค่าเฉลี่ยทุกสถานี' : 'สถานีที่ค่าสูงสุด'})`,
+                    `ระดับ: ${getPm25Level(r.value).label} (เกณฑ์ ${pm25Scale().name})`,
+                    `อันดับ ${pm25NationalRank.get(prov)} ของประเทศ · ข้อมูล ณ ${formatAir4ThaiTime(...r.latest.split(' '))}`);
+            }
+            lines.push('', 'ที่มา: NASA FIRMS, GISTDA' + (r ? ', กรมควบคุมมลพิษ (Air4Thai)' : ''));
+            return lines.join('\n');
+        }
+
+        function copyPlainText(text) {
+            const fallback = () => new Promise((resolve, reject) => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.cssText = 'position:fixed; top:0; left:0; opacity:0;';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy') ? resolve() : reject(new Error('copy failed')); }
+                catch (e) { reject(e); }
+                finally { ta.remove(); }
+            });
+            if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).catch(fallback);
+            return fallback();
+        }
+
+        function toggleAmphoeDetail(prov) {
+            amphoeOpenProv = amphoeOpenProv === prov ? null : prov;
+            amphoeFailed.delete(prov);
+            renderAmphoeDetail();
+            const row = document.querySelector('.pm25-amphoe-row');
+            if (row) row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function loadAmphoes(prov, points) {
+            if (amphoePending.has(prov)) return;
+            amphoePending.add(prov);
+            findAmphoes(points)
+                .catch(err => {
+                    console.warn('ค้นชื่ออำเภอของจุดความร้อนไม่สำเร็จ', err);
+                    amphoeFailed.add(prov);
+                })
+                .then(() => {
+                    amphoePending.delete(prov);
+                    if (amphoeOpenProv === prov) renderAmphoeDetail(); // ถ้าเปลี่ยนช่วงเวลาระหว่างค้น จะค้นจุดที่ยังขาดต่อ
+                });
+        }
+
+        // วาดแถวรายละเอียดใต้จังหวัดที่กางอยู่ (เรียกซ้ำได้ทุกครั้งที่ตารางหรือจุดความร้อนเปลี่ยน)
+        function renderAmphoeDetail() {
+            const tbody = document.getElementById('pm25TableBody');
+            tbody.querySelectorAll('.pm25-amphoe-row').forEach(el => el.remove());
+            let openRow = null;
+            tbody.querySelectorAll('tr[data-prov]').forEach(tr => {
+                const open = tr.getAttribute('data-prov') === amphoeOpenProv;
+                tr.querySelector('.pm25-prov-btn').setAttribute('aria-expanded', String(open));
+                if (open) openRow = tr;
+            });
+            if (!openRow) return;
+
+            const prov = amphoeOpenProv;
+            const ready = hotspotLoadState === 'ok';
+            const sum = amphoeSummary(prov);
+            let body, copyable = false, retry = false;
+            if (!ready) body = `<div>${escHtml(hotspotStatusText())}</div>`;
+            else if (sum.missing.length && amphoeFailed.has(prov)) {
+                body = '<div class="pm25-error">⚠️ ค้นชื่ออำเภอไม่สำเร็จ กรุณาลองใหม่</div>';
+                retry = true;
+            } else if (sum.missing.length) {
+                body = '<div style="color:#0284c7;">⏳ กำลังค้นหาอำเภอของจุดความร้อน...</div>';
+                loadAmphoes(prov, sum.missing);
+            } else {
+                copyable = true;
+                body = sum.total
+                    ? '<ol>' + sum.rows.map((r, i) => `<li><span>${i + 1}. ${escHtml(r.name)}</span><b>${fmtInt(r.count)} จุด</b></li>`).join('') +
+                        (sum.unknown ? `<li><span>ไม่ทราบอำเภอ</span><b>${fmtInt(sum.unknown)} จุด</b></li>` : '') + '</ol>'
+                    : '<div>ไม่พบจุดความร้อนในช่วงเวลานี้</div>';
+            }
+
+            const tr = document.createElement('tr');
+            tr.className = 'pm25-amphoe-row';
+            tr.innerHTML = `<td colspan="6"><div class="pm25-amphoe-box">
+                <b>🔥 จุดความร้อนรายอำเภอ ${escHtml(provinceTitle(prov))}${ready ? ` · รวม ${fmtInt(sum.total)} จุด` : ''}</b>
+                <span class="pm25-sub">${escHtml(pdfTimeWindowText())} · ดาวเทียม: ${escHtml(satelliteFilterText())}</span>
+                <div aria-live="polite">${body}</div>
+                <div class="pm25-amphoe-actions">
+                    ${copyable ? '<button type="button" class="copy">📋 คัดลอกส่ง LINE</button>' : ''}
+                    ${retry ? '<button type="button" class="retry">🔄 ลองใหม่</button>' : ''}
+                    <button type="button" class="zoom">🗺️ ดูบนแผนที่</button>
+                </div>
+            </div></td>`;
+            openRow.after(tr);
+            if (copyable) tr.querySelector('.copy').addEventListener('click', () => {
+                copyPlainText(amphoeLineText(prov, sum))
+                    .then(() => showToast('คัดลอกแล้ว นำไปวางใน LINE ได้เลย', 'success'))
+                    .catch(() => showToast('คัดลอกไม่สำเร็จ', 'error'));
+            });
+            if (retry) tr.querySelector('.retry').addEventListener('click', () => { amphoeFailed.delete(prov); renderAmphoeDetail(); });
+            tr.querySelector('.zoom').addEventListener('click', () => focusPm25Province(prov, pm25Ranked));
+        }
+
+        // ปุ่ม "ดูบนแผนที่": ซูมไปที่จังหวัด และเปิดป้ายข้อมูลของสถานีที่ค่าสูงสุด
         function focusPm25Province(prov, rows) {
             const row = rows.find(r => r.prov === prov);
             const stationId = row && row.top ? row.top.id : null;
@@ -3620,7 +3852,7 @@ if (primarySource && primarySource.features) {
             document.getElementById('pm25SourceNote').innerHTML =
                 'ที่มา: สถานีตรวจวัดคุณภาพอากาศ กรมควบคุมมลพิษ (Air4Thai) · ' + sc.note +
                 ' · ข้อมูลเรียลไทม์เป็นข้อมูลเบื้องต้นที่ยังไม่ผ่านการตรวจสอบคุณภาพ · ค่าจังหวัดคำนวณโดยหน้านี้ ไม่ใช่ค่าทางการ' +
-                ' · คลิกแถวเพื่อซูมไปที่จังหวัด';
+                ' · กดที่จังหวัดเพื่อดูจำนวนจุดความร้อนรายอำเภอ คัดลอกส่ง LINE หรือซูมไปที่จังหวัด';
         }
 
         // เลือกเกณฑ์สี (จำไว้ในลิงก์ด้วย ?pm25scale=epa / who เพื่อแชร์มุมมองเดียวกันได้)
