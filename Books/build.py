@@ -8,6 +8,7 @@
 เล่มงานควบคุมมลพิษภาครัฐ (ไทยและอังกฤษ): src/pollution*-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน ใช้หน้าตาเดียวกับเล่มทฤษฎีการวางแผน (kind="planning")
 เล่มธรรมะเพื่อความเข้าใจถูก: src/dhamma-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน ใช้โครงเดียวกัน (kind="planning") เปลี่ยนสีด้วย skin="dhamma"
 เล่มเต๋าเต๋อจิง (ไทยและอังกฤษ): src/dao*-sample.html มีปกใน คำนำ และหลักการแปลที่ให้อ่านฟรี ใส่ไว้ที่ front=...
+เล่มสามก๊ก (ไทยและอังกฤษ): src/samkok*-sample.html มีคำนำ ใส่ไว้ที่ front=... เช่นกัน ส่วนแรกของ front อยู่ก่อนสารบัญ ที่เหลืออยู่หลังสารบัญ
 เล่ม The Elements of Style: src/elements-en-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
 เล่มที่ยังไม่มีลิงก์ซื้อ: ไม่ต้องใส่ buy หน้าเว็บจะบอกเองว่ายังไม่เปิดจำหน่าย เมื่อได้ลิงก์แล้วเพิ่ม buy="..." แล้วรันใหม่
 """
@@ -52,6 +53,7 @@ DHAMMA = "dhamma dharma Buddhism Buddhist Buddha meditation mindfulness Four Nob
 
 BOOKS = [
     dict(id="samkok", lang="th", kind="samkok", other="dao", edition="samkok-en", words=NAMES, price="149 บาท", buy="https://thesiamtimes.gumroad.com/l/hntogx",
+         front=[("pre", "คำนำ", 2)],
          title="สามก๊ก", author="หลอกว้านจง (羅貫中)", unit="ตอนที่", size="120 ตอน", pages=1358,
          blurb="แผ่นดินฮั่นแตกออกเป็นสามก๊ก เล่าปี่ กวนอู เตียวหุย สาบานเป็นพี่น้องในสวนท้อ แล้วก้าวเข้าสู่ศึกชิงแผ่นดิน",
          about=["วรรณกรรมจีนที่คนไทยรู้จักกันมาตั้งแต่สมัยรัชกาลที่ 1 เล่มนี้กลับไปแปลใหม่จากต้นฉบับภาษาจีน เดินตามลำดับความเดิมครบทั้ง 120 ตอน และแปลบทกวีที่แทรกอยู่ตลอดเรื่องไว้ด้วย",
@@ -94,6 +96,8 @@ BOOKS = [
                 ("การจัดทำ", "เรียบเรียงจากบทสนทนาระหว่างเอไอกับพุทธมามกะ ใช้ AI (Claude) ช่วยคัดเลือก เรียบเรียง เขียนเนื้อหาเพิ่มเติม และจัดเล่ม ผู้เขียนตรวจแก้ต้นฉบับ")],
          credit="สงวนลิขสิทธิ์ พ.ศ. 2570 เดอะ สยาม ไทมส์ (The Siam Times) หนังสือเล่มนี้ให้ความรู้เพื่อการปฏิบัติ ไม่รับประกันการบรรลุธรรม และไม่ใช้แทนการรักษาของแพทย์"),
     dict(id="samkok-en", lang="en", kind="samkok", other="dao-en", edition="samkok", words=NAMES, price="$4.99", buy="https://thesiamtimes.gumroad.com/l/cscyvw",
+         front=[("pre", "Preface", 2)],
+         short={"ch1": "Ch. 1", "ch2": "Ch. 2"},
          title="Romance of the Three Kingdoms", author="Luo Guanzhong (羅貫中)", unit="Chapter", size="120 chapters", pages=1601,
          blurb="The Han empire breaks in three. Liu Bei, Guan Yu and Zhang Fei swear brotherhood in a peach garden and ride out to war.",
          about=["China’s great novel of war and loyalty, set as the Han dynasty falls and Wei, Shu and Wu fight over what is left. This edition gives all 120 chapters in English, translated from the Chinese and keeping its order, its poems and its letters.",
@@ -636,9 +640,12 @@ def reader(b):
 </html>
 """
     t = f"อ่านตัวอย่าง {b['title']}" if b["lang"] == "th" else f"{b['title']}: free sample"
-    d = (f"อ่านฟรี ปก สารบัญ และสอง{'ตอน' if b['kind'] == 'samkok' else 'บท'}แรกของ {b['title']}" if b["lang"] == "th"
+    d = (f"อ่านฟรี ปก สารบัญ และสองบทแรกของ {b['title']}" if b["lang"] == "th"
          else f"Read the {'cover, contents, prefaces' if go else 'cover, contents'} and first two chapters of {b['title']} free.")
-    if "front" in b:
+    if b["kind"] == "samkok":
+        d = (f"อ่านฟรี ปก คำนำ สารบัญ และสองตอนแรกของ {b['title']}" if b["lang"] == "th"
+             else f"Read the cover, preface, contents and first two chapters of {b['title']} free.")
+    elif "front" in b:
         d = (f"อ่านฟรี ปก ปกใน สารบัญ คำนำ หลักการแปล และสองบทแรกของ {b['title']}" if b["lang"] == "th"
              else f"Read the cover, inside cover, contents, preface, translation method and first two chapters of {b['title']} free.")
     if records:
