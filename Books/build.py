@@ -6,6 +6,7 @@
 เล่ม 9×9 Go ทั้งสองเล่ม: repo นี้เปิดสาธารณะ src/go9x9-*-sample.html จึงมีเฉพาะส่วนที่ให้อ่านฟรี ห้ามใส่เล่มเต็ม
 เล่มทฤษฎีการวางแผน (ไทยและอังกฤษ): src/planning*-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
 เล่มงานควบคุมมลพิษภาครัฐ (ไทยและอังกฤษ): src/pollution*-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน ใช้หน้าตาเดียวกับเล่มทฤษฎีการวางแผน (kind="planning")
+เล่มธรรมะเพื่อความเข้าใจถูก: src/dhamma-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน ใช้โครงเดียวกัน (kind="planning") เปลี่ยนสีด้วย skin="dhamma"
 เล่ม The Elements of Style: src/elements-en-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
 เล่มที่ยังไม่มีลิงก์ซื้อ: ไม่ต้องใส่ buy หน้าเว็บจะบอกเองว่ายังไม่เปิดจำหน่าย เมื่อได้ลิงก์แล้วเพิ่ม buy="..." แล้วรันใหม่
 """
@@ -46,6 +47,7 @@ GO = "Principles of 9x9 Go 9×9 9x9go The Art of 9x9 Go หมากล้อม
 PLAN = "planning plan strategy strategic operational SWOT TOWS system dynamics systems thinking logic model PDCA management การวางแผน ทฤษฎีการวางแผน แผนกลยุทธ์ แผนยุทธศาสตร์ แผนปฏิบัติการ พลวัตระบบ การจัดการ"
 STYLE = "The Elements of Style William Strunk Jr. style guide writing grammar usage composition punctuation spelling comma apostrophe plain English ESL EFL exercises คู่มือการเขียน การเขียนภาษาอังกฤษ ไวยากรณ์ ไวยากรณ์อังกฤษ ภาษาอังกฤษ แกรมมาร์ เครื่องหมายวรรคตอน แบบฝึกหัด"
 POLLUTION = "pollution control environment environmental law enforcement water quality air quality PM2.5 งานควบคุมมลพิษ มลพิษ สิ่งแวดล้อม กฎหมายสิ่งแวดล้อม คุณภาพน้ำ น้ำเสีย ฝุ่น เสียง กลิ่น ของเสียอันตราย เรื่องร้องเรียน คำสั่งทางปกครอง เจ้าพนักงานควบคุมมลพิษ เก็บตัวอย่าง มนตรี เกียรติเผ่าพันธ์ Pollution Control in the Public Sector Monte Kietpawpan Thailand Thai law monitoring sampling wastewater noise odor hazardous waste complaints"
+DHAMMA = "dhamma dharma Buddhism Buddhist Buddha meditation mindfulness Four Noble Truths nibbana nirvana ธรรมะ ธรรม พุทธศาสนา พระพุทธเจ้า พุทธ อริยสัจสี่ อริยสัจ 4 มรรคมีองค์แปด ขันธ์ห้า ไตรลักษณ์ ปฏิจจสมุปบาท สมาธิ สติปัฏฐาน อานาปานสติ นิพพาน กรรม ทาน ศีล พระสูตร พระไตรปิฎก ม.กิตติวังโส กิตติวังโส"
 
 BOOKS = [
     dict(id="samkok", lang="th", kind="samkok", other="dao", edition="samkok-en", words=NAMES, price="149 บาท", buy="https://thesiamtimes.gumroad.com/l/hntogx",
@@ -80,6 +82,15 @@ BOOKS = [
          facts=[("ภาษา", "ไทย"), ("ความยาว", "25 บท ใน 6 ภาค 202 หน้า ขนาด A5"), ("พิมพ์ครั้งที่", "1 พ.ศ. 2570"), ("ราคา", "199 บาท"), ("จัดพิมพ์โดย", "เดอะ สยาม ไทมส์"),
                 ("กฎหมาย", "ตรวจสอบเมื่อวันที่ 31 ธันวาคม 2569 ควรตรวจตัวบทปัจจุบันก่อนนำไปใช้"), ("การจัดทำ", "ใช้ AI (Claude) ช่วยร่างเนื้อหาและทำภาพประกอบ ผู้เขียนตรวจแก้และรับผิดชอบเนื้อหาทั้งเล่ม")],
          credit="สงวนลิขสิทธิ์ พ.ศ. 2570 เดอะ สยาม ไทมส์ (The Siam Times) หนังสือเล่มนี้จัดทำในนามส่วนตัว ความเห็นในเล่มเป็นของผู้เขียน ไม่ใช่ความเห็นหรือแนวปฏิบัติทางการของหน่วยงานต้นสังกัด และไม่ใช่คำปรึกษาทางกฎหมาย กรณีตัวอย่าง บุคคล สถานที่ และตัวเลขในกรณีตัวอย่างทั้งหมดเป็นเรื่องสมมติ"),
+    dict(id="dhamma", lang="th", kind="planning", skin="dhamma", other="dao", edition=None, words=DHAMMA, price="99 บาท", buy="https://thesiamtimes.gumroad.com/l/omcasj",
+         title="ธรรมะเพื่อความเข้าใจถูก", subtitle="ความจริงของทุกข์ และทางปฏิบัติสำหรับชีวิตทุกวัน", author="ม. กิตติวังโส", unit="บทที่", size="27 บท", pages=139, share="img/share-dhamma.jpg", ch1="เริ่มจากเรื่องที่จำเป็น",
+         blurb="เรียนธรรมเป็นลำดับ จากอริยสัจสี่ถึงนิพพาน ด้วยภาษาง่าย พร้อมแบบฝึกทุกบทและแผนฝึก 28 วัน",
+         about=["คำตำหนิหนึ่งประโยคใช้เวลาสิบวินาที แต่เราเล่าซ้ำในใจได้ทั้งวัน พระพุทธเจ้าทรงเปรียบไว้ว่าเหมือนถูกยิงด้วยลูกศรดอกหนึ่ง แล้วถูกยิงซ้ำด้วยดอกที่สอง หนังสือเล่มนี้ชวนผู้อ่านรู้จักลูกศรทั้งสองดอก แล้วเรียนต่อไปทีละขั้นว่าทุกข์เกิดจากอะไร ดับได้อย่างไร และวันนี้ควรทำสิ่งใด",
+                "ทุกบทมีประเด็นหลัก แบบฝึก “ลองทำ” และคำถามชวนสังเกตใจ มีบทว่าด้วยความโกรธ ครอบครัว งาน เงิน และความสูญเสีย ท้ายเล่มมีแผนฝึก 28 วัน วันละไม่เกินสิบห้านาที ประมวลหมวดธรรม อภิธานศัพท์ และรายชื่อพระสูตรพร้อมรหัสสำหรับค้นต่อ"],
+         facts=[("ภาษา", "ไทย"), ("ความยาว", "27 บท ใน 6 ภาค 139 หน้า ขนาด A5"), ("พิมพ์ครั้งที่", "1 พ.ศ. 2570"), ("ราคา", "99 บาท"), ("จัดพิมพ์โดย", "เดอะ สยาม ไทมส์"),
+                ("พระสูตร", "เป็นการสรุปความ ตรวจเทียบจากคำแปลภาษาอังกฤษ ยังไม่ได้เทียบกับพระไตรปิฎกภาษาไทยทั้งหมด ควรสอบทานก่อนนำไปอ้างอิงหรือสอนต่อ"),
+                ("การจัดทำ", "เรียบเรียงจากบทสนทนาระหว่างเอไอกับพุทธมามกะ ใช้ AI (Claude) ช่วยคัดเลือก เรียบเรียง เขียนเนื้อหาเพิ่มเติม และจัดเล่ม ผู้เขียนตรวจแก้ต้นฉบับ")],
+         credit="สงวนลิขสิทธิ์ พ.ศ. 2570 เดอะ สยาม ไทมส์ (The Siam Times) หนังสือเล่มนี้ให้ความรู้เพื่อการปฏิบัติ ไม่รับประกันการบรรลุธรรม และไม่ใช้แทนการรักษาของแพทย์"),
     dict(id="samkok-en", lang="en", kind="samkok", other="dao-en", edition="samkok", words=NAMES, price="$4.99", buy="https://thesiamtimes.gumroad.com/l/cscyvw",
          title="Romance of the Three Kingdoms", author="Luo Guanzhong (羅貫中)", unit="Chapter", size="120 chapters", pages=1601,
          blurb="The Han empire breaks in three. Liu Bei, Guan Yu and Zhang Fei swear brotherhood in a peach garden and ride out to war.",
@@ -374,7 +385,7 @@ def store(page):
 """ + "\n".join(items) + "\n</ul>\n</section>")
     if page == "th":
         h1, name = f"ร้านหนังสือ {SHOP} ของ The Siam Times", f"{SHOP} ร้านหนังสือ"
-        desc = "งานควบคุมมลพิษภาครัฐ ทฤษฎีการวางแผน สามก๊ก เต๋าเต๋อจิง The Elements of Style และหนังสือหมากล้อมกระดาน 9×9 สองเล่ม อ่านตัวอย่างฟรีได้ทุกเล่ม"
+        desc = "ธรรมะเพื่อความเข้าใจถูก งานควบคุมมลพิษภาครัฐ ทฤษฎีการวางแผน สามก๊ก เต๋าเต๋อจิง The Elements of Style และหนังสือหมากล้อมกระดาน 9×9 สองเล่ม อ่านตัวอย่างฟรีได้ทุกเล่ม"
     else:
         h1, name = f"{SHOP}, the bookshop of The Siam Times", f"{SHOP}: e-books with free samples"
         desc = "Two books on 9×9 go, Pollution Control in the Public Sector, The Theory of Planning, The Elements of Style, Romance of the Three Kingdoms and the Dao De Jing. Read a sample of each book free."
@@ -504,7 +515,7 @@ def records_sections(b, u, tabs):
 
 
 def planning_sections(b, u, tabs):
-    """ส่วนต่าง ๆ ของตัวอย่างทฤษฎีการวางแผน (ไทยและอังกฤษ) และงานควบคุมมลพิษภาครัฐ ต่อจากปกหน้า"""
+    """ส่วนต่าง ๆ ของตัวอย่างทฤษฎีการวางแผน (ไทยและอังกฤษ) งานควบคุมมลพิษภาครัฐ และธรรมะเพื่อความเข้าใจถูก ต่อจากปกหน้า"""
     part = {k: go_part(k, b["id"]) for k in ("pre", "contents", "ch1", "back")}
     th = b["lang"] == "th"
     h2 = {"pre": tabs[1][1], "contents": u["contents"], "ch1": f"<small>{b['unit']} 1</small>{b.get('ch1') or ('ธรรมชาติของการวางแผน' if th else 'The Nature of Planning')}"}
@@ -575,7 +586,7 @@ def reader(b):
     if "buy" in b:
         end = (f"ฉบับเต็มมี {b['size']} เป็นไฟล์ PDF ราคา {b['price']}" if b["lang"] == "th" else f"The full book has {b['size']} and costs {b['price']} as a PDF.")
         act = f'<a class="btn" href="{b["buy"]}">{u["buy"]}</a><a href="{b["id"]}.html">{u["to_book"]}</a>'
-    body = f"""<body class="{'go ' + b['kind'] if records or planning or elements else b['kind']}">
+    body = f"""<body class="{'go ' + b['kind'] if records or planning or elements else b['kind']}{' ' + b['skin'] if 'skin' in b else ''}">
 <header class="tools">
 <div class="row"><a class="back" href="{b['id']}.html" aria-label="{u['to_book']}"><span aria-hidden="true">‹</span> {b['title']}</a>
 <button id="smaller" type="button" aria-label="{u['smaller']}">{u['a']}−</button><button id="larger" type="button" aria-label="{u['larger']}">{u['a']}+</button><button id="theme" type="button" aria-label="{u['theme']}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg></button></div>
