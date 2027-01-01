@@ -7,6 +7,7 @@
 เล่มทฤษฎีการวางแผน (ไทยและอังกฤษ): src/planning*-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
 เล่มงานควบคุมมลพิษภาครัฐ (ไทยและอังกฤษ): src/pollution*-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน ใช้หน้าตาเดียวกับเล่มทฤษฎีการวางแผน (kind="planning")
 เล่มธรรมะเพื่อความเข้าใจถูก: src/dhamma-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน ใช้โครงเดียวกัน (kind="planning") เปลี่ยนสีด้วย skin="dhamma"
+เล่มเต๋าเต๋อจิง (ไทยและอังกฤษ): src/dao*-sample.html มีปกใน คำนำ และหลักการแปลที่ให้อ่านฟรี ใส่ไว้ที่ front=...
 เล่ม The Elements of Style: src/elements-en-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
 เล่มที่ยังไม่มีลิงก์ซื้อ: ไม่ต้องใส่ buy หน้าเว็บจะบอกเองว่ายังไม่เปิดจำหน่าย เมื่อได้ลิงก์แล้วเพิ่ม buy="..." แล้วรันใหม่
 """
@@ -59,6 +60,7 @@ BOOKS = [
                 ("การแปล", "แปลด้วยปัญญาประดิษฐ์ (AI) ยังไม่มีผู้เชี่ยวชาญตรวจทาน"), ("ภาพ", "ภาพปกและภาพประกอบสร้างด้วย AI")],
          credit='คำแปลนี้ทำด้วย AI และยังไม่มีผู้เชี่ยวชาญตรวจทาน ชื่อบุคคลบางชื่อถอดเสียงโดยประมาณ อักษรจีนในภาพประกอบใช้แบบอักษร <span lang="zh">教育部隸書</span> ของกระทรวงศึกษาธิการไต้หวัน (<a href="https://creativecommons.org/licenses/by-nd/3.0/tw/">CC BY-ND 3.0 TW</a>)'),
     dict(id="dao", lang="th", kind="dao", other="samkok", edition="dao-en", words=DAO, price="99 บาท", buy="https://thesiamtimes.gumroad.com/l/ygeiys",
+         front=[("inside", "ปกใน", None), ("pre", "คำนำ", 7), ("how", "หลักการแปล", 8)],  # (ส่วนใน src/<id>-sample.html, ชื่อ, หน้าในเล่ม)
          title="เต๋าเต๋อจิง", author="เหลาจื่อ (老子)", unit="บทที่", size="81 บท", pages=100,
          blurb="คัมภีร์เต๋าครบ 81 บท ตัวบทจีนอยู่คู่กับคำแปลไทยทีละบรรทัด อ่านเพลินก็ได้ อ่านเทียบต้นฉบับก็ได้",
          about=["คัมภีร์เต๋าแปลใหม่จากตัวบทจีนฉบับหวังปี้ วางภาษาจีนกับภาษาไทยเคียงกันทุกบรรทัด ผู้อ่านจึงเห็นได้เองว่าคำไทยแต่ละคำมาจากไหน",
@@ -100,6 +102,8 @@ BOOKS = [
                 ("Translation", "Translated with artificial intelligence (AI); not yet reviewed by a specialist"), ("Pictures", "Cover and illustrations made with AI")],
          credit='This translation was made with AI and has not been reviewed by a specialist. The Chinese characters in the illustration are set in <span lang="zh">教育部隸書</span>, a typeface of Taiwan’s Ministry of Education (<a href="https://creativecommons.org/licenses/by-nd/3.0/tw/">CC BY-ND 3.0 TW</a>).'),
     dict(id="dao-en", lang="en", kind="dao", other="samkok-en", edition="dao", words=DAO, price="$3.99", buy="https://thesiamtimes.gumroad.com/l/cpwnls",
+         front=[("inside", "Inside cover", None), ("pre", "Preface", 7), ("how", "How this book translates", 8)],
+         short={"inside": "Inside", "how": "Method", "ch1": "Ch. 1", "ch2": "Ch. 2"},  # ชื่อแท็บแบบสั้น ให้พอดีจอโทรศัพท์
          title="Dao De Jing", author="Laozi (老子)", unit="Chapter", size="81 chapters", pages=102,
          blurb="All 81 chapters of the Dao, with the Chinese and the English side by side, line by line.",
          about=["A new translation from the Wang Bi text. Chinese and English stand next to each other on every line, so you can see where each word comes from.",
@@ -236,6 +240,14 @@ def go_part(key, book="go9x9-en"):
 def go_chapter(b, n):
     epigraph, text = go_part(f"ch{n}")
     return f'<p class="epi">{epigraph}</p>\n{text}'
+
+
+def front_section(b, key, after):
+    """หนึ่งส่วนต้นเล่มจาก front ของหนังสือ; after คือแท็บถัดไป"""
+    name = next(x[1] for x in b["front"] if x[0] == key)
+    text = re.sub(r"[\u3400-\u9fff]+", r'<span lang="zh">\g<0></span>', go_part(key, b["id"])[1])
+    return (f'<section id="{key}" aria-labelledby="{key}-h">\n<h2 id="{key}-h">{name}</h2>\n<div class="text">\n{text}\n</div>\n'
+            f'<p class="next"><a href="#{after[0]}">{UI[b["lang"]]["next"]}: {after[1]}</a></p>\n</section>\n')
 
 
 def go_prefaces():
@@ -408,6 +420,9 @@ def product(b):
     u, o, e = UI[b["lang"]], BY_ID[b["other"]], BY_ID.get(b["edition"])
     read = b["id"] + "-read.html"
     parts = [("cover", u["cover"]), ("contents", f"{u['contents']} ({b['size']})")] + [(f"ch{n}", f"{b['unit']} {n}") for n in (1, 2)]
+    if "front" in b:
+        front = [x[:2] for x in b["front"]]
+        parts = [parts[0], front[0], parts[1], *front[1:], *parts[2:]]
     if b["kind"] == "go":
         parts = parts[:2] + [("pre", "Prefaces")] + parts[2:] + [("back", u["back_cover"])]
     if b["kind"] == "records":
@@ -482,6 +497,9 @@ def contents(b):
         names = ("ภาคเต๋า บทที่ 1–37", "ภาคเต๋อ บทที่ 38–81") if b["lang"] == "th" else ("Part One: Dao, 1–37", "Part Two: De, 38–81")
         groups = [(names[0], rows[:37], True), (names[1], rows[37:], True)]
     out = []
+    if "front" in b:
+        li = [f'<li class="row-toc"><b></b><a href="#{k}">{t}<small>{u["readable"]}</small></a><i aria-label="{u["page"]} {p}">{p}</i></li>' for k, t, p in b["front"] if p]
+        out.append("<ol>\n" + "\n".join(li) + "\n</ol>")
     for name, rs, is_open in groups:
         li = []
         for n, _, p in rs:
@@ -544,6 +562,9 @@ def elements_sections(b, u, tabs):
 def reader(b):
     u, o = UI[b["lang"]], BY_ID[b["other"]]
     tabs = [("cover", u["cover"]), ("contents", u["contents"]), ("ch1", f"{b['unit']} 1"), ("ch2", f"{b['unit']} 2")]
+    if "front" in b:
+        front = [x[:2] for x in b["front"]]
+        tabs = [tabs[0], front[0], tabs[1], *front[1:], *tabs[2:]]
     records = b["kind"] == "records"
     if records:
         tabs = [("cover", u["cover"]), ("copyright", "Copyright"), ("contents", u["contents"]), ("pre", "Preface"), ("g1", "Game 1"), ("back", u["back_cover"])]
@@ -565,9 +586,13 @@ def reader(b):
 <div class="text">
 {chapter(b, n)}
 </div>
-{nxt(4 if go else 3) if n == 1 else nxt(5) if go else ''}
+{nxt(-1 if not go else 4) if n == 1 else nxt(5) if go else ''}
 </section>""" for n in (1, 2))
     before = go_prefaces() + nxt(3) + "\n</section>\n" if go else ""
+    inside = ""
+    if "front" in b:
+        inside = front_section(b, tabs[1][0], tabs[2])
+        before = "".join(front_section(b, tabs[i][0], tabs[i + 1]) for i in range(3, len(tabs) - 2))
     after = f"""
 <section id="back" aria-label="{u['back_cover']}">
 <div class="backcover">
@@ -575,10 +600,10 @@ def reader(b):
 <p class="price"><b>WGA Library</b><span>GAME · {b['price']}</span></p>
 </div>
 </section>""" if go else ""
-    middle = records_sections(b, u, tabs) if records else planning_sections(b, u, tabs) if planning else elements_sections(b, u, tabs) if elements else f"""<section id="contents" aria-labelledby="contents-h">
+    middle = records_sections(b, u, tabs) if records else planning_sections(b, u, tabs) if planning else elements_sections(b, u, tabs) if elements else f"""{inside}<section id="contents" aria-labelledby="contents-h">
 <h2 id="contents-h">{u['contents']}</h2>
 {contents(b)}
-{nxt(2)}
+{nxt(3 if inside else 2)}
 </section>
 {before}{chs}{after}"""
     end = (f"ฉบับเต็มมี {b['size']} และยังไม่เปิดจำหน่าย" if b["lang"] == "th" else f"The full book has {b['size']} and is not on sale yet.")
@@ -590,7 +615,7 @@ def reader(b):
 <header class="tools">
 <div class="row"><a class="back" href="{b['id']}.html" aria-label="{u['to_book']}"><span aria-hidden="true">‹</span> {b['title']}</a>
 <button id="smaller" type="button" aria-label="{u['smaller']}">{u['a']}−</button><button id="larger" type="button" aria-label="{u['larger']}">{u['a']}+</button><button id="theme" type="button" aria-label="{u['theme']}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg></button></div>
-<nav aria-label="{u['sections']}">{''.join(f'<a href="#{k}">{v}</a>' for k, v in tabs)}</nav>
+<nav aria-label="{u['sections']}">{''.join(f'<a href="#{k}">{b.get("short", {}).get(k, v)}</a>' for k, v in tabs)}</nav>
 </header>
 <main>
 <section id="cover" class="front">
@@ -613,6 +638,9 @@ def reader(b):
     t = f"อ่านตัวอย่าง {b['title']}" if b["lang"] == "th" else f"{b['title']}: free sample"
     d = (f"อ่านฟรี ปก สารบัญ และสอง{'ตอน' if b['kind'] == 'samkok' else 'บท'}แรกของ {b['title']}" if b["lang"] == "th"
          else f"Read the {'cover, contents, prefaces' if go else 'cover, contents'} and first two chapters of {b['title']} free.")
+    if "front" in b:
+        d = (f"อ่านฟรี ปก ปกใน สารบัญ คำนำ หลักการแปล และสองบทแรกของ {b['title']}" if b["lang"] == "th"
+             else f"Read the cover, inside cover, contents, preface, translation method and first two chapters of {b['title']} free.")
     if records:
         t, d = f"{b['title']}, {b['subtitle']}: free sample", f"Read the cover, copyright page, contents, prefaces, first game and back cover of {b['title']}, {b['subtitle']}, free."
     if planning:
