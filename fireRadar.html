@@ -1040,6 +1040,16 @@
         const paramEpo = String(urlParams.get('epo') || '').trim().toLowerCase();
         // ตรวจเฉพาะคีย์ของ EPO_REGIONS เอง (กัน ?epo=constructor / __proto__ ที่ทำให้หน้าเว็บค้าง)
         let currentEpoId = (paramEpo === NATIONAL_ID || Object.prototype.hasOwnProperty.call(EPO_REGIONS, paramEpo)) ? paramEpo : "11";
+
+        // ลิงก์รายจังหวัด เช่น ?epo=1&pm25=1&prov=Lamphun (ชื่ออังกฤษหรือไทยก็ได้): เปิดมาซูมที่จังหวัดนั้นและกางรายอำเภอไว้
+        const PROV_PARAM_TEXT = String(urlParams.get('prov') || '').trim();
+        const PROV_PARAM_EN = Object.keys(EN_TO_TH_PROVINCE).find(en => en.toLowerCase() === PROV_PARAM_TEXT.toLowerCase());
+        const linkedProvince = PROV_PARAM_EN ? EN_TO_TH_PROVINCE[PROV_PARAM_EN]
+            : ALL_TH_PROVINCES.includes(PROV_PARAM_TEXT) ? PROV_PARAM_TEXT : null;
+        // พื้นที่ในลิงก์ไม่มีจังหวัดนี้ (หรือไม่ได้ระบุ): ใช้เขต สคพ. ของจังหวัดแทน
+        if (linkedProvince && paramEpo !== NATIONAL_ID && PROVINCE_TO_EPO[linkedProvince] !== currentEpoId) {
+            currentEpoId = PROVINCE_TO_EPO[linkedProvince] || NATIONAL_ID;
+        }
         document.getElementById('epoRegionSelect').value = currentEpoId;
 
         // อัปเดตพารามิเตอร์ ?epo= บนแถบที่อยู่ เพื่อให้คัดลอกลิงก์ไปแชร์แล้วเปิดพื้นที่เดิมได้
@@ -1885,7 +1895,9 @@ if (primarySource && primarySource.features) {
         // ปรับการโหลดตอนเริ่มต้น
         ensureThailandBoundaries()
         .then(() => {
-            updateRegionUIAndBoundaries(currentEpoId, true).then(() => {
+            // ลิงก์รายจังหวัด: ไม่ซูมทั้งเขตก่อน เพราะ Leaflet ข้ามคำสั่งซูมที่ตามมาขณะยังเคลื่อนไหวอยู่
+            updateRegionUIAndBoundaries(currentEpoId, !linkedProvince).then(() => {
+                if (linkedProvince) focusPm25Province(linkedProvince, pm25Ranked); // เปิดจากลิงก์รายจังหวัด
                 fetchNasaData();
                 fetchLandfillData();
                 refreshWind(false); // กรณีเปิดหน้าพร้อม ?wind=1 ในโหมดราย สคพ. (ต้องรู้ขอบเขตพื้นที่ก่อน)
@@ -1898,6 +1910,7 @@ if (primarySource && primarySource.features) {
             currentEpoId = epoId;
             document.getElementById('epoRegionSelect').value = epoId;
             syncEpoUrlParam(epoId);
+            setUrlParam('prov', null);
             await updateRegionUIAndBoundaries(currentEpoId, true);
             processRegionalData();
             refreshWind(false); // ตารางลมของพื้นที่ใหม่ (ถ้าเปิดเส้นลมอยู่)
@@ -3395,7 +3408,7 @@ if (primarySource && primarySource.features) {
         const AMPHOE_SINGLE_MAX = 30;        // ถ้าขอแบบหลายจุดไม่ได้ ถามทีละจุด (มี Longdo สำรอง) เมื่อมีไม่เกินจำนวนนี้
         let pm25Ranked = [];                 // แถวที่แสดงในตาราง
         let pm25NationalRank = new Map();
-        let amphoeOpenProv = null;           // จังหวัดที่กางอยู่
+        let amphoeOpenProv = linkedProvince;           // จังหวัดที่กางอยู่
         const amphoeByPoint = new Map();     // "lat,lon" → { district, province } (ชื่อว่าง = ไม่อยู่ในตำบลใด)
         const amphoePending = new Set();     // จังหวัดที่กำลังค้น
         const amphoeFailed = new Set();      // จังหวัดที่ค้นไม่สำเร็จ (รอให้กดลองใหม่)
@@ -3488,6 +3501,19 @@ if (primarySource && primarySource.features) {
 
         function provinceTitle(prov) { return prov === 'กรุงเทพมหานคร' ? prov : 'จ.' + prov; }
 
+        // ชื่ออังกฤษในลิงก์ เพราะชื่อไทยถูกแปลงเป็นรหัส %E0… ยาวมากเมื่อส่งใน LINE
+        function provinceParam(prov) {
+            return Object.keys(EN_TO_TH_PROVINCE).find(en => EN_TO_TH_PROVINCE[en] === prov) || prov;
+        }
+
+        // ลิงก์ให้หน่วยงานในจังหวัดเปิดดูแผนที่ของตนเอง (ข้อมูลเป็นปัจจุบัน ณ เวลาที่เปิด)
+        function provinceLink(prov) {
+            const q = new URLSearchParams({ epo: PROVINCE_TO_EPO[prov] || NATIONAL_ID, pm25: '1', prov: provinceParam(prov) });
+            if (prov === 'กรุงเทพมหานคร' && document.getElementById('pm25IncludeBkk').checked) q.set('pm25bkk', '1');
+            if (pm25ScaleId !== 'pcd') q.set('pm25scale', pm25ScaleId);
+            return window.location.origin + window.location.pathname + '?' + q;
+        }
+
         function amphoeLineText(prov, sum) {
             const lines = [
                 `🔥 จุดความร้อนรายอำเภอ ${provinceTitle(prov)}`,
@@ -3508,6 +3534,7 @@ if (primarySource && primarySource.features) {
                     `ระดับ: ${getPm25Level(r.value).label} (เกณฑ์ ${pm25Scale().name})`,
                     `อันดับ ${pm25NationalRank.get(prov)} ของประเทศ · ข้อมูล ณ ${formatAir4ThaiTime(...r.latest.split(' '))}`);
             }
+            lines.push('', '🗺️ ดูแผนที่จังหวัด (ข้อมูลล่าสุดขณะเปิด):', provinceLink(prov));
             lines.push('', 'ที่มา: NASA FIRMS, GISTDA' + (r ? ', กรมควบคุมมลพิษ (Air4Thai)' : ''));
             return lines.join('\n');
         }
@@ -3531,6 +3558,7 @@ if (primarySource && primarySource.features) {
         function toggleAmphoeDetail(prov) {
             amphoeOpenProv = amphoeOpenProv === prov ? null : prov;
             amphoeFailed.delete(prov);
+            setUrlParam('prov', amphoeOpenProv && provinceParam(prov));
             renderAmphoeDetail();
             const row = document.querySelector('.pm25-amphoe-row');
             if (row) row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -3591,6 +3619,7 @@ if (primarySource && primarySource.features) {
                     ${copyable ? '<button type="button" class="copy">📋 คัดลอกส่ง LINE</button>' : ''}
                     ${retry ? '<button type="button" class="retry">🔄 ลองใหม่</button>' : ''}
                     <button type="button" class="zoom">🗺️ ดูบนแผนที่</button>
+                    <button type="button" class="link">🔗 คัดลอกลิงก์จังหวัด</button>
                 </div>
             </div></td>`;
             openRow.after(tr);
@@ -3600,6 +3629,11 @@ if (primarySource && primarySource.features) {
                     .catch(() => showToast('คัดลอกไม่สำเร็จ', 'error'));
             });
             if (retry) tr.querySelector('.retry').addEventListener('click', () => { amphoeFailed.delete(prov); renderAmphoeDetail(); });
+            tr.querySelector('.link').addEventListener('click', () => {
+                copyPlainText(provinceLink(prov))
+                    .then(() => showToast(`คัดลอกลิงก์แผนที่ ${provinceTitle(prov)} แล้ว`, 'success'))
+                    .catch(() => showToast('คัดลอกไม่สำเร็จ', 'error'));
+            });
             tr.querySelector('.zoom').addEventListener('click', () => focusPm25Province(prov, pm25Ranked));
         }
 
