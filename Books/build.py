@@ -7,6 +7,7 @@
 เล่มทฤษฎีการวางแผน (ไทยและอังกฤษ): src/planning*-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
 เล่มงานควบคุมมลพิษภาครัฐ (ไทยและอังกฤษ): src/pollution*-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน ใช้หน้าตาเดียวกับเล่มทฤษฎีการวางแผน (kind="planning")
 เล่มธรรมะเพื่อความเข้าใจถูก: src/dhamma-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน ใช้โครงเดียวกัน (kind="planning") เปลี่ยนสีด้วย skin="dhamma"
+เล่ม 16 เครื่องมือแก้ปัญหางานควบคุมมลพิษ: src/tools16-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน ใช้โครงเดียวกัน (kind="planning") เปลี่ยนสีด้วย skin="tools16" เล่มนี้ไม่มีคำนำ จึงเปลี่ยนชื่อส่วนแรกด้วย pre="ก่อนเริ่มอ่าน"
 เล่มเต๋าเต๋อจิง (ไทยและอังกฤษ): src/dao*-sample.html มีปกใน คำนำ และหลักการแปลที่ให้อ่านฟรี ใส่ไว้ที่ front=...
 เล่มสามก๊ก (ไทยและอังกฤษ): src/samkok*-sample.html มีคำนำ ใส่ไว้ที่ front=... เช่นกัน ส่วนแรกของ front อยู่ก่อนสารบัญ ที่เหลืออยู่หลังสารบัญ
 เล่ม The Elements of Style: src/elements-en-sample.html มีเฉพาะส่วนที่ให้อ่านฟรีเช่นกัน
@@ -50,6 +51,7 @@ PLAN = "planning plan strategy strategic operational SWOT TOWS system dynamics s
 STYLE = "The Elements of Style William Strunk Jr. style guide writing grammar usage composition punctuation spelling comma apostrophe plain English ESL EFL exercises คู่มือการเขียน การเขียนภาษาอังกฤษ ไวยากรณ์ ไวยากรณ์อังกฤษ ภาษาอังกฤษ แกรมมาร์ เครื่องหมายวรรคตอน แบบฝึกหัด"
 POLLUTION = "pollution control environment environmental law enforcement water quality air quality PM2.5 งานควบคุมมลพิษ มลพิษ สิ่งแวดล้อม กฎหมายสิ่งแวดล้อม คุณภาพน้ำ น้ำเสีย ฝุ่น เสียง กลิ่น ของเสียอันตราย เรื่องร้องเรียน คำสั่งทางปกครอง เจ้าพนักงานควบคุมมลพิษ เก็บตัวอย่าง มนตรี เกียรติเผ่าพันธ์ Pollution Control in the Public Sector Monte Kietpawpan Thailand Thai law monitoring sampling wastewater noise odor hazardous waste complaints"
 DHAMMA = "dhamma dharma Buddhism Buddhist Buddha meditation mindfulness Four Noble Truths nibbana nirvana ธรรมะ ธรรม พุทธศาสนา พระพุทธเจ้า พุทธ อริยสัจสี่ อริยสัจ 4 มรรคมีองค์แปด ขันธ์ห้า ไตรลักษณ์ ปฏิจจสมุปบาท สมาธิ สติปัฏฐาน อานาปานสติ นิพพาน กรรม ทาน ศีล พระสูตร พระไตรปิฎก ม.กิตติวังโส กิตติวังโส"
+TOOLS = "7 QC Tools QC tools quality control check sheet graph Pareto fishbone Ishikawa histogram scatter diagram control chart SWOT TOWS Impact/Effort Matrix Eisenhower Ansoff BCG Business Model Canvas BMC tree diagram causal loop diagram systems thinking root cause problem solving pollution control environment PM2.5 wastewater potash saline soil salinity เครื่องมือคุณภาพ เครื่องมือ 7 อย่าง ใบตรวจสอบ กราฟ พาเรโต ผังก้างปลา ก้างปลา ฮิสโตแกรม ผังการกระจาย แผนภูมิควบคุม แผนภาพต้นไม้ แผนภาพวงจรสาเหตุ แผนภาพเชิงกลยุทธ์ ไอเซนฮาวร์ โมเดลธุรกิจ วิเคราะห์สาเหตุ แก้ปัญหา มลพิษ สิ่งแวดล้อม น้ำเสีย ฝุ่น เหมืองแร่โพแทช โปแตช ดินเค็ม น้ำเค็ม ด่านขุนทด"
 
 BOOKS = [
     dict(id="samkok", lang="th", kind="samkok", other="dao", edition="samkok-en", words=NAMES, price="149 บาท", buy="https://thesiamtimes.gumroad.com/l/hntogx",
@@ -95,6 +97,17 @@ BOOKS = [
                 ("พระสูตร", "เป็นการสรุปความ ตรวจเทียบจากคำแปลภาษาอังกฤษ ยังไม่ได้เทียบกับพระไตรปิฎกภาษาไทยทั้งหมด ควรสอบทานก่อนนำไปอ้างอิงหรือสอนต่อ"),
                 ("การจัดทำ", "เรียบเรียงจากบทสนทนาระหว่างเอไอกับพุทธมามกะ ใช้ AI (Claude) ช่วยคัดเลือก เรียบเรียง เขียนเนื้อหาเพิ่มเติม และจัดเล่ม ผู้เขียนตรวจแก้ต้นฉบับ")],
          credit="สงวนลิขสิทธิ์ พ.ศ. 2570 เดอะ สยาม ไทมส์ (The Siam Times) หนังสือเล่มนี้ให้ความรู้เพื่อการปฏิบัติ ไม่รับประกันการบรรลุธรรม และไม่ใช้แทนการรักษาของแพทย์"),
+    dict(id="tools16", lang="th", kind="planning", skin="tools16", other="pollution", edition=None, words=TOOLS, price="149 บาท", buy="https://thesiamtimes.gumroad.com/l/qmmzi",
+         pre="ก่อนเริ่มอ่าน", short={"pre": "ก่อนอ่าน"},
+         title="16 เครื่องมือแก้ปัญหางานควบคุมมลพิษ", subtitle="7 QC Tools แผนภาพเชิงกลยุทธ์ Tree Diagram และ Causal Loop Diagram พร้อมตัวอย่าง", author="เดอะ สยาม ไทมส์", unit="บทที่", size="16 บท", pages=79, share="img/share-tools16.jpg", ch1="ใบตรวจสอบ",
+         blurb="เลือกเครื่องมือจากคำถามที่เจอในงาน ตั้งแต่ควรแก้เรื่องไหนก่อน จนถึงทำไมแก้แล้วปัญหายังกลับมา",
+         about=["แก้ปัญหามลพิษแล้ว ทำไมยังกลับมาอีก บ่อยครั้งเพราะเราลงมือแก้ ก่อนรู้ว่าควรแก้เรื่องไหน สาเหตุคืออะไร และใครต้องทำอะไร เล่มนี้รวม 16 เครื่องมือที่ช่วยตอบคำถามเหล่านั้นทีละข้อ คือ 7 QC Tools แผนภาพเชิงกลยุทธ์ 7 แบบ แผนภาพต้นไม้ และแผนภาพวงจรสาเหตุ",
+                "ทุกบทบอกว่าเครื่องมือนั้นใช้เมื่อไร ไม่เหมาะเมื่อไร ทำอย่างไร มีข้อดีข้อเสียอะไร แล้วปิดท้ายด้วยตัวอย่างพร้อมแผนภาพ ท้ายเล่มมีตัวอย่างการใช้เครื่องมือต่อกันเป็นชุด และกรณีศึกษาจริงเรื่องดินเค็มและน้ำเค็มรอบโครงการเหมืองแร่โพแทช ซึ่งใช้ 10 เครื่องมือตั้งแต่อ่านข้อมูลจนถึงตัดสินใจ"],
+         facts=[("ภาษา", "ไทย"), ("ความยาว", "16 บท และภาคผนวกกรณีศึกษา 79 หน้า ขนาด A5"), ("พิมพ์เมื่อ", "พ.ศ. 2570"), ("ราคา", "149 บาท"), ("จัดพิมพ์โดย", "เดอะ สยาม ไทมส์"),
+                ("เหมาะกับ", "เจ้าหน้าที่สิ่งแวดล้อม ท้องถิ่น โรงงาน ห้องแล็บ และนักศึกษา"),
+                ("ตัวอย่างในเล่ม", "ตัวเลขในบทเรียนเป็นเรื่องสมมติ ส่วนกรณีเหมืองแร่โพแทชเป็นกรณีจริง อ้างอิงข้อมูลสาธารณะ"),
+                ("การจัดทำ", "ใช้ AI (Claude) เขียนเนื้อหา ทำแผนภาพ และจัดเล่ม ตามโจทย์และข้อแก้ไขของผู้จัดพิมพ์")],
+         credit="สงวนลิขสิทธิ์ พ.ศ. 2570 เดอะ สยาม ไทมส์ (The Siam Times) “เมืองธารใส” และตัวเลขในบทเรียนเป็นเรื่องสมมติ กรณีศึกษาในภาคผนวกอ้างอิงข้อมูลสาธารณะ และไม่ใช่ความเห็นทางกฎหมายหรือวิศวกรรม ก่อนนำค่ามาตรฐานไปใช้ควรตรวจประกาศฉบับล่าสุด"),
     dict(id="samkok-en", lang="en", kind="samkok", other="dao-en", edition="samkok", words=NAMES, price="$4.99", buy="https://thesiamtimes.gumroad.com/l/cscyvw",
          front=[("pre", "Preface", 2)],
          short={"ch1": "Ch. 1", "ch2": "Ch. 2"},
@@ -401,7 +414,7 @@ def store(page):
 """ + "\n".join(items) + "\n</ul>\n</section>")
     if page == "th":
         h1, name = f"ร้านหนังสือ {SHOP} ของ The Siam Times", f"{SHOP} ร้านหนังสือ"
-        desc = "ธรรมะเพื่อความเข้าใจถูก งานควบคุมมลพิษภาครัฐ ทฤษฎีการวางแผน สามก๊ก เต๋าเต๋อจิง The Elements of Style และหนังสือหมากล้อมกระดาน 9×9 สองเล่ม อ่านตัวอย่างฟรีได้ทุกเล่ม"
+        desc = "16 เครื่องมือแก้ปัญหางานควบคุมมลพิษ ธรรมะเพื่อความเข้าใจถูก งานควบคุมมลพิษภาครัฐ ทฤษฎีการวางแผน สามก๊ก เต๋าเต๋อจิง The Elements of Style และหนังสือหมากล้อมกระดาน 9×9 สองเล่ม อ่านตัวอย่างฟรีได้ทุกเล่ม"
     else:
         h1, name = f"{SHOP}, the bookshop of The Siam Times", f"{SHOP}: e-books with free samples"
         desc = "Two books on 9×9 go, Pollution Control in the Public Sector, The Theory of Planning, The Elements of Style, Romance of the Three Kingdoms and the Dao De Jing. Read a sample of each book free."
@@ -432,7 +445,7 @@ def product(b):
     if b["kind"] == "records":
         parts = parts[:1] + [("copyright", "Copyright page")] + parts[1:2] + [("pre", "Prefaces"), ("g1", "Game 1"), ("back", u["back_cover"])]
     if b["kind"] == "planning":
-        parts = [parts[0], ("pre", "คำนำ" if b["lang"] == "th" else "Preface"), parts[1], ("ch1", f"{b['unit']} 1"), ("back", u["back_cover"])]
+        parts = [parts[0], ("pre", b.get("pre") or ("คำนำ" if b["lang"] == "th" else "Preface")), parts[1], ("ch1", f"{b['unit']} 1"), ("back", u["back_cover"])]
     if b["kind"] == "elements":
         parts = [parts[0], ("pre", "Preface"), parts[1], ("ch1", "Chapter I"), ("ch2", "Chapter II: Rules 1 to 7"), ("back", u["back_cover"])]
     here, there = ("ไทย", "English") if b["lang"] == "th" else ("English", "ไทย")
@@ -537,7 +550,7 @@ def records_sections(b, u, tabs):
 
 
 def planning_sections(b, u, tabs):
-    """ส่วนต่าง ๆ ของตัวอย่างทฤษฎีการวางแผน (ไทยและอังกฤษ) งานควบคุมมลพิษภาครัฐ และธรรมะเพื่อความเข้าใจถูก ต่อจากปกหน้า"""
+    """ส่วนต่าง ๆ ของตัวอย่างทฤษฎีการวางแผน (ไทยและอังกฤษ) งานควบคุมมลพิษภาครัฐ ธรรมะเพื่อความเข้าใจถูก และ 16 เครื่องมือ ต่อจากปกหน้า"""
     part = {k: go_part(k, b["id"]) for k in ("pre", "contents", "ch1", "back")}
     th = b["lang"] == "th"
     h2 = {"pre": tabs[1][1], "contents": u["contents"], "ch1": f"<small>{b['unit']} 1</small>{b.get('ch1') or ('ธรรมชาติของการวางแผน' if th else 'The Nature of Planning')}"}
@@ -574,7 +587,7 @@ def reader(b):
         tabs = [("cover", u["cover"]), ("copyright", "Copyright"), ("contents", u["contents"]), ("pre", "Preface"), ("g1", "Game 1"), ("back", u["back_cover"])]
     planning = b["kind"] == "planning"
     if planning:
-        tabs = [("cover", u["cover"]), ("pre", "คำนำ" if b["lang"] == "th" else "Preface"), ("contents", u["contents"]), ("ch1", f"{b['unit']} 1"), ("back", u["back_cover"])]
+        tabs = [("cover", u["cover"]), ("pre", b.get("pre") or ("คำนำ" if b["lang"] == "th" else "Preface")), ("contents", u["contents"]), ("ch1", f"{b['unit']} 1"), ("back", u["back_cover"])]
     elements = b["kind"] == "elements"
     if elements:
         tabs = [("cover", u["cover"]), ("pre", "Preface"), ("contents", u["contents"]), ("ch1", "Ch. I"), ("ch2", "Ch. II"), ("back", u["back_cover"])]
@@ -651,7 +664,7 @@ def reader(b):
     if records:
         t, d = f"{b['title']}, {b['subtitle']}: free sample", f"Read the cover, copyright page, contents, prefaces, first game and back cover of {b['title']}, {b['subtitle']}, free."
     if planning:
-        d = (f"อ่านฟรี ปก คำนำ สารบัญ บทที่ 1 และปกหลังของ {b['title']}" if b["lang"] == "th"
+        d = (f"อ่านฟรี ปก {b.get('pre', 'คำนำ')} สารบัญ บทที่ 1 และปกหลังของ {b['title']}" if b["lang"] == "th"
              else f"Read the cover, preface, contents, first chapter and back cover of {b['title']} free.")
     if elements:
         d = f"Read the cover, preface, contents, first two chapters and back cover of {b['title']} free."
